@@ -1,0 +1,1949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales Report</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        /* Sales Report Specific Styles */
+        .sales-table th, .sales-table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .sales-table th {
+            background-color: var(--table-header-bg);
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .sales-table tr:hover {
+            background-color: var(--table-hover-bg);
+        }
+
+        /* Sale Details Modal Styles */
+        .sale-details-container {
+            background: var(--card-bg);
+            border-radius: var(--radius-md);
+            padding: 20px;
+            margin-top: 20px;
+            box-shadow: var(--shadow);
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90%;
+            max-width: 800px;
+            max-height: 80vh;
+            overflow-y: auto;
+            z-index: 1000;
+        }
+
+        .sale-details-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .sale-details-body {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .sale-info-section {
+            flex: 1;
+            min-width: 250px;
+        }
+
+        .sale-info-item {
+            margin-bottom: 10px;
+        }
+
+        .sale-info-label {
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .sale-items-table {
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        .sale-items-table th {
+            background-color: var(--table-header-bg);
+        }
+
+        .sale-items-table td, .sale-items-table th {
+            padding: 10px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .sale-summary {
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .sale-summary-item {
+            flex: 1;
+            min-width: 200px;
+        }
+        
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 999;
+            display: none;
+        }
+
+        /* Pagination styles */
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-top: 20px;
+            gap: 10px;
+        }
+        
+        .pagination button {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            background: white;
+            color: black;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+        
+        .pagination button:hover:not(:disabled) {
+            background: #f5f5f5;
+        }
+        
+        .pagination button.active {
+            background: #4361ee;
+            color: white;
+            border-color: #4361ee;
+        }
+        
+        .pagination button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .pagination-info {
+            margin: 0 15px;
+            font-size: 14px;
+        }
+
+        /* Export and filter buttons in same row */
+        .export-filter-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        /* Updated Filter Section Styles to match saller-sales-reports.html */
+        .filter-section {
+            background: var(--card-bg);
+            border-radius: var(--radius-md);
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow);
+        }
+
+        .filter-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            cursor: pointer;
+        }
+
+        .filter-content {
+            display: none;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .custom-date-fields {
+            display: none;
+            grid-column: 1 / -1;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 10px;
+            padding-top: 15px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .custom-date-fields.show {
+            display: grid;
+        }
+
+        /* Delete button style in table */
+        .delete-transaction-btn {
+            background: var(--danger);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 5px 10px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: background 0.3s ease;
+        }
+
+        .delete-transaction-btn:hover {
+            background: #c82333;
+        }
+
+        /* Delete confirmation modal */
+        .delete-confirmation-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 2000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .delete-confirmation-content {
+            background: var(--card-bg);
+            border-radius: var(--radius-md);
+            padding: 20px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: var(--shadow-md);
+        }
+
+        .delete-confirmation-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .delete-confirmation-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .sale-details-body {
+                flex-direction: column;
+            }
+            
+            .sale-summary-item {
+                min-width: 100%;
+            }
+            
+            .sale-details-container {
+                width: 95%;
+                padding: 15px;
+                max-height: 90vh;
+            }
+
+            .export-filter-group {
+                flex-direction: column;
+            }
+            
+            .filter-content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container" id="app-container">
+        <main class="main-content">
+            <div class="page-header">
+                <h1><i class="fas fa-chart-line"></i> Sales Report</h1>
+                <div class="header-actions">
+                    <div class="export-filter-group">
+                        <button id="export-sales-btn" class="btn btn-success">
+                            <i class="fas fa-file-export"></i> Export
+                        </button>
+                        <button id="toggle-filters-btn" class="btn btn-secondary">
+                            <i class="fas fa-filter"></i> Filters
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="page-actions">
+                <div class="search-container">
+                    <i class="fas fa-search search-icon"></i>
+                    <input type="text" id="sales-search" placeholder="Search sales...">
+                    <i class="fas fa-times clear-search" id="clear-search"></i>
+                </div>
+            </div>
+
+            <!-- Updated Filter Section to match saller-sales-reports.html -->
+            <div class="filter-section" id="filter-section">
+                <div class="filter-header" id="filter-toggle">
+                    <h3><i class="fas fa-filter"></i> Filter Sales Data</h3>
+                    <i class="fas fa-chevron-down"></i>
+                </div>
+                <div class="filter-content" id="filter-content">
+                    <div class="form-group">
+                        <label for="date-range">Date Range</label>
+                        <select id="date-range" class="form-control">
+                            <option value="today">Today</option>
+                            <option value="yesterday">Yesterday</option>
+                            <option value="this_week">This Week</option>
+                            <option value="last_week">Last Week</option>
+                            <option value="this_month">This Month</option>
+                            <option value="last_month">Last Month</option>
+                            <option value="this_year">This Year</option>
+                            <option value="last_year">Last Year</option>
+                            <option value="all_time">All Time</option>
+                            <option value="custom">Custom Date Range</option>
+                        </select>
+                    </div>
+                    
+                    <div class="custom-date-fields" id="custom-date-fields">
+                        <div class="form-group">
+                            <label for="start-date">From Date</label>
+                            <input type="date" id="start-date" class="form-control">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="end-date">To Date</label>
+                            <input type="date" id="end-date" class="form-control">
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="filter-category">Category</label>
+                        <select id="filter-category" class="form-control">
+                            <option value="">All Categories</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="filter-product">Product</label>
+                        <select id="filter-product" class="form-control" disabled>
+                            <option value="">All Products</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <button id="apply-filters" class="btn btn-primary">Apply Filters</button>
+                        <button id="reset-filters" class="btn btn-secondary">Reset</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="table-container">
+                <table class="table sales-table">
+                    <thead>
+                        <tr>
+                            <th class="long1-col">Sale Date</th>
+                            <th>Sale ID</th>
+                            <th>Product</th>
+                            <th>Category</th>
+                            <th>Quantity</th>
+                            <th>Price (₦)</th>
+                            <th>Total (₦)</th>
+                            <th>Cost (₦)</th>
+                            <th>Profit (₦)</th>
+                            <th>Created By</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="sales-data">
+                        <!-- Filled by JavaScript -->
+                    </tbody>
+                </table>
+                
+                <!-- Pagination Controls -->
+                <div class="pagination" id="pagination-controls">
+                    <button id="first-page" disabled>First</button>
+                    <button id="prev-page" disabled>Previous</button>
+                    <span class="pagination-info" id="page-info">Page 1 of 1</span>
+                    <button id="next-page" disabled>Next</button>
+                    <button id="last-page" disabled>Last</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Sale Details Modal -->
+    <div class="modal-overlay" id="sale-details-overlay"></div>
+    <div class="sale-details-container" id="sale-details">
+        <div class="sale-details-header">
+            <h3>Sale Transaction Details</h3>
+            <button id="close-details" class="btn btn-sm btn-secondary">
+                <i class="fas fa-times"></i> Close
+            </button>
+        </div>
+        
+        <div class="sale-details-body">
+            <div class="sale-info-section">
+                <div class="sale-info-item">
+                    <span class="sale-info-label">Sale ID:</span>
+                    <span id="detail-sale-id"></span>
+                </div>
+                <div class="sale-info-item">
+                    <span class="sale-info-label">Sale Date:</span>
+                    <span id="detail-sale-date"></span>
+                </div>
+                <div class="sale-info-item">
+                    <span class="sale-info-label">Transaction ID:</span>
+                    <span id="detail-transaction-id"></span>
+                </div>
+            </div>
+            
+            <div class="sale-info-section">
+                <div class="sale-info-item">
+                    <span class="sale-info-label">Product:</span>
+                    <span id="detail-product-name"></span>
+                </div>
+                <div class="sale-info-item">
+                    <span class="sale-info-label">Category:</span>
+                    <span id="detail-category"></span>
+                </div>
+                <div class="sale-info-item">
+                    <span class="sale-info-label">Quantity:</span>
+                    <span id="detail-quantity"></span>
+                </div>
+            </div>
+            
+            <div class="sale-info-section">
+                <div class="sale-info-item">
+                    <span class="sale-info-label">Sale Price:</span>
+                    <span id="detail-sale-price"></span>
+                </div>
+                <div class="sale-info-item">
+                    <span class="sale-info-label">Total:</span>
+                    <span id="detail-total"></span>
+                </div>
+                <div class="sale-info-item">
+                    <span class="sale-info-label">Cost Price:</span>
+                    <span id="detail-cost-price"></span>
+                </div>
+                <div class="sale-info-item">
+                    <span class="sale-info-label">Profit:</span>
+                    <span id="detail-profit"></span>
+                </div>
+                <div class="sale-info-item">
+                    <span class="sale-info-label">Created By:</span>
+                    <span id="detail-created-by"></span>
+                </div>
+            </div>
+        </div>
+        
+        <h4>Order Information</h4>
+        <div class="table-container">
+            <table class="table sale-items-table">
+                <thead>
+                    <tr>
+                        <th>Order ID</th>
+                        <th>Quantity From Order</th>
+                        <th>Order Cost Price</th>
+                    </tr>
+                </thead>
+                <tbody id="order-info-data">
+                    <!-- Filled by JavaScript -->
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="sale-summary">
+            <div class="sale-summary-item">
+                <div class="sale-info-label">Total Revenue:</div>
+                <div class="sale-info-value" id="summary-revenue"></div>
+            </div>
+            
+            <div class="sale-summary-item">
+                <div class="sale-info-label">Total Cost:</div>
+                <div class="sale-info-value" id="summary-cost"></div>
+            </div>
+            
+            <div class="sale-summary-item">
+                <div class="sale-info-label">Total Profit:</div>
+                <div class="sale-info-value" id="summary-total-profit"></div>
+            </div>
+        </div>
+        
+        <div class="modal-actions" style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
+            <button id="delete-transaction-btn" class="btn btn-danger">
+                <i class="fas fa-trash"></i> Delete Transaction
+            </button>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div class="delete-confirmation-modal" id="delete-confirmation-modal">
+        <div class="delete-confirmation-content">
+            <div class="delete-confirmation-header">
+                <h3><i class="fas fa-exclamation-triangle"></i> Delete Transaction</h3>
+                <button class="btn btn-sm btn-secondary" id="close-delete-confirmation">&times;</button>
+            </div>
+            <div id="delete-confirmation-message">
+                Are you sure you want to delete this transaction? This action cannot be undone.
+            </div>
+            <div class="delete-confirmation-actions">
+                <button class="btn btn-secondary" id="cancel-delete">Cancel</button>
+                <button class="btn btn-danger" id="confirm-delete">Delete Transaction</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- General@@@-->
+    <div class="gen">
+        
+    </div>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+
+    <!-- JavaScript Imports -->
+    <script src="js/common.js"></script>
+    <script src="js/db.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/header-sidebar.js"></script>
+    
+    <script>
+// Firebase Firestore Database Functions with loading states
+const FirebaseDB = {
+    getAllRecords: async function(collectionName, loadingElement = null) {
+        if (loadingElement) LoadingManager.show(loadingElement, 'Loading...');
+        
+        try {
+            let snapshot;
+            if (collectionName === 'products' || collectionName === 'categories') {
+                snapshot = await firebase.firestore().collection('database').doc('inventory').collection(collectionName).get();
+            } else if (collectionName === 'sales' || collectionName === 'sale_transactions') {
+                snapshot = await firebase.firestore().collection('database').doc('sales').collection(collectionName).get();
+            } else {
+                snapshot = await firebase.firestore().collection('database').doc(collectionName).collection(collectionName).get();
+            }
+            
+            const records = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+            
+            if (loadingElement) LoadingManager.hide(loadingElement);
+            return records;
+        } catch (error) {
+            console.error('Error getting records:', error);
+            if (loadingElement) LoadingManager.hide(loadingElement);
+            throw error;
+        }
+    },
+
+    deleteRecord: async function(collectionName, id, loadingElement = null) {
+        if (loadingElement) LoadingManager.show(loadingElement, 'Deleting...');
+        
+        try {
+            if (collectionName === 'products' || collectionName === 'categories') {
+                await firebase.firestore().collection('database').doc('inventory').collection(collectionName).doc(id).delete();
+            } else if (collectionName === 'sales' || collectionName === 'sale_transactions') {
+                await firebase.firestore().collection('database').doc('sales').collection(collectionName).doc(id).delete();
+            } else {
+                await firebase.firestore().collection('database').doc(collectionName).collection(collectionName).doc(id).delete();
+            }
+            
+            if (loadingElement) LoadingManager.hide(loadingElement);
+            return id;
+        } catch (error) {
+            console.error('Error deleting record:', error);
+            if (loadingElement) LoadingManager.hide(loadingElement);
+            throw error;
+        }
+    },
+
+    generateId: function(prefix = '') {
+        const timestamp = Date.now().toString(36);
+        const random = Math.random().toString(36).substring(2, 7);
+        return `${prefix}${timestamp}-${random}`;
+    }
+};
+
+// Authentication and Authorization functions
+const AuthUtils = {
+    getCurrentUserRole: function() {
+        return new Promise((resolve, reject) => {
+            firebase.auth().onAuthStateChanged(async (user) => {
+                if (!user) {
+                    resolve(null);
+                    return;
+                }
+                
+                try {
+                    // Try to get from sessionStorage first (cache)
+                    const cachedUser = sessionStorage.getItem(`user_${user.uid}`);
+                    if (cachedUser) {
+                        const userData = JSON.parse(cachedUser);
+                        resolve(userData.role);
+                        return;
+                    }
+                    
+                    // Get from Firestore
+                    const doc = await firebase.firestore().collection('users').doc(user.uid).get();
+                    if (doc.exists) {
+                        const userData = doc.data();
+                        // Cache the user data
+                        sessionStorage.setItem(`user_${user.uid}`, JSON.stringify(userData));
+                        resolve(userData.role);
+                    } else {
+                        resolve(null);
+                    }
+                } catch (error) {
+                    console.error('Error getting user role:', error);
+                    resolve(null);
+                }
+            });
+        });
+    },
+
+    hasSalesReportPermission: async function() {
+        const role = await this.getCurrentUserRole();
+        const allowedRoles = ['admin', 'manager', 'ceo', 'finance manager', 'sales director'];
+        return allowedRoles.includes(role);
+    },
+
+    requireSalesReportPermission: async function() {
+        const hasPermission = await this.hasSalesReportPermission();
+        if (!hasPermission) {
+            showToast('You do not have permission to access sales reports', 'error');
+            setTimeout(() => {
+                window.location.href = 'index.html';
+            }, 2000);
+            throw new Error('Insufficient permissions');
+        }
+        return true;
+    },
+
+    hasDeletePermission: async function() {
+        const role = await this.getCurrentUserRole();
+        // Only admin and finance manager can delete transactions
+        const allowedRoles = ['admin', 'finance manager'];
+        return allowedRoles.includes(role);
+    }
+};
+
+// Make functions globally available for compatibility
+window.getAllRecords = FirebaseDB.getAllRecords.bind(FirebaseDB);
+window.deleteRecord = FirebaseDB.deleteRecord.bind(FirebaseDB);
+window.generateId = FirebaseDB.generateId.bind(FirebaseDB);
+window.openDatabase = () => Promise.resolve();
+
+// Loading Manager
+const LoadingManager = {
+    show: function(element, text = 'Loading...') {
+        if (element) {
+            const originalHTML = element.innerHTML;
+            const originalDisabled = element.disabled;
+            
+            element.dataset.originalHTML = originalHTML;
+            element.dataset.originalDisabled = originalDisabled;
+            
+            element.innerHTML = `<i class="fas fa-spinner fa-spin"></i> ${text}`;
+            element.disabled = true;
+        }
+    },
+    
+    hide: function(element) {
+        if (element && element.dataset.originalHTML) {
+            element.innerHTML = element.dataset.originalHTML;
+            element.disabled = element.dataset.originalDisabled === 'true';
+            
+            delete element.dataset.originalHTML;
+            delete element.dataset.originalDisabled;
+        }
+    },
+    
+    showPageLoading: function() {
+        const loader = document.createElement('div');
+        loader.id = 'page-loader';
+        loader.className = 'page-loader';
+        loader.innerHTML = `
+            <div class="loader-content">
+                <i class="fas fa-spinner fa-spin fa-3x"></i>
+                <p>Loading Sales Report...</p>
+            </div>
+        `;
+        
+        loader.style.cssText = `
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            color: white;
+            font-size: 1.2rem;
+        `;
+        
+        document.body.appendChild(loader);
+    },
+    
+    hidePageLoading: function() {
+        const loader = document.getElementById('page-loader');
+        if (loader) {
+            loader.remove();
+        }
+    }
+};
+
+// Sales Report Manager Class
+function SalesReportManager() {
+    this.saleTransactions = [];
+    this.products = [];
+    this.categories = [];
+    this.users = [];
+    this.filteredTransactions = [];
+    this.currentUserRole = null;
+    this.currentUser = null;
+    this.saleTransactionsUnsubscribe = null;
+    this.productsUnsubscribe = null;
+    this.categoriesUnsubscribe = null;
+    this.currentTransactionToDelete = null;
+    this.hasDeletePermissionFlag = false;
+    
+    // Pagination properties
+    this.currentPage = 1;
+    this.itemsPerPage = 10;
+}
+
+// Helper function to calculate date ranges (copied from saller-sales-reports.html)
+SalesReportManager.prototype.getDateRange = function(rangeType) {
+    var today = new Date();
+    var startDate, endDate;
+    
+    switch(rangeType) {
+        case 'today':
+            // For today: start at midnight (00:00:00) and end at 23:59:59.999
+            startDate = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 0, 0, 0, 0);
+            endDate = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59, 999);
+            break;
+            
+        case 'yesterday':
+            var yesterday = new Date(today);
+            yesterday.setDate(today.getDate() - 1);
+            startDate = new Date(yesterday.getFullYear(), yesterday.getMonth(), yesterday.getDate(), 0, 0, 0, 0);
+            endDate = new Date(yesterday.getFullYear(), yesterday.getMonth(), yesterday.getDate(), 23, 59, 59, 999);
+            break;
+            
+        case 'this_week':
+            // Start from Monday of this week
+            var firstDay = new Date(today);
+            var day = today.getDay();
+            var diff = today.getDate() - day + (day === 0 ? -6 : 1); // adjust when day is Sunday
+            firstDay.setDate(diff);
+            startDate = new Date(firstDay.getFullYear(), firstDay.getMonth(), firstDay.getDate(), 0, 0, 0, 0);
+            endDate = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59, 999);
+            break;
+            
+        case 'last_week':
+            var lastWeek = new Date(today);
+            lastWeek.setDate(today.getDate() - 7);
+            var firstDayLastWeek = new Date(lastWeek);
+            var day = lastWeek.getDay();
+            var diff = lastWeek.getDate() - day + (day === 0 ? -6 : 1);
+            firstDayLastWeek.setDate(diff);
+            startDate = new Date(firstDayLastWeek.getFullYear(), firstDayLastWeek.getMonth(), firstDayLastWeek.getDate(), 0, 0, 0, 0);
+            
+            var lastDayLastWeek = new Date(firstDayLastWeek);
+            lastDayLastWeek.setDate(firstDayLastWeek.getDate() + 6);
+            endDate = new Date(lastDayLastWeek.getFullYear(), lastDayLastWeek.getMonth(), lastDayLastWeek.getDate(), 23, 59, 59, 999);
+            break;
+            
+        case 'this_month':
+            startDate = new Date(today.getFullYear(), today.getMonth(), 1, 0, 0, 0, 0);
+            endDate = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59, 999);
+            break;
+            
+        case 'last_month':
+            var lastMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+            var daysInLastMonth = new Date(lastMonth.getFullYear(), lastMonth.getMonth() + 1, 0).getDate();
+            startDate = new Date(lastMonth.getFullYear(), lastMonth.getMonth(), 1, 0, 0, 0, 0);
+            endDate = new Date(lastMonth.getFullYear(), lastMonth.getMonth(), daysInLastMonth, 23, 59, 59, 999);
+            break;
+            
+        case 'this_year':
+            startDate = new Date(today.getFullYear(), 0, 1, 0, 0, 0, 0);
+            endDate = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59, 999);
+            break;
+            
+        case 'last_year':
+            startDate = new Date(today.getFullYear() - 1, 0, 1, 0, 0, 0, 0);
+            endDate = new Date(today.getFullYear() - 1, 11, 31, 23, 59, 59, 999);
+            break;
+            
+        case 'all_time':
+            // No date filtering for all time
+            return null;
+            
+        default:
+            return null; // Custom date range
+    }
+    
+    return {
+        startDate: startDate,
+        endDate: endDate
+    };
+};
+
+// Method to set date range based on selection
+SalesReportManager.prototype.setDateRange = function(rangeType) {
+    var dateRange = this.getDateRange(rangeType);
+    var dateRangeSelect = document.getElementById('date-range');
+    var customDateFields = document.getElementById('custom-date-fields');
+    var startDateInput = document.getElementById('start-date');
+    var endDateInput = document.getElementById('end-date');
+    
+    // Set the dropdown value
+    dateRangeSelect.value = rangeType;
+    
+    if (rangeType === 'custom') {
+        // Show custom date fields
+        customDateFields.classList.add('show');
+        
+        // If custom dates are already set, don't change them
+        if (!startDateInput.value || !endDateInput.value) {
+            var today = new Date();
+            var yesterday = new Date(today);
+            yesterday.setDate(today.getDate() - 1);
+            
+            // Set dates with proper time consideration
+            startDateInput.value = yesterday.toISOString().split('T')[0];
+            endDateInput.value = today.toISOString().split('T')[0];
+        }
+    } else {
+        // Hide custom date fields
+        customDateFields.classList.remove('show');
+        
+        if (dateRange) {
+            startDateInput.value = dateRange.startDate.toISOString().split('T')[0];
+            endDateInput.value = dateRange.endDate.toISOString().split('T')[0];
+        } else if (rangeType === 'all_time') {
+            // Clear dates for all time
+            startDateInput.value = '';
+            endDateInput.value = '';
+        }
+    }
+    
+    return dateRange;
+};
+
+SalesReportManager.prototype.checkPermissions = async function() {
+    try {
+        await AuthUtils.requireSalesReportPermission();
+        this.currentUserRole = await AuthUtils.getCurrentUserRole();
+        this.hasDeletePermissionFlag = await AuthUtils.hasDeletePermission();
+        return true;
+    } catch (error) {
+        throw error;
+    }
+};
+
+SalesReportManager.prototype.initialize = function() {
+    var self = this;
+    return new Promise(function(resolve, reject) {
+        LoadingManager.showPageLoading();
+        
+        self.checkPermissions().then(function() {
+            self.setupEventListeners();
+            return self.loadInitialData();
+        }).then(function() {
+            LoadingManager.hidePageLoading();
+            
+            // Set today's date range initially (like saller-sales-reports.html)
+            self.setDateRange('today');
+            self.applyFilters();
+            
+            showToast('Sales report system ready', 'success');
+            resolve();
+        }).catch(function(error) {
+            console.error('Initialization error:', error);
+            LoadingManager.hidePageLoading();
+            showToast('Failed to initialize sales report', 'error');
+            reject(error);
+        });
+    });
+};
+
+SalesReportManager.prototype.loadInitialData = function() {
+    var self = this;
+    return Promise.all([
+        getAllRecords('sale_transactions'),
+        getAllRecords('products'),
+        getAllRecords('categories'),
+        getAllRecords('users')
+    ]).then(function(results) {
+        self.saleTransactions = results[0];
+        self.products = results[1];
+        self.categories = results[2];
+        self.users = results[3];
+        
+        // Setup real-time listeners
+        self.setupRealTimeListeners();
+        
+        // Process data and wait for creator names to be resolved
+        return self.processData();
+    }).then(function() {
+        self.populateCategoryFilter();
+        self.populateProductFilter();
+        return Promise.resolve();
+    }).catch(function(error) {
+        console.error('Error loading initial data:', error);
+        throw new Error('Failed to load initial data: ' + error.message);
+    });
+};
+
+SalesReportManager.prototype.setupRealTimeListeners = function() {
+    var self = this;
+    
+    // Real-time listener for sale transactions
+    if (this.saleTransactionsUnsubscribe) {
+        this.saleTransactionsUnsubscribe();
+    }
+    
+    this.saleTransactionsUnsubscribe = firebase.firestore()
+        .collection('database')
+        .doc('sales')
+        .collection('sale_transactions')
+        .onSnapshot(function(snapshot) {
+            var processPromises = [];
+            
+            snapshot.docChanges().forEach(function(change) {
+                if (change.type === 'added' || change.type === 'modified') {
+                    const transaction = { id: change.doc.id, ...change.doc.data() };
+                    const index = self.saleTransactions.findIndex(t => t.id === transaction.id);
+                    
+                    // Process the transaction to get creator name
+                    var processPromise = self.processSingleTransaction(transaction)
+                        .then(function(processedTransaction) {
+                            if (index !== -1) {
+                                self.saleTransactions[index] = processedTransaction;
+                            } else {
+                                self.saleTransactions.push(processedTransaction);
+                            }
+                            return processedTransaction;
+                        });
+                    
+                    processPromises.push(processPromise);
+                } else if (change.type === 'removed') {
+                    const transactionId = change.doc.id;
+                    self.saleTransactions = self.saleTransactions.filter(t => t.id !== transactionId);
+                }
+            });
+            
+            // Wait for all transactions to be processed, then update UI
+            Promise.all(processPromises).then(function() {
+                self.processData().then(function() {
+                    self.applyFilters(); // Reapply filters when data changes
+                });
+            });
+        }, function(error) {
+            console.error('Sale transactions real-time listener error:', error);
+        });
+
+    // Real-time listener for products
+    if (this.productsUnsubscribe) {
+        this.productsUnsubscribe();
+    }
+    
+    this.productsUnsubscribe = firebase.firestore()
+        .collection('database')
+        .doc('inventory')
+        .collection('products')
+        .onSnapshot(function(snapshot) {
+            snapshot.docChanges().forEach(function(change) {
+                if (change.type === 'added' || change.type === 'modified') {
+                    const product = { id: change.doc.id, ...change.doc.data() };
+                    const index = self.products.findIndex(p => p.id === product.id);
+                    
+                    if (index !== -1) {
+                        self.products[index] = product;
+                    } else {
+                        self.products.push(product);
+                    }
+                } else if (change.type === 'removed') {
+                    const productId = change.doc.id;
+                    self.products = self.products.filter(p => p.id !== productId);
+                }
+            });
+            
+            // Update UI
+            self.processData().then(function() {
+                self.populateProductFilter();
+                self.applyFilters(); // Reapply filters when data changes
+            });
+        }, function(error) {
+            console.error('Products real-time listener error:', error);
+        });
+
+    // Real-time listener for categories
+    if (this.categoriesUnsubscribe) {
+        this.categoriesUnsubscribe();
+    }
+    
+    this.categoriesUnsubscribe = firebase.firestore()
+        .collection('database')
+        .doc('inventory')
+        .collection('categories')
+        .onSnapshot(function(snapshot) {
+            snapshot.docChanges().forEach(function(change) {
+                if (change.type === 'added' || change.type === 'modified') {
+                    const category = { id: change.doc.id, ...change.doc.data() };
+                    const index = self.categories.findIndex(c => c.id === category.id);
+                    
+                    if (index !== -1) {
+                        self.categories[index] = category;
+                    } else {
+                        self.categories.push(category);
+                    }
+                } else if (change.type === 'removed') {
+                    const categoryId = change.doc.id;
+                    self.categories = self.categories.filter(c => c.id !== categoryId);
+                }
+            });
+            
+            // Update UI
+            self.processData().then(function() {
+                self.populateCategoryFilter();
+                self.applyFilters(); // Reapply filters when data changes
+            });
+        }, function(error) {
+            console.error('Categories real-time listener error:', error);
+        });
+};
+
+SalesReportManager.prototype.processSingleTransaction = function(transaction) {
+    var self = this;
+    
+    var product = this.products.find(function(p) {
+        return p.id === transaction.productId;
+    }) || {};
+    
+    var category = this.categories.find(function(c) {
+        return c.id === product.category;
+    }) || {};
+    
+    transaction.productName = product.name || 'N/A';
+    transaction.categoryName = category.name || 'N/A';
+    transaction.revenue = (transaction.quantity || 0) * (transaction.price || 0);
+    transaction.cost = (transaction.quantity || 0) * (transaction.costPrice || 0);
+    transaction.profit = transaction.revenue - transaction.cost;
+    
+    // Return a promise that resolves with the transaction including creator name
+    return this.getCreatorName(transaction.createdBy, transaction.createdByName)
+        .then(function(creatorName) {
+            transaction.creatorName = creatorName;
+            return transaction;
+        });
+};
+
+SalesReportManager.prototype.processData = function() {
+    var self = this;
+    
+    // Sort transactions by datetime (newest first) - FIXED to use datetime field like orders report
+    this.saleTransactions.sort(function(a, b) {
+        // Use datetime field if available, otherwise fall back to date or createdAt
+        var dateA = new Date(a.datetime || a.date || a.createdAt || 0);
+        var dateB = new Date(b.datetime || b.date || b.createdAt || 0);
+        return dateB - dateA; // Newest first
+    });
+
+    // Process transactions and get creator names
+    var processPromises = this.saleTransactions.map(function(transaction) {
+        var product = self.products.find(function(p) {
+            return p.id === transaction.productId;
+        }) || {};
+        
+        var category = self.categories.find(function(c) {
+            return c.id === product.category;
+        }) || {};
+        
+        transaction.productName = product.name || 'N/A';
+        transaction.categoryName = category.name || 'N/A';
+        transaction.revenue = (transaction.quantity || 0) * (transaction.price || 0);
+        transaction.cost = (transaction.quantity || 0) * (transaction.costPrice || 0);
+        transaction.profit = transaction.revenue - transaction.cost;
+        
+        // Return a promise that resolves with the transaction including creator name
+        return self.getCreatorName(transaction.createdBy, transaction.createdByName)
+            .then(function(creatorName) {
+                transaction.creatorName = creatorName;
+                return transaction;
+            });
+    });
+
+    // Wait for all creator names to be resolved
+    return Promise.all(processPromises).then(function(processedTransactions) {
+        self.saleTransactions = processedTransactions;
+        // Initialize filtered transactions with all transactions
+        self.filteredTransactions = [...self.saleTransactions];
+    });
+};
+
+SalesReportManager.prototype.getCreatorName = async function(creatorId, createdByName) {
+    // If we already have a creatorName from the transaction, use it
+    if (createdByName && createdByName !== 'Unknown User') {
+        return createdByName;
+    }
+    
+    if (!creatorId) return createdByName || 'Unknown User';
+    
+    try {
+        // Try to find user in the loaded users array first
+        const user = this.users.find(u => u.uid === creatorId);
+        if (user) {
+            return user.fullName || 'Unknown User';
+        }
+        
+        // If not found, try to get from Firestore directly
+        const userDoc = await firebase.firestore().collection('users').doc(creatorId).get();
+        if (userDoc.exists) {
+            const userData = userDoc.data();
+            // Cache the user data for future use
+            if (!this.users.some(u => u.uid === creatorId)) {
+                this.users.push({ uid: creatorId, ...userData });
+            }
+            return userData.fullName || 'Unknown User';
+        }
+        
+        return createdByName || 'Unknown User';
+    } catch (error) {
+        console.error('Error getting creator name:', error);
+        return createdByName || 'Unknown User';
+    }
+};
+
+SalesReportManager.prototype.renderSalesTable = function() {
+    var self = this;
+    var tbody = document.getElementById('sales-data');
+    tbody.innerHTML = '';
+
+    if (this.filteredTransactions.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="11">No sales transactions found for the selected filters</td></tr>';
+        this.updatePaginationControls();
+        return;
+    }
+
+    // Calculate pagination
+    const startIndex = (this.currentPage - 1) * this.itemsPerPage;
+    const endIndex = Math.min(startIndex + this.itemsPerPage, this.filteredTransactions.length);
+    const transactionsToShow = this.filteredTransactions.slice(startIndex, endIndex);
+
+    transactionsToShow.forEach(function(transaction) {
+        var row = document.createElement('tr');
+        row.dataset.id = transaction.id;
+        row.innerHTML = `
+            <td>${formatDate(transaction.datetime || transaction.date || transaction.createdAt)}</td>
+            <td>${transaction.saleId || 'N/A'}</td>
+            <td>${transaction.productName}</td>
+            <td>${transaction.categoryName}</td>
+            <td>${transaction.quantity || 0}</td>
+            <td>${formatCurrency(transaction.price || 0)}</td>
+            <td>${formatCurrency(transaction.revenue)}</td>
+            <td>${formatCurrency(transaction.costPrice || 0)}</td>
+            <td class="${transaction.profit >= 0 ? 'text-success' : 'text-danger'}">
+                ${formatCurrency(transaction.profit)}
+            </td>
+            <td>${transaction.creatorName || 'Unknown User'}</td>
+            <td>
+                ${self.hasDeletePermissionFlag ? 
+                    `<button class="delete-transaction-btn" data-id="${transaction.id}" title="Delete Transaction">
+                        <i class="fas fa-trash"></i>
+                    </button>` : 
+                    '<span class="text-muted">No permission</span>'
+                }
+            </td>
+        `;
+        tbody.appendChild(row);
+    });
+
+    // Add event listeners for delete buttons
+    if (this.hasDeletePermissionFlag) {
+        tbody.querySelectorAll('.delete-transaction-btn').forEach(function(btn) {
+            btn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                var transactionId = this.dataset.id;
+                self.showDeleteConfirmation(transactionId);
+            });
+        });
+    }
+
+    tbody.addEventListener('click', function(e) {
+        var row = e.target.closest('tr');
+        if (row && !e.target.closest('.delete-transaction-btn')) {
+            var transactionId = row.dataset.id;
+            self.showSaleDetails(transactionId);
+        }
+    });
+
+    this.updatePaginationControls();
+};
+
+SalesReportManager.prototype.showSaleDetails = function(transactionId) {
+    var transaction = this.saleTransactions.find(function(t) {
+        return t.id === transactionId;
+    });
+    if (!transaction) return;
+
+    var product = this.products.find(function(p) {
+        return p.id === transaction.productId;
+    }) || {};
+    var category = this.categories.find(function(c) {
+        return c.id === product.category;
+    }) || {};
+
+    document.getElementById('detail-sale-id').textContent = transaction.saleId || 'N/A';
+    document.getElementById('detail-sale-date').textContent = formatDate(transaction.datetime || transaction.date || transaction.createdAt);
+    document.getElementById('detail-transaction-id').textContent = transaction.id;
+    document.getElementById('detail-product-name').textContent = transaction.productName;
+    document.getElementById('detail-category').textContent = transaction.categoryName;
+    document.getElementById('detail-quantity').textContent = transaction.quantity || 0;
+    document.getElementById('detail-sale-price').textContent = formatCurrency(transaction.price || 0);
+    document.getElementById('detail-total').textContent = formatCurrency(transaction.revenue);
+    document.getElementById('detail-cost-price').textContent = formatCurrency(transaction.costPrice || 0);
+    document.getElementById('detail-profit').textContent = formatCurrency(transaction.profit);
+    document.getElementById('detail-profit').className = transaction.profit >= 0 ? 'text-success' : 'text-danger';
+    
+    // Get creator name
+    this.getCreatorName(transaction.createdBy, transaction.createdByName).then(function(creatorName) {
+        document.getElementById('detail-created-by').textContent = creatorName;
+    });
+
+    this.renderOrderInfoTable(transaction);
+    
+    // Set up delete button in details modal
+    var deleteBtn = document.getElementById('delete-transaction-btn');
+    if (this.hasDeletePermissionFlag) {
+        deleteBtn.style.display = 'block';
+        deleteBtn.onclick = function() {
+            self.showDeleteConfirmation(transaction.id);
+        };
+    } else {
+        deleteBtn.style.display = 'none';
+    }
+    
+    // Show modal overlay and details
+    document.getElementById('sale-details-overlay').style.display = 'block';
+    document.getElementById('sale-details').style.display = 'block';
+};
+
+SalesReportManager.prototype.renderOrderInfoTable = function(transaction) {
+    var tbody = document.getElementById('order-info-data');
+    tbody.innerHTML = '';
+
+    if (transaction.orderId) {
+        var row = document.createElement('tr');
+        row.innerHTML = `
+            <td>${transaction.orderId}</td>
+            <td>${transaction.quantity || 0}</td>
+            <td>${formatCurrency(transaction.costPrice || 0)}</td>
+        `;
+        tbody.appendChild(row);
+    } else {
+        tbody.innerHTML = '<tr><td colspan="3">No order information available</td></tr>';
+    }
+
+    // Update summary
+    document.getElementById('summary-revenue').textContent = formatCurrency(transaction.revenue);
+    document.getElementById('summary-cost').textContent = formatCurrency(transaction.cost);
+    document.getElementById('summary-total-profit').textContent = formatCurrency(transaction.profit);
+    document.getElementById('summary-total-profit').className = transaction.profit >= 0 ? 'text-success' : 'text-danger';
+};
+
+SalesReportManager.prototype.showDeleteConfirmation = function(transactionId) {
+    var transaction = this.saleTransactions.find(function(t) {
+        return t.id === transactionId;
+    });
+    
+    if (!transaction) {
+        showToast('Transaction not found', 'error');
+        return;
+    }
+    
+    if (!this.hasDeletePermissionFlag) {
+        showToast('You do not have permission to delete transactions', 'error');
+        return;
+    }
+    
+    this.currentTransactionToDelete = transaction;
+    
+    var message = `Are you sure you want to delete this transaction?
+    
+Sale ID: ${transaction.saleId || 'N/A'}
+Product: ${transaction.productName}
+Quantity: ${transaction.quantity}
+Total: ${formatCurrency(transaction.revenue)}
+Date: ${formatDate(transaction.datetime || transaction.date || transaction.createdAt)}
+
+This action cannot be undone and will permanently remove the transaction from the database.`;
+    
+    document.getElementById('delete-confirmation-message').innerHTML = message.replace(/\n/g, '<br>');
+    document.getElementById('delete-confirmation-modal').style.display = 'flex';
+};
+
+SalesReportManager.prototype.deleteTransaction = function() {
+    var self = this;
+    var transaction = this.currentTransactionToDelete;
+    
+    if (!transaction) {
+        showToast('No transaction selected for deletion', 'error');
+        return;
+    }
+    
+    var deleteBtn = document.getElementById('confirm-delete');
+    LoadingManager.show(deleteBtn, 'Deleting...');
+    
+    deleteRecord('sale_transactions', transaction.id)
+        .then(function() {
+            // Also update the product stock (add back the quantity)
+            return self.updateProductStockAfterDeletion(transaction);
+        })
+        .then(function() {
+            // Remove from local arrays
+            self.saleTransactions = self.saleTransactions.filter(function(t) {
+                return t.id !== transaction.id;
+            });
+            
+            // Update filtered transactions
+            self.filteredTransactions = self.filteredTransactions.filter(function(t) {
+                return t.id !== transaction.id;
+            });
+            
+            // Update UI
+            self.renderSalesTable();
+            
+            // Close modals
+            document.getElementById('delete-confirmation-modal').style.display = 'none';
+            document.getElementById('sale-details-overlay').style.display = 'none';
+            document.getElementById('sale-details').style.display = 'none';
+            
+            self.currentTransactionToDelete = null;
+            
+            LoadingManager.hide(deleteBtn);
+            showToast('Transaction deleted successfully', 'success');
+            
+            // Reapply filters to refresh the view
+            self.applyFilters();
+        })
+        .catch(function(error) {
+            console.error('Error deleting transaction:', error);
+            LoadingManager.hide(deleteBtn);
+            showToast('Failed to delete transaction: ' + error.message, 'error');
+        });
+};
+
+SalesReportManager.prototype.updateProductStockAfterDeletion = function(transaction) {
+    var self = this;
+    
+    // Find the product
+    var product = this.products.find(function(p) {
+        return p.id === transaction.productId;
+    });
+    
+    if (!product) {
+        console.warn('Product not found for transaction:', transaction);
+        return Promise.resolve();
+    }
+    
+    // Update product stock in Firestore (add back the quantity)
+    product.stock += transaction.quantity;
+    
+    return new Promise(function(resolve, reject) {
+        firebase.firestore()
+            .collection('database')
+            .doc('inventory')
+            .collection('products')
+            .doc(product.id)
+            .update({
+                stock: product.stock,
+                updatedAt: new Date().toISOString()
+            })
+            .then(function() {
+                // Update local product array
+                var index = self.products.findIndex(p => p.id === product.id);
+                if (index !== -1) {
+                    self.products[index] = product;
+                }
+                resolve();
+            })
+            .catch(reject);
+    });
+};
+
+SalesReportManager.prototype.populateCategoryFilter = function() {
+    var self = this;
+    var select = document.getElementById('filter-category');
+    select.innerHTML = '<option value="">All Categories</option>';
+    
+    this.categories.forEach(function(category) {
+        var option = document.createElement('option');
+        option.value = category.id;
+        option.textContent = category.name;
+        select.appendChild(option);
+    });
+};
+
+SalesReportManager.prototype.populateProductFilter = function() {
+    var select = document.getElementById('filter-product');
+    select.innerHTML = '<option value="">All Products</option>';
+    
+    this.products.forEach(function(product) {
+        var option = document.createElement('option');
+        option.value = product.id;
+        option.textContent = product.name;
+        select.appendChild(option);
+    });
+};
+
+// Enhanced: Product filter as sub-filter of category (matching saller-sales-reports.html)
+SalesReportManager.prototype.updateProductFilter = function(categoryId) {
+    var select = document.getElementById('filter-product');
+    select.innerHTML = '<option value="">All Products</option>';
+    
+    if (categoryId) {
+        // Enable the product filter
+        select.disabled = false;
+        
+        // Filter products by selected category
+        var filteredProducts = this.products.filter(function(product) {
+            return product.category === categoryId;
+        });
+        
+        // Populate the product filter with filtered products
+        filteredProducts.forEach(function(product) {
+            var option = document.createElement('option');
+            option.value = product.id;
+            option.textContent = product.name;
+            select.appendChild(option);
+        });
+    } else {
+        // If no category is selected, show all products
+        select.disabled = false;
+        this.products.forEach(function(product) {
+            var option = document.createElement('option');
+            option.value = product.id;
+            option.textContent = product.name;
+            select.appendChild(option);
+        });
+    }
+};
+
+SalesReportManager.prototype.applyFilters = function() {
+    var self = this;
+    var dateRangeType = document.getElementById('date-range').value;
+    
+    var startDate = document.getElementById('start-date').value;
+    var endDate = document.getElementById('end-date').value;
+    var categoryFilter = document.getElementById('filter-category').value;
+    var productFilter = document.getElementById('filter-product').value;
+    
+    // Apply date filtering
+    var dateRange = null;
+    if (dateRangeType === 'custom' && startDate && endDate) {
+        var start = new Date(startDate);
+        var end = new Date(endDate);
+        
+        dateRange = {
+            startDate: new Date(start.getFullYear(), start.getMonth(), start.getDate(), 0, 0, 0, 0),
+            endDate: new Date(end.getFullYear(), end.getMonth(), end.getDate(), 23, 59, 59, 999)
+        };
+    } else if (dateRangeType !== 'all_time') {
+        dateRange = this.getDateRange(dateRangeType);
+    }
+    
+    // Filter sale transactions
+    this.filteredTransactions = this.saleTransactions.filter(function(transaction) {
+        // Use datetime field if available, otherwise fall back to date or createdAt
+        var transactionDate = new Date(transaction.datetime || transaction.date || transaction.createdAt);
+        
+        // Check if date is within range
+        var matchesDate = true;
+        if (dateRange) {
+            matchesDate = transactionDate >= dateRange.startDate && transactionDate <= dateRange.endDate;
+        }
+        
+        // Get product for this transaction
+        var product = self.products.find(function(p) { return p.id === transaction.productId; });
+        if (!product) return matchesDate;
+        
+        var matchesCategory = !categoryFilter || product.category === categoryFilter;
+        var matchesProduct = !productFilter || transaction.productId === productFilter;
+        
+        return matchesDate && matchesCategory && matchesProduct;
+    });
+    
+    // Reset to first page when applying filters
+    this.currentPage = 1;
+    this.renderSalesTable();
+    
+    var dateRangeText = dateRangeType === 'all_time' ? 'All Time' : 
+                       dateRangeType.charAt(0).toUpperCase() + dateRangeType.slice(1).replace('_', ' ');
+    
+    if (this.filteredTransactions.length > 0) {
+        showToast('Filters applied for ' + dateRangeText + ' successfully', 'success');
+    } else {
+        showToast('No data found for ' + dateRangeText, 'warning');
+    }
+};
+
+SalesReportManager.prototype.resetFilters = function() {
+    // Reset to default (today)
+    this.setDateRange('today');
+    
+    document.getElementById('filter-category').value = '';
+    document.getElementById('filter-product').value = '';
+    document.getElementById('filter-product').disabled = false;
+    
+    // Re-enable product filter with all products
+    this.updateProductFilter('');
+    
+    this.currentPage = 1;
+    this.applyFilters();
+    
+    showToast('Filters reset to today', 'success');
+};
+
+SalesReportManager.prototype.toggleFilters = function() {
+    var filterContent = document.getElementById('filter-content');
+    var icon = document.querySelector('#filter-toggle .fa-chevron-down');
+    
+    if (filterContent.style.display === 'none' || filterContent.style.display === '') {
+        filterContent.style.display = 'grid';
+        icon.classList.remove('fa-chevron-down');
+        icon.classList.add('fa-chevron-up');
+    } else {
+        filterContent.style.display = 'none';
+        icon.classList.remove('fa-chevron-up');
+        icon.classList.add('fa-chevron-down');
+    }
+};
+
+SalesReportManager.prototype.setupEventListeners = function() {
+    var self = this;
+    
+    // Filter toggle
+    document.getElementById('filter-toggle').addEventListener('click', function() {
+        self.toggleFilters();
+    });
+    
+    // Date range change
+    document.getElementById('date-range').addEventListener('change', function() {
+        self.setDateRange(this.value);
+    });
+    
+    // Category change updates product filter
+    document.getElementById('filter-category').addEventListener('change', function() {
+        self.updateProductFilter(this.value);
+    });
+    
+    // Apply and reset filters
+    document.getElementById('apply-filters').addEventListener('click', function() {
+        self.applyFilters();
+    });
+    
+    document.getElementById('reset-filters').addEventListener('click', function() {
+        self.resetFilters();
+    });
+    
+    // Search functionality
+    document.getElementById('sales-search').addEventListener('input', function(e) {
+        self.handleSearch(e.target.value);
+    });
+    
+    document.getElementById('clear-search').addEventListener('click', function() {
+        document.getElementById('sales-search').value = '';
+        self.handleSearch('');
+    });
+    
+    // Export functionality
+    document.getElementById('export-sales-btn').addEventListener('click', function() {
+        self.handleExport();
+    });
+    
+    // Toggle filters button (in header)
+    document.getElementById('toggle-filters-btn').addEventListener('click', function() {
+        self.toggleFilters();
+    });
+    
+    // Sale details modal
+    document.getElementById('close-details').addEventListener('click', function() {
+        document.getElementById('sale-details-overlay').style.display = 'none';
+        document.getElementById('sale-details').style.display = 'none';
+    });
+    
+    document.getElementById('sale-details-overlay').addEventListener('click', function() {
+        document.getElementById('sale-details-overlay').style.display = 'none';
+        document.getElementById('sale-details').style.display = 'none';
+    });
+    
+    // Pagination event listeners
+    document.getElementById('first-page').addEventListener('click', function() {
+        self.goToPage(1);
+    });
+    
+    document.getElementById('prev-page').addEventListener('click', function() {
+        self.goToPage(self.currentPage - 1);
+    });
+    
+    document.getElementById('next-page').addEventListener('click', function() {
+        self.goToPage(self.currentPage + 1);
+    });
+    
+    document.getElementById('last-page').addEventListener('click', function() {
+        const totalPages = Math.ceil(self.filteredTransactions.length / self.itemsPerPage);
+        self.goToPage(totalPages);
+    });
+    
+    // Delete confirmation modal event listeners
+    document.getElementById('close-delete-confirmation').addEventListener('click', function() {
+        document.getElementById('delete-confirmation-modal').style.display = 'none';
+        self.currentTransactionToDelete = null;
+    });
+    
+    document.getElementById('cancel-delete').addEventListener('click', function() {
+        document.getElementById('delete-confirmation-modal').style.display = 'none';
+        self.currentTransactionToDelete = null;
+    });
+    
+    document.getElementById('confirm-delete').addEventListener('click', function() {
+        self.deleteTransaction();
+    });
+    
+    document.getElementById('delete-confirmation-modal').addEventListener('click', function(e) {
+        if (e.target === this) {
+            this.style.display = 'none';
+            self.currentTransactionToDelete = null;
+        }
+    });
+};
+
+SalesReportManager.prototype.handleSearch = function(searchTerm) {
+    var rows = document.querySelectorAll('#sales-data tr');
+    var term = searchTerm.toLowerCase();
+    
+    rows.forEach(function(row) {
+        var rowText = Array.from(row.cells)
+            .map(function(cell) {
+                return cell.textContent.toLowerCase();
+            })
+            .join(' ');
+        row.style.display = rowText.includes(term) ? '' : 'none';
+    });
+    
+    document.getElementById('clear-search').style.display = term ? 'block' : 'none';
+};
+
+SalesReportManager.prototype.handleExport = function() {
+    var self = this;
+    
+    this.showExportDialog('format', {
+        title: 'Select Export Format',
+        options: [
+            { value: 'csv', icon: 'fa-file-csv', label: 'CSV' },
+            { value: 'pdf', icon: 'fa-file-pdf', label: 'PDF' }
+        ]
+    }).then(function(format) {
+        if (!format) return;
+        
+        return confirmAction(
+            'Export sales data as ' + format.toUpperCase() + '?',
+            { title: 'Confirm Export' }
+        ).then(function(confirmed) {
+            if (!confirmed) return;
+            
+            return self.performExport(format).then(function(success) {
+                if (!success) throw new Error('Export failed');
+                showToast('Sales data exported as ' + format.toUpperCase() + ' successfully', 'success');
+            });
+        });
+    }).catch(function(error) {
+        console.error('Export error:', error);
+        showToast('Export failed: ' + error.message, 'error');
+    });
+};
+
+SalesReportManager.prototype.performExport = function(format) {
+    var self = this;
+    return new Promise(function(resolve, reject) {
+        var transactionsToExport = self.filteredTransactions.length > 0 ? self.filteredTransactions : self.saleTransactions;
+        
+        if (transactionsToExport.length === 0) {
+            reject(new Error('No data available for export'));
+            return;
+        }
+
+        var headers = [
+            'Sale Date', 'Sale ID', 'Product', 'Category', 
+            'Quantity', 'Price', 'Total', 'Cost', 'Profit', 'Created By'
+        ];
+
+        var data = transactionsToExport.map(function(transaction) {
+            return {
+                'Sale Date': formatDate(transaction.datetime || transaction.date || transaction.createdAt),
+                'Sale ID': transaction.saleId || 'N/A',
+                'Product': transaction.productName,
+                'Category': transaction.categoryName,
+                'Quantity': transaction.quantity || 0,
+                'Price': formatCurrency(transaction.price || 0),
+                'Total': formatCurrency(transaction.revenue),
+                'Cost': formatCurrency(transaction.costPrice || 0),
+                'Profit': formatCurrency(transaction.profit),
+                'Created By': transaction.creatorName || 'Unknown User'
+            };
+        });
+
+        if (format === 'csv') {
+            self.exportToCSV(data, headers).then(resolve).catch(reject);
+        } else if (format === 'pdf') {
+            self.exportToPDF(data, headers).then(resolve).catch(reject);
+        } else {
+            reject(new Error('Unsupported export format'));
+        }
+    });
+};
+
+SalesReportManager.prototype.exportToCSV = function(data, headers) {
+    var self = this;
+    return new Promise(function(resolve, reject) {
+        try {
+            var csvRows = [];
+            csvRows.push(headers.join(','));
+            
+            data.forEach(function(item) {
+                var row = headers.map(function(header) {
+                    var value = item[header] || '';
+                    if (typeof value === 'string') {
+                        value = value.replace(/"/g, '""');
+                        if (value.includes(',')) value = '"' + value + '"';
+                    }
+                    return value;
+                });
+                csvRows.push(row.join(','));
+            });
+
+            var blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            self.downloadFile(blob, 'sales-report-' + new Date().toISOString().slice(0, 10) + '.csv')
+                .then(function() { resolve(true); })
+                .catch(reject);
+        } catch (error) {
+            reject(error);
+        }
+    });
+};
+
+SalesReportManager.prototype.exportToPDF = function(data, headers) {
+    var self = this;
+    return new Promise(function(resolve, reject) {
+        self.loadPDFLibrary().then(function() {
+            var jsPDF = window.jspdf.jsPDF;
+            var doc = new jsPDF();
+            
+            doc.setFontSize(18);
+            doc.text('Sales Report', 14, 15);
+            doc.setFontSize(10);
+            doc.text('Generated on: ' + new Date().toLocaleString(), 14, 22);
+            
+            var tableData = data.map(function(item) {
+                return headers.map(function(header) {
+                    return item[header] || '';
+                });
+            });
+
+            doc.autoTable({
+                head: [headers],
+                body: tableData,
+                startY: 30,
+                styles: { 
+                    fontSize: 8,
+                    cellPadding: 2,
+                    overflow: 'linebreak'
+                },
+                headStyles: { 
+                    fillColor: [67, 97, 238],
+                    textColor: 255,
+                    fontStyle: 'bold'
+                },
+                columnStyles: {
+                    0: { cellWidth: 25 },
+                    1: { cellWidth: 30 },
+                    2: { cellWidth: 30 },
+                    3: { cellWidth: 20 },
+                    4: { cellWidth: 15 },
+                    5: { cellWidth: 20 },
+                    6: { cellWidth: 20 },
+                    7: { cellWidth: 20 },
+                    8: { cellWidth: 20 },
+                    9: { cellWidth: 25 }
+                }
+            });
+
+            doc.save('sales-report-' + new Date().toISOString().slice(0, 10) + '.pdf');
+            resolve(true);
+        }).catch(reject);
+    });
+};
+
+SalesReportManager.prototype.loadPDFLibrary = function() {
+    return new Promise(function(resolve, reject) {
+        if (window.jspdf) {
+            resolve();
+            return;
+        }
+
+        var script = document.createElement('script');
+        script.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+        script.onload = resolve;
+        script.onerror = function() {
+            reject(new Error('Failed to load PDF library'));
+        };
+        document.head.appendChild(script);
+    });
+};
+
+SalesReportManager.prototype.downloadFile = function(blob, filename) {
+    return new Promise(function(resolve) {
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        
+        setTimeout(function() {
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            resolve();
+        }, 100);
+    });
+};
+
+SalesReportManager.prototype.showExportDialog = function(type, options) {
+    return new Promise(function(resolve) {
+        var modal = document.createElement('div');
+        modal.className = 'export-dialog-overlay';
+        modal.innerHTML = `
+            <div class="export-dialog">
+                <div class="export-header">
+                    <h3>${options.title}</h3>
+                </div>
+                <div class="export-options">
+                    ${options.options.map(function(opt) {
+                        return `<button class="btn btn-info export-option" data-value="${opt.value}">
+                            <i class="fas ${opt.icon}"></i> ${opt.label}
+                        </button>`;
+                    }).join('')}
+                </div>
+                <div class="export-footer">
+                    <button class="btn btn-danger cancel-export">Cancel</button>
+                </div>
+            </div>
+        `;
+
+        document.body.appendChild(modal);
+
+        var cleanup = function() {
+            document.body.removeChild(modal);
+        };
+
+        modal.querySelectorAll('.export-option').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                cleanup();
+                resolve(btn.dataset.value);
+            });
+        });
+
+        modal.querySelector('.cancel-export').addEventListener('click', function() {
+            cleanup();
+            resolve(null);
+        });
+    });
+};
+
+// Pagination methods
+SalesReportManager.prototype.goToPage = function(pageNumber) {
+    const totalPages = Math.ceil(this.filteredTransactions.length / this.itemsPerPage);
+    
+    if (pageNumber < 1 || pageNumber > totalPages) return;
+    
+    this.currentPage = pageNumber;
+    this.renderSalesTable();
+};
+
+SalesReportManager.prototype.updatePaginationControls = function() {
+    const totalPages = Math.ceil(this.filteredTransactions.length / this.itemsPerPage);
+    const startIndex = (this.currentPage - 1) * this.itemsPerPage + 1;
+    const endIndex = Math.min(this.currentPage * this.itemsPerPage, this.filteredTransactions.length);
+    
+    // Update page info
+    document.getElementById('page-info').textContent = 
+        `Page ${this.currentPage} of ${totalPages} (${startIndex}-${endIndex} of ${this.filteredTransactions.length})`;
+    
+    // Update button states
+    document.getElementById('first-page').disabled = this.currentPage === 1;
+    document.getElementById('prev-page').disabled = this.currentPage === 1;
+    document.getElementById('next-page').disabled = this.currentPage === totalPages;
+    document.getElementById('last-page').disabled = this.currentPage === totalPages;
+};
+
+// Cleanup real-time listeners when leaving page
+window.addEventListener('beforeunload', function() {
+    const salesReportManager = window.salesReportManager;
+    if (salesReportManager) {
+        if (salesReportManager.saleTransactionsUnsubscribe) {
+            salesReportManager.saleTransactionsUnsubscribe();
+        }
+        if (salesReportManager.productsUnsubscribe) {
+            salesReportManager.productsUnsubscribe();
+        }
+        if (salesReportManager.categoriesUnsubscribe) {
+            salesReportManager.categoriesUnsubscribe();
+        }
+    }
+});
+
+// Initialize when DOM is loaded
+document.addEventListener('DOMContentLoaded', function() {
+    // Check if Firebase is initialized
+    if (typeof firebase === 'undefined' || !firebase.apps.length) {
+        showToast('Firebase not initialized. Please check your connection.', 'error');
+        return;
+    }
+    
+    var salesReportManager = new SalesReportManager();
+    salesReportManager.initialize().then(function() {
+        window.salesReportManager = salesReportManager;
+    }).catch(function(error) {5
+        console.error('Initialization error:', error);
+        showToast('Failed to initialize sales report system', 'error');
+    });
+});
+    </script>
+</body>
+</html>

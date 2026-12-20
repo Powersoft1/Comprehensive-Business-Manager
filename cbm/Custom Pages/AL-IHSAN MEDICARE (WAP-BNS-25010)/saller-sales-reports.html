@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Sales Report</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .sales-table th, .sales-table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .sales-table th {
+            background-color: var(--table-header-bg);
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .sales-table tr:hover {
+            background-color: var(--table-hover-bg);
+            cursor: pointer;
+        }
+
+        .sale-details-container {
+            background: var(--card-bg);
+            border-radius: var(--radius-md);
+            padding: 20px;
+            margin-top: 20px;
+            box-shadow: var(--shadow);
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90%;
+            max-width: 900px;
+            max-height: 85vh;
+            overflow-y: auto;
+            z-index: 1000;
+        }
+
+        .sale-details-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .sale-details-body {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .sale-info-section {
+            flex: 1;
+            min-width: 250px;
+        }
+
+        .sale-info-item {
+            margin-bottom: 12px;
+        }
+
+        .sale-info-label {
+            font-weight: 600;
+            color: var(--text-muted);
+            display: inline-block;
+            min-width: 120px;
+        }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 999;
+            display: none;
+        }
+
+        .payment-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+        .payment-cash { background: rgba(46,204,113,0.1); color: #2ecc71; }
+        .payment-card { background: rgba(52,152,219,0.1); color: #3498db; }
+        .payment-bank-transfer { background: rgba(155,89,182,0.1); color: #9b59b6; }
+        .payment-pos { background: rgba(241,196,15,0.1); color: #f1c40f; }
+        .payment-credit { background: rgba(231,76,60,0.1); color: #e74c3c; }
+        .payment-other { background: rgba(149,165,166,0.1); color: #95a5a6; }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-top: 20px;
+            gap: 10px;
+        }
+        
+        .pagination button {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            background: white;
+            color: black;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+        
+        .pagination button:hover:not(:disabled) {
+            background: #f5f5f5;
+        }
+        
+        .pagination button.active {
+            background: #4361ee;
+            color: white;
+            border-color: #4361ee;
+        }
+        
+        .pagination button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .pagination-info {
+            margin: 0 15px;
+            font-size: 14px;
+        }
+
+        .export-filter-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .filter-section {
+            background: var(--card-bg);
+            border-radius: var(--radius-md);
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow);
+        }
+
+        .filter-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            cursor: pointer;
+        }
+
+        .filter-content {
+            display: none;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .notice-banner {
+            background: linear-gradient(135deg, #4361ee, #3a0ca3);
+            color: white;
+            padding: 12px 20px;
+            border-radius: var(--radius-md);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        .notice-banner i {
+            font-size: 1.3rem;
+        }
+        .notice-banner span {
+            flex: 1;
+        }
+        .notice-banner .date-range {
+            background: rgba(255,255,255,0.2);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: 500;
+        }
+
+        .seller-only-badge {
+            background: #f72585;
+            color: white;
+            padding: 2px 12px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .date-filter-group {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+        .date-filter-group .btn {
+            padding: 5px 12px;
+            font-size: 0.85rem;
+        }
+        .date-filter-group .btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        /* Page Loader */
+        #page-loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            color: white;
+            font-size: 1.2rem;
+        }
+        #page-loader .loader-content {
+            text-align: center;
+        }
+        #page-loader .loader-content i {
+            font-size: 3rem;
+            margin-bottom: 15px;
+        }
+
+        @media (max-width: 768px) {
+            .sale-details-body {
+                flex-direction: column;
+            }
+            .sale-details-container {
+                width: 95%;
+                padding: 15px;
+                max-height: 90vh;
+            }
+            .export-filter-group {
+                flex-direction: column;
+            }
+            .filter-content {
+                grid-template-columns: 1fr;
+            }
+            .sale-info-label {
+                min-width: 100px;
+            }
+            .notice-banner {
+                flex-direction: column;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container" id="app-container">
+        <main class="main-content">
+            <div class="page-header">
+                <h1>
+                    <i class="fas fa-chart-line"></i> My Sales Report
+                    <span class="seller-only-badge"><i class="fas fa-user"></i> Sales Manager</span>
+                </h1>
+                <div class="header-actions">
+                    <div class="export-filter-group">
+                        <button id="export-sales-btn" class="btn btn-success">
+                            <i class="fas fa-file-export"></i> Export
+                        </button>
+                        <button id="toggle-filters-btn" class="btn btn-secondary">
+                            <i class="fas fa-filter"></i> Filters
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="notice-banner">
+                <i class="fas fa-info-circle"></i>
+                <span>You are viewing <strong>your own sales</strong>.</span>
+                <span class="date-range" id="date-range-display">Loading...</span>
+            </div>
+            
+            <div class="page-actions">
+                <div class="search-container">
+                    <i class="fas fa-search search-icon"></i>
+                    <input type="text" id="sales-search" placeholder="Search sales...">
+                    <i class="fas fa-times clear-search" id="clear-search"></i>
+                </div>
+            </div>
+
+            <div class="filter-section" id="filter-section">
+                <div class="filter-header" id="filter-toggle">
+                    <h3><i class="fas fa-filter"></i> Filter Sales Data</h3>
+                    <i class="fas fa-chevron-down"></i>
+                </div>
+                <div class="filter-content" id="filter-content">
+                    <div class="form-group">
+                        <label><i class="fas fa-calendar"></i> Date Range</label>
+                        <div class="date-filter-group" id="date-filter-group">
+                            <button class="btn btn-sm btn-secondary active" data-range="today">Today</button>
+                            <button class="btn btn-sm btn-secondary" data-range="yesterday">Yesterday</button>
+                            <button class="btn btn-sm btn-secondary" data-range="this_week">This Week</button>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="filter-category">Category</label>
+                        <select id="filter-category" class="form-control">
+                            <option value="">All Categories</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="filter-product">Product</label>
+                        <select id="filter-product" class="form-control" disabled>
+                            <option value="">All Products</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="filter-payment"><i class="fas fa-credit-card"></i> Payment Method</label>
+                        <select id="filter-payment" class="form-control">
+                            <option value="">All Methods</option>
+                            <option value="Cash">Cash</option>
+                            <option value="Card">Card</option>
+                            <option value="Bank Transfer">Bank Transfer</option>
+                            <option value="POS">POS</option>
+                            <option value="Credit">Credit</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <button id="apply-filters" class="btn btn-primary">Apply Filters</button>
+                        <button id="reset-filters" class="btn btn-secondary">Reset</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="table-container">
+                <table class="table sales-table">
+                    <thead>
+                        <tr>
+                            <th class="long1-col">Sale Date</th>
+                            <th>Sale ID</th>
+                            <th>Customer Name</th>
+                            <th>Product</th>
+                            <th>Category</th>
+                            <th>Quantity</th>
+                            <th>Price (₦)</th>
+                            <th>Total (₦)</th>
+                            <th>Payment Method</th>
+                        </tr>
+                    </thead>
+                    <tbody id="sales-data">
+                        <tr><td colspan="9" class="text-center">Loading sales data...</td></tr>
+                    </tbody>
+                </table>
+                
+                <div class="pagination" id="pagination-controls">
+                    <button id="first-page" disabled>First</button>
+                    <button id="prev-page" disabled>Previous</button>
+                    <span class="pagination-info" id="page-info">Page 1 of 1</span>
+                    <button id="next-page" disabled>Next</button>
+                    <button id="last-page" disabled>Last</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Sale Details Modal -->
+    <div class="modal-overlay" id="sale-details-overlay"></div>
+    <div class="sale-details-container" id="sale-details">
+        <div class="sale-details-header">
+            <h3><i class="fas fa-receipt"></i> Sale Transaction Details</h3>
+            <button id="close-details" class="btn btn-sm btn-secondary">
+                <i class="fas fa-times"></i> Close
+            </button>
+        </div>
+        
+        <div class="sale-details-body">
+            <div class="sale-info-section">
+                <div class="sale-info-item">
+                    <span class="sale-info-label">Sale ID:</span>
+                    <span id="detail-sale-id"></span>
+                </div>
+                <div class="sale-info-item">
+                    <span class="sale-info-label">Transaction ID:</span>
+                    <span id="detail-transaction-id"></span>
+                </div>
+                <div class="sale-info-item">
+                    <span class="sale-info-label">Sale Date:</span>
+                    <span id="detail-sale-date"></span>
+                </div>
+                <div class="sale-info-item">
+                    <span class="sale-info-label">Customer Name:</span>
+                    <span id="detail-customer-name"></span>
+                </div>
+            </div>
+            
+            <div class="sale-info-section">
+                <div class="sale-info-item">
+                    <span class="sale-info-label">Product:</span>
+                    <span id="detail-product-name"></span>
+                </div>
+                <div class="sale-info-item">
+                    <span class="sale-info-label">Category:</span>
+                    <span id="detail-category"></span>
+                </div>
+                <div class="sale-info-item">
+                    <span class="sale-info-label">Quantity:</span>
+                    <span id="detail-quantity"></span>
+                </div>
+                <div class="sale-info-item">
+                    <span class="sale-info-label">Unit Price:</span>
+                    <span id="detail-sale-price"></span>
+                </div>
+            </div>
+            
+            <div class="sale-info-section">
+                <div class="sale-info-item">
+                    <span class="sale-info-label">Subtotal:</span>
+                    <span id="detail-subtotal"></span>
+                </div>
+                <div class="sale-info-item">
+                    <span class="sale-info-label">Discount:</span>
+                    <span id="detail-discount"></span>
+                </div>
+                <div class="sale-info-item">
+                    <span class="sale-info-label">Total Amount:</span>
+                    <span id="detail-total-amount" style="font-weight: bold; color: var(--primary);"></span>
+                </div>
+                <div class="sale-info-item">
+                    <span class="sale-info-label">Payment Method:</span>
+                    <span id="detail-payment-method"></span>
+                </div>
+            </div>
+            
+            <div class="sale-info-section">
+                <div class="sale-info-item">
+                    <span class="sale-info-label">Sale Notes:</span>
+                    <span id="detail-description"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="gen"></div>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+
+    <script src="js/common.js"></script>
+    <script src="js/db.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/header-sidebar.js"></script>
+    
+    <script>
+        // Page Loader Management
+        function showPageLoader() {
+            let loader = document.getElementById('page-loader');
+            if (!loader) {
+                loader = document.createElement('div');
+                loader.id = 'page-loader';
+                loader.innerHTML = `
+                    <div class="loader-content">
+                        <i class="fas fa-spinner fa-spin"></i>
+                        <p>Loading Your Sales Data...</p>
+                    </div>
+                `;
+                document.body.appendChild(loader);
+            }
+            loader.style.display = 'flex';
+        }
+
+        function hidePageLoader() {
+            const loader = document.getElementById('page-loader');
+            if (loader) {
+                loader.style.display = 'none';
+            }
+        }
+
+        // Firebase DB functions
+        const FirebaseDB = {
+            getAllRecords: async function(collectionName) {
+                try {
+                    let snapshot;
+                    if (collectionName === 'products' || collectionName === 'categories') {
+                        snapshot = await firebase.firestore().collection('database').doc('inventory').collection(collectionName).get();
+                    } else if (collectionName === 'sales' || collectionName === 'sale_transactions') {
+                        snapshot = await firebase.firestore().collection('database').doc('sales').collection(collectionName).get();
+                    } else {
+                        snapshot = await firebase.firestore().collection('database').doc(collectionName).collection(collectionName).get();
+                    }
+                    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                } catch (error) {
+                    console.error('Error getting records:', error);
+                    throw error;
+                }
+            }
+        };
+
+        window.getAllRecords = FirebaseDB.getAllRecords.bind(FirebaseDB);
+
+        // Auth functions
+        function getCurrentUser() {
+            return new Promise((resolve) => {
+                firebase.auth().onAuthStateChanged(async (user) => {
+                    if (!user) { resolve(null); return; }
+                    try {
+                        const cachedUser = sessionStorage.getItem(`user_${user.uid}`);
+                        if (cachedUser) { resolve({ uid: user.uid, ...JSON.parse(cachedUser) }); return; }
+                        const doc = await firebase.firestore().collection('users').doc(user.uid).get();
+                        if (doc.exists) {
+                            const userData = doc.data();
+                            sessionStorage.setItem(`user_${user.uid}`, JSON.stringify(userData));
+                            resolve({ uid: user.uid, ...userData });
+                        } else {
+                            resolve({ uid: user.uid, fullName: user.displayName || 'Unknown User' });
+                        }
+                    } catch (error) {
+                        console.error('Error getting user:', error);
+                        resolve({ uid: user.uid, fullName: 'Unknown User' });
+                    }
+                });
+            });
+        }
+
+        function getCurrentUserRole() {
+            return new Promise((resolve) => {
+                firebase.auth().onAuthStateChanged(async (user) => {
+                    if (!user) { resolve(null); return; }
+                    try {
+                        const cachedUser = sessionStorage.getItem(`user_${user.uid}`);
+                        if (cachedUser) { resolve(JSON.parse(cachedUser).role); return; }
+                        const doc = await firebase.firestore().collection('users').doc(user.uid).get();
+                        if (doc.exists) {
+                            const userData = doc.data();
+                            sessionStorage.setItem(`user_${user.uid}`, JSON.stringify(userData));
+                            resolve(userData.role);
+                        } else { resolve(null); }
+                    } catch (error) { console.error('Error getting user role:', error); resolve(null); }
+                });
+            });
+        }
+
+        function isSalesManager(role) {
+            return role === 'sales manager' || role === 'sales_manager';
+        }
+
+        // Main Sales Manager Report Class
+        function SalesManagerReport() {
+            this.saleTransactions = [];
+            this.products = [];
+            this.categories = [];
+            this.sales = [];
+            this.currentUser = null;
+            this.currentUserRole = null;
+            this.selectedDateRange = 'today';
+            this.filteredTransactions = [];
+            this.unsubscribes = [];
+            this.currentPage = 1;
+            this.itemsPerPage = 10;
+            this.isLoading = true;
+        }
+
+        SalesManagerReport.prototype.getDateRange = function(rangeType) {
+            const today = new Date();
+            let startDate, endDate;
+            
+            switch(rangeType) {
+                case 'today':
+                    startDate = new Date(today);
+                    startDate.setHours(0, 0, 0, 0);
+                    endDate = new Date(today);
+                    endDate.setHours(23, 59, 59, 999);
+                    break;
+                case 'yesterday':
+                    const yesterday = new Date(today);
+                    yesterday.setDate(today.getDate() - 1);
+                    startDate = new Date(yesterday);
+                    startDate.setHours(0, 0, 0, 0);
+                    endDate = new Date(yesterday);
+                    endDate.setHours(23, 59, 59, 999);
+                    break;
+                case 'this_week':
+                default:
+                    startDate = new Date(today);
+                    startDate.setDate(today.getDate() - 7);
+                    startDate.setHours(0, 0, 0, 0);
+                    endDate = new Date(today);
+                    endDate.setHours(23, 59, 59, 999);
+                    break;
+            }
+            return { startDate, endDate };
+        };
+
+        SalesManagerReport.prototype.getDateRangeDisplay = function(rangeType) {
+            const range = this.getDateRange(rangeType);
+            const start = range.startDate.toLocaleDateString('en-NG', { month: 'short', day: 'numeric', year: 'numeric' });
+            const end = range.endDate.toLocaleDateString('en-NG', { month: 'short', day: 'numeric', year: 'numeric' });
+            
+            if (rangeType === 'today') return `Today (${start})`;
+            if (rangeType === 'yesterday') return `Yesterday (${start})`;
+            return `This Week (${start} - ${end})`;
+        };
+
+        SalesManagerReport.prototype.updateDateRangeDisplay = function() {
+            document.getElementById('date-range-display').textContent = this.getDateRangeDisplay(this.selectedDateRange);
+        };
+
+        SalesManagerReport.prototype.updateDateFilterButtons = function(activeRange) {
+            const buttons = document.querySelectorAll('.date-filter-group .btn');
+            buttons.forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.dataset.range === activeRange) {
+                    btn.classList.add('active');
+                }
+            });
+        };
+
+        SalesManagerReport.prototype.initialize = async function() {
+            showPageLoader();
+            
+            try {
+                this.currentUser = await getCurrentUser();
+                this.currentUserRole = await getCurrentUserRole();
+                
+                // Verify user is a sales manager
+                if (!isSalesManager(this.currentUserRole)) {
+                    hidePageLoader();
+                    showToast('Access denied. This page is only for Sales Managers.', 'error');
+                    setTimeout(() => {
+                        window.location.href = 'index.html';
+                    }, 2000);
+                    return;
+                }
+                
+                await this.loadInitialData();
+                this.setupEventListeners();
+                this.populateCategoryFilter();
+                this.populateProductFilter();
+                
+                // Set default date range to Today
+                this.selectedDateRange = 'today';
+                this.updateDateRangeDisplay();
+                this.updateDateFilterButtons('today');
+                
+                await this.applyFilters();
+                this.isLoading = false;
+                hidePageLoader();
+                showToast('Your sales data loaded successfully', 'success');
+            } catch (error) {
+                console.error('Initialization error:', error);
+                this.isLoading = false;
+                hidePageLoader();
+                showToast('Error loading sales data. Please refresh.', 'error');
+            }
+        };
+
+        SalesManagerReport.prototype.loadInitialData = async function() {
+            const db = firebase.firestore();
+            const [saleTransactions, products, categories, sales] = await Promise.all([
+                db.collection('database').doc('sales').collection('sale_transactions').get(),
+                db.collection('database').doc('inventory').collection('products').get(),
+                db.collection('database').doc('inventory').collection('categories').get(),
+                db.collection('database').doc('sales').collection('sales').get()
+            ]);
+            this.saleTransactions = saleTransactions.docs.map(d => ({ id: d.id, ...d.data() }));
+            this.products = products.docs.map(d => ({ id: d.id, ...d.data() }));
+            this.categories = categories.docs.map(d => ({ id: d.id, ...d.data() }));
+            this.sales = sales.docs.map(d => ({ id: d.id, ...d.data() }));
+            
+            this.salesMap = {};
+            this.sales.forEach(sale => { this.salesMap[sale.id] = sale; });
+            
+            await this.processData();
+            this.setupRealTimeListeners();
+        };
+
+        SalesManagerReport.prototype.setupRealTimeListeners = function() {
+            var self = this;
+            
+            const saleTransactionsUnsub = firebase.firestore()
+                .collection('database').doc('sales').collection('sale_transactions')
+                .onSnapshot(async (snapshot) => {
+                    for (const change of snapshot.docChanges()) {
+                        if (change.type === 'added' || change.type === 'modified') {
+                            const item = { id: change.doc.id, ...change.doc.data() };
+                            const index = self.saleTransactions.findIndex(i => i.id === item.id);
+                            if (index !== -1) self.saleTransactions[index] = item;
+                            else self.saleTransactions.push(item);
+                        } else if (change.type === 'removed') {
+                            self.saleTransactions = self.saleTransactions.filter(i => i.id !== change.doc.id);
+                        }
+                    }
+                    await self.processData();
+                    if (!self.isLoading) self.applyFilters();
+                });
+            self.unsubscribes.push(saleTransactionsUnsub);
+            
+            const salesUnsub = firebase.firestore()
+                .collection('database').doc('sales').collection('sales')
+                .onSnapshot((snapshot) => {
+                    for (const change of snapshot.docChanges()) {
+                        if (change.type === 'added' || change.type === 'modified') {
+                            const item = { id: change.doc.id, ...change.doc.data() };
+                            const index = self.sales.findIndex(i => i.id === item.id);
+                            if (index !== -1) self.sales[index] = item;
+                            else self.sales.push(item);
+                            self.salesMap[item.id] = item;
+                        } else if (change.type === 'removed') {
+                            self.sales = self.sales.filter(i => i.id !== change.doc.id);
+                            delete self.salesMap[change.doc.id];
+                        }
+                    }
+                    if (!self.isLoading) self.applyFilters();
+                });
+            self.unsubscribes.push(salesUnsub);
+            
+            const productsUnsub = firebase.firestore()
+                .collection('database').doc('inventory').collection('products')
+                .onSnapshot((snapshot) => {
+                    for (const change of snapshot.docChanges()) {
+                        const product = { id: change.doc.id, ...change.doc.data() };
+                        const index = self.products.findIndex(p => p.id === product.id);
+                        if (index !== -1) self.products[index] = product;
+                        else self.products.push(product);
+                    }
+                    if (!self.isLoading) self.applyFilters();
+                });
+            self.unsubscribes.push(productsUnsub);
+        };
+
+        SalesManagerReport.prototype.processData = async function() {
+            var self = this;
+            var processPromises = this.saleTransactions.map(async (transaction) => {
+                var product = self.products.find(p => p.id === transaction.productId) || {};
+                var category = self.categories.find(c => c.id === product.category) || {};
+                transaction.productName = product.name || 'N/A';
+                transaction.categoryName = category.name || 'N/A';
+                transaction.totalAmount = (transaction.quantity || 0) * (transaction.price || 0);
+                
+                var sale = self.salesMap[transaction.saleId];
+                if (sale) {
+                    transaction.paymentMethod = sale.paymentMethod || 'Cash';
+                    transaction.customerName = sale.customerName || 'Walk-in Customer';
+                    transaction.saleDescription = sale.saleDescription || '';
+                    transaction.discount = sale.discount || 0;
+                    transaction.subtotal = sale.subtotal || transaction.totalAmount;
+                    transaction.createdBy = sale.createdBy || transaction.createdBy;
+                } else {
+                    transaction.paymentMethod = 'Cash';
+                    transaction.customerName = 'Walk-in Customer';
+                    transaction.saleDescription = '';
+                    transaction.discount = 0;
+                    transaction.subtotal = transaction.totalAmount;
+                }
+                return transaction;
+            });
+            this.saleTransactions = await Promise.all(processPromises);
+            this.saleTransactions.sort((a, b) => new Date(b.datetime || b.date || b.createdAt) - new Date(a.datetime || a.date || a.createdAt));
+        };
+
+        SalesManagerReport.prototype.populateCategoryFilter = function() {
+            const select = document.getElementById('filter-category');
+            select.innerHTML = '<option value="">All Categories</option>';
+            this.categories.forEach(c => { const opt = document.createElement('option'); opt.value = c.id; opt.textContent = c.name; select.appendChild(opt); });
+        };
+
+        SalesManagerReport.prototype.populateProductFilter = function() {
+            const select = document.getElementById('filter-product');
+            select.innerHTML = '<option value="">All Products</option>';
+            this.products.forEach(p => { const opt = document.createElement('option'); opt.value = p.id; opt.textContent = p.name; select.appendChild(opt); });
+            select.disabled = false;
+        };
+
+        SalesManagerReport.prototype.updateProductFilter = function(categoryId) {
+            const select = document.getElementById('filter-product');
+            select.innerHTML = '<option value="">All Products</option>';
+            const filtered = categoryId ? this.products.filter(p => p.category === categoryId) : this.products;
+            filtered.forEach(p => { const opt = document.createElement('option'); opt.value = p.id; opt.textContent = p.name; select.appendChild(opt); });
+            select.disabled = false;
+        };
+
+        SalesManagerReport.prototype.applyFilters = function() {
+            var self = this;
+            const categoryFilter = document.getElementById('filter-category').value;
+            const productFilter = document.getElementById('filter-product').value;
+            const paymentFilter = document.getElementById('filter-payment').value;
+            
+            const dateRange = this.getDateRange(this.selectedDateRange);
+            
+            // Filter transactions - only current user's and within date range
+            this.filteredTransactions = this.saleTransactions.filter(t => {
+                const transDate = new Date(t.datetime || t.date || t.createdAt);
+                const matchesDate = transDate >= dateRange.startDate && transDate <= dateRange.endDate;
+                const matchesSeller = t.createdBy === this.currentUser.uid;
+                
+                const product = self.products.find(p => p.id === t.productId) || {};
+                const matchesCategory = !categoryFilter || product.category === categoryFilter;
+                const matchesProduct = !productFilter || t.productId === productFilter;
+                const matchesPayment = !paymentFilter || t.paymentMethod === paymentFilter;
+                
+                return matchesDate && matchesSeller && matchesCategory && matchesProduct && matchesPayment;
+            });
+            
+            this.currentPage = 1;
+            this.renderSalesTable();
+            this.updateDateRangeDisplay();
+        };
+
+        SalesManagerReport.prototype.resetFilters = function() {
+            document.getElementById('filter-category').value = '';
+            document.getElementById('filter-product').value = '';
+            document.getElementById('filter-payment').value = '';
+            this.selectedDateRange = 'today';
+            this.updateDateFilterButtons('today');
+            this.updateProductFilter('');
+            this.applyFilters();
+            showToast('Filters reset to Today', 'success');
+        };
+
+        SalesManagerReport.prototype.renderSalesTable = function() {
+            const tbody = document.getElementById('sales-data');
+            tbody.innerHTML = '';
+            
+            if (this.filteredTransactions.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="9" class="text-center">No sales transactions found</td></tr>';
+                this.updatePaginationControls();
+                return;
+            }
+            
+            const startIndex = (this.currentPage - 1) * this.itemsPerPage;
+            const endIndex = Math.min(startIndex + this.itemsPerPage, this.filteredTransactions.length);
+            const transactionsToShow = this.filteredTransactions.slice(startIndex, endIndex);
+            
+            var self = this;
+            transactionsToShow.forEach(transaction => {
+                var row = document.createElement('tr');
+                row.dataset.id = transaction.id;
+                var displayDate = transaction.datetime || transaction.date || transaction.createdAt;
+                var paymentClass = this.getPaymentClass(transaction.paymentMethod);
+                
+                row.innerHTML = `
+                    <td>${formatDate(displayDate)}</td>
+                    <td>${transaction.saleId || 'N/A'}</td>
+                    <td>${transaction.customerName || 'Walk-in Customer'}</td>
+                    <td>${transaction.productName}</td>
+                    <td>${transaction.categoryName}</td>
+                    <td>${transaction.quantity || 0}</td>
+                    <td>${formatCurrency(transaction.price || 0)}</td>
+                    <td>${formatCurrency(transaction.totalAmount || 0)}</td>
+                    <td><span class="payment-badge ${paymentClass}">${transaction.paymentMethod || 'Cash'}</span></td>
+                `;
+                row.addEventListener('click', () => self.showSaleDetails(transaction.id));
+                tbody.appendChild(row);
+            });
+            this.updatePaginationControls();
+        };
+
+        SalesManagerReport.prototype.getPaymentClass = function(method) {
+            if (!method) return 'payment-cash';
+            switch(method.toLowerCase()) {
+                case 'cash': return 'payment-cash';
+                case 'card': return 'payment-card';
+                case 'bank transfer': return 'payment-bank-transfer';
+                case 'pos': return 'payment-pos';
+                case 'credit': return 'payment-credit';
+                default: return 'payment-other';
+            }
+        };
+
+        SalesManagerReport.prototype.showSaleDetails = function(transactionId) {
+            var transaction = this.filteredTransactions.find(t => t.id === transactionId);
+            if (!transaction) return;
+            
+            var displayDate = transaction.datetime || transaction.date || transaction.createdAt;
+            var paymentClass = this.getPaymentClass(transaction.paymentMethod);
+            
+            document.getElementById('detail-sale-id').textContent = transaction.saleId || 'N/A';
+            document.getElementById('detail-transaction-id').textContent = transaction.id;
+            document.getElementById('detail-sale-date').textContent = formatDate(displayDate);
+            document.getElementById('detail-customer-name').textContent = transaction.customerName || 'Walk-in Customer';
+            document.getElementById('detail-product-name').textContent = transaction.productName;
+            document.getElementById('detail-category').textContent = transaction.categoryName;
+            document.getElementById('detail-quantity').textContent = transaction.quantity || 0;
+            document.getElementById('detail-sale-price').textContent = formatCurrency(transaction.price || 0);
+            document.getElementById('detail-subtotal').textContent = formatCurrency(transaction.subtotal || transaction.totalAmount);
+            document.getElementById('detail-discount').textContent = formatCurrency(transaction.discount || 0);
+            document.getElementById('detail-total-amount').innerHTML = formatCurrency(transaction.totalAmount || 0);
+            document.getElementById('detail-payment-method').innerHTML = `<span class="payment-badge ${paymentClass}">${transaction.paymentMethod || 'Cash'}</span>`;
+            document.getElementById('detail-description').textContent = transaction.saleDescription || 'No description';
+            
+            document.getElementById('sale-details-overlay').style.display = 'block';
+            document.getElementById('sale-details').style.display = 'block';
+        };
+
+        SalesManagerReport.prototype.setupEventListeners = function() {
+            var self = this;
+            
+            // Date filter buttons
+            document.querySelectorAll('.date-filter-group .btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const range = this.dataset.range;
+                    self.selectedDateRange = range;
+                    self.updateDateFilterButtons(range);
+                    self.applyFilters();
+                    showToast(`Showing ${range.replace('_', ' ')} data`, 'info');
+                });
+            });
+            
+            document.getElementById('filter-toggle').addEventListener('click', function() {
+                const content = document.getElementById('filter-content');
+                const icon = this.querySelector('.fa-chevron-down');
+                if (content.style.display === 'none' || content.style.display === '') {
+                    content.style.display = 'grid';
+                    icon.classList.remove('fa-chevron-down');
+                    icon.classList.add('fa-chevron-up');
+                } else {
+                    content.style.display = 'none';
+                    icon.classList.remove('fa-chevron-up');
+                    icon.classList.add('fa-chevron-down');
+                }
+            });
+            
+            document.getElementById('filter-category').addEventListener('change', function() { 
+                self.updateProductFilter(this.value); 
+            });
+            
+            document.getElementById('apply-filters').addEventListener('click', () => self.applyFilters());
+            document.getElementById('reset-filters').addEventListener('click', () => self.resetFilters());
+            document.getElementById('toggle-filters-btn').addEventListener('click', () => document.getElementById('filter-toggle').click());
+            
+            document.getElementById('sales-search').addEventListener('input', function(e) {
+                var term = e.target.value.toLowerCase();
+                var rows = document.querySelectorAll('#sales-data tr');
+                rows.forEach(row => {
+                    if (row.cells.length > 0) {
+                        var text = Array.from(row.cells).map(c => c.textContent.toLowerCase()).join(' ');
+                        row.style.display = text.includes(term) ? '' : 'none';
+                    }
+                });
+                document.getElementById('clear-search').style.display = term ? 'block' : 'none';
+            });
+            document.getElementById('clear-search').addEventListener('click', function() {
+                document.getElementById('sales-search').value = '';
+                document.getElementById('sales-search').dispatchEvent(new Event('input'));
+            });
+            
+            document.getElementById('close-details').addEventListener('click', () => {
+                document.getElementById('sale-details-overlay').style.display = 'none';
+                document.getElementById('sale-details').style.display = 'none';
+            });
+            document.getElementById('sale-details-overlay').addEventListener('click', () => {
+                document.getElementById('sale-details-overlay').style.display = 'none';
+                document.getElementById('sale-details').style.display = 'none';
+            });
+            
+            document.getElementById('first-page').addEventListener('click', () => self.goToPage(1));
+            document.getElementById('prev-page').addEventListener('click', () => self.goToPage(self.currentPage - 1));
+            document.getElementById('next-page').addEventListener('click', () => self.goToPage(self.currentPage + 1));
+            document.getElementById('last-page').addEventListener('click', () => {
+                const totalPages = Math.ceil(self.filteredTransactions.length / self.itemsPerPage);
+                self.goToPage(totalPages);
+            });
+            
+            document.getElementById('export-sales-btn').addEventListener('click', () => this.exportToCSV());
+        };
+
+        SalesManagerReport.prototype.goToPage = function(pageNumber) {
+            const totalPages = Math.ceil(this.filteredTransactions.length / this.itemsPerPage);
+            if (pageNumber < 1 || pageNumber > totalPages) return;
+            this.currentPage = pageNumber;
+            this.renderSalesTable();
+        };
+
+        SalesManagerReport.prototype.updatePaginationControls = function() {
+            const totalPages = Math.ceil(this.filteredTransactions.length / this.itemsPerPage);
+            const startIndex = (this.currentPage - 1) * this.itemsPerPage + 1;
+            const endIndex = Math.min(this.currentPage * this.itemsPerPage, this.filteredTransactions.length);
+            document.getElementById('page-info').textContent = `Page ${this.currentPage} of ${totalPages} (${startIndex}-${endIndex} of ${this.filteredTransactions.length})`;
+            document.getElementById('first-page').disabled = this.currentPage === 1;
+            document.getElementById('prev-page').disabled = this.currentPage === 1;
+            document.getElementById('next-page').disabled = this.currentPage === totalPages;
+            document.getElementById('last-page').disabled = this.currentPage === totalPages;
+        };
+
+        SalesManagerReport.prototype.exportToCSV = function() {
+            var data = this.filteredTransactions.length > 0 ? this.filteredTransactions : this.saleTransactions;
+            if (data.length === 0) { showToast('No data to export', 'warning'); return; }
+            
+            var headers = ['Sale Date', 'Sale ID', 'Customer Name', 'Product', 'Category', 'Quantity', 'Price', 'Total', 'Payment Method'];
+            var csvRows = [headers.join(',')];
+            
+            data.forEach(t => {
+                var displayDate = t.datetime || t.date || t.createdAt;
+                var row = [
+                    `"${formatDate(displayDate)}"`,
+                    `"${t.saleId || 'N/A'}"`,
+                    `"${t.customerName || 'Walk-in Customer'}"`,
+                    `"${t.productName}"`,
+                    `"${t.categoryName}"`,
+                    t.quantity || 0,
+                    t.price || 0,
+                    t.totalAmount || 0,
+                    `"${t.paymentMethod || 'Cash'}"`
+                ];
+                csvRows.push(row.join(','));
+            });
+            
+            var blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            var link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `my-sales-report-${new Date().toISOString().slice(0, 10)}.csv`;
+            link.click();
+            URL.revokeObjectURL(link.href);
+            showToast('Exported as CSV', 'success');
+        };
+
+        window.addEventListener('beforeunload', function() {
+            if (window.salesManagerReport) {
+                window.salesManagerReport.unsubscribes.forEach(unsub => { if (unsub) unsub(); });
+            }
+        });
+
+        document.addEventListener('DOMContentLoaded', function() {
+            if (typeof firebase === 'undefined') { 
+                showToast('Firebase not initialized', 'error'); 
+                return; 
+            }
+            var manager = new SalesManagerReport();
+            manager.initialize();
+            window.salesManagerReport = manager;
+        });
+    </script>
+</body>
+</html>

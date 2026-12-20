@@ -1,0 +1,2536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Orders & Sales</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        /* Page loading overlay */
+        .page-loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 255, 255, 0.9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            flex-direction: column;
+        }
+        
+        .page-loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid var(--border-color);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .page-loading-text {
+            font-size: 1.2rem;
+            color: var(--text-muted);
+        }
+        
+        /* Specific styles for edit page */
+        .search-container {
+            max-width: 600px;
+            margin: 0 auto 30px;
+        }
+        
+        .search-box {
+            position: relative;
+            width: 100%;
+        }
+        
+        .search-box input {
+            width: 100%;
+            padding: 15px 20px 15px 50px;
+            font-size: 16px;
+            color: black;
+            border: 2px solid var(--border-color);
+            border-radius: var(--radius-md);
+            transition: var(--transition);
+        }
+        
+        .search-box input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.2);
+        }
+        
+        .search-icon {
+            position: absolute;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 18px;
+        }
+        
+        .info-card {
+            background: var(--card-bg);
+            border-radius: var(--radius-md);
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow);
+            border-left: 4px solid var(--primary);
+        }
+        
+        .info-card h3 {
+            margin-top: 0;
+            margin-bottom: 15px;
+            color: var(--primary);
+        }
+        
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .info-item {
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .info-label {
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+        }
+        
+        .info-value {
+            font-size: 16px;
+        }
+        
+        .edit-form {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border-color);
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .form-group {
+            margin-bottom: 0;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+            justify-content: flex-end;
+        }
+        
+        .items-table {
+            width: 100%;
+            margin: 20px 0;
+        }
+        
+        .items-table th {
+            background: var(--table-header-bg);
+            font-weight: 600;
+            padding: 12px 15px;
+        }
+        
+        .items-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .items-table tr:hover {
+            background: var(--table-hover-bg);
+        }
+        
+        .type-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        
+        .type-order {
+            background: rgba(67, 97, 238, 0.1);
+            color: var(--primary);
+        }
+        
+        .type-sale {
+            background: rgba(40, 167, 69, 0.1);
+            color: #28a745;
+        }
+        
+        .loading-indicator {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-muted);
+        }
+        
+        .loading-indicator i {
+            font-size: 2rem;
+            margin-bottom: 15px;
+            color: var(--primary);
+        }
+        
+        .requests-list {
+            margin-top: 30px;
+        }
+        
+        .requests-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .request-item {
+            background: var(--card-bg);
+            border-radius: var(--radius-md);
+            padding: 15px;
+            margin-bottom: 10px;
+            box-shadow: var(--shadow);
+            border-left: 4px solid var(--warning);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        
+        .request-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .request-item.completed {
+            border-left-color: var(--success);
+        }
+        
+        .request-item.cancelled {
+            border-left-color: var(--danger);
+        }
+        
+        .request-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        
+        /* Warning styles */
+        .sold-warning {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: var(--radius-sm);
+            padding: 12px;
+            margin: 10px 0;
+            color: #856404;
+        }
+        
+        .sold-warning i {
+            color: #f39c12;
+            margin-right: 8px;
+        }
+        
+        .field-disabled {
+            background-color: #f5f5f5;
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+        
+        /* Request details modal styles */
+        .request-details-modal .modal-content {
+            max-width: 700px;
+        }
+        
+        .change-details {
+            margin: 15px 0;
+            padding: 15px;
+            background: var(--table-hover-bg);
+            border-radius: var(--radius-sm);
+        }
+        
+        .change-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .change-row:last-child {
+            border-bottom: none;
+        }
+        
+        .change-field {
+            font-weight: 600;
+            color: var(--primary);
+            min-width: 150px;
+        }
+        
+        .change-values {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-grow: 1;
+            justify-content: flex-end;
+        }
+        
+        .original-value {
+            text-decoration: line-through;
+            color: var(--text-muted);
+        }
+        
+        .new-value {
+            color: var(--success);
+            font-weight: 600;
+        }
+        
+        .request-status {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .status-pending {
+            background: rgba(248, 150, 30, 0.1);
+            color: var(--warning);
+        }
+        
+        .status-completed {
+            background: rgba(46, 204, 113, 0.1);
+            color: var(--success);
+        }
+        
+        .status-cancelled {
+            background: rgba(231, 76, 60, 0.1);
+            color: var(--danger);
+        }
+        
+        /* Confirmation code styles */
+        .confirmation-code-display {
+            font-family: monospace;
+            font-size: 1.2em;
+            letter-spacing: 2px;
+            padding: 5px 10px;
+            background: #f8f9fa;
+            border-radius: 4px;
+            border: 1px solid #dee2e6;
+        }
+        
+        .code-masked {
+            color: var(--text-muted);
+            font-style: italic;
+        }
+        
+        @media (max-width: 768px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+            
+            .action-buttons {
+                flex-direction: column;
+            }
+            
+            .change-values {
+                flex-direction: column;
+                align-items: flex-end;
+                gap: 5px;
+            }
+            
+            .change-row {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 5px;
+            }
+            
+            .change-field {
+                min-width: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Page Loading Overlay -->
+    <div id="page-loading" class="page-loading-overlay" style="display: flex;">
+        <div class="page-loading-spinner"></div>
+        <div class="page-loading-text">Loading Edit System...</div>
+    </div>
+    
+    <div class="app-container" id="app-container" style="display: none;">
+        <main class="main-content">
+            <div class="page-header">
+                <h1><i class="fas fa-edit"></i> Edit Orders & Sales</h1>
+            </div>
+            
+            <div class="search-container">
+                <div class="search-box">
+                    <i class="fas fa-search search-icon"></i>
+                    <input type="text" id="record-search" placeholder="Enter Order ID or Sale ID (e.g., ORD-123 or sale-123456789)">
+                </div>
+            </div>
+            
+            <div id="record-details" style="display: none;">
+                <div class="info-card">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                        <h3 id="record-type">Record Details</h3>
+                        <span id="record-type-badge" class="type-badge"></span>
+                    </div>
+                    
+                    <div class="info-grid" id="record-info">
+                        <!-- Record info will be loaded here -->
+                    </div>
+                    
+                    <!-- Sold warning for orders -->
+                    <div id="sold-warning" class="sold-warning" style="display: none;">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <span id="sold-warning-text"></span>
+                    </div>
+                    
+                    <div id="order-items-section" style="display: none;">
+                        <h4 style="margin: 25px 0 15px;">Order Items</h4>
+                        <div class="table-container">
+                            <table class="items-table">
+                                <thead>
+                                    <tr>
+                                        <th>Product</th>
+                                        <th>Current Quantity</th>
+                                        <th>Current Cost</th>
+                                        <th>Edit Quantity</th>
+                                        <th>Edit Cost</th>
+                                        <th>Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="order-items-list">
+                                    <!-- Order items will be loaded here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <div id="sale-items-section" style="display: none;">
+                        <h4 style="margin: 25px 0 15px;">Sale Items</h4>
+                        <div class="table-container">
+                            <table class="items-table">
+                                <thead>
+                                    <tr>
+                                        <th>Product</th>
+                                        <th>Current Quantity</th>
+                                        <th>Current Selling Price</th>
+                                        <th>Current Cost</th>
+                                        <th>Edit Quantity</th>
+                                        <th>Edit Selling Price</th>
+                                        <th>Edit Cost</th>
+                                        <th>Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="sale-items-list">
+                                    <!-- Sale items will be loaded here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <div class="edit-form">
+                        <div class="form-group">
+                            <label for="edit-notes">Edit Notes</label>
+                            <textarea id="edit-notes" class="form-control" rows="3" placeholder="Add notes about this edit..."></textarea>
+                        </div>
+                        
+                        <div class="action-buttons">
+                            <button type="button" id="cancel-edit" class="btn btn-secondary">
+                                <i class="fas fa-times"></i> Cancel
+                            </button>
+                            <button type="button" id="submit-edit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> Save Changes
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="requests-list" id="requests-list" style="display: none;">
+                <div class="requests-header">
+                    <h3><i class="fas fa-history"></i> Recent Edit Requests</h3>
+                </div>
+                <div id="requests-container">
+                    <!-- Edit requests will be loaded here -->
+                </div>
+                <div id="no-requests-message" class="loading-indicator" style="display: none;">
+                    <i class="fas fa-inbox"></i>
+                    <p>No recent edit requests found</p>
+                </div>
+            </div>
+            
+            <div id="loading-indicator" class="loading-indicator" style="display: none;">
+                <i class="fas fa-spinner fa-spin"></i>
+                <p>Loading record details...</p>
+            </div>
+            
+            <div id="no-results" class="loading-indicator" style="display: none;">
+                <i class="fas fa-search"></i>
+                <p>Enter an Order ID or Sale ID to view and edit details</p>
+            </div>
+        </main>
+    </div>
+
+    <!-- Confirmation Code Modal -->
+    <div id="confirmation-modal" class="modal">
+        <div class="modal-content" style="max-width: 500px;">
+            <div class="modal-header">
+                <h2><i class="fas fa-shield-alt"></i> Confirmation Required</h2>
+                <button class="close-modal" id="close-confirmation-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="confirmation-message">
+                    <p>Changes to quantity or selling price require confirmation from the Sales Manager.</p>
+                    <p>A request has been sent. Please wait for the Sales Manager to generate a confirmation code.</p>
+                </div>
+                
+                <div id="code-input-section" style="margin-top: 20px;">
+                    <div class="form-group">
+                        <label for="confirmation-code">Confirmation Code *</label>
+                        <input type="text" id="confirmation-code" class="form-control" placeholder="Enter the 6-digit code" maxlength="6" style="font-size: 18px; text-align: center; letter-spacing: 2px;">
+                        <small class="text-muted">Enter the code provided by the Sales Manager</small>
+                    </div>
+                    
+                    <div class="form-group" style="margin-top: 15px;">
+                        <button id="verify-code" class="btn btn-primary">
+                            <i class="fas fa-check"></i> Verify Code
+                        </button>
+                        <button id="cancel-request" class="btn btn-danger">
+                            <i class="fas fa-times"></i> Cancel Request
+                        </button>
+                    </div>
+                    
+                    <div id="code-status" style="margin-top: 15px; display: none;"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="close-confirmation" class="btn btn-secondary">
+                    <i class="fas fa-times"></i> Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Success Modal -->
+    <div id="success-modal" class="modal">
+        <div class="modal-content" style="max-width: 400px;">
+            <div class="modal-header">
+                <h2><i class="fas fa-check-circle"></i> Success</h2>
+                <button class="close-modal" id="close-success-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div style="text-align: center; padding: 20px;">
+                    <i class="fas fa-check-circle" style="font-size: 3rem; color: var(--success); margin-bottom: 20px;"></i>
+                    <h3 id="success-title">Changes Saved</h3>
+                    <p id="success-message">Your changes have been successfully saved.</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="close-success" class="btn btn-primary">
+                    <i class="fas fa-check"></i> OK
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Request Details Modal -->
+    <div id="request-details-modal" class="modal request-details-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-file-alt"></i> Edit Request Details</h2>
+                <button class="close-modal" id="close-request-details-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="request-details-content">
+                    <!-- Request details will be loaded here -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="close-request-details" class="btn btn-primary">
+                    <i class="fas fa-times"></i> Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- General@@@-->
+  <div class="gen"></div>
+  
+  <!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+
+    <!-- JavaScript Imports -->
+    <script src="js/common.js"></script>
+    <script src="js/db.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/header-sidebar.js"></script>
+    
+ <script>
+    // Firebase helper functions
+    const FirebaseHelpers = {
+        getAllRecords: async function(collectionName) {
+            try {
+                let snapshot;
+                if (collectionName === 'products' || collectionName === 'categories') {
+                    snapshot = await firebase.firestore().collection('database').doc('inventory').collection(collectionName).get();
+                } else if (collectionName === 'sales' || collectionName === 'sale_transactions') {
+                    snapshot = await firebase.firestore().collection('database').doc('sales').collection(collectionName).get();
+                } else if (collectionName === 'orders') {
+                    snapshot = await firebase.firestore().collection('database').doc('orders').collection(collectionName).get();
+                } else if (collectionName === 'edit_requests_history') {
+                    snapshot = await firebase.firestore().collection('database').doc('system').collection(collectionName).get();
+                } else {
+                    snapshot = await firebase.firestore().collection('database').doc(collectionName).collection(collectionName).get();
+                }
+                
+                const records = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                return records;
+            } catch (error) {
+                console.error('Error getting records:', error);
+                throw error;
+            }
+        },
+
+        getRecord: async function(collectionName, id) {
+            try {
+                let doc;
+                if (collectionName === 'products' || collectionName === 'categories') {
+                    doc = await firebase.firestore().collection('database').doc('inventory').collection(collectionName).doc(id).get();
+                } else if (collectionName === 'sales' || collectionName === 'sale_transactions') {
+                    doc = await firebase.firestore().collection('database').doc('sales').collection(collectionName).doc(id).get();
+                } else if (collectionName === 'orders') {
+                    doc = await firebase.firestore().collection('database').doc('orders').collection(collectionName).doc(id).get();
+                } else if (collectionName === 'edit_requests_history') {
+                    doc = await firebase.firestore().collection('database').doc('system').collection(collectionName).doc(id).get();
+                } else {
+                    doc = await firebase.firestore().collection('database').doc(collectionName).collection(collectionName).doc(id).get();
+                }
+                
+                if (doc.exists) {
+                    return { id: doc.id, ...doc.data() };
+                } else {
+                    return null;
+                }
+            } catch (error) {
+                console.error('Error getting record:', error);
+                throw error;
+            }
+        },
+
+        updateRecord: async function(collectionName, data) {
+            try {
+                const record = { ...data, updatedAt: new Date().toISOString() };
+                
+                if (collectionName === 'products' || collectionName === 'categories') {
+                    await firebase.firestore().collection('database').doc('inventory').collection(collectionName).doc(data.id).update(record);
+                } else if (collectionName === 'sales' || collectionName === 'sale_transactions') {
+                    await firebase.firestore().collection('database').doc('sales').collection(collectionName).doc(data.id).update(record);
+                } else if (collectionName === 'orders') {
+                    await firebase.firestore().collection('database').doc('orders').collection(collectionName).doc(data.id).update(record);
+                } else {
+                    await firebase.firestore().collection('database').doc(collectionName).collection(collectionName).doc(data.id).update(record);
+                }
+                
+                return data.id;
+            } catch (error) {
+                console.error('Error updating record:', error);
+                throw error;
+            }
+        },
+
+        addRecord: async function(collectionName, data) {
+            try {
+                const id = data.id || this.generateId();
+                const record = { 
+                    ...data, 
+                    id, 
+                    createdAt: data.createdAt || new Date().toISOString(),
+                    updatedAt: new Date().toISOString()
+                };
+                
+                if (collectionName === 'edit_requests_history') {
+                    await firebase.firestore().collection('database').doc('system').collection(collectionName).doc(id).set(record);
+                } else if (collectionName === 'products' || collectionName === 'categories') {
+                    await firebase.firestore().collection('database').doc('inventory').collection(collectionName).doc(id).set(record);
+                } else if (collectionName === 'sales' || collectionName === 'sale_transactions') {
+                    await firebase.firestore().collection('database').doc('sales').collection(collectionName).doc(id).set(record);
+                } else if (collectionName === 'orders') {
+                    await firebase.firestore().collection('database').doc('orders').collection(collectionName).doc(id).set(record);
+                } else {
+                    await firebase.firestore().collection('database').doc(collectionName).collection(collectionName).doc(id).set(record);
+                }
+                
+                return id;
+            } catch (error) {
+                console.error('Error adding record:', error);
+                throw error;
+            }
+        },
+        
+        deleteRecord: async function(collectionName, id) {
+            try {
+                if (collectionName === 'edit_requests_history') {
+                    await firebase.firestore().collection('database').doc('system').collection(collectionName).doc(id).delete();
+                } else if (collectionName === 'products' || collectionName === 'categories') {
+                    await firebase.firestore().collection('database').doc('inventory').collection(collectionName).doc(id).delete();
+                } else if (collectionName === 'sales' || collectionName === 'sale_transactions') {
+                    await firebase.firestore().collection('database').doc('sales').collection(collectionName).doc(id).delete();
+                } else if (collectionName === 'orders') {
+                    await firebase.firestore().collection('database').doc('orders').collection(collectionName).doc(id).delete();
+                } else {
+                    await firebase.firestore().collection('database').doc(collectionName).collection(collectionName).doc(id).delete();
+                }
+                
+                return true;
+            } catch (error) {
+                console.error('Error deleting record:', error);
+                throw error;
+            }
+        },
+
+        generateId: function(prefix = '') {
+            const timestamp = Date.now().toString(36);
+            const random = Math.random().toString(36).substring(2, 7);
+            return `${prefix}${timestamp}-${random}`;
+        }
+    };
+
+    // Edit Manager Class
+    function EditManager() {
+        this.currentRecord = null;
+        this.recordType = null; // 'order' or 'sale'
+        this.originalRecord = null;
+        this.currentUser = null;
+        this.products = [];
+        this.categories = [];
+        this.editRequestId = null;
+        this.isCostOnly = true;
+        this.database = firebase.database();
+        this.pendingRequests = [];
+        this.completedCancelledRequests = [];
+        this.currentRequestListener = null;
+        this.allRequestsListener = null;
+        this.firestoreListener = null;
+        this.soldQuantity = 0; // Track sold quantity for orders
+    }
+
+    EditManager.prototype.init = async function() {
+        var self = this;
+        
+        try {
+            // Show page loading
+            document.getElementById('page-loading').style.display = 'flex';
+            
+            // Check if user is admin
+            await this.checkAdminAuth();
+            
+            // Get current user
+            this.currentUser = await this.getCurrentUser();
+            
+            // Load products and categories
+            await this.loadInitialData();
+            
+            // Setup event listeners
+            this.setupEventListeners();
+            
+            // Load recent edit requests
+            this.loadRecentRequests();
+            
+            // Hide page loading and show content
+            document.getElementById('page-loading').style.display = 'none';
+            document.getElementById('app-container').style.display = 'block';
+            
+            showToast('Edit system ready', 'success');
+            
+        } catch (error) {
+            console.error('Initialization error:', error);
+            document.getElementById('page-loading').style.display = 'none';
+            showToast('Failed to initialize system: ' + error.message, 'error');
+        }
+    };
+
+    EditManager.prototype.checkAdminAuth = function() {
+        return new Promise((resolve, reject) => {
+            auth.onAuthStateChanged(user => {
+                if (user) {
+                    // Check if user is admin in Firestore
+                    db.collection('users').doc(user.uid).get()
+                        .then(doc => {
+                            if (doc.exists && doc.data().role === 'admin') {
+                                resolve(true);
+                            } else {
+                                showToast('Access denied. Admin privileges required.', 'error');
+                                setTimeout(() => {
+                                    window.location.href = 'index.html';
+                                }, 2000);
+                                resolve(false);
+                            }
+                        })
+                        .catch(error => {
+                            showToast('Error verifying admin access: ' + error.message, 'error');
+                            setTimeout(() => {
+                                window.location.href = 'index.html';
+                            }, 2000);
+                            resolve(false);
+                        });
+                } else {
+                    showToast('Please login as admin to edit records', 'error');
+                    setTimeout(() => {
+                        window.location.href = 'index.html';
+                    }, 2000);
+                    resolve(false);
+                }
+            });
+        });
+    };
+
+    EditManager.prototype.getCurrentUser = function() {
+        return new Promise((resolve) => {
+            firebase.auth().onAuthStateChanged(async (user) => {
+                if (!user) {
+                    resolve(null);
+                    return;
+                }
+                
+                try {
+                    // Try to get from sessionStorage first (cache)
+                    const cachedUser = sessionStorage.getItem(`user_${user.uid}`);
+                    if (cachedUser) {
+                        const userData = JSON.parse(cachedUser);
+                        resolve({ uid: user.uid, ...userData });
+                        return;
+                    }
+                    
+                    // Get from Firestore
+                    const doc = await firebase.firestore().collection('users').doc(user.uid).get();
+                    if (doc.exists) {
+                        const userData = doc.data();
+                        // Cache the user data
+                        sessionStorage.setItem(`user_${user.uid}`, JSON.stringify(userData));
+                        resolve({ uid: user.uid, ...userData });
+                    } else {
+                        resolve({ uid: user.uid, name: user.displayName || 'Unknown User' });
+                    }
+                } catch (error) {
+                    console.error('Error getting user:', error);
+                    resolve({ uid: user.uid, name: user.displayName || 'Unknown User' });
+                }
+            });
+        });
+    };
+
+    EditManager.prototype.loadInitialData = async function() {
+        try {
+            const [products, categories] = await Promise.all([
+                FirebaseHelpers.getAllRecords('products'),
+                FirebaseHelpers.getAllRecords('categories')
+            ]);
+            
+            this.products = products;
+            this.categories = categories;
+            
+        } catch (error) {
+            console.error('Error loading initial data:', error);
+            throw error;
+        }
+    };
+
+    EditManager.prototype.setupEventListeners = function() {
+        var self = this;
+        
+        // Search functionality
+        document.getElementById('record-search').addEventListener('keyup', function(e) {
+            if (e.key === 'Enter') {
+                var searchTerm = e.target.value.trim();
+                if (searchTerm) {
+                    self.searchRecord(searchTerm);
+                }
+            }
+        });
+        
+        // Cancel edit
+        document.getElementById('cancel-edit').addEventListener('click', function() {
+            self.cancelEdit();
+        });
+        
+        // Submit edit
+        document.getElementById('submit-edit').addEventListener('click', function() {
+            self.submitEdit();
+        });
+        
+        // Confirmation modal
+        document.getElementById('close-confirmation-modal').addEventListener('click', function() {
+            self.closeConfirmationModal();
+        });
+        
+        document.getElementById('close-confirmation').addEventListener('click', function() {
+            self.closeConfirmationModal();
+        });
+        
+        document.getElementById('verify-code').addEventListener('click', function() {
+            self.verifyConfirmationCode();
+        });
+        
+        document.getElementById('cancel-request').addEventListener('click', function() {
+            self.cancelCurrentRequest();
+        });
+        
+        // Success modal
+        document.getElementById('close-success-modal').addEventListener('click', function() {
+            self.closeSuccessModal();
+        });
+        
+        document.getElementById('close-success').addEventListener('click', function() {
+            self.closeSuccessModal();
+        });
+        
+        // Request details modal
+        document.getElementById('close-request-details-modal').addEventListener('click', function() {
+            self.closeRequestDetailsModal();
+        });
+        
+        document.getElementById('close-request-details').addEventListener('click', function() {
+            self.closeRequestDetailsModal();
+        });
+    };
+
+    EditManager.prototype.searchRecord = async function(searchTerm) {
+        var self = this;
+        
+        // Stop previous listener
+        if (this.currentRequestListener) {
+            this.currentRequestListener();
+            this.currentRequestListener = null;
+        }
+        
+        document.getElementById('loading-indicator').style.display = 'block';
+        document.getElementById('no-results').style.display = 'none';
+        document.getElementById('record-details').style.display = 'none';
+        document.getElementById('requests-list').style.display = 'none';
+        
+        try {
+            // Clear previous record
+            this.currentRecord = null;
+            this.recordType = null;
+            this.originalRecord = null;
+            this.editRequestId = null;
+            this.soldQuantity = 0;
+            
+            // Check if it's an order (starts with ORD-)
+            if (searchTerm.toLowerCase().startsWith('ord-')) {
+                try {
+                    await this.loadOrder(searchTerm);
+                } catch (error) {
+                    // Handle status restriction error
+                    if (error.message.includes('Cannot edit order with status')) {
+                        document.getElementById('loading-indicator').style.display = 'none';
+                        document.getElementById('no-results').style.display = 'block';
+                        document.getElementById('no-results').innerHTML = `
+                            <i class="fas fa-exclamation-triangle" style="color: var(--warning);"></i>
+                            <p>${error.message}</p>
+                            <p style="font-size: 0.9em; margin-top: 10px;">
+                                Only orders with "completed" status can be edited.<br>
+                                Please complete the order first or select a different order.
+                            </p>
+                        `;
+                        showToast(error.message, 'warning');
+                        return;
+                    }
+                    throw error; // Re-throw other errors
+                }
+            } 
+            // Check if it's a sale (starts with sale-)
+            else if (searchTerm.toLowerCase().startsWith('sale-')) {
+                await this.loadSale(searchTerm);
+            } else {
+                showToast('Please enter a valid Order ID (starts with ORD-) or Sale ID (starts with sale-)', 'warning');
+                document.getElementById('loading-indicator').style.display = 'none';
+                document.getElementById('no-results').style.display = 'block';
+                return;
+            }
+            
+            document.getElementById('loading-indicator').style.display = 'none';
+            
+            if (this.currentRecord) {
+                // Check if this is a product-only order ID
+                if (this.recordType === 'order' && this.currentRecord.id.includes('#PROD-')) {
+                    // This is a complete order with product reference
+                    await this.displayRecordDetails();
+                } else if (this.recordType === 'order') {
+                    // Check if this is a product-only order (not a complete order)
+                    showToast('Please enter a complete Order ID (format: ORD-xxxxx-#PROD-xxxxx)', 'warning');
+                    document.getElementById('loading-indicator').style.display = 'none';
+                    document.getElementById('no-results').style.display = 'block';
+                    return;
+                } else {
+                    await this.displayRecordDetails();
+                }
+                
+                // Check for existing pending request
+                await this.checkExistingRequest();
+                
+            } else {
+                document.getElementById('no-results').style.display = 'block';
+                showToast('No record found with ID: ' + searchTerm, 'warning');
+            }
+            
+        } catch (error) {
+            console.error('Search error:', error);
+            document.getElementById('loading-indicator').style.display = 'none';
+            document.getElementById('no-results').style.display = 'block';
+            showToast('Error searching for record: ' + error.message, 'error');
+        }
+    };
+
+    EditManager.prototype.loadOrder = async function(orderId) {
+        // Clean the order ID - remove any extra spaces or special characters
+        var cleanOrderId = orderId.trim();
+        
+        // Try to find order in orders collection
+        var orders = await FirebaseHelpers.getAllRecords('orders');
+        var order = orders.find(o => {
+            // Exact match or contains the search term
+            return o.id === cleanOrderId || 
+                   o.id.includes(cleanOrderId) ||
+                   (cleanOrderId.includes('#PROD-') && o.id.includes(cleanOrderId));
+        });
+        
+        if (order) {
+            // Check if this is a complete order (has product reference)
+            if (order.id.includes('#PROD-')) {
+                // NEW: Check if order has "completed" status
+                if (order.status && order.status.toLowerCase() !== 'completed') {
+                    throw new Error(`Cannot edit order with status: "${order.status}". Only orders with "completed" status can be edited.`);
+                }
+                
+                // Calculate sold quantity from sale transactions
+                var transactions = await FirebaseHelpers.getAllRecords('sale_transactions');
+                var orderTransactions = transactions.filter(t => t.orderId === order.id);
+                this.soldQuantity = orderTransactions.reduce((sum, t) => sum + t.quantity, 0);
+                
+                this.currentRecord = order;
+                this.recordType = 'order';
+                this.originalRecord = JSON.parse(JSON.stringify(order));
+                return true;
+            } else {
+                throw new Error('Please use complete Order ID with product reference');
+            }
+        }
+        
+        throw new Error('Order not found');
+    };
+
+    EditManager.prototype.loadSale = async function(saleId) {
+        // Clean the sale ID
+        var cleanSaleId = saleId.trim();
+        
+        // Try to find sale in sales collection
+        var sales = await FirebaseHelpers.getAllRecords('sales');
+        var sale = sales.find(s => s.id === cleanSaleId || s.id.includes(cleanSaleId));
+        
+        if (sale) {
+            this.currentRecord = sale;
+            this.recordType = 'sale';
+            this.originalRecord = JSON.parse(JSON.stringify(sale));
+            return true;
+        }
+        
+        throw new Error('Sale not found');
+    };
+
+    EditManager.prototype.checkExistingRequest = async function() {
+        var self = this;
+        
+        // Check if there's already a pending request for this record
+        var database = this.database;
+        
+        database.ref('editRequests')
+            .orderByChild('recordId')
+            .equalTo(this.currentRecord.id)
+            .once('value')
+            .then(function(snapshot) {
+                if (snapshot.exists()) {
+                    snapshot.forEach(function(childSnapshot) {
+                        var request = childSnapshot.val();
+                        if (request.status === 'pending') {
+                            self.editRequestId = childSnapshot.key;
+                            
+                            // Show confirmation modal with code input
+                            self.showConfirmationModal();
+                            
+                            // Start listening for code updates and cancellation
+                            self.listenForConfirmationCode();
+                            
+                            // Check if code already exists
+                            if (request.confirmationCode) {
+                                document.getElementById('code-input-section').style.display = 'block';
+                                document.getElementById('confirmation-message').innerHTML = `
+                                    <p>Sales Manager has generated a confirmation code.</p>
+                                    <p>Please enter the 6-digit code below to complete the edit.</p>
+                                `;
+                            }
+                            
+                            showToast('Found existing pending request for this record', 'info');
+                        }
+                    });
+                }
+            })
+            .catch(function(error) {
+                console.error('Error checking existing request:', error);
+            });
+    };
+
+    EditManager.prototype.displayRecordDetails = async function() {
+        var self = this;
+        var detailsContainer = document.getElementById('record-details');
+        var infoGrid = document.getElementById('record-info');
+        var typeBadge = document.getElementById('record-type-badge');
+        var recordTypeText = document.getElementById('record-type');
+        var soldWarning = document.getElementById('sold-warning');
+        var soldWarningText = document.getElementById('sold-warning-text');
+        
+        // Clear previous content
+        infoGrid.innerHTML = '';
+        soldWarning.style.display = 'none';
+        
+        // Set record type badge and text
+        if (this.recordType === 'order') {
+            typeBadge.className = 'type-badge type-order';
+            typeBadge.textContent = 'ORDER';
+            recordTypeText.textContent = 'Order Details';
+            
+            // Show order items section, hide sale items
+            document.getElementById('order-items-section').style.display = 'block';
+            document.getElementById('sale-items-section').style.display = 'none';
+            
+            // Show sold quantity warning if applicable
+            if (this.soldQuantity > 0) {
+                soldWarning.style.display = 'block';
+                if (this.soldQuantity === this.currentRecord.quantity) {
+                    // All items sold
+                    soldWarningText.innerHTML = `
+                        <strong>Warning:</strong> All ${this.soldQuantity} items from this order have been sold.<br>
+                        • Quantity editing is disabled because all items are sold<br>
+                        • Only cost can be edited for this order<br>
+                        • For quantity changes, please create a new order
+                    `;
+                } else {
+                    // Some items sold
+                    soldWarningText.innerHTML = `
+                        <strong>Warning:</strong> ${this.soldQuantity} items from this order have already been sold.<br>
+                        • You cannot reduce quantity below ${this.soldQuantity} sold items<br>
+                        • You cannot increase quantity beyond original ordered quantity (${this.currentRecord.quantity})<br>
+                        • For larger quantity changes, please create a new order
+                    `;
+                }
+            }
+            
+            // Populate order info
+            var orderInfo = [
+                { label: 'Order ID', value: this.currentRecord.id },
+                { label: 'Product', value: this.getProductName(this.currentRecord.productId) },
+                { label: 'Category', value: this.getCategoryName(this.currentRecord.categoryId) },
+                { label: 'Original Quantity', value: this.currentRecord.quantity },
+                { label: 'Sold Quantity', value: this.soldQuantity },
+                { label: 'Remaining Quantity', value: Math.max(0, this.currentRecord.quantity - this.soldQuantity) },
+                { label: 'Cost', value: formatCurrency(this.currentRecord.priceBought) },
+                { label: 'Total Cost', value: formatCurrency(this.currentRecord.cost) },
+                { label: 'Supplier', value: this.currentRecord.supplier || 'N/A' },
+                { label: 'Order Date', value: formatDate(this.currentRecord.date) },
+                { label: 'Status', value: this.currentRecord.status || 'N/A' },
+                { label: 'Created By', value: this.currentRecord.createdByName || 'System' },
+                { label: 'Created At', value: formatDate(this.currentRecord.createdAt) }
+            ];
+            
+            // Create order items list
+            var itemsList = document.getElementById('order-items-list');
+            itemsList.innerHTML = '';
+            
+            var row = document.createElement('tr');
+            
+            // Determine if quantity editing is allowed
+            var isFullySold = this.soldQuantity === this.currentRecord.quantity;
+            var minQuantity = this.soldQuantity; // Cannot go below sold quantity
+            var maxQuantity = this.soldQuantity > 0 ? this.currentRecord.quantity : 9999; // If sold, cannot increase beyond original
+            
+            row.innerHTML = `
+                <td>${this.getProductName(this.currentRecord.productId)}</td>
+                <td id="original-quantity">${this.currentRecord.quantity}</td>
+                <td id="original-cost">${formatCurrency(this.currentRecord.priceBought)}</td>
+                <td>
+                    <input type="number" id="edit-quantity" class="form-control ${isFullySold ? 'field-disabled' : ''}" 
+                           value="${this.currentRecord.quantity}" 
+                           min="${minQuantity}" 
+                           max="${maxQuantity}"
+                           ${isFullySold ? 'disabled title="Cannot edit quantity because all items have been sold"' : ''}
+                           data-original="${this.currentRecord.quantity}"
+                           data-sold="${this.soldQuantity}"
+                           data-fully-sold="${isFullySold}">
+                    ${isFullySold ? '<small class="text-muted">Quantity editing disabled (all items sold)</small>' : ''}
+                    ${!isFullySold && this.soldQuantity > 0 ? `<small class="text-muted">Minimum: ${minQuantity} (sold items)</small>` : ''}
+                </td>
+                <td>
+                    <input type="number" id="edit-cost" class="form-control" step="0.01"
+                           value="${this.currentRecord.priceBought}" min="0"
+                           data-original="${this.currentRecord.priceBought}">
+                </td>
+                <td id="order-item-total">${formatCurrency(this.currentRecord.cost)}</td>
+            `;
+            itemsList.appendChild(row);
+            
+            // Update total when quantity or cost changes
+            document.getElementById('edit-quantity').addEventListener('input', function() {
+                self.updateOrderTotal();
+            });
+            
+            document.getElementById('edit-cost').addEventListener('input', function() {
+                self.updateOrderTotal();
+            });
+            
+        } else if (this.recordType === 'sale') {
+            typeBadge.className = 'type-badge type-sale';
+            typeBadge.textContent = 'SALE';
+            recordTypeText.textContent = 'Sale Details';
+            
+            // Show sale items section, hide order items
+            document.getElementById('order-items-section').style.display = 'none';
+            document.getElementById('sale-items-section').style.display = 'block';
+            
+            // Get sale transactions for cost information
+            var transactions = await FirebaseHelpers.getAllRecords('sale_transactions');
+            var saleTransactions = transactions.filter(t => t.saleId === this.currentRecord.id);
+            
+            // Populate sale info
+            var saleInfo = [
+                { label: 'Sale ID', value: this.currentRecord.id },
+                { label: 'Date', value: formatDate(this.currentRecord.datetime) },
+                { label: 'Subtotal', value: formatCurrency(this.currentRecord.subtotal) },
+                { label: 'Discount', value: formatCurrency(this.currentRecord.discount || 0) },
+                { label: 'Total', value: formatCurrency(this.currentRecord.total) },
+                { label: 'Status', value: this.currentRecord.status || 'N/A' },
+                { label: 'Created By', value: this.currentRecord.createdByName || 'Unknown' },
+                { label: 'Created At', value: formatDate(this.currentRecord.createdAt) }
+            ];
+            
+            // Create sale items list
+            var itemsList = document.getElementById('sale-items-list');
+            itemsList.innerHTML = '';
+            
+            this.currentRecord.items.forEach((item, index) => {
+                // Find transaction for this item to get cost
+                var transaction = saleTransactions.find(t => t.productId === item.id);
+                var currentCost = transaction ? transaction.costPrice : (item.cost || 0);
+                
+                var row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${item.name}</td>
+                    <td id="original-quantity-${index}">${item.quantity}</td>
+                    <td id="original-price-${index}">${formatCurrency(item.price)}</td>
+                    <td id="original-cost-${index}">${formatCurrency(currentCost)}</td>
+                    <td>
+                        <input type="number" class="form-control field-disabled edit-sale-quantity" 
+                               data-index="${index}" data-original="${item.quantity}"
+                               value="${item.quantity}" disabled title="Quantity editing is not allowed for sales">
+                        <small class="text-muted">Cannot edit quantity</small>
+                    </td>
+                    <td>
+                        <input type="number" class="form-control edit-sale-price" step="0.01"
+                               data-index="${index}" data-original="${item.price}"
+                               value="${item.price}" min="0">
+                    </td>
+                    <td>
+                        <input type="number" class="form-control edit-sale-cost" step="0.01"
+                               data-index="${index}" data-original="${currentCost}"
+                               value="${currentCost}" min="0">
+                    </td>
+                    <td class="sale-item-total" data-index="${index}">
+                        ${formatCurrency(item.price * item.quantity)}
+                    </td>
+                `;
+                itemsList.appendChild(row);
+            });
+            
+            // Update totals when any input changes
+            itemsList.addEventListener('input', function(e) {
+                if (e.target.classList.contains('edit-sale-price')) {
+                    self.updateSaleItemTotal(e.target.dataset.index);
+                }
+            });
+        }
+        
+        // Create info grid items
+        var infoArray = this.recordType === 'order' ? orderInfo : saleInfo;
+        infoArray.forEach(function(info) {
+            var infoItem = document.createElement('div');
+            infoItem.className = 'info-item';
+            infoItem.innerHTML = `
+                <div class="info-label">${info.label}</div>
+                <div class="info-value">${info.value}</div>
+            `;
+            infoGrid.appendChild(infoItem);
+        });
+        
+        detailsContainer.style.display = 'block';
+        
+        // Scroll to details
+        detailsContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    };
+
+    EditManager.prototype.getProductName = function(productId) {
+        var product = this.products.find(p => p.id === productId);
+        return product ? product.name : 'Unknown Product';
+    };
+
+    EditManager.prototype.getCategoryName = function(categoryId) {
+        var category = this.categories.find(c => c.id === categoryId);
+        return category ? category.name : 'Uncategorized';
+    };
+
+    EditManager.prototype.updateOrderTotal = function() {
+        var quantity = parseFloat(document.getElementById('edit-quantity').value) || 0;
+        var cost = parseFloat(document.getElementById('edit-cost').value) || 0;
+        var total = quantity * cost;
+        
+        document.getElementById('order-item-total').textContent = formatCurrency(total);
+    };
+
+    EditManager.prototype.updateSaleItemTotal = function(index) {
+        var quantityInput = document.querySelector(`.edit-sale-quantity[data-index="${index}"]`);
+        var priceInput = document.querySelector(`.edit-sale-price[data-index="${index}"]`);
+        
+        var quantity = parseFloat(quantityInput.value) || 0;
+        var price = parseFloat(priceInput.value) || 0;
+        var total = quantity * price;
+        
+        var totalElement = document.querySelector(`.sale-item-total[data-index="${index}"]`);
+        totalElement.textContent = formatCurrency(total);
+    };
+
+    EditManager.prototype.cancelEdit = function() {
+        // Stop any active listeners
+        if (this.currentRequestListener) {
+            this.currentRequestListener();
+            this.currentRequestListener = null;
+        }
+        
+        document.getElementById('record-search').value = '';
+        document.getElementById('record-details').style.display = 'none';
+        document.getElementById('no-results').style.display = 'none';
+        document.getElementById('requests-list').style.display = 'block';
+        this.currentRecord = null;
+        this.recordType = null;
+        this.originalRecord = null;
+        this.editRequestId = null;
+        this.soldQuantity = 0;
+    };
+
+    EditManager.prototype.submitEdit = async function() {
+        var self = this;
+        
+        // Check if anything has changed
+        if (!this.hasChanges()) {
+            showToast('No changes detected. Please make changes before submitting.', 'warning');
+            return;
+        }
+        
+        // Validate inputs with new restrictions
+        if (!this.validateEditForm()) {
+            return;
+        }
+        
+        // Check if this is a cost-only edit
+        this.checkIfCostOnly();
+        
+        // Get edit notes
+        var notes = document.getElementById('edit-notes').value.trim();
+        
+        if (this.isCostOnly) {
+            // Direct update for cost-only edits
+            var confirmed = await confirmAction(
+                'Are you sure you want to save these changes?',
+                { title: 'Confirm Edit', okText: 'Save Changes' }
+            );
+            
+            if (confirmed) {
+                await this.performDirectUpdate(notes);
+            }
+        } else {
+            // Check for duplicate request
+            if (await this.checkForDuplicateRequest()) {
+                showToast('A pending request already exists for this record', 'warning');
+                return;
+            }
+            
+            // Need confirmation for quantity/price changes
+            await this.requestConfirmation(notes);
+        }
+    };
+
+    EditManager.prototype.hasChanges = function() {
+        if (this.recordType === 'order') {
+            var quantityInput = document.getElementById('edit-quantity');
+            var costInput = document.getElementById('edit-cost');
+            
+            var isFullySold = quantityInput.dataset.fullySold === 'true';
+            
+            if (isFullySold) {
+                // Only check cost changes for fully sold orders
+                var originalCost = parseFloat(costInput.dataset.original);
+                var newCost = parseFloat(costInput.value);
+                return originalCost !== newCost;
+            } else {
+                // Check both quantity and cost changes for partially sold or unsold orders
+                var originalQuantity = parseFloat(quantityInput.dataset.original);
+                var newQuantity = parseFloat(quantityInput.value);
+                var originalCost = parseFloat(costInput.dataset.original);
+                var newCost = parseFloat(costInput.value);
+                
+                return originalQuantity !== newQuantity || originalCost !== newCost;
+            }
+            
+        } else if (this.recordType === 'sale') {
+            var hasChanges = false;
+            var priceInputs = document.querySelectorAll('.edit-sale-price');
+            var costInputs = document.querySelectorAll('.edit-sale-cost');
+            
+            for (var i = 0; i < priceInputs.length; i++) {
+                var originalPrice = parseFloat(priceInputs[i].dataset.original);
+                var newPrice = parseFloat(priceInputs[i].value);
+                var originalCost = parseFloat(costInputs[i].dataset.original);
+                var newCost = parseFloat(costInputs[i].value);
+                
+                if (originalPrice !== newPrice || originalCost !== newCost) {
+                    hasChanges = true;
+                    break;
+                }
+            }
+            
+            return hasChanges;
+        }
+        
+        return false;
+    };
+
+    EditManager.prototype.validateEditForm = function() {
+        if (this.recordType === 'order') {
+            var quantityInput = document.getElementById('edit-quantity');
+            var costInput = document.getElementById('edit-cost');
+            
+            // Always validate cost
+            var cost = parseFloat(costInput.value);
+            if (isNaN(cost) || cost < 0) {
+                showToast('Please enter a valid cost', 'error');
+                return false;
+            }
+            
+            // Validate quantity only if not fully sold
+            var isFullySold = quantityInput.dataset.fullySold === 'true';
+            if (!isFullySold) {
+                var quantity = parseFloat(quantityInput.value);
+                if (isNaN(quantity) || quantity < 0) {
+                    showToast('Please enter a valid quantity', 'error');
+                    return false;
+                }
+                
+                // Check sold quantity restrictions
+                var soldQuantity = parseFloat(quantityInput.dataset.sold) || 0;
+                var originalQuantity = parseFloat(quantityInput.dataset.original);
+                
+                if (soldQuantity > 0) {
+                    // Items have been sold
+                    if (quantity < soldQuantity) {
+                        showToast(`Cannot reduce quantity below ${soldQuantity} sold items`, 'error');
+                        return false;
+                    }
+                    
+                    if (quantity > originalQuantity) {
+                        showToast(`Cannot increase quantity beyond original ordered quantity (${originalQuantity}) when items have been sold`, 'error');
+                        return false;
+                    }
+                }
+            }
+            
+        } else if (this.recordType === 'sale') {
+            var priceInputs = document.querySelectorAll('.edit-sale-price');
+            var costInputs = document.querySelectorAll('.edit-sale-cost');
+            
+            for (var i = 0; i < priceInputs.length; i++) {
+                var price = parseFloat(priceInputs[i].value);
+                var cost = parseFloat(costInputs[i].value);
+                
+                if (isNaN(price) || price < 0) {
+                    showToast('Please enter valid selling price for all items', 'error');
+                    return false;
+                }
+                
+                if (isNaN(cost) || cost < 0) {
+                    showToast('Please enter valid cost for all items', 'error');
+                    return false;
+                }
+            }
+        }
+        
+        return true;
+    };
+
+    EditManager.prototype.checkIfCostOnly = function() {
+        this.isCostOnly = true;
+        
+        if (this.recordType === 'order') {
+            var quantityInput = document.getElementById('edit-quantity');
+            
+            // If order is fully sold, it's cost-only
+            if (quantityInput.dataset.fullySold === 'true') {
+                this.isCostOnly = true;
+            } else {
+                var originalQuantity = parseFloat(quantityInput.dataset.original);
+                var newQuantity = parseFloat(quantityInput.value);
+                
+                if (originalQuantity !== newQuantity) {
+                    this.isCostOnly = false;
+                }
+            }
+            
+        } else if (this.recordType === 'sale') {
+            var priceInputs = document.querySelectorAll('.edit-sale-price');
+            
+            for (var i = 0; i < priceInputs.length; i++) {
+                var originalPrice = parseFloat(priceInputs[i].dataset.original);
+                var newPrice = parseFloat(priceInputs[i].value);
+                
+                if (originalPrice !== newPrice) {
+                    this.isCostOnly = false;
+                    break;
+                }
+            }
+        }
+    };
+
+    EditManager.prototype.checkForDuplicateRequest = async function() {
+        if (!this.currentRecord) return true;
+        
+        var database = this.database;
+        
+        try {
+            var snapshot = await database.ref('editRequests')
+                .orderByChild('recordId')
+                .equalTo(this.currentRecord.id)
+                .once('value');
+            
+            if (snapshot.exists()) {
+                var hasPending = false;
+                snapshot.forEach(function(childSnapshot) {
+                    var request = childSnapshot.val();
+                    if (request.status === 'pending') {
+                        hasPending = true;
+                    }
+                });
+                return hasPending;
+            }
+            
+            return false;
+        } catch (error) {
+            console.error('Error checking duplicate request:', error);
+            return false;
+        }
+    };
+
+    EditManager.prototype.performDirectUpdate = async function(notes) {
+        var self = this;
+        var submitBtn = document.getElementById('submit-edit');
+        
+        // Show loading state
+        var originalHTML = submitBtn.innerHTML;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+        submitBtn.disabled = true;
+        
+        try {
+            if (this.recordType === 'order') {
+                await this.updateOrder(notes);
+            } else if (this.recordType === 'sale') {
+                await this.updateSale(notes);
+            }
+            
+            // Show success message
+            this.showSuccessModal('Changes Saved', 'Your changes have been successfully saved.');
+            
+            // Reset form and show requests list
+            this.cancelEdit();
+            this.loadRecentRequests();
+            
+        } catch (error) {
+            console.error('Update error:', error);
+            showToast('Error saving changes: ' + error.message, 'error');
+        } finally {
+            // Restore button
+            submitBtn.innerHTML = originalHTML;
+            submitBtn.disabled = false;
+        }
+    };
+
+    // FIXED: Restored the updateOrder function with Firestore updates
+    EditManager.prototype.updateOrder = async function(notes) {
+        var quantityInput = document.getElementById('edit-quantity');
+        var costInput = document.getElementById('edit-cost');
+        
+        var originalQuantity = parseFloat(quantityInput.dataset.original);
+        var isFullySold = quantityInput.dataset.fullySold === 'true';
+        var newQuantity = isFullySold ? originalQuantity : parseFloat(quantityInput.value);
+        var newCost = parseFloat(costInput.value);
+        
+        // Calculate stock adjustment (only if quantity changed and not fully sold)
+        var quantityDiff = isFullySold ? 0 : (newQuantity - originalQuantity);
+        
+        // Update order in Firestore under orders collection
+        var updatedOrder = {
+            ...this.currentRecord,
+            quantity: newQuantity,
+            priceBought: newCost,
+            cost: newQuantity * newCost,
+            updatedAt: new Date().toISOString(),
+            updatedBy: this.currentUser.uid,
+            updatedByName: this.currentUser.fullName || this.currentUser.name,
+            editNotes: notes || ''
+        };
+        
+        // Save to Firestore orders collection
+        await FirebaseHelpers.updateRecord('orders', updatedOrder);
+        
+        // Update product stock in inventory collection if quantity changed and not fully sold
+        if (quantityDiff !== 0 && !isFullySold) {
+            var product = await FirebaseHelpers.getRecord('products', this.currentRecord.productId);
+            if (product) {
+                product.stock += quantityDiff;
+                product.updatedAt = new Date().toISOString();
+                product.lastStockUpdate = {
+                    reason: 'order_edit',
+                    orderId: this.currentRecord.id,
+                    quantityChange: quantityDiff,
+                    updatedBy: this.currentUser.uid,
+                    updatedByName: this.currentUser.fullName || this.currentUser.name,
+                    timestamp: new Date().toISOString()
+                };
+                await FirebaseHelpers.updateRecord('products', product);
+            }
+        }
+    };
+
+    // FIXED: Restored the updateSale function with Firestore updates
+    EditManager.prototype.updateSale = async function(notes) {
+        var updatedItems = [];
+        var totalSubtotal = 0;
+        
+        // Update each sale item (quantity remains the same, only price and cost can change)
+        this.currentRecord.items.forEach((item, index) => {
+            var priceInput = document.querySelector(`.edit-sale-price[data-index="${index}"]`);
+            var costInput = document.querySelector(`.edit-sale-cost[data-index="${index}"]`);
+            
+            var originalPrice = parseFloat(priceInput.dataset.original);
+            var newPrice = parseFloat(priceInput.value);
+            var originalCost = parseFloat(costInput.dataset.original);
+            var newCost = parseFloat(costInput.value);
+            
+            // Quantity remains the same for sales
+            var newQuantity = item.quantity;
+            
+            // Update item
+            updatedItems.push({
+                ...item,
+                quantity: newQuantity,
+                price: newPrice,
+                cost: newCost
+            });
+            
+            totalSubtotal += (newQuantity * newPrice);
+        });
+        
+        // Calculate new totals
+        var discount = this.currentRecord.discount || 0;
+        var newTotal = totalSubtotal - discount;
+        
+        // Update sale in Firestore under sales collection
+        var updatedSale = {
+            ...this.currentRecord,
+            items: updatedItems,
+            subtotal: totalSubtotal,
+            total: newTotal,
+            updatedAt: new Date().toISOString(),
+            updatedBy: this.currentUser.uid,
+            updatedByName: this.currentUser.fullName || this.currentUser.name,
+            editNotes: notes || ''
+        };
+        
+        await FirebaseHelpers.updateRecord('sales', updatedSale);
+        
+        // Update sale transactions in Firestore
+        var transactions = await FirebaseHelpers.getAllRecords('sale_transactions');
+        var saleTransactions = transactions.filter(t => t.saleId === this.currentRecord.id);
+        
+        for (var i = 0; i < saleTransactions.length; i++) {
+            var transaction = saleTransactions[i];
+            var itemIndex = this.currentRecord.items.findIndex(item => item.id === transaction.productId);
+            
+            if (itemIndex !== -1) {
+                var updatedItem = updatedItems[itemIndex];
+                transaction.price = updatedItem.price;
+                transaction.costPrice = updatedItem.cost;
+                transaction.profit = (updatedItem.price - updatedItem.cost) * updatedItem.quantity;
+                transaction.updatedAt = new Date().toISOString();
+                
+                await FirebaseHelpers.updateRecord('sale_transactions', transaction);
+            }
+        }
+    };
+
+    EditManager.prototype.requestConfirmation = async function(notes) {
+        var self = this;
+        
+        // Generate edit request data
+        var editRequest = {
+            id: 'edit-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9),
+            recordId: this.currentRecord.id,
+            recordType: this.recordType,
+            adminId: this.currentUser.uid,
+            adminName: this.currentUser.fullName || this.currentUser.name,
+            timestamp: new Date().toISOString(),
+            status: 'pending',
+            notes: notes || '',
+            editDetails: this.getEditDetails(),
+            requiresConfirmation: true
+        };
+        
+        // Save request to Realtime Database
+        var database = this.database;
+        this.editRequestId = editRequest.id;
+        
+        try {
+            await database.ref('editRequests/' + editRequest.id).set(editRequest);
+            
+            // Show confirmation modal
+            this.showConfirmationModal();
+            
+            // Start listening for confirmation code and cancellation
+            this.listenForConfirmationCode();
+            
+            showToast('Edit request sent to Sales Manager', 'success');
+            
+        } catch (error) {
+            console.error('Error saving request:', error);
+            showToast('Error sending request: ' + error.message, 'error');
+        }
+    };
+
+    EditManager.prototype.getEditDetails = function() {
+        var details = {
+            recordId: this.currentRecord.id,
+            recordType: this.recordType,
+            changes: []
+        };
+        
+        if (this.recordType === 'order') {
+            var quantityInput = document.getElementById('edit-quantity');
+            var costInput = document.getElementById('edit-cost');
+            
+            var originalQuantity = parseFloat(quantityInput.dataset.original);
+            var isFullySold = quantityInput.dataset.fullySold === 'true';
+            var newQuantity = isFullySold ? originalQuantity : parseFloat(quantityInput.value);
+            var originalCost = parseFloat(costInput.dataset.original);
+            var newCost = parseFloat(costInput.value);
+            
+            if (originalQuantity !== newQuantity && !isFullySold) {
+                details.changes.push({
+                    field: 'quantity',
+                    original: originalQuantity,
+                    new: newQuantity,
+                    productId: this.currentRecord.productId,
+                    productName: this.getProductName(this.currentRecord.productId)
+                });
+            }
+            
+            if (originalCost !== newCost) {
+                details.changes.push({
+                    field: 'cost',
+                    original: originalCost,
+                    new: newCost
+                });
+            }
+            
+        } else if (this.recordType === 'sale') {
+            this.currentRecord.items.forEach((item, index) => {
+                var priceInput = document.querySelector(`.edit-sale-price[data-index="${index}"]`);
+                var costInput = document.querySelector(`.edit-sale-cost[data-index="${index}"]`);
+                
+                var originalPrice = parseFloat(priceInput.dataset.original);
+                var newPrice = parseFloat(priceInput.value);
+                var originalCost = parseFloat(costInput.dataset.original);
+                var newCost = parseFloat(costInput.value);
+                
+                if (originalPrice !== newPrice) {
+                    details.changes.push({
+                        field: 'price',
+                        original: originalPrice,
+                        new: newPrice,
+                        productId: item.id,
+                        productName: item.name
+                    });
+                }
+                
+                if (originalCost !== newCost) {
+                    details.changes.push({
+                        field: 'cost',
+                        original: originalCost,
+                        new: newCost,
+                        productId: item.id,
+                        productName: item.name
+                    });
+                }
+            });
+        }
+        
+        return details;
+    };
+
+    EditManager.prototype.showConfirmationModal = function() {
+        var modal = document.getElementById('confirmation-modal');
+        modal.style.display = 'block';
+        
+        // Reset code input and status
+        document.getElementById('confirmation-code').value = '';
+        document.getElementById('code-status').style.display = 'none';
+        document.getElementById('code-status').innerHTML = '';
+        
+        // Show code input section immediately
+        document.getElementById('code-input-section').style.display = 'block';
+        
+        // Update message based on whether code exists
+        if (this.editRequestId) {
+            document.getElementById('confirmation-message').innerHTML = `
+                <p>Edit request sent to Sales Manager.</p>
+                <p>Waiting for confirmation code...</p>
+            `;
+        }
+    };
+
+    EditManager.prototype.closeConfirmationModal = function() {
+        var modal = document.getElementById('confirmation-modal');
+        modal.style.display = 'none';
+        
+        // Stop listening for code
+        if (this.currentRequestListener) {
+            this.currentRequestListener();
+            this.currentRequestListener = null;
+        }
+    };
+
+    EditManager.prototype.listenForConfirmationCode = function() {
+        var self = this;
+        var database = this.database;
+        
+        if (!this.editRequestId) return;
+        
+        // Stop previous listener if exists
+        if (this.currentRequestListener) {
+            this.currentRequestListener();
+        }
+        
+        // Listen for confirmation code and status changes in the edit request
+        this.currentRequestListener = database.ref('editRequests/' + this.editRequestId)
+            .on('value', function(snapshot) {
+                if (!snapshot.exists()) {
+                    // Request was deleted (cancelled from confirm-action.html)
+                    self.closeConfirmationModal();
+                    showToast('Edit request was cancelled by Sales Manager', 'info');
+                    self.loadRecentRequests();
+                    return;
+                }
+                
+                var request = snapshot.val();
+                
+                if (request.status === 'cancelled') {
+                    // Request was cancelled
+                    self.closeConfirmationModal();
+                    showToast('Edit request was cancelled by Sales Manager', 'info');
+                    self.loadRecentRequests();
+                    
+                } else if (request.status === 'completed') {
+                    // Request was completed
+                    self.closeConfirmationModal();
+                    showToast('Edit request was already completed', 'info');
+                    self.loadRecentRequests();
+                    
+                } else if (request.confirmationCode) {
+                    // Code has been generated
+                    document.getElementById('confirmation-message').innerHTML = `
+                        <p>Sales Manager has generated a confirmation code.</p>
+                        <p>Please enter the 6-digit code below to complete the edit.</p>
+                    `;
+                }
+            }, function(error) {
+                console.error('Error listening for confirmation code:', error);
+            });
+    };
+
+    EditManager.prototype.verifyConfirmationCode = function() {
+        var self = this;
+        var enteredCode = document.getElementById('confirmation-code').value.trim();
+        
+        if (!enteredCode) {
+            showToast('Please enter the confirmation code', 'error');
+            return;
+        }
+        
+        if (enteredCode.length !== 6 || !/^\d+$/.test(enteredCode)) {
+            showToast('Please enter a valid 6-digit numeric code', 'error');
+            return;
+        }
+        
+        // Show loading state
+        var verifyBtn = document.getElementById('verify-code');
+        var originalHTML = verifyBtn.innerHTML;
+        verifyBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Verifying...';
+        verifyBtn.disabled = true;
+        
+        // Verify code from Realtime Database
+        var database = this.database;
+        database.ref('editRequests/' + this.editRequestId).once('value')
+            .then(function(snapshot) {
+                verifyBtn.innerHTML = originalHTML;
+                verifyBtn.disabled = false;
+                
+                var request = snapshot.val();
+                
+                if (!request) {
+                    showToast('Edit request not found', 'error');
+                    return;
+                }
+                
+                if (request.status === 'cancelled') {
+                    showToast('This request was cancelled by Sales Manager', 'warning');
+                    self.closeConfirmationModal();
+                    return;
+                }
+                
+                if (request.status === 'completed') {
+                    showToast('This request was already completed', 'info');
+                    self.closeConfirmationModal();
+                    return;
+                }
+                
+                if (request.confirmationCode === enteredCode) {
+                    // Code matches - complete the edit
+                    self.completeEditWithConfirmation(request);
+                } else {
+                    document.getElementById('code-status').innerHTML = 
+                        '<div class="alert alert-danger" style="padding: 10px; background: #f8d7da; color: #721c24; border-radius: 4px;">Invalid confirmation code. Please try again.</div>';
+                    document.getElementById('code-status').style.display = 'block';
+                }
+            })
+            .catch(function(error) {
+                console.error('Error verifying code:', error);
+                verifyBtn.innerHTML = originalHTML;
+                verifyBtn.disabled = false;
+                showToast('Error verifying code: ' + error.message, 'error');
+            });
+    };
+
+    EditManager.prototype.cancelCurrentRequest = async function() {
+        var self = this;
+        
+        if (!this.editRequestId) {
+            this.closeConfirmationModal();
+            return;
+        }
+        
+        confirmAction('Are you sure you want to cancel this edit request?', {
+            title: 'Cancel Request',
+            okText: 'Cancel Request',
+            danger: true
+        }).then(async function(confirmed) {
+            if (confirmed) {
+                var database = self.database;
+                
+                try {
+                    // First, save to history in Firestore
+                    var snapshot = await database.ref('editRequests/' + self.editRequestId).once('value');
+                    var request = snapshot.val();
+                    
+                    if (request) {
+                        // Update status to cancelled
+                        request.status = 'cancelled';
+                        request.cancelledAt = new Date().toISOString();
+                        request.cancelledBy = self.currentUser.uid;
+                        request.cancelledByName = self.currentUser.fullName || self.currentUser.name;
+                        request.cancellationReason = 'Cancelled by Admin';
+                        
+                        // Save to Firestore history
+                        await FirebaseHelpers.addRecord('edit_requests_history', request);
+                        
+                        // Delete from Realtime Database
+                        await database.ref('editRequests/' + self.editRequestId).remove();
+                    }
+                    
+                    showToast('Edit request cancelled', 'success');
+                    self.closeConfirmationModal();
+                    self.loadRecentRequests();
+                    
+                } catch (error) {
+                    console.error('Error cancelling request:', error);
+                    showToast('Error cancelling request: ' + error.message, 'error');
+                }
+            }
+        });
+    };
+
+    // FIXED: Restored the completeEditWithConfirmation function with Firestore updates
+    EditManager.prototype.completeEditWithConfirmation = async function(editRequest) {
+        var self = this;
+        var submitBtn = document.getElementById('submit-edit');
+        
+        // Show loading state
+        var originalHTML = submitBtn.innerHTML;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Completing Edit...';
+        submitBtn.disabled = true;
+        
+        try {
+            // Get notes from the edit request
+            var notes = editRequest.notes || '';
+            
+            // Perform the actual update to orders/sales and inventory
+            if (this.recordType === 'order') {
+                await this.updateOrder(notes);
+            } else if (this.recordType === 'sale') {
+                await this.updateSale(notes);
+            }
+            
+            // Update edit request status
+            var database = this.database;
+            
+            // First, update the request with completion info
+            var completedRequest = {
+                ...editRequest,
+                status: 'completed',
+                completedAt: new Date().toISOString(),
+                completedBy: this.currentUser.uid,
+                completedByName: this.currentUser.fullName || this.currentUser.name,
+                executedChanges: editRequest.editDetails // Store what was actually changed
+            };
+            
+            // Save to Firestore history
+            await FirebaseHelpers.addRecord('edit_requests_history', completedRequest);
+            
+            // Delete from Realtime Database
+            await database.ref('editRequests/' + this.editRequestId).remove();
+            
+            // Show success message
+            this.showSuccessModal('Edit Completed', 'Your changes have been confirmed and saved.');
+            
+            // Close confirmation modal
+            this.closeConfirmationModal();
+            
+            // Reset form and show requests list
+            this.cancelEdit();
+            this.loadRecentRequests();
+            
+        } catch (error) {
+            console.error('Error completing edit:', error);
+            showToast('Error completing edit: ' + error.message, 'error');
+        } finally {
+            // Restore button
+            submitBtn.innerHTML = originalHTML;
+            submitBtn.disabled = false;
+        }
+    };
+
+    EditManager.prototype.showSuccessModal = function(title, message) {
+        document.getElementById('success-title').textContent = title;
+        document.getElementById('success-message').textContent = message;
+        document.getElementById('success-modal').style.display = 'block';
+    };
+
+    EditManager.prototype.closeSuccessModal = function() {
+        document.getElementById('success-modal').style.display = 'none';
+    };
+
+    EditManager.prototype.loadRecentRequests = function() {
+        var self = this;
+        var database = this.database;
+        
+        // Stop previous listeners if exist
+        if (this.allRequestsListener) {
+            this.allRequestsListener();
+        }
+        if (this.firestoreListener) {
+            this.firestoreListener();
+        }
+        
+        // Clear arrays
+        this.pendingRequests = [];
+        this.completedCancelledRequests = [];
+        
+        // Listen for pending requests from Realtime Database
+        this.allRequestsListener = database.ref('editRequests')
+            .orderByChild('timestamp')
+            .limitToLast(20)
+            .on('value', function(snapshot) {
+                self.pendingRequests = [];
+                
+                if (snapshot.exists()) {
+                    snapshot.forEach(function(childSnapshot) {
+                        var request = childSnapshot.val();
+                        request.key = childSnapshot.key;
+                        request.source = 'realtime';
+                        self.pendingRequests.push(request);
+                    });
+                    
+                    // Sort by timestamp (newest first)
+                    self.pendingRequests.sort(function(a, b) {
+                        return new Date(b.timestamp) - new Date(a.timestamp);
+                    });
+                }
+                
+                self.renderRecentRequests();
+            }, function(error) {
+                console.error('Error loading recent requests from Realtime DB:', error);
+            });
+        
+        // Listen for completed/cancelled requests from Firestore
+        this.firestoreListener = firebase.firestore()
+            .collection('database').doc('system').collection('edit_requests_history')
+            .orderBy('timestamp', 'desc')
+            .limit(20)
+            .onSnapshot(function(snapshot) {
+                self.completedCancelledRequests = [];
+                
+                snapshot.forEach(function(doc) {
+                    var request = doc.data();
+                    request.key = doc.id;
+                    request.source = 'firestore';
+                    
+                    // Only show completed or cancelled requests
+                    if (request.status === 'completed' || request.status === 'cancelled') {
+                        self.completedCancelledRequests.push(request);
+                    }
+                });
+                
+                // Sort by timestamp (newest first)
+                self.completedCancelledRequests.sort(function(a, b) {
+                    return new Date(b.timestamp) - new Date(a.timestamp);
+                });
+                
+                self.renderRecentRequests();
+            }, function(error) {
+                console.error('Error loading requests from Firestore:', error);
+            });
+    };
+
+    EditManager.prototype.renderRecentRequests = function() {
+        var container = document.getElementById('requests-container');
+        var requestsList = document.getElementById('requests-list');
+        var noRequestsMessage = document.getElementById('no-requests-message');
+        
+        container.innerHTML = '';
+        
+        // Combine both pending and completed/cancelled requests
+        var allRequests = [...this.pendingRequests, ...this.completedCancelledRequests];
+        
+        if (allRequests.length === 0) {
+            requestsList.style.display = 'none';
+            noRequestsMessage.style.display = 'block';
+            return;
+        }
+        
+        requestsList.style.display = 'block';
+        noRequestsMessage.style.display = 'none';
+        
+        var self = this;
+        allRequests.forEach(function(request) {
+            var requestItem = self.createRequestItem(request);
+            container.appendChild(requestItem);
+            
+            // Add click event to show details
+            requestItem.addEventListener('click', function() {
+                self.showRequestDetails(request);
+            });
+        });
+    };
+
+    EditManager.prototype.createRequestItem = function(request) {
+        var item = document.createElement('div');
+        
+        // Set CSS class based on status
+        var statusClass = '';
+        var statusText = request.status || 'pending';
+        
+        switch(statusText) {
+            case 'pending':
+                statusClass = 'request-item';
+                break;
+            case 'completed':
+                statusClass = 'request-item completed';
+                break;
+            case 'cancelled':
+                statusClass = 'request-item cancelled';
+                break;
+            default:
+                statusClass = 'request-item';
+        }
+        
+        item.className = statusClass;
+        
+        // Determine status badge
+        var statusBadgeClass = '';
+        var statusBadgeText = statusText.charAt(0).toUpperCase() + statusText.slice(1);
+        
+        switch(statusText) {
+            case 'pending':
+                statusBadgeClass = 'status-pending';
+                break;
+            case 'completed':
+                statusBadgeClass = 'status-completed';
+                break;
+            case 'cancelled':
+                statusBadgeClass = 'status-cancelled';
+                break;
+        }
+        
+        // Count changes
+        var changesText = '';
+        if (request.editDetails && request.editDetails.changes) {
+            var changeCount = request.editDetails.changes.length;
+            changesText = `${changeCount} change${changeCount !== 1 ? 's' : ''}`;
+        }
+        
+        // Format date
+        var formattedDate = formatDate(request.timestamp);
+        
+        // Determine data source indicator
+        var sourceIndicator = request.source === 'firestore' ? 
+            '<span style="font-size: 0.8em; color: var(--text-muted);"><i class="fas fa-database"></i> History</span>' : 
+            '<span style="font-size: 0.8em; color: var(--warning);"><i class="fas fa-bolt"></i> Active</span>';
+        
+        item.innerHTML = `
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px;">
+                <div>
+                    <strong>${request.recordId}</strong>
+                    <div class="text-muted" style="font-size: 0.9em;">
+                        ${request.recordType === 'order' ? 'Order' : 'Sale'} Edit • ${formattedDate}
+                    </div>
+                </div>
+                <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 5px;">
+                    <span class="request-status ${statusBadgeClass}">${statusBadgeText}</span>
+                    ${sourceIndicator}
+                </div>
+            </div>
+            <div class="request-info">
+                <div class="info-item">
+                    <div class="info-label">Requested By</div>
+                    <div class="info-value">${request.adminName || 'Unknown'}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Changes</div>
+                    <div class="info-value">${changesText || 'No changes'}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Confirmation</div>
+                    <div class="info-value">${request.requiresConfirmation ? 'Required' : 'Not Required'}</div>
+                </div>
+            </div>
+            ${request.notes ? `<div style="margin-top: 10px; padding: 8px; background: var(--primary-light); border-radius: 4px; font-size: 0.9em;"><strong>Notes:</strong> ${request.notes}</div>` : ''}
+            <div style="margin-top: 10px; font-size: 0.8em; color: var(--text-muted);">
+                Click to view full details
+            </div>
+        `;
+        
+        return item;
+    };
+
+    EditManager.prototype.showRequestDetails = function(request) {
+        var self = this;
+        var modal = document.getElementById('request-details-modal');
+        var content = document.getElementById('request-details-content');
+        
+        // Clear previous content
+        content.innerHTML = '';
+        
+        // Format dates
+        var formattedDate = formatDate(request.timestamp);
+        var confirmedDate = request.confirmedAt ? formatDate(request.confirmedAt) : 'Not confirmed yet';
+        var completedDate = request.completedAt ? formatDate(request.completedAt) : 'N/A';
+        var cancelledDate = request.cancelledAt ? formatDate(request.cancelledAt) : 'N/A';
+        
+        // Determine status badge
+        var statusBadgeClass = '';
+        var statusBadgeText = request.status || 'pending';
+        
+        switch(statusBadgeText) {
+            case 'pending':
+                statusBadgeClass = 'status-pending';
+                break;
+            case 'completed':
+                statusBadgeClass = 'status-completed';
+                break;
+            case 'cancelled':
+                statusBadgeClass = 'status-cancelled';
+                break;
+        }
+        
+        // NEW: Handle confirmation code display - show XXXXXX for pending, actual code for completed/cancelled
+        var confirmationCodeDisplay = '';
+        if (request.confirmationCode) {
+            if (request.status === 'pending') {
+                confirmationCodeDisplay = '<span class="confirmation-code-display code-masked">XXXXXX</span>';
+            } else {
+                confirmationCodeDisplay = `<span class="confirmation-code-display">${request.confirmationCode}</span>`;
+            }
+        } else {
+            confirmationCodeDisplay = '<span class="text-muted">Not generated yet</span>';
+        }
+        
+        // Build changes details
+        var changesHtml = '';
+        if (request.editDetails && request.editDetails.changes) {
+            changesHtml = '<div class="change-details">';
+            changesHtml += '<h4 style="margin-bottom: 15px;">Change Details</h4>';
+            
+            request.editDetails.changes.forEach(function(change, index) {
+                var fieldName = '';
+                var originalDisplay = '';
+                var newDisplay = '';
+                
+                // Format based on field type
+                switch(change.field) {
+                    case 'quantity':
+                        fieldName = 'Quantity';
+                        originalDisplay = change.original;
+                        newDisplay = change.new;
+                        break;
+                    case 'price':
+                        fieldName = 'Selling Price';
+                        originalDisplay = formatCurrency(change.original);
+                        newDisplay = formatCurrency(change.new);
+                        break;
+                    case 'cost':
+                        fieldName = 'Cost Price';
+                        originalDisplay = formatCurrency(change.original);
+                        newDisplay = formatCurrency(change.new);
+                        break;
+                    default:
+                        fieldName = change.field;
+                        originalDisplay = change.original;
+                        newDisplay = change.new;
+                }
+                
+                var productInfo = change.productName ? ` (${change.productName})` : '';
+                
+                changesHtml += `
+                    <div class="change-row">
+                        <div class="change-field">${fieldName}${productInfo}</div>
+                        <div class="change-values">
+                            <span class="original-value">${originalDisplay}</span>
+                            <i class="fas fa-arrow-right" style="color: var(--text-muted);"></i>
+                            <span class="new-value">${newDisplay}</span>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            changesHtml += '</div>';
+        }
+        
+        // Build confirmation info if available
+        var confirmationHtml = '';
+        if (request.confirmationCode || request.confirmedByName) {
+            confirmationHtml = `
+                <div style="margin: 15px 0; padding: 15px; background: var(--primary-light); color: white; border-radius: var(--radius-sm);">
+                    <h4 style="margin-bottom: 10px;">Confirmation Details</h4>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px;">
+                        <div>
+                            <div class="info-label">Confirmation Code</div>
+                            <div style="color: black;">
+                                ${confirmationCodeDisplay}
+                            </div>
+                        </div>
+                        ${request.confirmedByName ? `
+                        <div>
+                            <div class="info-label">Confirmed By</div>
+                            <div class="info-value">${request.confirmedByName}</div>
+                        </div>
+                        ` : ''}
+                        ${request.confirmedAt ? `
+                        <div>
+                            <div class="info-label">Confirmed At</div>
+                            <div class="info-value">${confirmedDate}</div>
+                        </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+        }
+        
+        // Build completion/cancellation info
+        var completionHtml = '';
+        if (request.status === 'completed') {
+            completionHtml = `
+                <div style="margin: 15px 0; padding: 15px; background: rgba(46, 204, 113, 0.1); border-radius: var(--radius-sm);">
+                    <h4 style="margin-bottom: 10px; color: var(--success);">Completion Details</h4>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px;">
+                        <div>
+                            <div class="info-label">Completed By</div>
+                            <div class="info-value">${request.completedByName || 'N/A'}</div>
+                        </div>
+                        <div>
+                            <div class="info-label">Completed At</div>
+                            <div class="info-value">${completedDate}</div>
+                        </div>
+                        ${request.executedChanges ? `
+                        <div>
+                            <div class="info-label">Changes Executed</div>
+                            <div class="info-value">Yes (${request.executedChanges.changes ? request.executedChanges.changes.length : 0} changes applied)</div>
+                        </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+        } else if (request.status === 'cancelled') {
+            completionHtml = `
+                <div style="margin: 15px 0; padding: 15px; background: rgba(231, 76, 60, 0.1); border-radius: var(--radius-sm);">
+                    <h4 style="margin-bottom: 10px; color: var(--danger);">Cancellation Details</h4>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px;">
+                        <div>
+                            <div class="info-label">Cancelled By</div>
+                            <div class="info-value">${request.cancelledByName || 'N/A'}</div>
+                        </div>
+                        <div>
+                            <div class="info-label">Cancelled At</div>
+                            <div class="info-value">${cancelledDate}</div>
+                        </div>
+                        ${request.cancellationReason ? `
+                        <div>
+                            <div class="info-label">Cancellation Reason</div>
+                            <div class="info-value">${request.cancellationReason}</div>
+                        </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+        }
+        
+        // Build the full content
+        content.innerHTML = `
+            <div style="margin-bottom: 20px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                    <h3 style="margin: 0;">Edit Request: ${request.recordId}</h3>
+                    <span class="request-status ${statusBadgeClass}" style="font-size: 14px; padding: 6px 15px;">${statusBadgeText}</span>
+                </div>
+                
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin-bottom: 20px;">
+                    <div>
+                        <div class="info-label">Record Type</div>
+                        <div class="info-value">${request.recordType === 'order' ? 'Order' : 'Sale'}</div>
+                    </div>
+                    <div>
+                        <div class="info-label">Requested By</div>
+                        <div class="info-value">${request.adminName || 'Unknown Admin'}</div>
+                    </div>
+                    <div>
+                        <div class="info-label">Request ID</div>
+                        <div class="info-value">${request.id || request.key}</div>
+                    </div>
+                    <div>
+                        <div class="info-label">Request Date</div>
+                        <div class="info-value">${formattedDate}</div>
+                    </div>
+                    <div>
+                        <div class="info-label">Data Source</div>
+                        <div class="info-value">${request.source === 'firestore' ? 'Firestore History' : 'Realtime Database'}</div>
+                    </div>
+                    <div>
+                        <div class="info-label">Confirmation Required</div>
+                        <div class="info-value">${request.requiresConfirmation ? 'Yes' : 'No'}</div>
+                    </div>
+                </div>
+                
+                ${request.notes ? `
+                <div style="margin: 15px 0; padding: 15px; background: var(--table-hover-bg); border-radius: var(--radius-sm);">
+                    <h4 style="margin-bottom: 10px;">Admin Notes</h4>
+                    <p>${request.notes}</p>
+                </div>
+                ` : ''}
+                
+                ${changesHtml}
+                ${confirmationHtml}
+                ${completionHtml}
+                
+                ${request.archiveReason ? `
+                <div style="margin: 15px 0; padding: 15px; background: #f8f9fa; border-radius: var(--radius-sm); border: 1px solid #dee2e6;">
+                    <div class="info-label">Archive Reason</div>
+                    <div class="info-value">${request.archiveReason}</div>
+                </div>
+                ` : ''}
+            </div>
+        `;
+        
+        // Show the modal
+        modal.style.display = 'block';
+    };
+
+    EditManager.prototype.closeRequestDetailsModal = function() {
+        document.getElementById('request-details-modal').style.display = 'none';
+    };
+
+    // Cleanup listeners when leaving page
+    window.addEventListener('beforeunload', function() {
+        const editManager = window.editManager;
+        if (editManager) {
+            if (editManager.currentRequestListener) {
+                editManager.currentRequestListener();
+            }
+            if (editManager.allRequestsListener) {
+                editManager.allRequestsListener();
+            }
+            if (editManager.firestoreListener) {
+                editManager.firestoreListener();
+            }
+        }
+    });
+
+    // Initialize when DOM is loaded
+    document.addEventListener('DOMContentLoaded', function() {
+        // Check if Firebase is initialized
+        if (typeof firebase === 'undefined' || !firebase.apps.length) {
+            showToast('Firebase not initialized. Please check your connection.', 'error');
+            return;
+        }
+        
+        var editManager = new EditManager();
+        editManager.init().then(function() {
+            window.editManager = editManager;
+        }).catch(function(error) {
+            console.error('Initialization error:', error);
+            showToast('Failed to initialize edit system', 'error');
+        });
+    });
+</script>
+</body>
+</html>

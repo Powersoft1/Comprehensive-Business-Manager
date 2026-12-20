@@ -1,0 +1,1405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Dashboard Menu</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    /* Menu specific styles - using existing styles.css as base */
+    .menu-app-container {
+      height: 100vh !important;
+      height: 100dvh !important;
+      min-height: 0 !important;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      background: #eef2f8;
+    }
+    
+    .menu-main-content {
+      flex: 0 0 auto;
+      height: calc(100vh - 55px);
+      height: calc(100dvh - 55px);
+      min-height: 0 !important;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      padding: 0 !important;
+      margin: 0 !important;
+      position: relative;
+      margin-top: 55px !important;
+    }
+    
+    .menu-app-shell {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      min-height: 0;
+    }
+    
+    .menu-main-row {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+      position: relative;
+      min-height: 0;
+    }
+    
+    /* Sidebar - full height */
+    .menu-sidebar {
+      width: 76px;
+      background: linear-gradient(180deg, #142746 0%, #0c1930 100%);
+      color: #b0c4de;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px 0 12px;
+      gap: 6px;
+      flex-shrink: 0;
+      overflow-y: auto;
+      box-shadow: 2px 0 12px rgba(0,0,0,0.08);
+      z-index: 20;
+      height: 100%;
+      min-height: 100%;
+      position: relative;
+    }
+    
+    /* Hide scrollbar for sidebar */
+    .menu-sidebar::-webkit-scrollbar { display: none; }
+    .menu-sidebar { -ms-overflow-style: none; scrollbar-width: none; }
+    
+    .menu-sidebar .bottom-btn {
+      width: 60px;
+      min-height: 64px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-radius: 14px;
+      cursor: pointer;
+      transition: all .15s;
+      background: transparent;
+      border: none;
+      color: #8aa0c9;
+      font-size: .65rem;
+      gap: 4px;
+      padding: 6px 0;
+      text-align: center;
+      font-weight: 500;
+      position: relative;
+      user-select: none;
+    }
+    
+    .menu-sidebar .bottom-btn i { font-size: 1.5rem; margin-bottom: 2px; }
+    .menu-sidebar .bottom-btn:hover { background: rgba(255,255,255,0.06); color: #e0ecff; }
+    .menu-sidebar .bottom-btn.active { background: rgba(76,201,240,0.15); color: #7ec8f0; box-shadow: inset 0 0 0 1px rgba(76,201,240,0.2); }
+    .menu-sidebar .bottom-btn.dblclick-flash { animation: bottomFlash 0.7s ease; }
+    
+    @keyframes bottomFlash {
+      0% { background: rgba(76,201,240,0.25); transform: scale(1); }
+      30% { background: rgba(76,201,240,0.55); transform: scale(1.12); }
+      100% { background: rgba(76,201,240,0.15); transform: scale(1); }
+    }
+    
+    /* ============================================================
+   TINY double-click refresh indicator on bottom buttons
+   ============================================================ */
+    .menu-sidebar .bottom-btn .refresh-hint {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 9px;
+      height: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 8px;
+      line-height: 1;
+      color: #ff5500;
+      opacity: 0;
+      transition: opacity .15s ease;
+      pointer-events: none;
+    }
+    .menu-sidebar .bottom-btn:hover .refresh-hint {
+      opacity: 1;
+    }
+    .menu-sidebar .bottom-btn.active .refresh-hint {
+      opacity: 0.55;
+      color: #ff7700;
+    }
+    
+    /* Bottom menu - mobile fixed */
+    .menu-bottom-mobile {
+      display: none;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background: linear-gradient(135deg, #153b76, #245db5);
+      color: white;
+      justify-content: space-around;
+      padding: 6px 4px;
+      z-index: 100;
+      box-shadow: 0 -6px 24px rgba(15, 35, 70, 0.2);
+      border-radius: 16px 16px 0 0;
+    }
+    
+    .menu-bottom-mobile .menu-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 8px;
+      flex: 1;
+      max-width: 70px;
+      font-size: .6rem;
+      transition: .2s;
+      background: transparent;
+      border: none;
+      color: rgba(255,255,255,0.7);
+      user-select: none;
+      position: relative;
+    }
+    
+    .menu-bottom-mobile .menu-item i { font-size: 1.2rem; margin-bottom: 2px; }
+    .menu-bottom-mobile .menu-item.active { background: rgba(255,255,255,0.15); color: white; }
+    .menu-bottom-mobile .menu-item.dblclick-flash { animation: mobileFlash 0.7s ease; }
+    
+    @keyframes mobileFlash {
+      0% { background: rgba(255,255,255,0.25); transform: scale(1); }
+      30% { background: rgba(255,255,255,0.55); transform: scale(1.12); }
+      100% { background: rgba(255,255,255,0.15); transform: scale(1); }
+    }
+    
+    /* Content panel */
+    .menu-content-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: #f7f9fc;
+      overflow: hidden;
+      min-width: 0;
+      height: 100%;
+      min-height: 0;
+      position: relative;
+    }
+    
+    /* Bottom containers - each bottom has its own container */
+    .menu-bottom-container {
+      display: none;
+      flex-direction: column;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+    }
+    
+    .menu-bottom-container.active { display: flex; }
+    
+    /* Tabs container - exact match from admin-menu.html */
+    .menu-tabs-container {
+      position: relative;
+      left: 0;
+      top: 0;
+      width: 100%;
+      background-color: #fff;
+      border-bottom: 1px solid #e3e9f2;
+      box-shadow: 0 3px 12px rgba(23, 45, 80, 0.06);
+      z-index: 10;
+      flex-shrink: 0;
+      display: flex;
+      align-items: stretch;
+    }
+    
+    /* Hide tabs container when there's only one tab */
+    .menu-tabs-container.hidden-tabs {
+      display: none !important;
+    }
+    
+    .menu-tabs {
+      display: flex;
+      overflow-x: auto;
+      white-space: nowrap;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(74, 102, 145, 0.35) transparent;
+      padding: 0 12px;
+      min-height: 44px;
+      align-items: center;
+      flex: 1;
+    }
+    
+    .menu-tabs::-webkit-scrollbar {
+      height: 1px;
+    }
+    
+    .menu-tabs::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    
+    .menu-tabs::-webkit-scrollbar-thumb {
+      background-color: rgba(74, 102, 145, 0.35);
+      border-radius: 3px;
+    }
+    
+    .menu-tabs .tab-item {
+      padding: 10px 20px;
+      text-align: center;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      border-bottom: 3px solid transparent;
+      color: #53627a;
+      flex-shrink: 0;
+      background: transparent;
+      border: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      min-height: 44px;
+      position: relative;
+    }
+    
+    .menu-tabs .tab-item i { font-size: 0.9rem; opacity: 0.7; }
+    .menu-tabs .tab-item:hover { background-color: #f1f5fb; color: #1d4f9a; }
+    .menu-tabs .tab-item.active {
+      border-bottom: 3px solid #3168c5;
+      color: #1d4f9a;
+    }
+    .menu-tabs .tab-item.active i { opacity: 1; }
+
+    /* Tiny refresh indicator on tabs (orange-red) */
+    .menu-tabs .tab-item .tab-refresh-hint {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 9px;
+      height: 9px;
+      font-size: 8px;
+      line-height: 1;
+      color: #ff5500;
+      opacity: 0;
+      transition: opacity .15s ease;
+      margin-left: 4px;
+      pointer-events: none;
+    }
+    .menu-tabs .tab-item:hover .tab-refresh-hint {
+      opacity: 1;
+    }
+    .menu-tabs .tab-item.active .tab-refresh-hint {
+      opacity: 0.55;
+      color: #ff7700;
+    }
+    
+    /* Iframe wrapper - fills remaining space */
+    .menu-iframe-wrapper {
+      flex: 1;
+      background: #fff;
+      position: relative;
+      overflow: hidden;
+      min-height: 0;
+    }
+    
+    /* When tabs are hidden, iframe wrapper takes full height */
+    .menu-iframe-wrapper.full-height {
+      height: 100%;
+    }
+    
+    .menu-iframe-container {
+      display: none;
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      top: 0;
+      left: 0;
+    }
+    
+    .menu-iframe-container.active { display: block; }
+    
+    .menu-iframe-container iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+      background: #fff;
+    }
+    
+    /* Custom Modal */
+    .mm-custom-modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.5);
+      z-index: 9999;
+      justify-content: center;
+      align-items: center;
+    }
+    
+    .mm-custom-modal.active {
+      display: flex;
+    }
+    
+    .mm-custom-modal-content {
+      background: var(--card-bg, #fff);
+      border-radius: 12px;
+      padding: 30px;
+      max-width: 500px;
+      width: 90%;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+      animation: modalSlideIn 0.3s ease;
+    }
+    
+    @keyframes modalSlideIn {
+      from {
+        transform: translateY(-30px);
+        opacity: 0;
+      }
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+    
+    .mm-custom-modal-content h2 {
+      margin-bottom: 15px;
+      color: var(--text-color, #333);
+    }
+    
+    .mm-custom-modal-content h2 i {
+      color: var(--primary, #4361ee);
+      margin-right: 10px;
+    }
+    
+    .mm-custom-modal-content p {
+      color: var(--text-color, #333);
+      margin-bottom: 20px;
+      line-height: 1.6;
+    }
+    
+    .mm-custom-modal-content .form-group {
+      margin-bottom: 15px;
+    }
+    
+    .mm-custom-modal-content .form-group label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 5px;
+      font-size: 13px;
+      color: var(--text-color, #333);
+    }
+    
+    .mm-custom-modal-content .form-group input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border-color, #dee2e6);
+      border-radius: 6px;
+      font-size: 14px;
+      background: #ffffff !important;
+      color: #000000 !important;
+      transition: all 0.3s ease;
+    }
+    
+    .mm-custom-modal-content .form-group input:focus {
+      outline: none;
+      border-color: var(--primary, #4361ee);
+      box-shadow: 0 0 0 3px rgba(67,97,238,0.1);
+    }
+    
+    .mm-custom-modal-content .form-group input::placeholder {
+      color: #999;
+    }
+    
+    .mm-modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 20px;
+      padding-top: 15px;
+      border-top: 1px solid var(--border-color, #dee2e6);
+    }
+    
+    .mm-modal-footer .btn {
+      padding: 10px 24px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.3s ease;
+    }
+    
+    .mm-modal-footer .btn-primary {
+      background: var(--primary, #4361ee);
+      color: white;
+    }
+    .mm-modal-footer .btn-primary:hover { background: #3a56d4; }
+    .mm-modal-footer .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+    
+    .mm-modal-footer .btn-secondary {
+      background: var(--text-muted, #6c757d);
+      color: white;
+    }
+    .mm-modal-footer .btn-secondary:hover { background: #5a6268; }
+    
+    .mm-modal-footer .btn-danger {
+      background: var(--danger, #f72585);
+      color: white;
+    }
+    .mm-modal-footer .btn-danger:hover { background: #d91a6a; }
+    
+    /* Toast */
+    .toast-float {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      background: #1f2a44;
+      color: #fff;
+      padding: 12px 24px;
+      border-radius: 40px;
+      font-weight: 500;
+      font-size: .9rem;
+      box-shadow: 0 8px 28px rgba(0,0,0,0.25);
+      opacity: 0;
+      transform: translateY(20px);
+      transition: all .25s ease;
+      z-index: 999;
+      pointer-events: none;
+      border-left: 4px solid #4cc9f0;
+    }
+    
+    .toast-float.show { opacity: 1; transform: translateY(0); }
+    
+    /* Access denied */
+    .menu-access-denied {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      color: #2c3e66;
+      text-align: center;
+      padding: 20px;
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      background: rgba(255,255,255,0.95);
+      z-index: 50;
+    }
+    
+    .menu-access-denied i { font-size: 4rem; color: #f72585; margin-bottom: 16px; }
+    .menu-access-denied h2 { font-weight: 600; margin-bottom: 8px; }
+    .menu-access-denied .btn-home { background: #4361ee; color: white; border: none; padding: 12px 32px; border-radius: 40px; font-weight: 600; margin-top: 20px; cursor: pointer; transition: .2s; }
+    .menu-access-denied .btn-home:hover { background: #2a4ad4; transform: scale(1.02); }
+    
+    /* Loading overlay - matches original style */
+    .menu-loading-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(255, 255, 255, 0.9);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 9999;
+      transition: opacity 0.3s ease;
+    }
+    
+    .menu-loading-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    
+    .menu-loading-spinner {
+      width: 60px;
+      height: 60px;
+      border: 5px solid var(--border-color, #dee2e6);
+      border-left: 5px solid var(--primary, #4361ee);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-bottom: 20px;
+    }
+    
+    .menu-loading-text {
+      font-size: 18px;
+      color: var(--primary, #4361ee);
+      font-weight: 500;
+    }
+    
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    
+    /* Responsive */
+    @media (max-width: 768px) {
+      .menu-app-container {
+        --menu-mobile-nav-height: calc(60px + env(safe-area-inset-bottom, 0px));
+      }
+
+      .menu-main-content {
+        height: calc(100vh - 50px);
+        height: calc(100dvh - 50px);
+        margin-top: 50px !important;
+      }
+
+      .menu-sidebar { display: none; }
+      .menu-bottom-mobile { display: flex; }
+      
+      .menu-content-panel {
+        padding-bottom: 0 !important;
+      }
+
+      .menu-bottom-mobile {
+        height: var(--menu-mobile-nav-height);
+        padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+      }
+      
+      .menu-tabs .tab-item { 
+        padding: 8px 14px; 
+        font-size: 0.75rem; 
+        min-height: 38px; 
+      }
+      .menu-tabs { min-height: 38px; }
+      .menu-main-row {
+        max-height: none;
+      }
+      .menu-app-shell {
+        height: calc(100% - var(--menu-mobile-nav-height));
+      }
+    }
+    
+    @media (max-width: 480px) {
+      .menu-app-container {
+        --menu-mobile-nav-height: calc(54px + env(safe-area-inset-bottom, 0px));
+      }
+
+      .menu-bottom-mobile .menu-item { max-width: 60px; font-size: .5rem; }
+      .menu-bottom-mobile .menu-item i { font-size: 1rem; }
+      .menu-tabs .tab-item { padding: 6px 10px; font-size: 0.7rem; min-height: 34px; }
+      .menu-tabs { min-height: 34px; }
+      .menu-content-panel {
+        padding-bottom: 0 !important;
+      }
+    }
+    
+    /* Dark mode - uses existing styles.css .dark-mode */
+    .dark-mode .menu-sidebar { background: linear-gradient(180deg, #0b1424 0%, #08101e 100%); }
+    .dark-mode .menu-content-panel { background: #141f33; }
+    .dark-mode .menu-iframe-wrapper { background: #0f1a2a; }
+    .dark-mode .menu-bottom-mobile { background: linear-gradient(135deg, #10213b, #183d73); }
+    .dark-mode .menu-tabs-container { background-color: #16243a; border-bottom-color: #293a56; }
+    .dark-mode .menu-tabs .tab-item { color: #bdcbe0; }
+    .dark-mode .menu-tabs .tab-item:hover { background-color: #213450; color: #fff; }
+    .dark-mode .menu-tabs .tab-item.active { color: #8db9ff; border-bottom-color: #6fa2f8; }
+    .dark-mode .menu-access-denied { background: rgba(20,31,51,0.95); color: #e0ecff; }
+    .dark-mode .menu-loading-overlay { background: rgba(20,31,51,0.9); }
+    .dark-mode .menu-loading-text { color: #4cc9f0; }
+    .dark-mode .mm-custom-modal-content { background: #1a263b; }
+    .dark-mode .mm-custom-modal-content .form-group input {
+      background: #ffffff !important;
+      color: #000000 !important;
+      border-color: #3a4a5a;
+    }
+    .dark-mode .mm-custom-modal-content h2,
+    .dark-mode .mm-custom-modal-content p,
+    .dark-mode .mm-custom-modal-content .form-group label {
+      color: #e0ecff;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-container menu-app-container" id="app-container">
+  <div id="app-header"></div>
+  
+  <main class="main-content menu-main-content">
+    <div class="menu-app-shell">
+      <div class="menu-main-row">
+        <!-- Desktop sidebar -->
+        <nav class="menu-sidebar" id="sidebarNav"></nav>
+        
+        <!-- Mobile bottom menu -->
+        <div class="menu-bottom-mobile" id="bottomMenuMobile"></div>
+        
+        <div class="menu-content-panel">
+          <div id="bottomContainers" style="display:flex;flex-direction:column;height:100%;width:100%;overflow:hidden;"></div>
+          
+          <!-- Access Denied -->
+          <div class="menu-access-denied" id="accessDenied">
+            <i class="fas fa-shield-alt"></i>
+            <h2>Access Denied</h2>
+            <p id="deniedMessage">You do not have permission.</p>
+            <button class="btn-home" id="goHomeBtn"><i class="fas fa-home"></i> Go to Login</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Loading Overlay -->
+    <div class="menu-loading-overlay" id="loadingOverlay">
+      <div class="menu-loading-spinner"></div>
+      <div class="menu-loading-text" id="loadingText">Loading Dashboard...</div>
+    </div>
+  </main>
+</div>
+
+<div class="toast-float" id="globalToast"></div>
+
+<!-- Custom Modal Container -->
+<div class="mm-custom-modal" id="customModal">
+  <div class="mm-custom-modal-content" id="customModalContent">
+    <!-- Dynamic content -->
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+<script src="js/db.js"></script>
+<script src="js/header-sidebar.js"></script>
+<script src="js/subscription-guard.js"></script>
+
+<script src="js/databridge-extension.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  // ============================================================
+  // DIAGNOSTIC LOGGER
+  // ============================================================
+  const LOG_PREFIX = '[DashboardMenu]';
+  function log() {
+    const args = Array.prototype.slice.call(arguments);
+    args.unshift(LOG_PREFIX);
+    console.log.apply(console, args);
+  }
+  function warn() {
+    const args = Array.prototype.slice.call(arguments);
+    args.unshift(LOG_PREFIX);
+    console.warn.apply(console, args);
+  }
+  function errLog() {
+    const args = Array.prototype.slice.call(arguments);
+    args.unshift(LOG_PREFIX);
+    console.error.apply(console, args);
+  }
+
+  log('🚀 Script starting...');
+
+  // ---------- STATE ----------
+  let currentUser = null;
+  let userData = null;
+  let currentRole = null;
+  let currentBottomId = null;
+  let bottomContainersCreated = {};
+  let iframeLoaded = {};
+  let MENU_CONFIG = {};
+
+  // DOM refs
+  const sidebar = document.getElementById('sidebarNav');
+  const mobileMenu = document.getElementById('bottomMenuMobile');
+  const bottomContainers = document.getElementById('bottomContainers');
+  const toast = document.getElementById('globalToast');
+  const accessDenied = document.getElementById('accessDenied');
+  const deniedMsg = document.getElementById('deniedMessage');
+  const goHomeBtn = document.getElementById('goHomeBtn');
+  const loadingOverlay = document.getElementById('loadingOverlay');
+  const loadingText = document.getElementById('loadingText');
+  const customModal = document.getElementById('customModal');
+  const customModalContent = document.getElementById('customModalContent');
+
+  // ---------- URL PARAM HELPER ----------
+  function getUrlParam(name) {
+    try {
+      const s = window.location.search || '';
+      log(`  getUrlParam("${name}") raw search = "${s}"`);
+      if (s) {
+        const q = s.charAt(0) === '?' ? s.substring(1) : s;
+        const parts = q.split('&');
+        for (let i = 0; i < parts.length; i++) {
+          const p = parts[i];
+          if (!p) continue;
+          const eq = p.indexOf('=');
+          const k = eq === -1 ? decodeURIComponent(p) : decodeURIComponent(p.substring(0, eq));
+          const v = eq === -1 ? '' : decodeURIComponent(p.substring(eq + 1));
+          if (k.toLowerCase() === name.toLowerCase()) {
+            log(`  getUrlParam("${name}") => "${v}"`);
+            return v;
+          }
+        }
+      }
+      if (typeof URLSearchParams !== 'undefined') {
+        const sp = new URLSearchParams(s);
+        const v = sp.get(name);
+        log(`  getUrlParam("${name}") via URLSearchParams => "${v}"`);
+        return v;
+      }
+    } catch (e) {
+      warn('  getUrlParam error:', e);
+    }
+    log(`  getUrlParam("${name}") => null`);
+    return null;
+  }
+
+  // ---------- Custom Modal ----------
+  function showCustomModal(html) {
+    customModalContent.innerHTML = html;
+    customModal.classList.add('active');
+  }
+
+  function hideCustomModal() {
+    customModal.classList.remove('active');
+  }
+
+  // Close modal on outside click
+  customModal.addEventListener('click', (e) => {
+    if (e.target === customModal) hideCustomModal();
+  });
+
+  // Custom confirm dialog
+  function customConfirm(title, message, onConfirm, onCancel) {
+    showCustomModal(`
+      <h2><i class="fas fa-question-circle"></i> ${title}</h2>
+      <p>${message}</p>
+      <div class="mm-modal-footer">
+        <button class="btn btn-secondary" onclick="window._modalCancel()">Cancel</button>
+        <button class="btn btn-danger" onclick="window._modalConfirm()">Confirm</button>
+      </div>
+    `);
+    
+    window._modalConfirm = function() {
+      hideCustomModal();
+      if (onConfirm) onConfirm();
+    };
+    window._modalCancel = function() {
+      hideCustomModal();
+      if (onCancel) onCancel();
+    };
+  }
+
+  // Custom prompt dialog
+  function customPrompt(title, message, defaultValue, onConfirm, onCancel) {
+    showCustomModal(`
+      <h2><i class="fas fa-edit"></i> ${title}</h2>
+      <p>${message}</p>
+      <div class="form-group">
+        <input type="text" id="customPromptInput" value="${defaultValue || ''}" placeholder="Enter value..." autofocus>
+      </div>
+      <div class="mm-modal-footer">
+        <button class="btn btn-secondary" onclick="window._promptCancel()">Cancel</button>
+        <button class="btn btn-primary" onclick="window._promptConfirm()">OK</button>
+      </div>
+    `);
+    
+    // Focus input after a short delay
+    setTimeout(() => {
+      const input = document.getElementById('customPromptInput');
+      if (input) {
+        input.focus();
+        input.select();
+        input.addEventListener('keypress', (e) => {
+          if (e.key === 'Enter') {
+            window._promptConfirm();
+          }
+        });
+      }
+    }, 100);
+    
+    window._promptConfirm = function() {
+      const input = document.getElementById('customPromptInput');
+      const value = input ? input.value : '';
+      hideCustomModal();
+      if (onConfirm) onConfirm(value);
+    };
+    window._promptCancel = function() {
+      hideCustomModal();
+      if (onCancel) onCancel();
+    };
+  }
+
+  // ---------- Toast ----------
+  function showToast(msg, duration=2000) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toast._hide);
+    toast._hide = setTimeout(() => toast.classList.remove('show'), duration);
+  }
+
+  // ---------- Loading ----------
+  function showLoading(show = true, text = "Loading Dashboard...") {
+    if (show) {
+      loadingText.textContent = text;
+      loadingOverlay.classList.remove('hidden');
+    } else {
+      loadingOverlay.classList.add('hidden');
+    }
+  }
+
+  function showAccessDenied(msg) {
+    accessDenied.style.display = 'flex';
+    deniedMsg.textContent = msg || 'You do not have permission.';
+  }
+
+  function hideAccessDenied() {
+    accessDenied.style.display = 'none';
+  }
+
+  // ---------- load MENU_CONFIG ----------
+  async function loadMenuConfigFromDB() {
+    try {
+      const cached = localStorage.getItem('menu_config_cache');
+      const cacheTime = localStorage.getItem('menu_config_cache_time');
+      
+      if (cached && cacheTime) {
+        const age = Date.now() - parseInt(cacheTime);
+        if (age < 300000) {
+          MENU_CONFIG = JSON.parse(cached);
+          log('📦 MENU_CONFIG loaded from localStorage cache');
+          return true;
+        }
+      }
+      
+      const db = window.firebaseDb;
+      if (!db) throw new Error('Firestore not available');
+      
+      const docRef = db.collection('system_config').doc('menu_config');
+      const doc = await docRef.get();
+      
+      if (doc.exists) {
+        const data = doc.data();
+        if (data && data.config) {
+          MENU_CONFIG = data.config;
+          localStorage.setItem('menu_config_cache', JSON.stringify(MENU_CONFIG));
+          localStorage.setItem('menu_config_cache_time', Date.now().toString());
+          log('📦 MENU_CONFIG loaded from database and cached');
+          return true;
+        }
+      }
+      
+      log('📦 No MENU_CONFIG found in database');
+      MENU_CONFIG = {};
+      return false;
+      
+    } catch (err) {
+      errLog('Error loading MENU_CONFIG:', err);
+      const cached = localStorage.getItem('menu_config_cache');
+      if (cached) {
+        MENU_CONFIG = JSON.parse(cached);
+        log('📦 Using expired cache due to error');
+        return true;
+      }
+      MENU_CONFIG = {};
+      return false;
+    }
+  }
+
+  // ---------- create bottom container ----------
+  function createBottomContainer(bottom) {
+    const containerId = 'bottom_' + bottom.id;
+    
+    if (bottomContainersCreated[containerId]) {
+      return document.getElementById(containerId);
+    }
+
+    const container = document.createElement('div');
+    container.id = containerId;
+    container.className = 'menu-bottom-container';
+    
+    const tabsContainer = document.createElement('div');
+    tabsContainer.className = 'menu-tabs-container';
+    
+    if (bottom.tabs && bottom.tabs.length <= 1) {
+      tabsContainer.classList.add('hidden-tabs');
+    }
+    
+    const tabsStrip = document.createElement('div');
+    tabsStrip.className = 'menu-tabs';
+    tabsStrip.id = 'tabstrip_' + bottom.id;
+    
+    const iframeWrapper = document.createElement('div');
+    iframeWrapper.className = 'menu-iframe-wrapper';
+    iframeWrapper.id = 'iframewrapper_' + bottom.id;
+    
+    if (bottom.tabs && bottom.tabs.length <= 1) {
+      iframeWrapper.classList.add('full-height');
+    }
+    
+    const sortedTabs = [...bottom.tabs].sort((a,b) => (a.order||0) - (b.order||0));
+    
+    sortedTabs.forEach((tab, idx) => {
+      const tabBtn = document.createElement('button');
+      tabBtn.className = 'tab-item';
+      if (idx === 0) tabBtn.classList.add('active');
+      tabBtn.dataset.tabIndex = idx;
+      tabBtn.dataset.bottomId = bottom.id;
+      tabBtn.dataset.tabLink = tab.link;
+      tabBtn.innerHTML = `<i class="fas ${tab.icon || 'fa-file'}"></i> ${tab.name}<span class="tab-refresh-hint"><i class="fas fa-sync-alt"></i></span>`;
+      tabBtn.title = (tab.title || tab.name) + ' - double-click to refresh';
+      
+      tabBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const bottomId = tabBtn.dataset.bottomId;
+        const index = parseInt(tabBtn.dataset.tabIndex);
+        switchTab(bottomId, index);
+      });
+      
+      tabBtn.addEventListener('dblclick', (e) => {
+        e.stopPropagation();
+        const bottomId = tabBtn.dataset.bottomId;
+        const index = parseInt(tabBtn.dataset.tabIndex);
+        refreshTab(bottomId, index);
+      });
+      
+      tabsStrip.appendChild(tabBtn);
+      
+      const iframeContainer = document.createElement('div');
+      iframeContainer.className = 'menu-iframe-container';
+      if (idx === 0) iframeContainer.classList.add('active');
+      iframeContainer.id = 'iframecontainer_' + bottom.id + '_' + idx;
+      
+      const iframeEl = document.createElement('iframe');
+iframeEl.src = 'about:blank';
+iframeEl.title = tab.title || tab.name;
+iframeEl.id = 'iframe_' + bottom.id + '_' + idx;
+iframeEl.dataset.link = tab.link;
+iframeEl.dataset.loaded = 'false';
+// ⚠️ ADD THIS LINE to allow camera access for tabs like Manage Students
+iframeEl.setAttribute('allow', 'camera; microphone'); 
+      
+      iframeContainer.appendChild(iframeEl);
+      iframeWrapper.appendChild(iframeContainer);
+    });
+    
+    tabsContainer.appendChild(tabsStrip);
+    container.appendChild(tabsContainer);
+    container.appendChild(iframeWrapper);
+    
+    bottomContainers.appendChild(container);
+    bottomContainersCreated[containerId] = true;
+    
+    return container;
+  }
+
+  // ---------- load tab ----------
+  function loadTab(bottomId, tabIndex) {
+    const bottom = getBottomById(bottomId);
+    if (!bottom || !bottom.tabs || tabIndex >= bottom.tabs.length) {
+      warn(`loadTab: invalid bottom="${bottomId}" tabIndex=${tabIndex}`);
+      return;
+    }
+    
+    const tab = bottom.tabs[tabIndex];
+    const iframeContainer = document.getElementById('iframecontainer_' + bottomId + '_' + tabIndex);
+    const iframe = iframeContainer ? iframeContainer.querySelector('iframe') : null;
+    
+    if (!iframe) {
+      warn(`loadTab: iframe container not found for ${bottomId}_${tabIndex}`);
+      return;
+    }
+    
+    const key = bottomId + '_' + tab.link;
+    
+    if (iframeLoaded[key]) {
+      log(`loadTab: "${tab.name}" already loaded — skipping`);
+      return;
+    }
+    
+    log(`loadTab: loading "${tab.name}" → ${tab.link}`);
+    iframe.src = tab.link;
+    iframeLoaded[key] = true;
+    iframe.dataset.loaded = 'true';
+    
+    iframe.onload = function() {
+      showToast(`📄 ${tab.name} loaded`, 1000);
+      iframe.onload = null;
+    }
+  }
+
+  // ---------- switch tab ----------
+  function switchTab(bottomId, tabIndex) {
+    const bottom = getBottomById(bottomId);
+    if (!bottom || !bottom.tabs || tabIndex >= bottom.tabs.length) return;
+    
+    const tabsStrip = document.getElementById('tabstrip_' + bottomId);
+    if (tabsStrip) {
+      const items = tabsStrip.querySelectorAll('.tab-item');
+      items.forEach((el, i) => {
+        el.classList.toggle('active', i === tabIndex);
+      });
+    }
+    
+    const iframeWrapper = document.getElementById('iframewrapper_' + bottomId);
+    if (iframeWrapper) {
+      const containers = iframeWrapper.querySelectorAll('.menu-iframe-container');
+      containers.forEach((el, i) => {
+        el.classList.toggle('active', i === tabIndex);
+      });
+    }
+    
+    loadTab(bottomId, tabIndex);
+  }
+
+  // ---------- refresh tab ----------
+  function refreshTab(bottomId, tabIndex) {
+    const bottom = getBottomById(bottomId);
+    if (!bottom || !bottom.tabs || tabIndex >= bottom.tabs.length) return;
+    
+    const tab = bottom.tabs[tabIndex];
+    const iframeContainer = document.getElementById('iframecontainer_' + bottomId + '_' + tabIndex);
+    const iframe = iframeContainer ? iframeContainer.querySelector('iframe') : null;
+    
+    if (!iframe) return;
+    
+    const key = bottomId + '_' + tab.link;
+    
+    iframe.src = 'about:blank';
+    iframeLoaded[key] = false;
+    iframe.dataset.loaded = 'false';
+    
+    setTimeout(() => {
+      iframe.src = tab.link;
+      iframeLoaded[key] = true;
+      iframe.dataset.loaded = 'true';
+      showToast(`🔄 Refreshed: ${tab.name}`, 1200);
+    }, 50);
+  }
+
+  // ---------- refresh bottom (double-click) ----------
+  function refreshBottom(bottomId) {
+    const bottom = getBottomById(bottomId);
+    if (!bottom || !bottom.tabs || bottom.tabs.length === 0) {
+      showToast('📂 Nothing to refresh', 1200);
+      return;
+    }
+    
+    const tabsStrip = document.getElementById('tabstrip_' + bottomId);
+    let activeIndex = 0;
+    if (tabsStrip) {
+      const activeTab = tabsStrip.querySelector('.tab-item.active');
+      if (activeTab) {
+        activeIndex = parseInt(activeTab.dataset.tabIndex) || 0;
+      }
+    }
+    
+    refreshTab(bottomId, activeIndex);
+  }
+
+  // ---------- get bottom by id ----------
+  function getBottomById(bottomId) {
+    const bottoms = MENU_CONFIG[currentRole] || [];
+    return bottoms.find(b => b.id === bottomId);
+  }
+
+  // ---------- show bottom ----------
+  function showBottom(bottomId) {
+    document.querySelectorAll('.menu-bottom-container').forEach(el => {
+      el.classList.remove('active');
+    });
+    
+    const container = document.getElementById('bottom_' + bottomId);
+    if (container) {
+      container.classList.add('active');
+      log(`showBottom: activated container #bottom_${bottomId}`);
+    } else {
+      warn(`showBottom: container #bottom_${bottomId} not found in DOM`);
+    }
+  }
+
+  // ---------- render bottoms ----------
+  function renderBottoms(role) {
+    const bottoms = MENU_CONFIG[role] || [];
+    log(`renderBottoms: role="${role}", ${bottoms.length} bottoms found`);
+    bottoms.forEach((b, i) => {
+      log(`  [${i}] id="${b.id}" label="${b.label}" tabs=${(b.tabs||[]).length}`);
+    });
+    
+    bottomContainers.innerHTML = '';
+    bottomContainersCreated = {};
+    iframeLoaded = {};
+    
+    sidebar.innerHTML = '';
+    mobileMenu.innerHTML = '';
+    
+    if (!bottoms.length) {
+      sidebar.innerHTML = `<div style="color:#8aa0c9;font-size:.7rem;padding:12px;">No menus</div>`;
+      mobileMenu.innerHTML = `<div style="color:rgba(255,255,255,0.5);font-size:.6rem;padding:8px;">No menus</div>`;
+      return;
+    }
+    
+    bottoms.forEach((bottom) => {
+      createBottomContainer(bottom);
+      
+      // Desktop sidebar button
+      const btn = document.createElement('button');
+      btn.className = 'bottom-btn';
+      btn.dataset.bottomId = bottom.id;
+      btn.innerHTML = `<i class="fas ${bottom.icon}"></i><span>${bottom.label}</span><span class="refresh-hint"><i class="fas fa-sync-alt"></i></span>`;
+      btn.title = bottom.label + ' - double-click to refresh';
+      
+      btn.addEventListener('click', () => onBottomClick(bottom.id));
+      btn.addEventListener('dblclick', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        refreshBottom(bottom.id);
+        btn.classList.add('dblclick-flash');
+        setTimeout(() => btn.classList.remove('dblclick-flash'), 700);
+      });
+      
+      sidebar.appendChild(btn);
+      
+      // Mobile bottom menu button
+      const mBtn = document.createElement('button');
+      mBtn.className = 'menu-item';
+      mBtn.dataset.bottomId = bottom.id;
+      mBtn.innerHTML = `<i class="fas ${bottom.icon}"></i><span>${bottom.label}</span>`;
+      mBtn.title = bottom.label + ' - double-tap to refresh';
+      
+      mBtn.addEventListener('click', () => onBottomClick(bottom.id));
+      mBtn.addEventListener('dblclick', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        refreshBottom(bottom.id);
+        mBtn.classList.add('dblclick-flash');
+        setTimeout(() => mBtn.classList.remove('dblclick-flash'), 700);
+      });
+      
+      mobileMenu.appendChild(mBtn);
+    });
+
+    // ⚠️ DO NOT auto-select any bottom here. initDashboard() decides.
+  }
+
+  // ---------- bottom click ----------
+  function onBottomClick(bottomId) {
+    const bottoms = MENU_CONFIG[currentRole] || [];
+    const bottom = bottoms.find(b => b.id === bottomId);
+    if (!bottom) return;
+    
+    document.querySelectorAll('.menu-sidebar .bottom-btn, .menu-bottom-mobile .menu-item').forEach(el => {
+      el.classList.toggle('active', el.dataset.bottomId === bottomId);
+    });
+    
+    currentBottomId = bottomId;
+    showBottom(bottomId);
+    
+    if (bottom.tabs && bottom.tabs.length > 0) {
+      const tabsStrip = document.getElementById('tabstrip_' + bottomId);
+      if (tabsStrip) {
+        const activeTab = tabsStrip.querySelector('.tab-item.active');
+        if (activeTab) {
+          const index = parseInt(activeTab.dataset.tabIndex);
+          loadTab(bottomId, index);
+        } else {
+          const firstTab = tabsStrip.querySelector('.tab-item');
+          if (firstTab) {
+            firstTab.classList.add('active');
+            const index = parseInt(firstTab.dataset.tabIndex);
+            loadTab(bottomId, index);
+          }
+        }
+      }
+    }
+    
+    showToast(`📂 ${bottom.label}`, 1000);
+  }
+
+  // ============================================================
+  // ACTIVATE bottom + tab (used by URL params and default load)
+  // Returns true on success, false if bottom not found.
+  // ============================================================
+  function activateBottomAndTab(bottomId, tabIndex) {
+    const bottoms = MENU_CONFIG[currentRole] || [];
+    log(`activateBottomAndTab: bottomId="${bottomId}", tabIndex=${tabIndex}`);
+    log(`  currentRole="${currentRole}"`);
+    log(`  available bottoms: ${bottoms.map(b => b.id).join(', ') || '(none)'}`);
+    
+    const bottom = bottoms.find(b => b.id === bottomId);
+    if (!bottom) {
+      warn(`  ❌ bottom "${bottomId}" NOT FOUND — returning false`);
+      return false;
+    }
+    
+    log(`  ✅ bottom found: "${bottom.label}" (${(bottom.tabs||[]).length} tabs)`);
+    
+    // Update sidebar/mobile active states
+    document.querySelectorAll('.menu-sidebar .bottom-btn, .menu-bottom-mobile .menu-item').forEach(el => {
+      el.classList.toggle('active', el.dataset.bottomId === bottomId);
+    });
+    
+    currentBottomId = bottomId;
+    showBottom(bottomId);
+    
+    const tabs = bottom.tabs || [];
+    if (tabs.length === 0) {
+      log(`  bottom has 0 tabs — done`);
+      return true;
+    }
+    
+    // Clamp tab index
+    let targetIndex = parseInt(tabIndex, 10);
+    if (isNaN(targetIndex) || targetIndex < 0 || targetIndex >= tabs.length) {
+      log(`  tabIndex "${tabIndex}" invalid — defaulting to 0`);
+      targetIndex = 0;
+    }
+    log(`  target tab index = ${targetIndex} (of ${tabs.length})`);
+    
+    const tabsStrip = document.getElementById('tabstrip_' + bottomId);
+    if (tabsStrip) {
+      const items = tabsStrip.querySelectorAll('.tab-item');
+      items.forEach((el, i) => {
+        el.classList.toggle('active', i === targetIndex);
+      });
+      log(`  highlighted tab #${targetIndex}`);
+    } else {
+      warn(`  tabstrip_${bottomId} not found in DOM`);
+    }
+    
+    const iframeWrapper = document.getElementById('iframewrapper_' + bottomId);
+    if (iframeWrapper) {
+      const containers = iframeWrapper.querySelectorAll('.menu-iframe-container');
+      containers.forEach((el, i) => {
+        el.classList.toggle('active', i === targetIndex);
+      });
+      log(`  activated iframe container #${targetIndex}`);
+    } else {
+      warn(`  iframewrapper_${bottomId} not found in DOM`);
+    }
+    
+    loadTab(bottomId, targetIndex);
+    return true;
+  }
+
+  // ---------- AUTH + INIT ----------
+  function initDashboard() {
+    showLoading(true, 'Initializing...');
+    log('══════════════════════════════════════════');
+    log('initDashboard() called');
+    log('URL =', window.location.href);
+    log('search =', window.location.search);
+    log('══════════════════════════════════════════');
+    
+    const auth = window.firebaseAuth;
+    if (!auth) {
+      errLog('Firebase auth not available');
+      showLoading(false);
+      showAccessDenied('Firebase not initialized.');
+      return;
+    }
+    
+    auth.onAuthStateChanged(async (user) => {
+      if (!user) {
+        log('No user signed in');
+        showLoading(false);
+        showAccessDenied('Please login to access this page.');
+        return;
+      }
+      
+      log('User signed in:', user.email);
+      currentUser = user;
+      try {
+        showLoading(true, 'Loading user data...');
+        
+        const db = window.firebaseDb;
+        if (!db) throw new Error('Firestore not available');
+        
+        const doc = await db.collection('users').doc(user.uid).get();
+        if (!doc.exists) {
+          showLoading(false);
+          showAccessDenied('User data not found.');
+          return;
+        }
+        
+        userData = doc.data();
+        const role = userData.role || 'user';
+        currentRole = role;
+        log(`User role = "${role}"`);
+        
+        showLoading(true, 'Loading menu configuration...');
+        await loadMenuConfigFromDB();
+        
+        if (!MENU_CONFIG[role]) {
+          errLog(`Role "${role}" not in MENU_CONFIG. Available:`, Object.keys(MENU_CONFIG));
+          showLoading(false);
+          showAccessDenied(`Role "${role}" not found in menu configuration.`);
+          return;
+        }
+        
+        hideAccessDenied();
+        
+        if (window.DynamicHeaderSidebar) {
+          window.DynamicHeaderSidebar.updateBusinessDetails();
+        }
+        
+        showLoading(true, 'Loading dashboard...');
+
+        // ---- 1. Read URL params ----
+        log('Reading URL params...');
+        const urlBottom = getUrlParam('bottom');
+        const urlTab    = getUrlParam('tab');
+        log(`  urlBottom = ${JSON.stringify(urlBottom)}`);
+        log(`  urlTab    = ${JSON.stringify(urlTab)}`);
+
+        // ---- 2. Render containers/sidebar (no auto-select) ----
+        log('Rendering bottoms...');
+        renderBottoms(role);
+
+        const bottoms = MENU_CONFIG[role] || [];
+        log(`Total bottoms for role: ${bottoms.length}`);
+
+        // ---- 3. Try URL param first ----
+        let opened = false;
+        if (urlBottom) {
+          log(`Attempting to open from URL: bottom="${urlBottom}", tab="${urlTab}"`);
+          opened = activateBottomAndTab(urlBottom, urlTab);
+          if (!opened) {
+            warn(`URL bottom "${urlBottom}" not found — falling back to first bottom`);
+          }
+        } else {
+          log('No "bottom" URL param — using default first bottom');
+        }
+
+        // ---- 4. Fallback: first bottom + first tab ----
+        if (!opened && bottoms.length > 0) {
+          const first = bottoms[0];
+          log(`Fallback → opening first bottom "${first.id}" tab 0`);
+          activateBottomAndTab(first.id, 0);
+          opened = true;
+        }
+        
+        showLoading(false);
+        showToast(`👋 Welcome ${userData.fullName || role}`, 2000);
+        log('✅ Dashboard initialized');
+        log('══════════════════════════════════════════');
+        
+      } catch (err) {
+        errLog('Auth init error:', err);
+        showLoading(false);
+        showAccessDenied('Error loading user data: ' + err.message);
+      }
+    });
+  }
+
+  goHomeBtn.addEventListener('click', () => {
+    window.location.href = 'login.html';
+  });
+
+  document.addEventListener('DOMContentLoaded', function() {
+    setTimeout(initDashboard, 400);
+  });
+
+})();
+</script>
+</body>
+</html>

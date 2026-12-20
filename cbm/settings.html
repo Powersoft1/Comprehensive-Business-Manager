@@ -1,0 +1,1481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .settings-container {
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            gap: 20px;
+        }
+        .settings-menu {
+            background: var(--card-bg);
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: var(--shadow);
+        }
+        .settings-menu ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        .settings-menu li {
+            margin-bottom: 10px;
+        }
+        .settings-menu a {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            color: var(--text-color);
+            text-decoration: none;
+            border-radius: 5px;
+            transition: var(--transition);
+        }
+        .settings-menu a:hover, .settings-menu a.active {
+            background-color: var(--primary);
+            color: white;
+        }
+        .settings-menu a i {
+            width: 20px;
+            text-align: center;
+        }
+        .settings-content {
+            background: var(--card-bg);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+        }
+        .settings-section {
+            display: none;
+        }
+        .settings-section.active {
+            display: block;
+        }
+        .form-row {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        .form-group {
+            flex: 1;
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+        }
+        .form-group .form-control {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            background-color: var(--input-bg);
+            color: var(--text-color);
+        }
+        .form-actions {
+            margin-top: 20px;
+        }
+        .time-inputs {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .time-inputs input {
+            width: 60px;
+            text-align: center;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+        .modal-content {
+            background-color: var(--card-bg);
+            margin: 10% auto;
+            padding: 20px;
+            border-radius: 5px;
+            max-width: 500px;
+            box-shadow: var(--shadow-lg);
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .modal-header h2 {
+            margin: 0;
+        }
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--text-muted);
+        }
+        .card {
+            background: var(--card-bg);
+            border-radius: var(--radius-md);
+            padding: 15px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow-sm);
+        }
+        .card-body {
+            padding: 10px;
+        }
+        .card h3 {
+            margin-top: 0;
+        }
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 50px;
+            height: 24px;
+            margin-right: 10px;
+        }
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 24px;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        input:checked + .slider {
+            background-color: var(--primary);
+        }
+        input:checked + .slider:before {
+            transform: translateX(26px);
+        }
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            cursor: pointer;
+        }
+        @media (max-width: 768px) {
+            .settings-container {
+                grid-template-columns: 1fr;
+            }
+            .settings-menu {
+                margin-bottom: 20px;
+            }
+            .form-row {
+                flex-direction: column;
+                gap: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container" id="app-container">
+        <!-- Header and sidebar will be injected by header-sidebar.js -->
+        
+        <main class="main-content">
+            <h1>Settings</h1>
+            
+            <div class="settings-container">
+                <div class="settings-menu">
+                    <ul>
+                        <li><a href="#general" class="active"><i class="fas fa-cog"></i> General</a></li>
+                        <li><a href="#appearance"><i class="fas fa-palette"></i> Appearance</a></li>
+                        <li><a href="#business"><i class="fas fa-building"></i> Business</a></li>
+                        <li><a href="#notifications"><i class="fas fa-bell"></i> Notifications</a></li>
+                        <li><a href="#users"><i class="fas fa-users"></i> Users</a></li>
+                        <li><a href="#backup"><i class="fas fa-database"></i> Backup</a></li>
+                        <li><a href="#receipt"><i class="fas fa-receipt"></i> Receipt</a></li>
+                        <li><a href="#privacy"><i class="fas fa-lock"></i> Privacy</a></li>
+                    </ul>
+                </div>
+                
+                <div class="settings-content">
+                    <!-- General Settings -->
+                    <div id="general-settings" class="settings-section active">
+                        <h2>General Settings</h2>
+                        <form id="general-form">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="language">Language</label>
+                                    <select id="language" class="form-control">
+                                        <option value="en">English</option>
+                                        <option value="fr">French</option>
+                                        <option value="es">Spanish</option>
+                                        <option value="de">German</option>
+                                        <option value="pt">Portuguese</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label for="timezone">Timezone</label>
+                                    <select id="timezone" class="form-control">
+                                        <option value="Africa/Lagos">Africa/Lagos (GMT+1)</option>
+                                        <option value="UTC">UTC</option>
+                                        <option value="America/New_York">America/New York (GMT-5)</option>
+                                        <option value="Europe/London">Europe/London (GMT+0)</option>
+                                        <option value="Asia/Tokyo">Asia/Tokyo (GMT+9)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="date-format">Date Format</label>
+                                <select id="date-format" class="form-control">
+                                    <option value="MM/DD/YYYY">MM/DD/YYYY</option>
+                                    <option value="DD/MM/YYYY">DD/MM/YYYY</option>
+                                    <option value="YYYY-MM-DD">YYYY-MM-DD</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="time-format">Time Format</label>
+                                <select id="time-format" class="form-control">
+                                    <option value="12">12-hour</option>
+                                    <option value="24">24-hour</option>
+                                </select>
+                            </div>
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-primary">Save Settings</button>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <!-- Appearance Settings -->
+                    <div id="appearance-settings" class="settings-section">
+                        <h2>Appearance Settings</h2>
+                        <form id="appearance-form">
+                            <div class="form-group">
+                                <label class="checkbox-label">
+                                    <span class="switch">
+                                        <input type="checkbox" id="dark-mode">
+                                        <span class="slider"></span>
+                                    </span>
+                                    Dark Mode
+                                </label>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="checkbox-label">
+                                    <span class="switch">
+                                        <input type="checkbox" id="auto-dark-mode">
+                                        <span class="slider"></span>
+                                    </span>
+                                    Auto Dark Mode (based on time)
+                                </label>
+                            </div>
+                            
+                            <div id="dark-mode-schedule" style="display: none; margin-left: 30px;">
+                                <div class="form-group">
+                                    <label>Dark Mode Schedule</label>
+                                    <div class="time-inputs">
+                                        <span>From</span>
+                                        <input type="time" id="dark-mode-start" class="form-control" value="19:00">
+                                        <span>to</span>
+                                        <input type="time" id="dark-mode-end" class="form-control" value="06:00">
+                                    </div>
+                                    <small class="text-muted">Dark mode will be automatically enabled during these hours</small>
+                                </div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="primary-color">Primary Color</label>
+                                <input type="color" id="primary-color" class="form-control" value="#4361ee">
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="theme">Theme</label>
+                                <select id="theme" class="form-control">
+                                    <option value="default">Default</option>
+                                    <option value="blue">Blue</option>
+                                    <option value="green">Green</option>
+                                    <option value="purple">Purple</option>
+                                    <option value="dark">Dark</option>
+                                    <option value="light">Light</option>
+                                </select>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="font-size">Font Size</label>
+                                <select id="font-size" class="form-control">
+                                    <option value="small">Small</option>
+                                    <option value="medium" selected>Medium</option>
+                                    <option value="large">Large</option>
+                                </select>
+                            </div>
+                            
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-primary">Save Appearance</button>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <!-- Business Info -->
+                    <div id="business-settings" class="settings-section">
+                        <h2>Business Information</h2>
+                        <form id="business-form">
+                            <div class="form-group">
+                                <label for="business-name">Business Name</label>
+                                <input type="text" id="business-name" class="form-control" placeholder="Your Business Name">
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="business-phone">Phone</label>
+                                    <input type="tel" id="business-phone" class="form-control" placeholder="+234 123 456 7890">
+                                </div>
+                                <div class="form-group">
+                                    <label for="business-email">Email</label>
+                                    <input type="email" id="business-email" class="form-control" placeholder="contact@yourbusiness.com">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="business-address">Address</label>
+                                <textarea id="business-address" class="form-control" rows="3" placeholder="123 Business St, City"></textarea>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label for="business-tax">Tax ID</label>
+                                    <input type="text" id="business-tax" class="form-control" placeholder="Tax Identification Number">
+                                </div>
+                                <div class="form-group">
+                                    <label for="business-reg">Registration Number</label>
+                                    <input type="text" id="business-reg" class="form-control" placeholder="Business Registration Number">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="business-logo">Business Logo</label>
+                                <input type="file" id="business-logo" class="form-control" accept="image/*">
+                            </div>
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-primary">Save Information</button>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <!-- Notification Settings -->
+                    <div id="notifications-settings" class="settings-section">
+                        <h2>Notification Settings</h2>
+                        <form id="notifications-form">
+                            <div class="form-group">
+                                <label class="checkbox-label">
+                                    <span class="switch">
+                                        <input type="checkbox" id="notifications-enabled" checked>
+                                        <span class="slider"></span>
+                                    </span>
+                                    Enable Notifications
+                                </label>
+                            </div>
+                            
+                            <div class="card">
+                                <div class="card-body">
+                                    <h3>Desktop Notifications</h3>
+                                    <div class="form-group">
+                                        <label class="checkbox-label">
+                                            <span class="switch">
+                                                <input type="checkbox" id="desktop-notifications" checked>
+                                                <span class="slider"></span>
+                                            </span>
+                                            Enable Desktop Notifications
+                                        </label>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="checkbox-label">
+                                            <span class="switch">
+                                                <input type="checkbox" id="sound-notifications" checked>
+                                                <span class="slider"></span>
+                                            </span>
+                                            Play Sound for Notifications
+                                        </label>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="notification-sound">Notification Sound</label>
+                                        <select id="notification-sound" class="form-control">
+                                            <option value="default">Default</option>
+                                            <option value="chime">Chime</option>
+                                            <option value="bell">Bell</option>
+                                            <option value="ding">Ding</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="card">
+                                <div class="card-body">
+                                    <h3>Email Notifications</h3>
+                                    <div class="form-group">
+                                        <label class="checkbox-label">
+                                            <span class="switch">
+                                                <input type="checkbox" id="email-notifications" checked>
+                                                <span class="slider"></span>
+                                            </span>
+                                            Enable Email Notifications
+                                        </label>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="email-frequency">Email Frequency</label>
+                                        <select id="email-frequency" class="form-control">
+                                            <option value="immediate">Immediate</option>
+                                            <option value="daily">Daily Summary</option>
+                                            <option value="weekly">Weekly Summary</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-primary">Save Notification Settings</button>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <!-- User Management -->
+                    <div id="users-settings" class="settings-section">
+                        <h2>User Management</h2>
+                        <div class="card">
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table">
+                                        <thead>
+                                            <tr>
+                                                <th>Username</th>
+                                                <th>Email</th>
+                                                <th>Role</th>
+                                                <th>Last Login</th>
+                                                <th>Status</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="users-list">
+                                            <!-- Will be populated by JavaScript -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                        <button id="add-user" class="btn btn-primary" style="margin-top: 15px;">
+                            <i class="fas fa-plus"></i> Add User
+                        </button>
+                    </div>
+                    
+                    <!-- Backup & Restore -->
+                    <div id="backup-settings" class="settings-section">
+                        <h2>Backup & Restore</h2>
+                        <div class="card">
+                            <div class="card-body">
+                                <h3>Backup Data</h3>
+                                <p>Create a backup of all your business data including products, sales, customers, and settings.</p>
+                                <button id="create-backup" class="btn btn-primary">
+                                    <i class="fas fa-download"></i> Create Backup
+                                </button>
+                                
+                                <div class="form-group" style="margin-top: 20px;">
+                                    <label class="checkbox-label">
+                                        <span class="switch">
+                                            <input type="checkbox" id="auto-backup">
+                                            <span class="slider"></span>
+                                        </span>
+                                        Enable Automatic Daily Backups
+                                    </label>
+                                </div>
+                                
+                                <div id="backup-schedule" style="margin-left: 30px; display: none;">
+                                    <div class="form-group">
+                                        <label for="backup-time">Backup Time</label>
+                                        <input type="time" id="backup-time" class="form-control" value="02:00">
+                                        <small class="text-muted">Daily backup will be created at this time</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="card">
+                            <div class="card-body">
+                                <h3>Restore Data</h3>
+                                <p>Restore from a previous backup. This will overwrite all current data.</p>
+                                <div class="form-group">
+                                    <label for="restore-file">Select Backup File</label>
+                                    <input type="file" id="restore-file" accept=".json" class="form-control">
+                                </div>
+                                <button id="restore-backup" class="btn btn-danger">
+                                    <i class="fas fa-upload"></i> Restore Backup
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Receipt Settings -->
+                    <div id="receipt-settings" class="settings-section">
+                        <h2>Receipt Settings</h2>
+                        <form id="receipt-form">
+                            <div class="form-group">
+                                <label for="receipt-header">Header Text</label>
+                                <textarea id="receipt-header" class="form-control" rows="2" placeholder="Thank you for your business!"></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label for="receipt-footer">Footer Text</label>
+                                <textarea id="receipt-footer" class="form-control" rows="2" placeholder="Returns accepted within 7 days with receipt"></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label class="checkbox-label">
+                                    <span class="switch">
+                                        <input type="checkbox" id="receipt-show-logo">
+                                        <span class="slider"></span>
+                                    </span>
+                                    Show Business Logo on Receipt
+                                </label>
+                            </div>
+                            <div class="form-group">
+                                <label class="checkbox-label">
+                                    <span class="switch">
+                                        <input type="checkbox" id="receipt-show-tax">
+                                        <span class="slider"></span>
+                                    </span>
+                                    Show Tax Information
+                                </label>
+                            </div>
+                            <div class="form-group">
+                                <label class="checkbox-label">
+                                    <span class="switch">
+                                        <input type="checkbox" id="receipt-show-contact">
+                                        <span class="slider"></span>
+                                    </span>
+                                    Show Contact Information
+                                </label>
+                            </div>
+                            <div class="form-group">
+                                <label for="receipt-template">Receipt Template</label>
+                                <select id="receipt-template" class="form-control">
+                                    <option value="simple">Simple</option>
+                                    <option value="modern">Modern</option>
+                                    <option value="classic">Classic</option>
+                                    <option value="compact">Compact</option>
+                                </select>
+                            </div>
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-primary">Save Receipt Settings</button>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <!-- Privacy Settings -->
+                    <div id="privacy-settings" class="settings-section">
+                        <h2>Privacy & Security</h2>
+                        <form id="privacy-form">
+                            <div class="card">
+                                <div class="card-body">
+                                    <h3>Data Collection</h3>
+                                    <div class="form-group">
+                                        <label class="checkbox-label">
+                                            <span class="switch">
+                                                <input type="checkbox" id="analytics-enabled" checked>
+                                                <span class="slider"></span>
+                                            </span>
+                                            Allow Analytics Data Collection
+                                        </label>
+                                        <small class="text-muted">Help us improve by sharing anonymous usage data</small>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="checkbox-label">
+                                            <span class="switch">
+                                                <input type="checkbox" id="error-reporting" checked>
+                                                <span class="slider"></span>
+                                            </span>
+                                            Automatically Report Errors
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="card">
+                                <div class="card-body">
+                                    <h3>Security</h3>
+                                    <div class="form-group">
+                                        <label class="checkbox-label">
+                                            <span class="switch">
+                                                <input type="checkbox" id="auto-logout">
+                                                <span class="slider"></span>
+                                            </span>
+                                            Auto Logout After Inactivity
+                                        </label>
+                                    </div>
+                                    <div class="form-group" id="logout-time-container" style="display: none;">
+                                        <label for="logout-time">Logout After (minutes)</label>
+                                        <input type="number" id="logout-time" class="form-control" value="30" min="1">
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="checkbox-label">
+                                            <span class="switch">
+                                                <input type="checkbox" id="password-change-required">
+                                                <span class="slider"></span>
+                                            </span>
+                                            Require Password Change Every 90 Days
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-primary">Save Privacy Settings</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Add User Modal -->
+    <div id="user-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Add New User</h2>
+                <button class="modal-close">&times;</button>
+            </div>
+            <form id="user-form">
+                <div class="form-group">
+                    <label for="user-username">Username</label>
+                    <input type="text" id="user-username" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label for="user-email">Email</label>
+                    <input type="email" id="user-email" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label for="user-password">Password</label>
+                    <input type="password" id="user-password" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label for="user-role">Role</label>
+                    <select id="user-role" class="form-control" required>
+                        <option value="admin">Administrator</option>
+                        <option value="manager">Manager</option>
+                        <option value="cashier">Cashier</option>
+                        <option value="inventory">Inventory Manager</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="user-permissions">Permissions</label>
+                    <select id="user-permissions" class="form-control" multiple>
+                        <option value="sales">Sales</option>
+                        <option value="inventory">Inventory</option>
+                        <option value="customers">Customers</option>
+                        <option value="reports">Reports</option>
+                        <option value="settings">Settings</option>
+                    </select>
+                </div>
+                <div class="form-actions">
+                    <button type="button" id="cancel-user" class="btn btn-secondary">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save User</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- General@@@-->
+  <div class="gen">
+    <div id="app-header"></div>
+  </div>
+  
+  <!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+
+    <script src="js/common.js"></script>
+    <script src="js/db.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/header-sidebar.js"></script>
+    
+    <!-- blogger header -->
+    <script id="header-script"></script>
+    
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        var darkModeInterval;
+        
+        openDatabase().then(function(db) {
+            // Load all settings
+            loadSettings(db);
+            
+            // Settings menu navigation
+            var menuLinks = document.querySelectorAll('.settings-menu a');
+            for (var i = 0; i < menuLinks.length; i++) {
+                menuLinks[i].addEventListener('click', function(e) {
+                    e.preventDefault();
+                    
+                    // Update active menu item
+                    var allMenuItems = document.querySelectorAll('.settings-menu a');
+                    for (var j = 0; j < allMenuItems.length; j++) {
+                        allMenuItems[j].classList.remove('active');
+                    }
+                    this.classList.add('active');
+                    
+                    // Show corresponding section
+                    var target = this.getAttribute('href').substring(1);
+                    var allSections = document.querySelectorAll('.settings-section');
+                    for (var k = 0; k < allSections.length; k++) {
+                        allSections[k].classList.remove('active');
+                    }
+                    document.getElementById(target + '-settings').classList.add('active');
+                });
+            }
+            
+            // Toggle dark mode schedule visibility
+            document.getElementById('auto-dark-mode').addEventListener('change', function() {
+                document.getElementById('dark-mode-schedule').style.display = this.checked ? 'block' : 'none';
+                if (this.checked) {
+                    startDarkModeChecker();
+                } else {
+                    stopDarkModeChecker();
+                }
+            });
+            
+            // Toggle auto backup schedule visibility
+            document.getElementById('auto-backup').addEventListener('change', function() {
+                document.getElementById('backup-schedule').style.display = this.checked ? 'block' : 'none';
+            });
+            
+            // Toggle auto logout time visibility
+            document.getElementById('auto-logout').addEventListener('change', function() {
+                document.getElementById('logout-time-container').style.display = this.checked ? 'block' : 'none';
+            });
+            
+            // Modal close button
+            document.querySelector('.modal-close').addEventListener('click', function() {
+                document.getElementById('user-modal').style.display = 'none';
+            });
+            
+            // General form
+            document.getElementById('general-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                var settings = {
+                    id: 'general',
+                    language: document.getElementById('language').value,
+                    timezone: document.getElementById('timezone').value,
+                    dateFormat: document.getElementById('date-format').value,
+                    timeFormat: document.getElementById('time-format').value,
+                    updatedAt: new Date().toISOString()
+                };
+                
+                updateRecord(db, 'settings', settings).then(function() {
+                    showToast('General settings saved', 'success');
+                }).catch(function(error) {
+                    showToast('Error saving settings', 'error');
+                    console.error(error);
+                });
+            });
+            
+            // Appearance form
+            document.getElementById('appearance-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                var appearanceSettings = {
+                    id: 'appearance',
+                    darkMode: document.getElementById('dark-mode').checked,
+                    autoDarkMode: document.getElementById('auto-dark-mode').checked,
+                    darkModeStart: document.getElementById('dark-mode-start').value,
+                    darkModeEnd: document.getElementById('dark-mode-end').value,
+                    primaryColor: document.getElementById('primary-color').value,
+                    theme: document.getElementById('theme').value,
+                    fontSize: document.getElementById('font-size').value,
+                    updatedAt: new Date().toISOString()
+                };
+                
+                updateRecord(db, 'settings', appearanceSettings).then(function() {
+                    showToast('Appearance settings saved', 'success');
+                    
+                    // Apply settings immediately
+                    applyAppearanceSettings(appearanceSettings);
+                    
+                    // Start or stop dark mode checker based on setting
+                    if (appearanceSettings.autoDarkMode) {
+                        startDarkModeChecker();
+                    } else {
+                        stopDarkModeChecker();
+                    }
+                }).catch(function(error) {
+                    showToast('Error saving appearance settings', 'error');
+                    console.error(error);
+                });
+            });
+            
+            // Business form
+            document.getElementById('business-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                var businessInfo = {
+                    id: 'business',
+                    name: document.getElementById('business-name').value,
+                    phone: document.getElementById('business-phone').value,
+                    email: document.getElementById('business-email').value,
+                    address: document.getElementById('business-address').value,
+                    taxId: document.getElementById('business-tax').value,
+                    regNumber: document.getElementById('business-reg').value,
+                    updatedAt: new Date().toISOString()
+                };
+                
+                updateRecord(db, 'settings', businessInfo).then(function() {
+                    showToast('Business information saved', 'success');
+                    
+                    // Handle logo upload if present
+                    var logoFile = document.getElementById('business-logo').files[0];
+                    if (logoFile) {
+                        saveBusinessLogo(logoFile);
+                    }
+                }).catch(function(error) {
+                    showToast('Error saving business information', 'error');
+                    console.error(error);
+                });
+            });
+            
+            // Notifications form
+            document.getElementById('notifications-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                var notificationSettings = {
+                    id: 'notifications',
+                    enabled: document.getElementById('notifications-enabled').checked,
+                    desktop: document.getElementById('desktop-notifications').checked,
+                    sound: document.getElementById('sound-notifications').checked,
+                    soundType: document.getElementById('notification-sound').value,
+                    email: document.getElementById('email-notifications').checked,
+                    emailFrequency: document.getElementById('email-frequency').value,
+                    updatedAt: new Date().toISOString()
+                };
+                
+                updateRecord(db, 'settings', notificationSettings).then(function() {
+                    showToast('Notification settings saved', 'success');
+                }).catch(function(error) {
+                    showToast('Error saving notification settings', 'error');
+                    console.error(error);
+                });
+            });
+            
+            // Receipt form
+            document.getElementById('receipt-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                var receiptSettings = {
+                    id: 'receipt',
+                    header: document.getElementById('receipt-header').value,
+                    footer: document.getElementById('receipt-footer').value,
+                    showLogo: document.getElementById('receipt-show-logo').checked,
+                    showTax: document.getElementById('receipt-show-tax').checked,
+                    showContact: document.getElementById('receipt-show-contact').checked,
+                    template: document.getElementById('receipt-template').value,
+                    updatedAt: new Date().toISOString()
+                };
+                
+                updateRecord(db, 'settings', receiptSettings).then(function() {
+                    showToast('Receipt settings saved', 'success');
+                }).catch(function(error) {
+                    showToast('Error saving receipt settings', 'error');
+                    console.error(error);
+                });
+            });
+            
+            // Privacy form
+            document.getElementById('privacy-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                var privacySettings = {
+                    id: 'privacy',
+                    analytics: document.getElementById('analytics-enabled').checked,
+                    errorReporting: document.getElementById('error-reporting').checked,
+                    autoLogout: document.getElementById('auto-logout').checked,
+                    logoutTime: document.getElementById('logout-time').value,
+                    passwordChange: document.getElementById('password-change-required').checked,
+                    updatedAt: new Date().toISOString()
+                };
+                
+                updateRecord(db, 'settings', privacySettings).then(function() {
+                    showToast('Privacy settings saved', 'success');
+                    
+                    // Setup auto logout if enabled
+                    if (privacySettings.autoLogout) {
+                        setupAutoLogout(privacySettings.logoutTime);
+                    }
+                }).catch(function(error) {
+                    showToast('Error saving privacy settings', 'error');
+                    console.error(error);
+                });
+            });
+            
+            // User management
+            document.getElementById('add-user').addEventListener('click', function() {
+                document.getElementById('user-modal').style.display = 'block';
+            });
+            
+            document.getElementById('cancel-user').addEventListener('click', function() {
+                document.getElementById('user-modal').style.display = 'none';
+                document.getElementById('user-form').reset();
+            });
+            
+            document.getElementById('user-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                var user = {
+                    id: generateId('user_'),
+                    username: document.getElementById('user-username').value,
+                    email: document.getElementById('user-email').value,
+                    password: document.getElementById('user-password').value,
+                    role: document.getElementById('user-role').value,
+                    permissions: Array.from(document.getElementById('user-permissions').selectedOptions).map(function(opt) {
+                        return opt.value;
+                    }),
+                    lastLogin: null,
+                    createdAt: new Date().toISOString()
+                };
+                
+                addRecord(db, 'users', user).then(function() {
+                    showToast('User added successfully', 'success');
+                    document.getElementById('user-modal').style.display = 'none';
+                    document.getElementById('user-form').reset();
+                    
+                    // Refresh user list
+                    loadUsers(db);
+                }).catch(function(error) {
+                    showToast('Error adding user', 'error');
+                    console.error(error);
+                });
+            });
+            
+            // Backup & Restore
+            document.getElementById('create-backup').addEventListener('click', function() {
+                createBackup(db).then(function() {
+                    showToast('Backup created successfully', 'success');
+                }).catch(function(error) {
+                    showToast('Error creating backup', 'error');
+                    console.error(error);
+                });
+            });
+            
+            document.getElementById('restore-backup').addEventListener('click', function() {
+                var fileInput = document.getElementById('restore-file');
+                if (fileInput.files.length === 0) {
+                    showToast('Please select a backup file', 'warning');
+                    return;
+                }
+                
+                confirmAction('This will overwrite all current data. Are you sure?', {
+                    title: 'Confirm Restore',
+                    okText: 'Restore',
+                    danger: true
+                }).then(function(confirmed) {
+                    if (!confirmed) return;
+                    
+                    restoreData(db, fileInput.files[0]).then(function() {
+                        showToast('Data restored successfully', 'success');
+                        // Reload settings after restore
+                        loadSettings(db);
+                    }).catch(function(error) {
+                        showToast('Error restoring data', 'error');
+                        console.error(error);
+                    });
+                });
+            });
+        }).catch(function(error) {
+            console.error('Error opening database:', error);
+            showToast('Error initializing database', 'error');
+        });
+        
+        // Functions
+        function loadSettings(db) {
+            // Load general settings
+            getRecord(db, 'settings', 'general').then(function(generalSettings) {
+                if (!generalSettings) {
+                    generalSettings = {
+                        language: 'en',
+                        timezone: 'Africa/Lagos',
+                        dateFormat: 'MM/DD/YYYY',
+                        timeFormat: '12'
+                    };
+                }
+                
+                document.getElementById('language').value = generalSettings.language;
+                document.getElementById('timezone').value = generalSettings.timezone;
+                document.getElementById('date-format').value = generalSettings.dateFormat;
+                document.getElementById('time-format').value = generalSettings.timeFormat;
+                
+                // Load appearance settings
+                return getRecord(db, 'settings', 'appearance');
+            }).then(function(appearanceSettings) {
+                if (!appearanceSettings) {
+                    appearanceSettings = {
+                        darkMode: false,
+                        autoDarkMode: false,
+                        darkModeStart: '19:00',
+                        darkModeEnd: '06:00',
+                        primaryColor: '#4361ee',
+                        theme: 'default',
+                        fontSize: 'medium'
+                    };
+                }
+                
+                document.getElementById('dark-mode').checked = appearanceSettings.darkMode;
+                document.getElementById('auto-dark-mode').checked = appearanceSettings.autoDarkMode;
+                document.getElementById('dark-mode-start').value = appearanceSettings.darkModeStart;
+                document.getElementById('dark-mode-end').value = appearanceSettings.darkModeEnd;
+                document.getElementById('primary-color').value = appearanceSettings.primaryColor;
+                document.getElementById('theme').value = appearanceSettings.theme;
+                document.getElementById('font-size').value = appearanceSettings.fontSize;
+                
+                // Show/hide dark mode schedule based on setting
+                document.getElementById('dark-mode-schedule').style.display = 
+                    appearanceSettings.autoDarkMode ? 'block' : 'none';
+                
+                // Apply appearance settings
+                applyAppearanceSettings(appearanceSettings);
+                
+                // Start dark mode checker if enabled
+                if (appearanceSettings.autoDarkMode) {
+                    startDarkModeChecker();
+                }
+                
+                // Load business info
+                return getRecord(db, 'settings', 'business');
+            }).then(function(businessInfo) {
+                if (!businessInfo) {
+                    businessInfo = {
+                        name: '',
+                        phone: '',
+                        email: '',
+                        address: '',
+                        taxId: '',
+                        regNumber: ''
+                    };
+                }
+                
+                document.getElementById('business-name').value = businessInfo.name;
+                document.getElementById('business-phone').value = businessInfo.phone;
+                document.getElementById('business-email').value = businessInfo.email;
+                document.getElementById('business-address').value = businessInfo.address;
+                document.getElementById('business-tax').value = businessInfo.taxId;
+                document.getElementById('business-reg').value = businessInfo.regNumber;
+                
+                // Load notification settings
+                return getRecord(db, 'settings', 'notifications');
+            }).then(function(notificationSettings) {
+                if (!notificationSettings) {
+                    notificationSettings = {
+                        enabled: true,
+                        desktop: true,
+                        sound: true,
+                        soundType: 'default',
+                        email: true,
+                        emailFrequency: 'immediate'
+                    };
+                }
+                
+                document.getElementById('notifications-enabled').checked = notificationSettings.enabled;
+                document.getElementById('desktop-notifications').checked = notificationSettings.desktop;
+                document.getElementById('sound-notifications').checked = notificationSettings.sound;
+                document.getElementById('notification-sound').value = notificationSettings.soundType;
+                document.getElementById('email-notifications').checked = notificationSettings.email;
+                document.getElementById('email-frequency').value = notificationSettings.emailFrequency;
+                
+                // Load receipt settings
+                return getRecord(db, 'settings', 'receipt');
+            }).then(function(receiptSettings) {
+                if (!receiptSettings) {
+                    receiptSettings = {
+                        header: 'Thank you for your business!',
+                        footer: 'Returns accepted within 7 days with receipt',
+                        showLogo: true,
+                        showTax: false,
+                        showContact: true,
+                        template: 'simple'
+                    };
+                }
+                
+                document.getElementById('receipt-header').value = receiptSettings.header;
+                document.getElementById('receipt-footer').value = receiptSettings.footer;
+                document.getElementById('receipt-show-logo').checked = receiptSettings.showLogo;
+                document.getElementById('receipt-show-tax').checked = receiptSettings.showTax;
+                document.getElementById('receipt-show-contact').checked = receiptSettings.showContact;
+                document.getElementById('receipt-template').value = receiptSettings.template;
+                
+                // Load privacy settings
+                return getRecord(db, 'settings', 'privacy');
+            }).then(function(privacySettings) {
+                if (!privacySettings) {
+                    privacySettings = {
+                        analytics: true,
+                        errorReporting: true,
+                        autoLogout: false,
+                        logoutTime: 30,
+                        passwordChange: false
+                    };
+                }
+                
+                document.getElementById('analytics-enabled').checked = privacySettings.analytics;
+                document.getElementById('error-reporting').checked = privacySettings.errorReporting;
+                document.getElementById('auto-logout').checked = privacySettings.autoLogout;
+                document.getElementById('logout-time').value = privacySettings.logoutTime;
+                document.getElementById('password-change-required').checked = privacySettings.passwordChange;
+                
+                // Show/hide logout time based on setting
+                document.getElementById('logout-time-container').style.display = 
+                    privacySettings.autoLogout ? 'block' : 'none';
+                
+                // Setup auto logout if enabled
+                if (privacySettings.autoLogout) {
+                    setupAutoLogout(privacySettings.logoutTime);
+                }
+                
+                // Load backup settings
+                return getRecord(db, 'settings', 'backup');
+            }).then(function(backupSettings) {
+                if (!backupSettings) {
+                    backupSettings = {
+                        autoBackup: false,
+                        backupTime: '02:00'
+                    };
+                }
+                
+                document.getElementById('auto-backup').checked = backupSettings.autoBackup;
+                document.getElementById('backup-time').value = backupSettings.backupTime;
+                
+                // Show/hide backup schedule based on setting
+                document.getElementById('backup-schedule').style.display = 
+                    backupSettings.autoBackup ? 'block' : 'none';
+                
+                // Load users
+                return loadUsers(db);
+            }).catch(function(error) {
+                console.error('Error loading settings:', error);
+                showToast('Error loading settings', 'error');
+            });
+        }
+        
+        function applyAppearanceSettings(settings) {
+            // Apply dark mode
+            if (settings.darkMode) {
+                document.body.classList.add('dark-mode');
+            } else {
+                document.body.classList.remove('dark-mode');
+            }
+            
+            // Update the theme icon in the header
+            var themeIcon = document.querySelector('.theme-toggle i');
+            if (themeIcon) {
+                themeIcon.className = settings.darkMode ? 'fas fa-sun' : 'fas fa-moon';
+            }
+            
+            // Apply primary color
+            document.documentElement.style.setProperty('--primary', settings.primaryColor);
+            
+            // Apply font size
+            var sizes = {
+                small: '12px',
+                medium: '14px',
+                large: '16px'
+            };
+            document.documentElement.style.setProperty('--base-font-size', sizes[settings.fontSize]);
+        }
+        
+        function startDarkModeChecker() {
+            // Clear any existing interval
+            stopDarkModeChecker();
+            
+            // Check immediately
+            checkDarkModeTime();
+            
+            // Then check every minute
+            darkModeInterval = setInterval(checkDarkModeTime, 60000);
+        }
+        
+        function stopDarkModeChecker() {
+            if (darkModeInterval) {
+                clearInterval(darkModeInterval);
+                darkModeInterval = null;
+            }
+        }
+        
+        function checkDarkModeTime() {
+            var startTime = document.getElementById('dark-mode-start').value;
+            var endTime = document.getElementById('dark-mode-end').value;
+            
+            var now = new Date();
+            var currentHours = now.getHours();
+            var currentMinutes = now.getMinutes();
+            
+            var startParts = startTime.split(':');
+            var startHours = parseInt(startParts[0]);
+            var startMinutes = parseInt(startParts[1]);
+            
+            var endParts = endTime.split(':');
+            var endHours = parseInt(endParts[0]);
+            var endMinutes = parseInt(endParts[1]);
+            
+            // Convert to minutes since midnight for easier comparison
+            var currentTotal = currentHours * 60 + currentMinutes;
+            var startTotal = startHours * 60 + startMinutes;
+            var endTotal = endHours * 60 + endMinutes;
+            
+            // Determine if we should be in dark mode
+            var shouldBeDark;
+            
+            if (startTotal < endTotal) {
+                // Normal case (e.g., 19:00 to 06:00)
+                shouldBeDark = currentTotal >= startTotal && currentTotal < endTotal;
+            } else {
+                // Wrapping case (e.g., 19:00 to 06:00)
+                shouldBeDark = currentTotal >= startTotal || currentTotal < endTotal;
+            }
+            
+            // Get current dark mode state
+            var isDark = document.body.classList.contains('dark-mode');
+            
+            // Only change if needed
+            if (shouldBeDark && !isDark) {
+                document.body.classList.add('dark-mode');
+                updateThemeIcon(true);
+            } else if (!shouldBeDark && isDark) {
+                document.body.classList.remove('dark-mode');
+                updateThemeIcon(false);
+            }
+        }
+        
+        function updateThemeIcon(isDark) {
+            var themeIcon = document.querySelector('.theme-toggle i');
+            if (themeIcon) {
+                themeIcon.className = isDark ? 'fas fa-sun' : 'fas fa-moon';
+            }
+        }
+        
+        function setupAutoLogout(minutes) {
+            var timeout;
+            var logout = function() {
+                showToast('You have been logged out due to inactivity', 'warning');
+                // LoginSystem.logout();
+            };
+            
+            var resetTimer = function() {
+                clearTimeout(timeout);
+                timeout = setTimeout(logout, minutes * 60000);
+            };
+            
+            // Reset timer on any of these events
+            ['click', 'mousemove', 'keypress', 'scroll'].forEach(function(event) {
+                window.addEventListener(event, resetTimer);
+            });
+            
+            // Start the timer
+            resetTimer();
+        }
+        
+        function saveBusinessLogo(file) {
+            return new Promise(function(resolve, reject) {
+                var reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        localStorage.setItem('businessLogo', e.target.result);
+                        showToast('Business logo saved', 'success');
+                        resolve();
+                    } catch (error) {
+                        showToast('Error saving logo', 'error');
+                        reject(error);
+                    }
+                };
+                reader.onerror = function(error) {
+                    showToast('Error reading logo file', 'error');
+                    reject(error);
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+        
+        function loadUsers(db) {
+            return getAllRecords(db, 'users').then(function(users) {
+                if (!users || users.length === 0) {
+                    users = [
+                        { 
+                            id: 'user_1',
+                            username: 'admin', 
+                            email: 'admin@example.com',
+                            role: 'Administrator', 
+                            lastLogin: new Date().toLocaleString(),
+                            status: 'active'
+                        }
+                    ];
+                }
+                
+                var tbody = document.getElementById('users-list');
+                tbody.innerHTML = '';
+                
+                users.forEach(function(user) {
+                    var row = document.createElement('tr');
+                    row.innerHTML = '\
+                        <td>' + user.username + '</td>\
+                        <td>' + user.email + '</td>\
+                        <td>' + user.role + '</td>\
+                        <td>' + (user.lastLogin || 'Never') + '</td>\
+                        <td>\
+                            <span class="badge ' + (user.status === 'active' ? 'badge-success' : 'badge-warning') + '">\
+                                ' + user.status + '\
+                            </span>\
+                        </td>\
+                        <td>\
+                            <button class="btn btn-sm btn-secondary" data-user-id="' + user.id + '">\
+                                <i class="fas fa-edit"></i>\
+                            </button>\
+                            <button class="btn btn-sm btn-danger" data-user-id="' + user.id + '">\
+                                <i class="fas fa-trash"></i>\
+                            </button>\
+                        </td>\
+                    ';
+                    tbody.appendChild(row);
+                });
+                
+                // Add event listeners for edit/delete buttons
+                var buttons = document.querySelectorAll('[data-user-id]');
+                for (var i = 0; i < buttons.length; i++) {
+                    buttons[i].addEventListener('click', function(e) {
+                        var userId = this.getAttribute('data-user-id');
+                        if (this.classList.contains('btn-danger')) {
+                            deleteUser(db, userId);
+                        } else {
+                            editUser(userId);
+                        }
+                    });
+                }
+            }).catch(function(error) {
+                console.error('Error loading users:', error);
+                showToast('Error loading users', 'error');
+            });
+        }
+        
+        function editUser(userId) {
+            showToast('Edit user functionality would go here', 'info');
+        }
+        
+        function deleteUser(db, userId) {
+            confirmAction('Are you sure you want to delete this user?', {
+                title: 'Confirm Delete',
+                okText: 'Delete',
+                danger: true
+            }).then(function(confirmed) {
+                if (!confirmed) return;
+                
+                deleteRecord(db, 'users', userId).then(function() {
+                    showToast('User deleted successfully', 'success');
+                    loadUsers(db);
+                }).catch(function(error) {
+                    showToast('Error deleting user', 'error');
+                    console.error(error);
+                });
+            });
+        }
+        
+        function createBackup(db) {
+            // Get all data from all stores
+            var stores = ['products', 'categories', 'orders', 'sales', 'customers', 'settings', 'users'];
+            var backupData = {};
+            
+            var promises = stores.map(function(store) {
+                return getAllRecords(db, store).then(function(records) {
+                    backupData[store] = records || [];
+                }).catch(function(error) {
+                    console.error('Error getting data from ' + store + ':', error);
+                    backupData[store] = [];
+                });
+            });
+            
+            return Promise.all(promises).then(function() {
+                // Include business logo if available
+                var logo = localStorage.getItem('businessLogo');
+                if (logo) {
+                    backupData.logo = logo;
+                }
+                
+                // Create a blob and download it
+                var blob = new Blob([JSON.stringify(backupData, null, 2)], { type: 'application/json' });
+                var url = URL.createObjectURL(blob);
+                var a = document.createElement('a');
+                a.href = url;
+                a.download = 'business-manager-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            });
+        }
+        
+        function restoreData(db, file) {
+            return new Promise(function(resolve, reject) {
+                var reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        var backupData = JSON.parse(e.target.result);
+                        
+                        // Clear existing data first
+                        var stores = Object.keys(backupData).filter(function(key) {
+                            return key !== 'logo';
+                        });
+                        
+                        var clearPromises = stores.map(function(store) {
+                            return clearStore(db, store);
+                        });
+                        
+                        Promise.all(clearPromises).then(function() {
+                            // Restore data
+                            var restorePromises = stores.map(function(store) {
+                                var records = backupData[store];
+                                var recordPromises = records.map(function(record) {
+                                    return addRecord(db, store, record).catch(function(error) {
+                                        console.error('Error restoring record to ' + store + ':', error);
+                                    });
+                                });
+                                return Promise.all(recordPromises);
+                            });
+                            
+                            return Promise.all(restorePromises);
+                        }).then(function() {
+                            // Restore logo if available
+                            if (backupData.logo) {
+                                localStorage.setItem('businessLogo', backupData.logo);
+                            }
+                            resolve();
+                        }).catch(function(error) {
+                            reject(error);
+                        });
+                    } catch (error) {
+                        reject(error);
+                    }
+                };
+                reader.onerror = function(error) {
+                    reject(error);
+                };
+                reader.readAsText(file);
+            });
+        }
+    });
+    </script>
+</body>
+</html>

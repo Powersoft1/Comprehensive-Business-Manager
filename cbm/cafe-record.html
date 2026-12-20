@@ -1,0 +1,1895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Printing Services - Record Transaction</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        /* Simplified Styles */
+        .transaction-container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            position: relative;
+        }
+
+        .form-container {
+            background: var(--card-bg);
+            border-radius: var(--radius-md);
+            padding: 25px;
+            box-shadow: var(--shadow);
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: var(--text-color);
+        }
+
+        .form-group h3 {
+            color: var(--primary);
+            margin: 0 0 15px 0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.1rem;
+        }
+
+        /* Loading overlay */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            color: white;
+            font-size: 1.2rem;
+        }
+        
+        .loading-content {
+            text-align: center;
+            padding: 30px;
+            background: var(--card-bg);
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-lg);
+        }
+        
+        .form-disabled {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        /* Custom Select Styles */
+        .custom-select-container {
+            position: relative;
+            width: 100%;
+            margin-top: 5px;
+        }
+
+        .custom-select-trigger {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 15px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            background-color: var(--input-bg, #fff);
+            cursor: pointer;
+            color: black;
+            transition: var(--transition);
+        }
+
+        .custom-select-trigger:hover {
+            border-color: var(--primary);
+        }
+
+        .custom-select-options {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            max-height: 300px;
+            overflow-y: auto;
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            box-shadow: var(--shadow);
+            z-index: 1000;
+            display: none;
+            margin-top: 4px;
+        }
+
+        .custom-select-options.show {
+            display: block;
+        }
+
+        .custom-select-search {
+            padding: 10px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .custom-select-search input {
+            color: black;
+            width: 100%;
+            padding: 8px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            font-size: 14px;
+        }
+
+        .custom-select-options-list {
+            max-height: 250px;
+            overflow-y: auto;
+        }
+
+        .custom-select-option {
+            padding: 10px 15px;
+            cursor: pointer;
+            transition: var(--transition);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .custom-select-option:hover {
+            background-color: var(--table-hover-bg, #f5f5f5);
+        }
+
+        .custom-select-option.selected {
+            background-color: rgba(67, 97, 238, 0.1);
+            color: var(--primary);
+            font-weight: 500;
+        }
+
+        .no-options {
+            padding: 15px;
+            text-align: center;
+            color: var(--text-muted);
+            font-style: italic;
+        }
+
+        /* Selected Item Display */
+        .selected-item-display {
+            background: var(--primary-light);
+            border-radius: var(--radius-sm);
+            padding: 15px;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .selected-item-display.show {
+            display: block;
+        }
+
+        .selected-item-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .selected-item-details {
+            flex: 1;
+        }
+
+        .selected-item-name {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .selected-item-description {
+            font-size: 0.9em;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+        }
+
+        .selected-item-quantity {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .selected-item-quantity input {
+            width: 80px;
+            padding: 8px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            text-align: center;
+            color: black;
+        }
+
+        .selected-item-quantity button {
+            width: 35px;
+            height: 35px;
+            border: none;
+            background: var(--primary);
+            color: white;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .selected-item-quantity button:hover {
+            background: var(--secondary);
+        }
+
+        /* Amount Calculation */
+        .amount-calculation {
+            background: var(--primary-light);
+            border-radius: var(--radius-sm);
+            padding: 15px;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .amount-calculation.show {
+            display: block;
+        }
+
+        .calculation-row {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 10px;
+        }
+
+        .calculation-row label {
+            min-width: 150px;
+            margin: 0;
+        }
+
+        .calculation-row input {
+            flex: 1;
+            padding: 8px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            color: black;
+        }
+
+        .calculation-total {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 10px;
+            margin-top: 10px;
+            border-top: 1px solid var(--border-color);
+            font-weight: 600;
+        }
+
+        /* Price hint */
+        .price-hint {
+            font-size: 12px;
+            color: var(--success);
+            margin-top: 5px;
+            font-style: italic;
+            display: none;
+        }
+
+        .price-hint.show {
+            display: block;
+        }
+
+        /* Offline Sales Button */
+        .offline-sales-btn {
+            position: fixed;
+            top: 35px;
+            right: 30px;
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            background: var(--warning);
+            color: white;
+            border: none;
+            box-shadow: var(--shadow-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            cursor: pointer;
+            z-index: 98;
+            transition: var(--transition);
+        }
+
+        .offline-sales-btn:hover {
+            transform: scale(1.1);
+            background: var(--danger);
+        }
+
+        .offline-sales-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background: var(--danger);
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+        }
+
+        /* Form Actions */
+        .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: var(--card-bg);
+            border-radius: var(--radius-md);
+            width: 90%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 20px;
+            box-shadow: var(--shadow-md);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-header h2 {
+            margin: 0;
+        }
+
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--text-muted);
+        }
+
+        /* Offline Sales Modal */
+        .offline-sales-modal .modal-content {
+            max-width: 800px;
+        }
+
+        .offline-sales-list {
+            max-height: 400px;
+            overflow-y: auto;
+            margin: 15px 0;
+        }
+
+        .offline-sale-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            margin-bottom: 10px;
+        }
+
+        .offline-sale-info {
+            flex: 1;
+        }
+
+        .offline-sale-actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background-color: #f0f0f0;
+            border-radius: 5px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background-color: var(--primary);
+            transition: width 0.3s ease;
+        }
+
+        /* Edit Transaction Mode */
+        .edit-mode .save-transaction-btn::before {
+            content: 'Update ';
+        }
+
+        @media (max-width: 768px) {
+            .transaction-container {
+                padding: 10px;
+            }
+
+            .form-container {
+                padding: 15px;
+            }
+
+            .offline-sales-btn {
+                top: 20px;
+                right: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loading-overlay">
+        <div class="loading-content">
+            <i class="fas fa-spinner fa-spin fa-3x"></i>
+            <p>Loading Transaction System...</p>
+        </div>
+    </div>
+
+    <div class="app-container" id="app-container">
+        <!-- Header and sidebar injected by header-sidebar.js -->
+        
+        <main class="main-content">
+            <div class="page-header">
+                <h1><i class="fas fa-file-invoice"></i> Printing Services - Record Transaction</h1>
+            </div>
+
+            <div class="transaction-container">
+                <!-- Offline Sales Button -->
+                <button class="offline-sales-btn" id="offline-sales-btn" title="Offline Transactions">
+                    <i class="fas fa-download"></i>
+                    <span id="offline-sales-badge" class="offline-sales-badge" style="display: none;">0</span>
+                </button>
+
+                <div class="form-container" id="transaction-form">
+                    <!-- Service Type Selection -->
+                    <div class="form-group">
+                        <h3><i class="fas fa-print"></i> Service Type *</h3>
+                        <div class="custom-select-container" id="service-type-container">
+                            <div class="custom-select-trigger" id="service-type-trigger">
+                                <span class="custom-select-placeholder">Select Service Type</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </div>
+                            <div class="custom-select-options" id="service-type-options">
+                                <div class="custom-select-options-list" id="service-type-list">
+                                    <div class="custom-select-option" data-value="printing">Printing Services</div>
+                                    <div class="custom-select-option" data-value="digital">Digital & Online Services</div>
+                                </div>
+                            </div>
+                        </div>
+                        <input type="hidden" id="service-type" value="printing">
+                    </div>
+
+                    <!-- Service Selection -->
+                    <div class="form-group">
+                        <h3><i class="fas fa-list"></i> Select Service *</h3>
+                        <div class="custom-select-container" id="service-container">
+                            <div class="custom-select-trigger" id="service-trigger">
+                                <span class="custom-select-placeholder">Select Service</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </div>
+                            <div class="custom-select-options" id="service-options">
+                                <div class="custom-select-search">
+                                    <input type="text" id="service-search" placeholder="Search services...">
+                                </div>
+                                <div class="custom-select-options-list" id="service-list">
+                                    <!-- Services will be populated here -->
+                                </div>
+                            </div>
+                        </div>
+                        <input type="hidden" id="selected-service">
+                        <div class="price-hint" id="service-price-hint"></div>
+                    </div>
+
+                    <!-- Selected Service Display -->
+                    <div class="selected-item-display" id="selected-service-display">
+                        <div class="selected-item-info">
+                            <div class="selected-item-details">
+                                <div class="selected-item-name" id="selected-service-name"></div>
+                                <div class="selected-item-description" id="selected-service-description"></div>
+                                <div class="selected-item-quantity">
+                                    <label>Quantity:</label>
+                                    <button class="decrease-qty" id="decrease-service-qty">-</button>
+                                    <input type="number" id="service-quantity" value="1" min="1">
+                                    <button class="increase-qty" id="increase-service-qty">+</button>
+                                </div>
+                            </div>
+                            <button class="btn btn-danger btn-sm" id="remove-service-btn">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Items Used -->
+                    <div class="form-group">
+                        <h3><i class="fas fa-box"></i> Items Used (Optional)</h3>
+                        <div class="custom-select-container" id="items-container">
+                            <div class="custom-select-trigger" id="items-trigger">
+                                <span class="custom-select-placeholder">Select Item</span>
+                                <i class="fas fa-chevron-down"></i>
+                            </div>
+                            <div class="custom-select-options" id="items-options">
+                                <div class="custom-select-search">
+                                    <input type="text" id="items-search" placeholder="Search items...">
+                                </div>
+                                <div class="custom-select-options-list" id="items-list">
+                                    <!-- Items will be populated here -->
+                                </div>
+                            </div>
+                        </div>
+                        <input type="hidden" id="selected-items">
+                    </div>
+
+                    <!-- Selected Items Display -->
+                    <div class="selected-item-display" id="selected-items-display">
+                        <!-- Selected items will be displayed here -->
+                    </div>
+
+                    <!-- Charges Calculation -->
+                    <div class="form-group">
+                        <h3><i class="fas fa-money-bill-wave"></i> Charges</h3>
+                        <div class="amount-calculation" id="amount-calculation">
+                            <div class="calculation-row">
+                                <label>Charge per unit (₦):</label>
+                                <input type="number" id="charge-per-unit" min="0" step="0.01" placeholder="Enter charge">
+                            </div>
+                            <div class="calculation-row">
+                                <label>Quantity:</label>
+                                <input type="number" id="calc-quantity" value="1" min="1" readonly>
+                            </div>
+                            <div class="calculation-total">
+                                <span>Total Charges:</span>
+                                <span id="total-charges">₦0.00</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Customer Details -->
+                    <div class="form-group">
+                        <h3><i class="fas fa-user"></i> Customer Details (Optional)</h3>
+                        <input type="text" id="customer-name" class="form-control" placeholder="Customer Name">
+                        <textarea id="description" class="form-control" rows="2" placeholder="Additional notes..." style="margin-top: 10px;"></textarea>
+                    </div>
+
+                    <!-- Form Actions -->
+                    <div class="form-actions">
+                        <button class="btn btn-secondary" id="clear-form-btn">
+                            <i class="fas fa-times"></i> Clear Form
+                        </button>
+                        <button class="btn btn-primary" id="save-transaction-btn">
+                            <i class="fas fa-save"></i> Save Transaction
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Offline Sales Modal -->
+    <div class="modal offline-sales-modal" id="offline-sales-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Offline Transactions</h2>
+                <button class="close-modal" id="close-offline-sales-modal">&times;</button>
+            </div>
+            <div class="offline-sales-list" id="offline-sales-list">
+                <!-- Offline sales will be loaded here -->
+            </div>
+            <div id="upload-status" style="margin: 10px 0; display: none;"></div>
+            <div class="progress-bar" id="upload-progress-bar" style="display: none;">
+                <div class="progress-fill" id="upload-progress-fill"></div>
+            </div>
+            <div class="modal-actions" style="display: flex; justify-content: flex-end; gap: 10px;">
+                <button class="btn btn-secondary" id="cancel-offline-sales">Close</button>
+                <button class="btn btn-primary" id="upload-all-sales">Upload All to Database</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+
+    <!-- JavaScript Imports -->
+    <script src="js/db.js"></script>
+    <script src="js/common.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/header-sidebar.js"></script>
+
+    <script>
+    // Custom Select Component
+    class CustomSelect {
+        constructor(triggerId, optionsId, optionsListId, hiddenInputId, searchInputId = null, placeholderText = 'Select Service') {
+            this.trigger = document.getElementById(triggerId);
+            this.optionsContainer = document.getElementById(optionsId);
+            this.optionsList = document.getElementById(optionsListId);
+            this.hiddenInput = document.getElementById(hiddenInputId);
+            this.searchInput = searchInputId ? document.getElementById(searchInputId) : null;
+            this.options = [];
+            this.filteredOptions = [];
+            this.selectedOption = null;
+            this.placeholderText = placeholderText;
+            
+            this.init();
+        }
+        
+        init() {
+            // Set up event listeners
+            this.trigger.addEventListener('click', (e) => {
+                this.toggleOptions();
+            });
+            
+            if (this.searchInput) {
+                this.searchInput.addEventListener('input', (e) => {
+                    this.filterOptions(e.target.value);
+                });
+            }
+            
+            // Close dropdown when clicking outside
+            document.addEventListener('click', (e) => {
+                if (!this.trigger.contains(e.target) && !this.optionsContainer.contains(e.target)) {
+                    this.hideOptions();
+                }
+            });
+            
+            // Handle escape key
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && this.optionsContainer.classList.contains('show')) {
+                    this.hideOptions();
+                }
+            });
+        }
+        
+        toggleOptions() {
+            if (this.optionsContainer.classList.contains('show')) {
+                this.hideOptions();
+            } else {
+                this.showOptions();
+            }
+        }
+        
+        showOptions() {
+            this.optionsContainer.classList.add('show');
+            if (this.searchInput) {
+                this.searchInput.focus();
+                this.searchInput.value = '';
+                this.filterOptions('');
+            }
+        }
+        
+        hideOptions() {
+            this.optionsContainer.classList.remove('show');
+        }
+        
+        setOptions(options) {
+            this.options = options;
+            this.filteredOptions = [...options];
+            this.renderOptions();
+        }
+        
+        filterOptions(searchTerm) {
+            const term = searchTerm.toLowerCase().trim();
+            
+            if (term === '') {
+                this.filteredOptions = [...this.options];
+            } else {
+                this.filteredOptions = this.options.filter(option => {
+                    return option.name.toLowerCase().includes(term) ||
+                           option.id.toLowerCase().includes(term);
+                });
+            }
+            
+            this.renderOptions();
+        }
+        
+        renderOptions() {
+            this.optionsList.innerHTML = '';
+            
+            if (this.filteredOptions.length === 0) {
+                const noResults = document.createElement('div');
+                noResults.className = 'no-options';
+                noResults.textContent = 'No options found';
+                this.optionsList.appendChild(noResults);
+                return;
+            }
+            
+            this.filteredOptions.forEach(option => {
+                const optionEl = document.createElement('div');
+                optionEl.className = 'custom-select-option';
+                if (this.selectedOption && this.selectedOption.id === option.id) {
+                    optionEl.classList.add('selected');
+                }
+                optionEl.dataset.id = option.id;
+                optionEl.dataset.name = option.name;
+                optionEl.dataset.description = option.description || '';
+                optionEl.dataset.price = option.price || 0;
+                optionEl.dataset.cost = option.cost || 0; // For items
+                
+                optionEl.innerHTML = `
+                    <div><strong>${option.name}</strong></div>
+                    <div class="text-muted" style="font-size: 12px;">
+                        ${option.description ? `${option.description} | ` : ''}
+                        ${option.price ? `<strong>${formatCurrency(option.price)}</strong>` : 
+                         option.cost ? `<strong>Cost: ${formatCurrency(option.cost)}</strong>` : ''}
+                    </div>
+                `;
+                
+                optionEl.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    this.selectOption(option.id, option.name);
+                });
+                
+                this.optionsList.appendChild(optionEl);
+            });
+        }
+        
+        selectOption(optionId, optionName) {
+            this.selectedOption = this.options.find(o => o.id === optionId);
+            
+            // Update trigger display
+            const placeholder = this.trigger.querySelector('.custom-select-placeholder');
+            placeholder.textContent = optionName;
+            
+            // Update hidden input
+            this.hiddenInput.value = optionId;
+            
+            // Update selected state in options
+            this.renderOptions();
+            
+            // Close dropdown
+            this.hideOptions();
+            
+            // Dispatch change event
+            const event = new Event('change', { bubbles: true });
+            this.hiddenInput.dispatchEvent(event);
+        }
+        
+        clearSelection() {
+            this.selectedOption = null;
+            
+            const placeholder = this.trigger.querySelector('.custom-select-placeholder');
+            placeholder.textContent = this.placeholderText;
+            
+            this.hiddenInput.value = '';
+            this.renderOptions();
+        }
+        
+        getSelectedOption() {
+            return this.selectedOption;
+        }
+    }
+
+    // Loading Manager
+    const LoadingManager = {
+        show: function(element, text = 'Loading...') {
+            if (element) {
+                const originalHTML = element.innerHTML;
+                const originalDisabled = element.disabled;
+                
+                element.dataset.originalHTML = originalHTML;
+                element.dataset.originalDisabled = originalDisabled;
+                
+                element.innerHTML = `<i class="fas fa-spinner fa-spin"></i> ${text}`;
+                element.disabled = true;
+            }
+        },
+        
+        hide: function(element) {
+            if (element && element.dataset.originalHTML) {
+                element.innerHTML = element.dataset.originalHTML;
+                element.disabled = element.dataset.originalDisabled === 'true';
+                
+                delete element.dataset.originalHTML;
+                delete element.dataset.originalDisabled;
+            }
+        },
+        
+        showPageLoading: function() {
+            const overlay = document.getElementById('loading-overlay');
+            if (overlay) {
+                overlay.style.display = 'flex';
+                document.getElementById('transaction-form').classList.add('form-disabled');
+            }
+        },
+        
+        hidePageLoading: function() {
+            const overlay = document.getElementById('loading-overlay');
+            if (overlay) {
+                overlay.style.display = 'none';
+                document.getElementById('transaction-form').classList.remove('form-disabled');
+            }
+        }
+    };
+
+    // Local Storage Manager for offline transactions
+    const LocalStorageManager = {
+        // Store offline transactions
+        saveOfflineTransaction: function(transaction) {
+            const offlineTransactions = JSON.parse(localStorage.getItem('cafeTransactions')) || [];
+            offlineTransactions.push(transaction);
+            localStorage.setItem('cafeTransactions', JSON.stringify(offlineTransactions));
+            return offlineTransactions.length;
+        },
+
+        getOfflineTransactions: function() {
+            return JSON.parse(localStorage.getItem('cafeTransactions')) || [];
+        },
+
+        updateOfflineTransaction: function(transactionId, updatedTransaction) {
+            const offlineTransactions = this.getOfflineTransactions();
+            const index = offlineTransactions.findIndex(t => t.id === transactionId);
+            if (index !== -1) {
+                offlineTransactions[index] = updatedTransaction;
+                localStorage.setItem('cafeTransactions', JSON.stringify(offlineTransactions));
+                return true;
+            }
+            return false;
+        },
+
+        deleteOfflineTransaction: function(transactionId) {
+            const offlineTransactions = this.getOfflineTransactions();
+            const index = offlineTransactions.findIndex(t => t.id === transactionId);
+            if (index !== -1) {
+                offlineTransactions.splice(index, 1);
+                localStorage.setItem('cafeTransactions', JSON.stringify(offlineTransactions));
+                return true;
+            }
+            return false;
+        },
+
+        clearOfflineTransactions: function() {
+            localStorage.removeItem('cafeTransactions');
+        }
+    };
+
+    // Transaction Manager
+    class TransactionManager {
+        constructor() {
+            this.currentUser = null;
+            this.printingServices = [];
+            this.digitalServices = [];
+            this.items = [];
+            this.selectedService = null;
+            this.selectedItems = [];
+            this.serviceQuantity = 1;
+            this.chargePerUnit = 0;
+            this.editingTransaction = null;
+            this.offlineTransactions = [];
+            
+            // Real-time listeners
+            this.printingServicesUnsubscribe = null;
+            this.digitalServicesUnsubscribe = null;
+            this.itemsUnsubscribe = null;
+            
+            // Custom select components
+            this.serviceTypeSelect = null;
+            this.serviceSelect = null;
+            this.itemsSelect = null;
+        }
+
+        async initialize() {
+            try {
+                LoadingManager.showPageLoading();
+                
+                // Get current user
+                this.currentUser = await this.getCurrentUser();
+                
+                // Load data
+                await this.loadServicesAndItems();
+                
+                // Initialize custom selects
+                this.initCustomSelects();
+                
+                // Set printing services as default
+                this.setDefaultServiceType();
+                
+                // Load offline transactions
+                this.loadOfflineTransactions();
+                
+                // Setup event listeners
+                this.setupEventListeners();
+                
+                // Setup real-time listeners
+                this.setupRealTimeListeners();
+                
+                showToast('Transaction system ready', 'success');
+            } catch (error) {
+                console.error('Initialization error:', error);
+                showToast('Failed to initialize: ' + error.message, 'error');
+            } finally {
+                LoadingManager.hidePageLoading();
+            }
+        }
+
+        async getCurrentUser() {
+            return new Promise((resolve) => {
+                auth.onAuthStateChanged(async (user) => {
+                    if (!user) {
+                        resolve(null);
+                        return;
+                    }
+                    
+                    try {
+                        const doc = await db.collection('users').doc(user.uid).get();
+                        if (doc.exists) {
+                            resolve({ uid: user.uid, ...doc.data() });
+                        } else {
+                            resolve({ uid: user.uid, name: user.displayName || 'Unknown User' });
+                        }
+                    } catch (error) {
+                        console.error('Error getting user:', error);
+                        resolve({ uid: user.uid, name: user.displayName || 'Unknown User' });
+                    }
+                });
+            });
+        }
+
+        async loadServicesAndItems() {
+            try {
+                // Load printing services
+                const printingSnapshot = await db.collection('database').doc('cafe').collection('printingServices').get();
+                this.printingServices = printingSnapshot.docs.map(doc => ({ 
+                    id: doc.id, 
+                    ...doc.data(),
+                    price: parseFloat(doc.data().price) || 0
+                }));
+                
+                // Load digital services
+                const digitalSnapshot = await db.collection('database').doc('cafe').collection('digitalServices').get();
+                this.digitalServices = digitalSnapshot.docs.map(doc => ({ 
+                    id: doc.id, 
+                    ...doc.data(),
+                    price: parseFloat(doc.data().price) || 0
+                }));
+                
+                // Load items
+                const itemsSnapshot = await db.collection('database').doc('cafe').collection('items').get();
+                
+                this.items = itemsSnapshot.docs.map(doc => { 
+                    const itemData = doc.data();
+                    
+                    return {
+                        id: doc.id, 
+                        name: itemData.name || 'Unnamed Item',
+                        description: itemData.description || '',
+                        cost: parseFloat(itemData.cost) || 0
+                    };
+                });
+                
+                // Set items options in the custom select AFTER items are loaded
+                setTimeout(() => {
+                    if (this.itemsSelect) {
+                        this.itemsSelect.setOptions(this.items);
+                    }
+                }, 100);
+                
+            } catch (error) {
+                console.error('Error loading data:', error);
+                showToast('Error loading items: ' + error.message, 'error');
+                throw error;
+            }
+        }
+
+        setupRealTimeListeners() {
+            // Real-time listener for printing services
+            this.printingServicesUnsubscribe = db.collection('database').doc('cafe').collection('printingServices')
+                .onSnapshot((snapshot) => {
+                    snapshot.docChanges().forEach((change) => {
+                        if (change.type === 'added' || change.type === 'modified') {
+                            const service = { 
+                                id: change.doc.id, 
+                                ...change.doc.data(),
+                                price: parseFloat(change.doc.data().price) || 0
+                            };
+                            const index = this.printingServices.findIndex(s => s.id === service.id);
+                            
+                            if (index !== -1) {
+                                this.printingServices[index] = service;
+                            } else {
+                                this.printingServices.push(service);
+                            }
+                            
+                            // Update service select if showing printing services
+                            if (document.getElementById('service-type').value === 'printing') {
+                                this.updateServiceOptions();
+                            }
+                        } else if (change.type === 'removed') {
+                            const serviceId = change.doc.id;
+                            this.printingServices = this.printingServices.filter(s => s.id !== serviceId);
+                            
+                            // Update service select if showing printing services
+                            if (document.getElementById('service-type').value === 'printing') {
+                                this.updateServiceOptions();
+                            }
+                        }
+                    });
+                }, (error) => {
+                    console.error('Printing services real-time listener error:', error);
+                });
+
+            // Real-time listener for digital services
+            this.digitalServicesUnsubscribe = db.collection('database').doc('cafe').collection('digitalServices')
+                .onSnapshot((snapshot) => {
+                    snapshot.docChanges().forEach((change) => {
+                        if (change.type === 'added' || change.type === 'modified') {
+                            const service = { 
+                                id: change.doc.id, 
+                                ...change.doc.data(),
+                                price: parseFloat(change.doc.data().price) || 0
+                            };
+                            const index = this.digitalServices.findIndex(s => s.id === service.id);
+                            
+                            if (index !== -1) {
+                                this.digitalServices[index] = service;
+                            } else {
+                                this.digitalServices.push(service);
+                            }
+                            
+                            // Update service select if showing digital services
+                            if (document.getElementById('service-type').value === 'digital') {
+                                this.updateServiceOptions();
+                            }
+                        } else if (change.type === 'removed') {
+                            const serviceId = change.doc.id;
+                            this.digitalServices = this.digitalServices.filter(s => s.id !== serviceId);
+                            
+                            // Update service select if showing digital services
+                            if (document.getElementById('service-type').value === 'digital') {
+                                this.updateServiceOptions();
+                            }
+                        }
+                    });
+                }, (error) => {
+                    console.error('Digital services real-time listener error:', error);
+                });
+
+            // Real-time listener for items
+            this.itemsUnsubscribe = db.collection('database').doc('cafe').collection('items')
+                .onSnapshot((snapshot) => {
+                    snapshot.docChanges().forEach((change) => {
+                        if (change.type === 'added' || change.type === 'modified') {
+                            const itemData = change.doc.data();
+                            
+                            const item = {
+                                id: change.doc.id,
+                                name: itemData.name || 'Unnamed Item',
+                                description: itemData.description || '',
+                                cost: parseFloat(itemData.cost) || 0
+                            };
+                            
+                            const index = this.items.findIndex(i => i.id === item.id);
+                            
+                            if (index !== -1) {
+                                this.items[index] = item;
+                            } else {
+                                this.items.push(item);
+                            }
+                            
+                            // Update items select
+                            if (this.itemsSelect) {
+                                this.itemsSelect.setOptions(this.items);
+                            }
+                            
+                            // Update selected items display if this item is selected
+                            this.updateSelectedItem(item.id);
+                        } else if (change.type === 'removed') {
+                            const itemId = change.doc.id;
+                            this.items = this.items.filter(i => i.id !== itemId);
+                            
+                            // Update items select
+                            if (this.itemsSelect) {
+                                this.itemsSelect.setOptions(this.items);
+                            }
+                            
+                            // Remove from selected items if present
+                            this.selectedItems = this.selectedItems.filter(i => i.id !== itemId);
+                            this.renderSelectedItems();
+                        }
+                    });
+                }, (error) => {
+                    console.error('Items real-time listener error:', error);
+                });
+        }
+
+        updateSelectedItem(itemId) {
+            const item = this.items.find(i => i.id === itemId);
+            if (!item) return;
+            
+            // Update selected items
+            const selectedItemIndex = this.selectedItems.findIndex(i => i.id === itemId);
+            if (selectedItemIndex !== -1) {
+                this.selectedItems[selectedItemIndex] = {
+                    ...this.selectedItems[selectedItemIndex],
+                    name: item.name,
+                    description: item.description,
+                    cost: item.cost
+                };
+                this.renderSelectedItems();
+            }
+        }
+
+        initCustomSelects() {
+            // Service type select (simple)
+            this.serviceTypeSelect = new CustomSelect(
+                'service-type-trigger',
+                'service-type-options',
+                'service-type-list',
+                'service-type',
+                null,
+                'Select Service Type'
+            );
+            
+            // Service select
+            this.serviceSelect = new CustomSelect(
+                'service-trigger',
+                'service-options',
+                'service-list',
+                'selected-service',
+                'service-search',
+                'Select Service'
+            );
+            
+            // Items select - Always show "Select Item" placeholder
+            this.itemsSelect = new CustomSelect(
+                'items-trigger',
+                'items-options',
+                'items-list',
+                'selected-items',
+                'items-search',
+                'Select Item' // Fixed placeholder text
+            );
+            
+            // Set initial options for service type
+            this.serviceTypeSelect.setOptions([
+                { id: 'printing', name: 'Printing Services' },
+                { id: 'digital', name: 'Digital & Online Services' }
+            ]);
+        }
+
+        updateServiceOptions() {
+            const serviceType = document.getElementById('service-type').value;
+            let services = [];
+            
+            if (serviceType === 'printing') {
+                services = this.printingServices;
+            } else if (serviceType === 'digital') {
+                services = this.digitalServices;
+            }
+            
+            // Update service select options
+            this.serviceSelect.setOptions(services);
+        }
+
+        setDefaultServiceType() {
+            // Set printing services as default
+            document.getElementById('service-type').value = 'printing';
+            const placeholder = document.querySelector('#service-type-trigger .custom-select-placeholder');
+            if (placeholder) {
+                placeholder.textContent = 'Printing Services';
+            }
+            
+            // Load printing services
+            this.updateServiceOptions();
+        }
+
+        loadOfflineTransactions() {
+            this.offlineTransactions = LocalStorageManager.getOfflineTransactions();
+            this.updateOfflineBadge();
+        }
+
+        updateOfflineBadge() {
+            const badge = document.getElementById('offline-sales-badge');
+            if (this.offlineTransactions.length > 0) {
+                badge.textContent = this.offlineTransactions.length;
+                badge.style.display = 'flex';
+            } else {
+                badge.style.display = 'none';
+            }
+        }
+
+        setupEventListeners() {
+            // Service type change
+            document.getElementById('service-type').addEventListener('change', () => this.onServiceTypeChange());
+            
+            // Service selection
+            document.getElementById('selected-service').addEventListener('change', () => this.onServiceSelected());
+            
+            // Quantity controls
+            document.getElementById('decrease-service-qty').addEventListener('click', () => this.adjustServiceQuantity(-1));
+            document.getElementById('increase-service-qty').addEventListener('click', () => this.adjustServiceQuantity(1));
+            document.getElementById('service-quantity').addEventListener('input', (e) => this.onServiceQuantityChange(e));
+            
+            // Remove service
+            document.getElementById('remove-service-btn').addEventListener('click', () => this.removeService());
+            
+            // Items selection
+            document.getElementById('selected-items').addEventListener('change', () => this.onItemSelected());
+            
+            // Charge calculation
+            document.getElementById('charge-per-unit').addEventListener('input', () => this.calculateTotal());
+            
+            // Clear form
+            document.getElementById('clear-form-btn').addEventListener('click', () => this.clearForm());
+            
+            // Save transaction
+            document.getElementById('save-transaction-btn').addEventListener('click', () => this.saveTransaction());
+            
+            // Offline sales modal
+            document.getElementById('offline-sales-btn').addEventListener('click', () => this.openOfflineSalesModal());
+            document.getElementById('close-offline-sales-modal').addEventListener('click', () => this.closeOfflineSalesModal());
+            document.getElementById('cancel-offline-sales').addEventListener('click', () => this.closeOfflineSalesModal());
+            document.getElementById('upload-all-sales').addEventListener('click', () => this.uploadAllTransactions());
+        }
+
+        onServiceTypeChange() {
+            const serviceType = document.getElementById('service-type').value;
+            
+            this.updateServiceOptions();
+            this.serviceSelect.clearSelection();
+            
+            // Clear selected service
+            this.selectedService = null;
+            document.getElementById('selected-service-display').classList.remove('show');
+            document.getElementById('amount-calculation').classList.remove('show');
+            document.getElementById('service-price-hint').classList.remove('show');
+        }
+
+        onServiceSelected() {
+            const serviceId = document.getElementById('selected-service').value;
+            let service = null;
+            
+            if (document.getElementById('service-type').value === 'printing') {
+                service = this.printingServices.find(s => s.id === serviceId);
+            } else {
+                service = this.digitalServices.find(s => s.id === serviceId);
+            }
+            
+            if (service) {
+                this.selectedService = service;
+                
+                // Update display
+                document.getElementById('selected-service-name').textContent = service.name;
+                document.getElementById('selected-service-description').textContent = service.description || 'No description';
+                document.getElementById('selected-service-display').classList.add('show');
+                
+                // Reset quantity to 1
+                this.serviceQuantity = 1;
+                document.getElementById('service-quantity').value = 1;
+                document.getElementById('calc-quantity').value = 1;
+                
+                // Set charge per unit from service price
+                this.chargePerUnit = service.price || 0;
+                document.getElementById('charge-per-unit').value = this.chargePerUnit;
+                
+                // Show price hint
+                const priceHint = document.getElementById('service-price-hint');
+                priceHint.textContent = `Default price: ${formatCurrency(service.price || 0)}`;
+                priceHint.classList.add('show');
+                
+                // Show amount calculation
+                document.getElementById('amount-calculation').classList.add('show');
+                
+                // Calculate total
+                this.calculateTotal();
+            }
+        }
+
+        adjustServiceQuantity(change) {
+            let newQuantity = this.serviceQuantity + change;
+            if (newQuantity < 1) newQuantity = 1;
+            
+            this.serviceQuantity = newQuantity;
+            document.getElementById('service-quantity').value = newQuantity;
+            document.getElementById('calc-quantity').value = newQuantity;
+            this.calculateTotal();
+        }
+
+        onServiceQuantityChange(e) {
+            const quantity = parseInt(e.target.value) || 1;
+            if (quantity < 1) {
+                e.target.value = 1;
+                this.serviceQuantity = 1;
+            } else {
+                this.serviceQuantity = quantity;
+            }
+            document.getElementById('calc-quantity').value = this.serviceQuantity;
+            this.calculateTotal();
+        }
+
+        removeService() {
+            this.selectedService = null;
+            this.serviceSelect.clearSelection();
+            document.getElementById('selected-service-display').classList.remove('show');
+            document.getElementById('amount-calculation').classList.remove('show');
+            document.getElementById('service-price-hint').classList.remove('show');
+            this.chargePerUnit = 0;
+            document.getElementById('charge-per-unit').value = '';
+            document.getElementById('total-charges').textContent = '₦0.00';
+        }
+
+        onItemSelected() {
+            const itemId = document.getElementById('selected-items').value;
+            const item = this.items.find(i => i.id === itemId);
+            
+            if (item) {
+                // Check if item already selected
+                const existingItem = this.selectedItems.find(i => i.id === itemId);
+                if (existingItem) {
+                    showToast('Item already added', 'info');
+                    this.itemsSelect.clearSelection();
+                    return;
+                }
+                
+                // Add item with quantity 1
+                const newItem = {
+                    ...item,
+                    quantity: 1
+                };
+                this.selectedItems.push(newItem);
+                this.renderSelectedItems();
+                this.itemsSelect.clearSelection();
+            }
+        }
+
+        renderSelectedItems() {
+            const display = document.getElementById('selected-items-display');
+            
+            if (this.selectedItems.length === 0) {
+                display.classList.remove('show');
+                display.innerHTML = '';
+                return;
+            }
+            
+            display.classList.add('show');
+            
+            let html = '';
+            this.selectedItems.forEach((item, index) => {
+                html += `
+                    <div class="selected-item-info" style="margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--border-color);">
+                        <div class="selected-item-details">
+                            <div class="selected-item-name">${item.name}</div>
+                            <div class="selected-item-description">${item.description || 'No description'}</div>
+                            <div class="selected-item-quantity">
+                                <label>Quantity:</label>
+                                <button class="decrease-item-qty" data-index="${index}">-</button>
+                                <input type="number" class="item-quantity-input" data-index="${index}" value="${item.quantity}" min="1">
+                                <button class="increase-item-qty" data-index="${index}">+</button>
+                            </div>
+                        </div>
+                        <button class="btn btn-danger btn-sm remove-item-btn" data-index="${index}">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                `;
+            });
+            
+            display.innerHTML = html;
+            
+            // Add event listeners for item controls
+            display.querySelectorAll('.decrease-item-qty').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const index = parseInt(e.target.dataset.index);
+                    this.adjustItemQuantity(index, -1);
+                });
+            });
+            
+            display.querySelectorAll('.increase-item-qty').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const index = parseInt(e.target.dataset.index);
+                    this.adjustItemQuantity(index, 1);
+                });
+            });
+            
+            display.querySelectorAll('.item-quantity-input').forEach(input => {
+                input.addEventListener('change', (e) => {
+                    const index = parseInt(e.target.dataset.index);
+                    const quantity = parseInt(e.target.value) || 1;
+                    this.setItemQuantity(index, quantity);
+                });
+            });
+            
+            display.querySelectorAll('.remove-item-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const index = parseInt(e.target.closest('button').dataset.index);
+                    this.removeItem(index);
+                });
+            });
+        }
+
+        adjustItemQuantity(index, change) {
+            const item = this.selectedItems[index];
+            if (!item) return;
+            
+            let newQuantity = item.quantity + change;
+            if (newQuantity < 1) newQuantity = 1;
+            
+            item.quantity = newQuantity;
+            this.renderSelectedItems();
+        }
+
+        setItemQuantity(index, quantity) {
+            const item = this.selectedItems[index];
+            if (!item) return;
+            
+            if (quantity < 1) quantity = 1;
+            
+            item.quantity = quantity;
+            this.renderSelectedItems();
+        }
+
+        removeItem(index) {
+            this.selectedItems.splice(index, 1);
+            this.renderSelectedItems();
+        }
+
+        calculateTotal() {
+            this.chargePerUnit = parseFloat(document.getElementById('charge-per-unit').value) || 0;
+            const total = this.chargePerUnit * this.serviceQuantity;
+            document.getElementById('total-charges').textContent = formatCurrency(total);
+        }
+
+        clearForm() {
+            confirmAction('Are you sure you want to clear the form?', {
+                title: 'Clear Form',
+                okText: 'Clear',
+                danger: true
+            }).then(confirmed => {
+                if (confirmed) {
+                    this.resetForm();
+                    showToast('Form cleared', 'success');
+                }
+            });
+        }
+
+        resetForm() {
+            // Reset all selections
+            this.selectedService = null;
+            this.selectedItems = [];
+            this.serviceQuantity = 1;
+            this.chargePerUnit = 0;
+            this.editingTransaction = null;
+            
+            // Clear form fields
+            document.getElementById('service-type').value = 'printing';
+            document.getElementById('selected-service').value = '';
+            document.getElementById('service-quantity').value = '1';
+            document.getElementById('charge-per-unit').value = '';
+            document.getElementById('customer-name').value = '';
+            document.getElementById('description').value = '';
+            
+            // Reset UI
+            document.getElementById('selected-service-display').classList.remove('show');
+            document.getElementById('selected-items-display').classList.remove('show');
+            document.getElementById('amount-calculation').classList.remove('show');
+            document.getElementById('total-charges').textContent = '₦0.00';
+            document.getElementById('service-price-hint').classList.remove('show');
+            
+            // Reset custom selects
+            const typePlaceholder = document.querySelector('#service-type-trigger .custom-select-placeholder');
+            if (typePlaceholder) {
+                typePlaceholder.textContent = 'Printing Services';
+            }
+            
+            this.serviceSelect.clearSelection();
+            this.itemsSelect.clearSelection();
+            
+            // Set printing services as default
+            this.updateServiceOptions();
+            
+            // Remove edit mode
+            document.getElementById('save-transaction-btn').classList.remove('edit-mode');
+            document.getElementById('save-transaction-btn').innerHTML = '<i class="fas fa-save"></i> Save Transaction';
+        }
+
+        validateForm() {
+            if (!this.selectedService) {
+                showToast('Please select a service', 'error');
+                return false;
+            }
+            
+            if (this.chargePerUnit <= 0) {
+                showToast('Please enter a valid charge amount', 'error');
+                return false;
+            }
+            
+            return true;
+        }
+
+        async saveTransaction() {
+            if (!this.validateForm()) return;
+            
+            const saveBtn = document.getElementById('save-transaction-btn');
+            LoadingManager.show(saveBtn, 'Saving...');
+            
+            try {
+                // Create transaction object
+                const transactionId = this.editingTransaction ? this.editingTransaction.id : `TRX-${Date.now()}`;
+                const transactionDate = new Date().toISOString();
+                const totalCharges = this.chargePerUnit * this.serviceQuantity;
+                
+                // Calculate 40% profit, 60% cost
+                const profitAmount = totalCharges * 0.4;
+                const costAmount = totalCharges * 0.6;
+                
+                const transaction = {
+                    id: transactionId,
+                    serviceType: document.getElementById('service-type').value,
+                    service: {
+                        id: this.selectedService.id,
+                        name: this.selectedService.name,
+                        description: this.selectedService.description || '',
+                        price: this.selectedService.price || 0
+                    },
+                    itemsUsed: this.selectedItems.map(item => ({
+                        id: item.id,
+                        name: item.name,
+                        cost: item.cost, // Using cost instead of price
+                        quantity: item.quantity
+                    })),
+                    quantity: this.serviceQuantity,
+                    chargePerUnit: this.chargePerUnit,
+                    totalCharges: totalCharges,
+                    profitAmount: profitAmount,
+                    costAmount: costAmount,
+                    customerName: document.getElementById('customer-name').value || '',
+                    description: document.getElementById('description').value || '',
+                    status: 'completed',
+                    createdBy: this.currentUser.uid,
+                    createdByName: this.currentUser.fullName || this.currentUser.name || 'Unknown User',
+                    createdAt: transactionDate,
+                    updatedAt: transactionDate,
+                    branch: 'cafe'
+                };
+                
+                if (this.editingTransaction) {
+                    // Update existing transaction
+                    transaction.createdBy = this.editingTransaction.createdBy || this.currentUser.uid;
+                    transaction.createdByName = this.editingTransaction.createdByName || this.currentUser.name || 'Unknown User';
+                    transaction.createdAt = this.editingTransaction.createdAt || transactionDate;
+                    
+                    // Add updatedBy fields
+                    transaction.updatedBy = this.currentUser.uid;
+                    transaction.updatedByName = this.currentUser.name || 'Unknown User';
+                    
+                    LocalStorageManager.updateOfflineTransaction(transactionId, transaction);
+                    showToast('Transaction updated successfully!', 'success');
+                    
+                    // Exit edit mode
+                    this.editingTransaction = null;
+                    document.getElementById('save-transaction-btn').classList.remove('edit-mode');
+                    document.getElementById('save-transaction-btn').innerHTML = '<i class="fas fa-save"></i> Save Transaction';
+                } else {
+                    LocalStorageManager.saveOfflineTransaction(transaction);
+                    showToast('Transaction saved to local storage!', 'success');
+                }
+                
+                // Update offline transactions list
+                this.loadOfflineTransactions();
+                
+                // Clear form immediately after saving
+                this.resetForm();
+                
+            } catch (error) {
+                console.error('Save transaction error:', error);
+                showToast('Error saving transaction: ' + error.message, 'error');
+            } finally {
+                LoadingManager.hide(saveBtn);
+            }
+        }
+
+        openOfflineSalesModal() {
+            document.getElementById('offline-sales-modal').style.display = 'flex';
+            this.renderOfflineSalesList();
+        }
+
+        closeOfflineSalesModal() {
+            document.getElementById('offline-sales-modal').style.display = 'none';
+            // Reset upload UI
+            document.getElementById('upload-status').style.display = 'none';
+            document.getElementById('upload-progress-bar').style.display = 'none';
+            document.getElementById('upload-progress-fill').style.width = '0%';
+        }
+
+        renderOfflineSalesList() {
+            const listElement = document.getElementById('offline-sales-list');
+            
+            listElement.innerHTML = '';
+            
+            if (this.offlineTransactions.length === 0) {
+                listElement.innerHTML = '<p>No offline transactions found</p>';
+                return;
+            }
+            
+            this.offlineTransactions.forEach((transaction, index) => {
+                const saleElement = document.createElement('div');
+                saleElement.className = 'offline-sale-item';
+                saleElement.innerHTML = `
+                    <div class="offline-sale-info">
+                        <div><strong>Transaction ID:</strong> ${transaction.id}</div>
+                        <div><strong>Date:</strong> ${formatDate(transaction.createdAt)}</div>
+                        <div><strong>Service:</strong> ${transaction.service.name}</div>
+                        <div><strong>Quantity:</strong> ${transaction.quantity}</div>
+                        <div><strong>Total:</strong> ${formatCurrency(transaction.totalCharges)}</div>
+                        <div><strong>Created By:</strong> ${transaction.createdByName || 'Unknown'}</div>
+                    </div>
+                    <div class="offline-sale-actions">
+                        <button class="btn btn-sm btn-secondary edit-offline-sale" data-index="${index}">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-sm btn-danger delete-offline-sale" data-index="${index}">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                `;
+                
+                listElement.appendChild(saleElement);
+            });
+            
+            // Add event listeners for action buttons
+            const self = this;
+            listElement.addEventListener('click', function(e) {
+                const editBtn = e.target.closest('.edit-offline-sale');
+                if (editBtn) self.editOfflineTransaction(parseInt(editBtn.dataset.index));
+                
+                const deleteBtn = e.target.closest('.delete-offline-sale');
+                if (deleteBtn) self.deleteOfflineTransaction(parseInt(deleteBtn.dataset.index));
+            });
+        }
+
+        editOfflineTransaction(index) {
+            const transaction = this.offlineTransactions[index];
+            if (!transaction) return;
+            
+            this.closeOfflineSalesModal();
+            this.enterEditMode(transaction);
+        }
+
+        enterEditMode(transaction) {
+            this.editingTransaction = transaction;
+            
+            // Set service type
+            document.getElementById('service-type').value = transaction.serviceType;
+            
+            // Update service type display
+            const typePlaceholder = document.querySelector('#service-type-trigger .custom-select-placeholder');
+            if (typePlaceholder) {
+                typePlaceholder.textContent = transaction.serviceType === 'printing' ? 'Printing Services' : 'Digital & Online Services';
+            }
+            
+            // Load correct services based on type
+            this.updateServiceOptions();
+            
+            // Set service after a short delay to allow service list to load
+            setTimeout(() => {
+                // Find and select the service
+                let service = null;
+                if (transaction.serviceType === 'printing') {
+                    service = this.printingServices.find(s => s.id === transaction.service.id);
+                } else {
+                    service = this.digitalServices.find(s => s.id === transaction.service.id);
+                }
+                
+                if (service) {
+                    this.serviceSelect.selectOption(service.id, service.name);
+                    this.selectedService = service;
+                    
+                    // Update display
+                    document.getElementById('selected-service-name').textContent = service.name;
+                    document.getElementById('selected-service-description').textContent = service.description || 'No description';
+                    document.getElementById('selected-service-display').classList.add('show');
+                    
+                    // Set quantity
+                    this.serviceQuantity = transaction.quantity;
+                    document.getElementById('service-quantity').value = transaction.quantity;
+                    document.getElementById('calc-quantity').value = transaction.quantity;
+                    
+                    // Set charge
+                    this.chargePerUnit = transaction.chargePerUnit;
+                    document.getElementById('charge-per-unit').value = transaction.chargePerUnit;
+                    
+                    // Show price hint
+                    const priceHint = document.getElementById('service-price-hint');
+                    priceHint.textContent = `Default price: ${formatCurrency(service.price || 0)}`;
+                    priceHint.classList.add('show');
+                    
+                    // Show amount calculation
+                    document.getElementById('amount-calculation').classList.add('show');
+                    
+                    // Calculate total
+                    this.calculateTotal();
+                }
+                
+                // Set items
+                this.selectedItems = [];
+                if (transaction.itemsUsed) {
+                    transaction.itemsUsed.forEach(itemUsed => {
+                        const item = this.items.find(i => i.id === itemUsed.id);
+                        if (item) {
+                            item.quantity = itemUsed.quantity;
+                            this.selectedItems.push(item);
+                        }
+                    });
+                }
+                this.renderSelectedItems();
+                
+                // Set customer details
+                document.getElementById('customer-name').value = transaction.customerName || '';
+                document.getElementById('description').value = transaction.description || '';
+                
+                // Update save button to edit mode
+                document.getElementById('save-transaction-btn').classList.add('edit-mode');
+                document.getElementById('save-transaction-btn').innerHTML = '<i class="fas fa-save"></i> Update Transaction';
+                
+                showToast('Editing transaction: ' + transaction.id, 'info');
+            }, 100);
+        }
+
+        deleteOfflineTransaction(index) {
+            const transaction = this.offlineTransactions[index];
+            
+            if (!transaction) return;
+            
+            confirmAction('Are you sure you want to delete this transaction?', {
+                title: 'Delete Transaction',
+                okText: 'Delete',
+                danger: true
+            }).then(confirmed => {
+                if (confirmed) {
+                    if (LocalStorageManager.deleteOfflineTransaction(transaction.id)) {
+                        this.loadOfflineTransactions();
+                        this.renderOfflineSalesList();
+                        showToast('Transaction deleted', 'success');
+                    } else {
+                        showToast('Failed to delete transaction', 'error');
+                    }
+                }
+            });
+        }
+
+        async uploadAllTransactions() {
+            const uploadBtn = document.getElementById('upload-all-sales');
+            const progressBar = document.getElementById('upload-progress-bar');
+            const progressFill = document.getElementById('upload-progress-fill');
+            const statusDiv = document.getElementById('upload-status');
+            
+            if (this.offlineTransactions.length === 0) {
+                showToast('No offline transactions to upload', 'info');
+                return;
+            }
+            
+            confirmAction('Upload all offline transactions to database? Transactions will be removed from local storage as they are successfully uploaded.', {
+                title: 'Upload Transactions',
+                okText: 'Start Upload'
+            }).then(async (confirmed) => {
+                if (!confirmed) return;
+                
+                LoadingManager.show(uploadBtn, 'Uploading...');
+                progressBar.style.display = 'block';
+                statusDiv.style.display = 'block';
+                statusDiv.innerHTML = 'Starting upload...';
+                progressFill.style.width = '0%';
+                
+                // Create a copy of transactions to process
+                const transactionsToUpload = [...this.offlineTransactions];
+                const totalTransactions = transactionsToUpload.length;
+                let uploadedCount = 0;
+                const errors = [];
+                
+                const uploadNextTransaction = async () => {
+                    if (transactionsToUpload.length === 0) {
+                        // All transactions processed
+                        LoadingManager.hide(uploadBtn);
+                        
+                        if (errors.length === 0) {
+                            statusDiv.innerHTML = '<span style="color: var(--success)">All transactions uploaded successfully!</span>';
+                            
+                            // Update UI after successful upload
+                            setTimeout(() => {
+                                this.loadOfflineTransactions();
+                                this.closeOfflineSalesModal();
+                                showToast('All transactions uploaded successfully!', 'success');
+                            }, 1000);
+                        } else {
+                            statusDiv.innerHTML = '<span style="color: var(--warning)">Upload completed with ' + errors.length + ' errors</span>';
+                            showToast('Upload completed with ' + errors.length + ' errors. Failed transactions remain in offline storage.', 'warning');
+                        }
+                        return;
+                    }
+                    
+                    const transaction = transactionsToUpload[0];
+                    uploadedCount++;
+                    const progress = (uploadedCount / totalTransactions) * 100;
+                    progressFill.style.width = progress + '%';
+                    statusDiv.innerHTML = `Uploading transaction ${uploadedCount} of ${totalTransactions} (${transaction.id})...`;
+                    
+                    try {
+                        // Upload transaction to Firebase
+                        await db.collection('database').doc('cafe').collection('printing_transactions').doc(transaction.id).set(transaction);
+                        
+                        // Remove from local storage
+                        LocalStorageManager.deleteOfflineTransaction(transaction.id);
+                        
+                        // Remove from local array
+                        transactionsToUpload.shift();
+                        
+                        // Continue with next transaction
+                        uploadNextTransaction();
+                    } catch (error) {
+                        console.error('Error uploading transaction:', error);
+                        errors.push({
+                            transactionId: transaction.id,
+                            error: error.message
+                        });
+                        
+                        // Remove from queue even if failed
+                        transactionsToUpload.shift();
+                        
+                        // Continue with next transaction
+                        uploadNextTransaction();
+                    }
+                };
+                
+                // Start uploading
+                uploadNextTransaction();
+            });
+        }
+
+        cleanup() {
+            if (this.printingServicesUnsubscribe) {
+                this.printingServicesUnsubscribe();
+            }
+            if (this.digitalServicesUnsubscribe) {
+                this.digitalServicesUnsubscribe();
+            }
+            if (this.itemsUnsubscribe) {
+                this.itemsUnsubscribe();
+            }
+        }
+    }
+
+    // Initialize when DOM is loaded
+    document.addEventListener('DOMContentLoaded', async () => {
+        try {
+            const transactionManager = new TransactionManager();
+            await transactionManager.initialize();
+            window.transactionManager = transactionManager;
+        } catch (error) {
+            console.error('Initialization error:', error);
+            showToast('Failed to initialize transaction system', 'error');
+            LoadingManager.hidePageLoading();
+        }
+    });
+
+    // Cleanup when leaving page
+    window.addEventListener('beforeunload', () => {
+        if (window.transactionManager) {
+            window.transactionManager.cleanup();
+        }
+    });
+    </script>
+</body>
+</html>

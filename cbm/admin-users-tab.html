@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Users Tab</title>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    
+     <style>
+        
+    </style>
+</head>
+<body>
+
+    <div class="tab-iframe-app-container app-container" id="app-container">
+        <main class="main-content">
+    <div class="container">
+        <div class="tabs-container">
+            <div class="tabs">
+                <div class="tab active" data-tab="tab1">Track User</div>
+                <div class="tab" data-tab="tab2">Manage User</div>
+                <div class="tab" data-tab="tab3">Create User</div>
+            </div>
+        </div>
+        
+        <div class="tab-content active" id="tab1">
+            <iframe src="about:blank" title="Track Users Content" id="iframe1"></iframe>
+        </div>
+        
+        <div class="tab-content" id="tab2">
+            <iframe src="about:blank" title="Manage Users Content" id="iframe2"></iframe>
+        </div>
+
+        <div class="tab-content" id="tab3">
+            <iframe src="about:blank" title="Manage Users Content" id="iframe3"></iframe>
+        </div>
+      
+    </div>
+
+        </main>
+    </div>
+
+     <!-- General@@@-->
+  <div class="gen">
+    <div id="app-header"></div>
+  </div>
+
+  <script src="js/header-sidebar.js"></script>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+
+    <!-- JavaScript Imports -->
+    <script src="js/common.js"></script>
+    <script src="js/db.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/header-sidebar.js"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const tabs = document.querySelectorAll('.tab');
+            const tabContents = document.querySelectorAll('.tab-content');
+            
+            tabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    // Remove active class from all tabs and contents
+                    tabs.forEach(t => t.classList.remove('active'));
+                    tabContents.forEach(c => c.classList.remove('active'));
+                    
+                    // Add active class to clicked tab and corresponding content
+                    tab.classList.add('active');
+                    const tabId = tab.getAttribute('data-tab');
+                    document.getElementById(tabId).classList.add('active');
+                });
+            });
+            
+            // You can set iframe sources here
+            // Example:
+             document.getElementById('iframe1').src = 'track-users.html';
+             document.getElementById('iframe2').src = 'manage-users.html';
+             document.getElementById('iframe3').src = 'create-user.html';
+        });
+    </script>
+</body>
+</html>

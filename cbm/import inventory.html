@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Excel Import to Inventory</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4361ee 0%, #3a0ca3 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1rem;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .upload-section {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 30px;
+            margin-bottom: 30px;
+            text-align: center;
+            border: 3px dashed #dee2e6;
+            transition: border-color 0.3s ease;
+        }
+
+        .upload-section.drag-over {
+            border-color: #4361ee;
+            background: #eef2ff;
+        }
+
+        .upload-btn {
+            display: inline-block;
+            background: #4361ee;
+            color: white;
+            padding: 15px 40px;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: none;
+        }
+
+        .upload-btn:hover {
+            background: #3a0ca3;
+            transform: scale(1.05);
+        }
+
+        .upload-btn i {
+            margin-right: 10px;
+        }
+
+        .file-info {
+            margin-top: 20px;
+            color: #666;
+        }
+
+        .firebase-config {
+            background: #fff5f5;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 30px;
+            border: 2px solid #ff6b6b;
+        }
+
+        .firebase-config h3 {
+            color: #d63031;
+            margin-bottom: 15px;
+            font-size: 1.3rem;
+        }
+
+        .config-input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            resize: vertical;
+            min-height: 200px;
+        }
+
+        .config-input:focus {
+            outline: none;
+            border-color: #4361ee;
+        }
+
+        .preview-section {
+            display: none;
+            margin-bottom: 30px;
+        }
+
+        .preview-table-container {
+            overflow-x: auto;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+
+        .preview-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+
+        .preview-table th {
+            background: #4361ee;
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+        }
+
+        .preview-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .preview-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .preview-table tr:nth-child(even) {
+            background: #f8f9fa;
+        }
+
+        .preview-table .mapped {
+            background: #d4edda !important;
+        }
+
+        .preview-table .unmapped {
+            background: #f8d7da !important;
+        }
+
+        .mapping-section {
+            background: #eef2ff;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 30px;
+        }
+
+        .mapping-section h3 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.3rem;
+        }
+
+        .mapping-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 15px;
+        }
+
+        .mapping-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .mapping-item label {
+            min-width: 180px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .mapping-item select {
+            flex: 1;
+            padding: 8px 12px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            background: white;
+        }
+
+        .mapping-item select:focus {
+            outline: none;
+            border-color: #4361ee;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 15px 40px;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: none;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 200px;
+            justify-content: center;
+        }
+
+        .btn-primary {
+            background: #4361ee;
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #3a0ca3;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(67, 97, 238, 0.3);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: #545b62;
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: #38b000;
+            color: white;
+        }
+
+        .btn-success:hover:not(:disabled) {
+            background: #2d9100;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(56, 176, 0, 0.3);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .loading i {
+            font-size: 3rem;
+            color: #4361ee;
+            margin-bottom: 20px;
+        }
+
+        .status-message {
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            display: none;
+        }
+
+        .status-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .status-info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .back-link {
+            text-align: center;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+
+        .back-link a {
+            color: #4361ee;
+            text-decoration: none;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .back-link a:hover {
+            text-decoration: underline;
+        }
+
+        .counter {
+            display: inline-block;
+            background: #4361ee;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            margin-left: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .mapping-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .btn {
+                min-width: 100%;
+            }
+        }
+
+        .required-field {
+            color: #e63946;
+            font-weight: bold;
+        }
+
+        .currency-preview {
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            color: #2d6a4f;
+        }
+        
+        .config-example {
+            background: #f8f9fa;
+            border-left: 4px solid #4361ee;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            color: #333;
+        }
+        
+        .firebase-status {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 14px;
+            margin-left: 10px;
+        }
+        
+        .firebase-connected {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        
+        .firebase-disconnected {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        
+        .cost-preview {
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            color: #c1121f;
+        }
+        
+        .stock-preview {
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            color: #4361ee;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-file-import"></i> Excel to Inventory Import</h1>
+            <p>Upload your Excel file and import data directly into your Firebase inventory</p>
+        </div>
+
+        <div class="content">
+            <!-- Firebase Configuration Section -->
+            <div class="firebase-config">
+                <h3><i class="fas fa-database"></i> Firebase Configuration</h3>
+                <p>Paste your Firebase configuration JSON below:</p><br>
+                
+                <textarea id="firebaseConfig" class="config-input" placeholder='Paste your Firebase config as JSON, e.g.:
+{
+  "apiKey": "your-api-key",
+  "authDomain": "your-project.firebaseapp.com",
+  "projectId": "your-project-id",
+  "storageBucket": "your-project.appspot.com",
+  "messagingSenderId": "your-sender-id",
+  "appId": "your-app-id",
+  "measurementId": "your-measurement-id"
+}'></textarea>
+                
+                <div class="action-buttons" style="margin-top: 15px;">
+                    <button id="initializeFirebase" class="btn btn-secondary">
+                        <i class="fas fa-plug"></i> Initialize Firebase
+                    </button>
+                    <button id="useDefaultConfig" class="btn btn-secondary">
+                        <i class="fas fa-magic"></i> Use Default Config
+                    </button>
+                    <button id="clearConfig" class="btn btn-secondary">
+                        <i class="fas fa-broom"></i> Clear Config
+                    </button>
+                </div>
+                <div id="connectionStatus" class="status-message"></div>
+                <div style="margin-top: 10px;">
+                    <span id="firebaseStatus" class="firebase-status firebase-disconnected">Firebase: Not Connected</span>
+                </div>
+            </div>
+
+            <!-- File Upload Section -->
+            <div class="upload-section" id="uploadArea">
+                <h3 style="margin-bottom: 20px; color: #333;">Upload Excel File</h3>
+                <input type="file" id="excelFile" accept=".xlsx,.xls" style="display: none;">
+                <button id="uploadBtn" class="upload-btn" disabled>
+                    <i class="fas fa-upload"></i> Choose Excel File
+                </button>
+                <p class="file-info" id="fileInfo">No file selected</p>
+                <p style="color: #666; margin-top: 10px; font-size: 0.9rem;">
+                    Supported formats: .xlsx, .xls
+                </p>
+            </div>
+
+            <!-- Loading Indicator -->
+            <div class="loading" id="loading">
+                <i class="fas fa-spinner fa-spin"></i>
+                <p>Processing your file...</p>
+            </div>
+
+            <!-- Data Preview Section -->
+            <div class="preview-section" id="previewSection">
+                <h3 style="margin-bottom: 20px; color: #333;">
+                    <i class="fas fa-eye"></i> Data Preview
+                    <span class="counter" id="rowCount">0 rows</span>
+                </h3>
+                <div class="preview-table-container">
+                    <table class="preview-table" id="previewTable">
+                        <thead>
+                            <tr>
+                                <th>Excel Column</th>
+                                <th>Product Name</th>
+                                <th>Category ID</th>
+                                <th>Price (₦)</th>
+                                <th>Cost (₦)</th>
+                                <th>Current Stock</th>
+                                <th>Target Stock</th>
+                                <th>Low Stock Threshold</th>
+                            </tr>
+                        </thead>
+                        <tbody id="previewBody">
+                            <!-- Preview rows will be inserted here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Field Mapping Section -->
+            <div class="mapping-section" id="mappingSection" style="display: none;">
+                <h3><i class="fas fa-exchange-alt"></i> Map Excel Columns to Inventory Fields</h3>
+                <div class="mapping-grid">
+                    <div class="mapping-item">
+                        <label>Product Name <span class="required-field">*</span></label>
+                        <select id="mapName">
+                            <option value="">Select Excel Column</option>
+                        </select>
+                    </div>
+                    <div class="mapping-item">
+                        <label>Category ID <span class="required-field">*</span></label>
+                        <select id="mapCategory">
+                            <option value="">Select Excel Column</option>
+                        </select>
+                    </div>
+                    <div class="mapping-item">
+                        <label>Price <span class="required-field">*</span></label>
+                        <select id="mapPrice">
+                            <option value="">Select Excel Column</option>
+                        </select>
+                    </div>
+                    <div class="mapping-item">
+                        <label>Cost Price</label>
+                        <select id="mapCost">
+                            <option value="">Select Excel Column (Optional)</option>
+                        </select>
+                    </div>
+                    <div class="mapping-item">
+                        <label>Current Stock</label>
+                        <select id="mapStock">
+                            <option value="">Select Excel Column (Optional)</option>
+                            <option value="0">Default to 0</option>
+                        </select>
+                    </div>
+                </div>
+                <p style="margin-top: 15px; color: #666; font-size: 0.9rem;">
+                    <strong>Note:</strong> Target Stock will be set to 1 by default, Low Stock Threshold to 0
+                </p>
+            </div>
+
+            <!-- Status Messages -->
+            <div id="statusMessage" class="status-message"></div>
+
+            <!-- Action Buttons -->
+            <div class="action-buttons">
+                <button id="processBtn" class="btn btn-primary" disabled>
+                    <i class="fas fa-cogs"></i> Process File
+                </button>
+                <button id="importBtn" class="btn btn-success" disabled>
+                    <i class="fas fa-cloud-upload-alt"></i> Import to Firebase
+                </button>
+                <button id="resetBtn" class="btn btn-secondary">
+                    <i class="fas fa-redo"></i> Reset
+                </button>
+            </div>
+
+            <!-- Back to Inventory Link -->
+            <div class="back-link">
+                <a href="Inventory.html">
+                    <i class="fas fa-arrow-left"></i> Back to Inventory Management
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Required Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+
+   <script>
+    // Global variables
+    let excelData = [];
+    let excelHeaders = [];
+    let mapping = {};
+    let firebaseInitialized = false;
+    let db = null;
+    let auth = null;
+
+    // Default Firebase configuration
+    const defaultFirebaseConfig = {
+        apiKey: "AIzaSyBMMchZwn49oyV1Q_Is2trJUIufKISGWBQ",
+        authDomain: "agaji-electronics.firebaseapp.com",
+        databaseURL: "https://agaji-electronics-default-rtdb.firebaseio.com",
+        projectId: "agaji-electronics",
+        storageBucket: "agaji-electronics.firebasestorage.app",
+        messagingSenderId: "142608785938",
+        appId: "1:142608785938:web:ed326bfc88a5b4e1066ecb",
+        measurementId: "G-VDGS7TK7QF"
+    };
+
+    // DOM Elements
+    const uploadBtn = document.getElementById('uploadBtn');
+    const excelFile = document.getElementById('excelFile');
+    const fileInfo = document.getElementById('fileInfo');
+    const uploadArea = document.getElementById('uploadArea');
+    const loading = document.getElementById('loading');
+    const previewSection = document.getElementById('previewSection');
+    const previewBody = document.getElementById('previewBody');
+    const rowCount = document.getElementById('rowCount');
+    const mappingSection = document.getElementById('mappingSection');
+    const processBtn = document.getElementById('processBtn');
+    const importBtn = document.getElementById('importBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const statusMessage = document.getElementById('statusMessage');
+    const connectionStatus = document.getElementById('connectionStatus');
+    const firebaseConfigInput = document.getElementById('firebaseConfig');
+    const initializeFirebaseBtn = document.getElementById('initializeFirebase');
+    const useDefaultConfigBtn = document.getElementById('useDefaultConfig');
+    const clearConfigBtn = document.getElementById('clearConfig');
+    const firebaseStatus = document.getElementById('firebaseStatus');
+
+    // Parse Firebase config from textarea
+    function parseFirebaseConfig() {
+        const configText = firebaseConfigInput.value.trim();
+        
+        if (!configText) {
+            showStatus('Please enter Firebase configuration', 'error');
+            return null;
+        }
+        
+        try {
+            // Try to parse as JSON directly
+            const config = JSON.parse(configText);
+            
+            // Validate required fields
+            const requiredFields = ['apiKey', 'authDomain', 'projectId'];
+            const missingFields = [];
+            
+            for (const field of requiredFields) {
+                if (!config[field] || config[field].trim() === '') {
+                    missingFields.push(field);
+                }
+            }
+            
+            if (missingFields.length > 0) {
+                showStatus(`Missing required fields: ${missingFields.join(', ')}`, 'error');
+                return null;
+            }
+            
+            return config;
+        } catch (error) {
+            showStatus('Invalid JSON format. Please paste valid JSON configuration.', 'error');
+            return null;
+        }
+    }
+
+    // Initialize Firebase
+    async function initializeFirebaseWithConfig(config) {
+        try {
+            showStatus('Initializing Firebase...', 'info');
+            
+            // Check if Firebase app already exists
+            if (firebase.apps.length > 0) {
+                // Get existing app and try to delete it
+                const existingApp = firebase.apps[0];
+                try {
+                    await existingApp.delete();
+                    showStatus('Cleared existing Firebase connection', 'info');
+                } catch (deleteError) {
+                    console.log('No existing app to delete or error deleting:', deleteError);
+                }
+            }
+            
+            // Initialize Firebase with the provided config
+            const app = firebase.initializeApp(config);
+            db = firebase.firestore();
+            auth = firebase.auth();
+            firebaseInitialized = true;
+            
+            // Try to sign in anonymously
+            try {
+                await auth.signInAnonymously();
+                console.log('Signed in anonymously');
+            } catch (authError) {
+                console.warn('Anonymous sign-in failed (may not be enabled):', authError);
+            }
+            
+            // Test Firebase connection
+            try {
+                // Simple test query to verify connection
+                await db.collection('database').limit(1).get();
+                
+                // Update status
+                firebaseStatus.textContent = 'Firebase: Connected ✓';
+                firebaseStatus.className = 'firebase-status firebase-connected';
+                
+                // Enable upload button
+                uploadBtn.disabled = false;
+                
+                showStatus('Firebase initialized successfully! You can now upload Excel files.', 'success');
+                return true;
+            } catch (testError) {
+                // Connection succeeded but test query failed - still connected
+                console.log('Firebase connected, test query failed:', testError);
+                firebaseStatus.textContent = 'Firebase: Connected (Limited)';
+                firebaseStatus.className = 'firebase-status firebase-connected';
+                uploadBtn.disabled = false;
+                showStatus('Firebase initialized. Note: Some permissions may be required.', 'info');
+                return true;
+            }
+            
+        } catch (error) {
+            console.error('Error initializing Firebase:', error);
+            firebaseInitialized = false;
+            firebaseStatus.textContent = 'Firebase: Connection Failed';
+            firebaseStatus.className = 'firebase-status firebase-disconnected';
+            
+            // Provide more specific error messages
+            let errorMessage = 'Error initializing Firebase: ' + error.message;
+            if (error.message.includes('initializeApp')) {
+                errorMessage = 'Invalid Firebase configuration. Please check your config values.';
+            } else if (error.message.includes('project')) {
+                errorMessage = 'Invalid project configuration. Please check your projectId.';
+            }
+            
+            showStatus(errorMessage, 'error');
+            return false;
+        }
+    }
+
+    // Initialize Firebase button click
+    initializeFirebaseBtn.addEventListener('click', async function() {
+        const config = parseFirebaseConfig();
+        if (config) {
+            const success = await initializeFirebaseWithConfig(config);
+            if (success) {
+                // Save config to localStorage
+                localStorage.setItem('firebaseConfig', JSON.stringify(config));
+            }
+        }
+    });
+
+    // Use default config button click
+    useDefaultConfigBtn.addEventListener('click', function() {
+        firebaseConfigInput.value = JSON.stringify(defaultFirebaseConfig, null, 2);
+        showStatus('Default configuration loaded. Click "Initialize Firebase" to use it.', 'success');
+    });
+
+    // Clear config button click
+    clearConfigBtn.addEventListener('click', function() {
+        firebaseConfigInput.value = '';
+        localStorage.removeItem('firebaseConfig');
+        firebaseInitialized = false;
+        firebaseStatus.textContent = 'Firebase: Not Connected';
+        firebaseStatus.className = 'firebase-status firebase-disconnected';
+        uploadBtn.disabled = true;
+        showStatus('Configuration cleared. Please enter a new Firebase config.', 'info');
+    });
+
+    // File upload handler
+    uploadBtn.addEventListener('click', () => excelFile.click());
+    
+    excelFile.addEventListener('change', handleFileUpload);
+    
+    // Drag and drop functionality
+    uploadArea.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        uploadArea.classList.add('drag-over');
+    });
+    
+    uploadArea.addEventListener('dragleave', () => {
+        uploadArea.classList.remove('drag-over');
+    });
+    
+    uploadArea.addEventListener('drop', (e) => {
+        e.preventDefault();
+        uploadArea.classList.remove('drag-over');
+        
+        if (e.dataTransfer.files.length) {
+            excelFile.files = e.dataTransfer.files;
+            handleFileUpload();
+        }
+    });
+
+    async function handleFileUpload() {
+        const file = excelFile.files[0];
+        if (!file) return;
+
+        // Check file type
+        if (!file.name.match(/\.(xlsx|xls)$/i)) {
+            showStatus('Please upload a valid Excel file (.xlsx or .xls)', 'error');
+            return;
+        }
+
+        fileInfo.textContent = `Selected: ${file.name} (${(file.size / 1024).toFixed(2)} KB)`;
+        showLoading(true);
+
+        try {
+            // Read Excel file
+            const data = await readExcelFile(file);
+            excelData = data.rows;
+            excelHeaders = data.headers;
+
+            // Populate mapping dropdowns
+            populateMappingDropdowns();
+            
+            // Show preview and mapping sections
+            previewSection.style.display = 'block';
+            mappingSection.style.display = 'block';
+            processBtn.disabled = false;
+            
+            // Show initial preview
+            updatePreview();
+            
+            showStatus(`File loaded successfully: ${excelData.length} rows found`, 'success');
+            
+        } catch (error) {
+            showStatus(`Error reading file: ${error.message}`, 'error');
+        } finally {
+            showLoading(false);
+        }
+    }
+
+    function readExcelFile(file) {
+        return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            
+            reader.onload = (e) => {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    
+                    // Get first sheet
+                    const firstSheetName = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[firstSheetName];
+                    
+                    // Convert to JSON
+                    const jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+                    
+                    if (jsonData.length < 2) {
+                        reject(new Error('Excel file is empty or has no data'));
+                        return;
+                    }
+                    
+                    // Get headers (first row)
+                    const headers = jsonData[0].map(h => h && h.toString().trim()).filter(h => h);
+                    
+                    // Get data rows
+                    const rows = jsonData.slice(1)
+                        .filter(row => row.some(cell => cell !== null && cell !== undefined && cell.toString().trim() !== ''))
+                        .map(row => {
+                            const obj = {};
+                            headers.forEach((header, index) => {
+                                obj[header] = row[index] || '';
+                            });
+                            return obj;
+                        });
+                    
+                    resolve({ headers, rows });
+                } catch (error) {
+                    reject(new Error(`Failed to parse Excel file: ${error.message}`));
+                }
+            };
+            
+            reader.onerror = () => reject(new Error('Failed to read file'));
+            reader.readAsArrayBuffer(file);
+        });
+    }
+
+    function populateMappingDropdowns() {
+        const selects = [
+            'mapName', 'mapCategory', 'mapPrice', 'mapCost', 'mapStock'
+        ];
+        
+        selects.forEach(selectId => {
+            const select = document.getElementById(selectId);
+            
+            if (selectId === 'mapStock') {
+                select.innerHTML = '<option value="">Select Excel Column (Optional)</option><option value="0">Default to 0</option>';
+            } else {
+                select.innerHTML = selectId === 'mapCost' 
+                    ? '<option value="">Select Excel Column (Optional)</option>'
+                    : '<option value="">Select Excel Column</option>';
+            }
+            
+            // Add Excel headers to dropdowns
+            excelHeaders.forEach(header => {
+                const option = document.createElement('option');
+                option.value = header;
+                option.textContent = header;
+                select.appendChild(option);
+            });
+            
+            // Auto-map based on header names
+            select.addEventListener('change', updatePreview);
+            autoMapFields(select, selectId);
+        });
+    }
+
+    function autoMapFields(select, selectId) {
+        const selectLower = selectId.toLowerCase();
+        
+        // Try to find the best matching header
+        for (let i = 1; i < select.options.length; i++) {
+            const option = select.options[i];
+            const optionText = option.text.toLowerCase();
+            
+            if (selectLower.includes('name') && (optionText.includes('name') || optionText.includes('product'))) {
+                select.value = option.value;
+                break;
+            } else if (selectLower.includes('category') && optionText.includes('category')) {
+                select.value = option.value;
+                break;
+            } else if (selectLower.includes('price') && optionText.includes('price')) {
+                select.value = option.value;
+                break;
+            } else if (selectLower.includes('cost') && optionText.includes('cost')) {
+                select.value = option.value;
+                break;
+            } else if (selectLower.includes('stock') && optionText.includes('stock')) {
+                select.value = option.value;
+                break;
+            }
+        }
+    }
+
+    function updatePreview() {
+        // Get current mappings
+        mapping = {
+            name: document.getElementById('mapName').value,
+            category: document.getElementById('mapCategory').value,
+            price: document.getElementById('mapPrice').value,
+            cost: document.getElementById('mapCost').value,
+            stock: document.getElementById('mapStock').value
+        };
+
+        // Clear previous preview
+        previewBody.innerHTML = '';
+        
+        // Show first 10 rows for preview
+        const previewRows = excelData.slice(0, 10);
+        
+        previewRows.forEach((row, index) => {
+            const tr = document.createElement('tr');
+            
+            // Excel Column (first column)
+            const firstColumn = excelHeaders[0];
+            const td1 = document.createElement('td');
+            td1.textContent = row[firstColumn] || '';
+            tr.appendChild(td1);
+            
+            // Product Name
+            const td2 = document.createElement('td');
+            td2.textContent = row[mapping.name] || '';
+            td2.className = mapping.name ? 'mapped' : 'unmapped';
+            tr.appendChild(td2);
+            
+            // Category ID
+            const td3 = document.createElement('td');
+            const categoryValue = row[mapping.category] || '';
+            td3.textContent = categoryValue;
+            td3.className = mapping.category ? 'mapped' : 'unmapped';
+            tr.appendChild(td3);
+            
+            // Price (formatted as currency)
+            const td4 = document.createElement('td');
+            const priceValue = row[mapping.price] || '';
+            td4.innerHTML = `<span class="currency-preview">${formatCurrency(priceValue)}</span>`;
+            td4.className = mapping.price ? 'mapped' : 'unmapped';
+            tr.appendChild(td4);
+            
+            // Cost (formatted as currency)
+            const td5 = document.createElement('td');
+            const costValue = row[mapping.cost] || '';
+            td5.innerHTML = `<span class="cost-preview">${formatCurrency(costValue)}</span>`;
+            td5.className = mapping.cost ? 'mapped' : 'unmapped';
+            tr.appendChild(td5);
+            
+            // Current Stock
+            const td6 = document.createElement('td');
+            let stockValue = 0;
+            if (mapping.stock === '0') {
+                stockValue = 0;
+            } else if (mapping.stock && row[mapping.stock] !== undefined) {
+                stockValue = parseFloat(row[mapping.stock]) || 0;
+            }
+            td6.innerHTML = `<span class="stock-preview">${stockValue}</span>`;
+            td6.className = (mapping.stock && mapping.stock !== '0') ? 'mapped' : 'unmapped';
+            tr.appendChild(td6);
+            
+            // Target Stock (always 1)
+            const td7 = document.createElement('td');
+            td7.textContent = '1';
+            tr.appendChild(td7);
+            
+            // Low Stock Threshold (always 0)
+            const td8 = document.createElement('td');
+            td8.textContent = '0';
+            tr.appendChild(td8);
+            
+            previewBody.appendChild(tr);
+        });
+        
+        rowCount.textContent = `${excelData.length} rows`;
+    }
+
+    function formatCurrency(price) {
+        if (!price && price !== 0) return '₦0.00';
+        
+        // Extract numeric value from string
+        let priceNum;
+        if (typeof price === 'string') {
+            // Remove all non-numeric characters except decimal point
+            const numericString = price.replace(/[^0-9.]/g, '');
+            priceNum = parseFloat(numericString);
+        } else if (typeof price === 'number') {
+            priceNum = price;
+        } else {
+            priceNum = 0;
+        }
+        
+        if (isNaN(priceNum)) return '₦0.00';
+        
+        return `₦${priceNum.toLocaleString('en-NG', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        })}`;
+    }
+
+    // Extract numeric value from price/cost string
+    function extractNumericValue(value) {
+        if (!value && value !== 0) return 0;
+        
+        if (typeof value === 'number') {
+            return value;
+        }
+        
+        if (typeof value === 'string') {
+            // Remove all non-numeric characters except decimal point
+            const numericString = value.replace(/[^0-9.]/g, '');
+            const numValue = parseFloat(numericString);
+            return isNaN(numValue) ? 0 : numValue;
+        }
+        
+        return 0;
+    }
+
+    // Extract numeric stock value
+    function extractStockValue(value, mappingStock) {
+        if (mappingStock === '0') {
+            return 0;
+        }
+        
+        if (!value && value !== 0) return 0;
+        
+        if (typeof value === 'number') {
+            return value;
+        }
+        
+        if (typeof value === 'string') {
+            // Remove all non-numeric characters except decimal point and minus sign for negative stock
+            const numericString = value.replace(/[^0-9.-]/g, '');
+            const numValue = parseFloat(numericString);
+            return isNaN(numValue) ? 0 : numValue;
+        }
+        
+        return 0;
+    }
+
+    // Process button handler
+    processBtn.addEventListener('click', () => {
+        // Validate required mappings
+        if (!mapping.name || !mapping.category || !mapping.price) {
+            showStatus('Please map all required fields (Name, Category, Price)', 'error');
+            return;
+        }
+        
+        showStatus('File processed successfully. Ready to import!', 'success');
+        importBtn.disabled = false;
+    });
+
+    // Import button handler
+    importBtn.addEventListener('click', async () => {
+        try {
+            // Validate Firebase connection
+            if (!firebaseInitialized || !db) {
+                showStatus('Firebase is not initialized. Please configure and initialize Firebase first.', 'error');
+                return;
+            }
+
+            // Validate mappings
+            if (!mapping.name || !mapping.category || !mapping.price) {
+                throw new Error('Required fields not mapped');
+            }
+
+            showLoading(true);
+            showStatus('Starting import process...', 'info');
+
+            // Sign in anonymously if needed
+            if (!auth.currentUser) {
+                try {
+                    await auth.signInAnonymously();
+                } catch (authError) {
+                    console.warn('Anonymous sign-in failed, proceeding anyway:', authError);
+                }
+            }
+
+            // Process and import data
+            const results = await importDataToFirebase();
+            
+            showLoading(false);
+            showStatus(`Import completed! ${results.success} products imported, ${results.failed} failed`, 'success');
+            
+            // Show detailed results
+            setTimeout(() => {
+                if (results.errors.length > 0) {
+                    alert(`Import Results:\n\nSuccess: ${results.success}\nFailed: ${results.failed}\n\nErrors:\n${results.errors.slice(0, 10).join('\n')}${results.errors.length > 10 ? '\n...and more' : ''}`);
+                } else {
+                    alert(`Import completed successfully!\n\n${results.success} products imported to Firebase.`);
+                }
+            }, 500);
+
+        } catch (error) {
+            showLoading(false);
+            showStatus(`Import failed: ${error.message}`, 'error');
+            console.error("Import error:", error);
+        }
+    });
+
+    async function importDataToFirebase() {
+        const results = {
+            success: 0,
+            failed: 0,
+            errors: []
+        };
+
+        // Process each row
+        for (let i = 0; i < excelData.length; i++) {
+            const row = excelData[i];
+            
+            try {
+                // Extract data based on mappings
+                const productName = row[mapping.name]?.toString().trim();
+                const categoryId = row[mapping.category]?.toString().trim();
+                const priceValue = row[mapping.price];
+                const costValue = row[mapping.cost];
+                const stockValue = row[mapping.stock];
+                
+                // Validate required fields
+                if (!productName) {
+                    results.errors.push(`Row ${i + 1}: Missing product name`);
+                    results.failed++;
+                    continue;
+                }
+                
+                if (!categoryId) {
+                    results.errors.push(`Row ${i + 1}: Missing category ID`);
+                    results.failed++;
+                    continue;
+                }
+                
+                // Parse price and cost
+                const price = extractNumericValue(priceValue);
+                const cost = extractNumericValue(costValue);
+                const stock = extractStockValue(stockValue, mapping.stock);
+                
+                // Generate product ID
+                const productId = generateProductId();
+                
+                // Create product object with ALL fields including stock and cost
+                const product = {
+                    id: productId,
+                    name: productName,
+                    category: categoryId,
+                    price: price,
+                    cost: cost,  // Added cost field
+                    stock: stock,  // Added stock field (can be 0 or from Excel)
+                    targetStock: 1,
+                    lowStockThreshold: 0,
+                    description: '',
+                    barcode: '',
+                    createdAt: new Date().toISOString(),
+                    updatedAt: new Date().toISOString(),
+                    createdBy: auth.currentUser?.uid || 'System',
+                    createdByName: 'System'
+                };
+                
+                // Save to Firebase
+                await db.collection('database').doc('inventory').collection('products').doc(productId).set(product);
+                
+                results.success++;
+                
+                // Update status every 10 products
+                if (results.success % 10 === 0) {
+                    showStatus(`Imported ${results.success} products...`, 'info');
+                }
+                
+            } catch (error) {
+                results.errors.push(`Row ${i + 1}: ${error.message}`);
+                results.failed++;
+            }
+        }
+        
+        return results;
+    }
+
+    function generateProductId() {
+        const timestamp = Date.now().toString(36);
+        const random = Math.random().toString(36).substring(2, 7);
+        return `#PROD-${timestamp}-${random}`;
+    }
+
+    // Reset button handler
+    resetBtn.addEventListener('click', () => {
+        excelFile.value = '';
+        fileInfo.textContent = 'No file selected';
+        previewSection.style.display = 'none';
+        mappingSection.style.display = 'none';
+        previewBody.innerHTML = '';
+        statusMessage.style.display = 'none';
+        processBtn.disabled = true;
+        importBtn.disabled = true;
+        excelData = [];
+        excelHeaders = [];
+        mapping = {};
+        
+        // Reset all mapping selects
+        const selects = ['mapName', 'mapCategory', 'mapPrice', 'mapCost', 'mapStock'];
+        selects.forEach(selectId => {
+            document.getElementById(selectId).value = '';
+        });
+        
+        showStatus('Form reset successfully', 'info');
+    });
+
+    // Utility functions
+    function showLoading(show) {
+        loading.style.display = show ? 'block' : 'none';
+        uploadBtn.disabled = show;
+        processBtn.disabled = show;
+        importBtn.disabled = show;
+    }
+
+    function showStatus(message, type) {
+        statusMessage.textContent = message;
+        statusMessage.className = `status-message status-${type}`;
+        statusMessage.style.display = 'block';
+        
+        // Auto-hide success messages after 5 seconds
+        if (type === 'success') {
+            setTimeout(() => {
+                statusMessage.style.display = 'none';
+            }, 5000);
+        }
+    }
+
+    // Initialize page
+    document.addEventListener('DOMContentLoaded', () => {
+        showStatus('Ready to import. Please configure Firebase first.', 'info');
+        
+        // Pre-populate with default config (as example)
+        firebaseConfigInput.value = JSON.stringify(defaultFirebaseConfig, null, 2);
+        
+        // Load saved config from localStorage if available
+        const savedConfig = localStorage.getItem('firebaseConfig');
+        if (savedConfig) {
+            try {
+                const parsed = JSON.parse(savedConfig);
+                firebaseConfigInput.value = JSON.stringify(parsed, null, 2);
+                showStatus('Loaded saved Firebase configuration. Click "Initialize Firebase" to connect.', 'info');
+            } catch (e) {
+                // Use default if saved config is invalid
+                console.log('Invalid saved config:', e);
+            }
+        }
+        
+        // Auto-save config when changed
+        firebaseConfigInput.addEventListener('input', () => {
+            try {
+                const configText = firebaseConfigInput.value.trim();
+                if (configText) {
+                    const config = JSON.parse(configText);
+                    localStorage.setItem('firebaseConfig', JSON.stringify(config));
+                }
+            } catch (e) {
+                // Ignore parse errors while typing
+            }
+        });
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Purchase History</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .history-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 5px;
+        }
+        
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        
+        .history-table th {
+            min-width: 120px;
+        }
+        
+        .history-table .badge {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .paid {
+            background-color: rgba(46, 204, 113, 0.1);
+            color: var(--success);
+        }
+        
+        .partial {
+            background-color: rgba(243, 156, 18, 0.1);
+            color: var(--warning);
+        }
+        
+        .debt {
+            background-color: rgba(231, 76, 60, 0.1);
+            color: var(--danger);
+        }
+        
+        .actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        .search-container {
+            margin-bottom: 20px;
+        }
+        
+        .filter-header {
+            cursor: pointer;
+            display: flex;
+            gap: 30px;
+        }
+        
+        .filter-header::-webkit-details-marker {
+            display: none;
+        }
+        .filter-header::after {
+            content: "\276F";
+            display: inline-block;
+            transform: rotate(90deg);
+            transition: 1s ease;
+        }
+        details[open] .filter-header::after {
+            transform: rotate(0deg);
+        }
+        
+        .filter-section {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            padding: 10px;
+            border-top: 1px solid var(--text-color);
+            border-bottom: 1px solid var(--text-color);
+        }
+        
+        /* Pagination styles */
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-top: 20px;
+            gap: 10px;
+        }
+        
+        .pagination button {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            background: white;
+            color: black;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+        
+        .pagination button:hover:not(:disabled) {
+            background: #f5f5f5;
+        }
+        
+        .pagination button.active {
+            background: #4361ee;
+            color: white;
+            border-color: #4361ee;
+        }
+        
+        .pagination button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .pagination-info {
+            margin: 0 15px;
+            font-size: 14px;
+        }
+        
+        /* QR Scanner Modal */
+        .scanner-modal .modal-content {
+            max-width: 500px;
+        }
+        
+        .scanner-container {
+            width: 100%;
+            max-width: 400px;
+            margin: 0 auto;
+            position: relative;
+            overflow: hidden;
+            border-radius: 8px;
+            background: #000;
+        }
+        
+        .scanner-container video {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+        
+        .scanner-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 200px;
+            height: 200px;
+            border: 3px solid rgba(67, 97, 238, 0.8);
+            border-radius: 12px;
+            box-shadow: 0 0 0 4000px rgba(0, 0, 0, 0.3);
+            pointer-events: none;
+        }
+        
+        .scanner-overlay::after {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 30px;
+            height: 4px;
+            background: #4361ee;
+            animation: scanLine 2s infinite;
+        }
+        
+        @keyframes scanLine {
+            0% { top: -2px; }
+            50% { top: calc(100% - 2px); }
+            100% { top: -2px; }
+        }
+        
+        .scanner-result {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 8px;
+            display: none;
+        }
+        
+        .scanner-result.success {
+            display: block;
+            background: rgba(46, 204, 113, 0.1);
+            border: 1px solid var(--success);
+        }
+        
+        .scanner-result.error {
+            display: block;
+            background: rgba(231, 76, 60, 0.1);
+            border: 1px solid var(--danger);
+        }
+        
+        .scanner-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .scan-btn {
+            background: linear-gradient(135deg, #4361ee, #3a0ca3);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+        }
+        
+        .scan-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(67, 97, 238, 0.3);
+        }
+        
+        .scan-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .scan-status {
+            font-size: 0.9em;
+            color: var(--text-muted);
+            margin-top: 10px;
+        }
+        
+        @media (max-width: 768px) {
+            .history-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+            
+            .filter-section {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .scanner-overlay {
+                width: 150px;
+                height: 150px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container" id="app-container">
+        <main class="main-content">
+            <div class="history-container">
+                <div class="history-header">
+                    <h1><i class="fas fa-history"></i> Purchase History</h1>
+                    <div class="actions">
+                        <button id="scan-qr-btn" class="scan-btn">
+                            <i class="fas fa-qrcode"></i> Scan QR Code
+                        </button>
+                        <button id="export-history" class="btn btn-success">
+                            <i class="fas fa-file-export"></i> Export
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="search-container">
+                    <div class="search-container">
+                        <i class="fas fa-search search-icon"></i>
+                        <input type="text" id="history-search" placeholder="Search by date, amount, or seller...">
+                        <i class="fas fa-times clear-search" id="clear-search"></i>
+                    </div>
+                </div>
+                
+                <details>
+                    <summary class="filter-header"><h3><i class="fas fa-filter"></i> Filter</h3></summary>
+                    <div class="filter-section">
+                        <div class="form-group">
+                            <label for="payment-status">Status:</label>
+                            <select id="payment-status" class="form-control">
+                                <option value="all">All</option>
+                                <option value="paid">Paid</option>
+                                <option value="partial">Partial</option>
+                                <option value="debt">Debt</option>
+                            </select>
+                        </div>
+                        <div class="input-group">
+                            <div class="form-group">
+                                <label for="date-from">From:</label>
+                                <input type="date" id="date-from" class="form-control">
+                            </div>
+                            <div class="form-group">
+                                <label for="date-to">To:</label>
+                                <input type="date" id="date-to" class="form-control">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <button id="apply-filters" class="btn btn-primary"><i class="fas fa-filter"></i> Apply</button>
+                            <button id="reset-filters" class="btn btn-secondary"><i class="fas fa-sync-alt"></i> Reset</button>
+                        </div>
+                    </div>
+                </details>
+                
+                <div class="table-container">
+                    <table class="table history-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Items</th>
+                                <th>Total (₦)</th>
+                                <th>Payment Method</th>
+                                <th>Seller</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-data">
+                            <!-- Filled by JavaScript -->
+                        </tbody>
+                    </table>
+                    
+                    <!-- Pagination Controls -->
+                    <div class="pagination" id="pagination-controls">
+                        <button id="first-page" disabled>First</button>
+                        <button id="prev-page" disabled>Previous</button>
+                        <span class="pagination-info" id="page-info">Page 1 of 1</span>
+                        <button id="next-page" disabled>Next</button>
+                        <button id="last-page" disabled>Last</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- QR Scanner Modal -->
+    <div id="scanner-modal" class="modal scanner-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-qrcode"></i> Scan QR Code</h2>
+                <button class="close-modal" id="close-scanner-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="scanner-container">
+                    <video id="scanner-video" autoplay playsinline></video>
+                    <div class="scanner-overlay"></div>
+                </div>
+                <div class="scan-status" id="scan-status">Position the QR code within the frame</div>
+                <div class="scanner-result" id="scanner-result">
+                    <h4><i class="fas fa-check-circle" style="color: var(--success);"></i> QR Code Detected!</h4>
+                    <p><strong>Sale ID:</strong> <span id="scanned-sale-id"></span></p>
+                    <div class="scanner-actions">
+                        <button id="view-receipt-btn" class="btn btn-primary">
+                            <i class="fas fa-receipt"></i> View Receipt
+                        </button>
+                        <button id="scan-again-btn" class="btn btn-secondary">
+                            <i class="fas fa-sync"></i> Scan Again
+                        </button>
+                        <button id="cancel-scan-btn" class="btn btn-danger">
+                            <i class="fas fa-times"></i> Cancel
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- General@@@-->
+    <div class="gen"></div>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+
+    <!-- JavaScript Imports -->
+    <script src="js/common.js"></script>
+    <script src="js/db.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/header-sidebar.js"></script>
+    
+    <!-- QR Scanner Library -->
+    <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.18.3/umd/index.min.js"></script>
+    
+    <script>
+    // Firebase Firestore Database Functions
+    const FirebaseDB = {
+        getAllRecords: async function(collectionName, loadingElement = null) {
+            if (loadingElement) LoadingManager.show(loadingElement, 'Loading...');
+            
+            try {
+                let snapshot;
+                if (collectionName === 'products' || collectionName === 'categories') {
+                    snapshot = await firebase.firestore().collection('database').doc('inventory').collection(collectionName).get();
+                } else if (collectionName === 'sales' || collectionName === 'sale_transactions') {
+                    snapshot = await firebase.firestore().collection('database').doc('sales').collection(collectionName).get();
+                } else if (collectionName === 'orders') {
+                    snapshot = await firebase.firestore().collection('database').doc('orders').collection(collectionName).get();
+                } else {
+                    snapshot = await firebase.firestore().collection('database').doc(collectionName).collection(collectionName).get();
+                }
+                
+                const records = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                
+                if (loadingElement) LoadingManager.hide(loadingElement);
+                return records;
+            } catch (error) {
+                console.error('Error getting records:', error);
+                if (loadingElement) LoadingManager.hide(loadingElement);
+                throw error;
+            }
+        },
+
+        generateId: function(prefix = '') {
+            const timestamp = Date.now().toString(36);
+            const random = Math.random().toString(36).substring(2, 7);
+            return `${prefix}${timestamp}-${random}`;
+        }
+    };
+
+    // Authentication and Authorization functions
+    const AuthUtils = {
+        getCurrentUserRole: function() {
+            return new Promise((resolve, reject) => {
+                firebase.auth().onAuthStateChanged(async (user) => {
+                    if (!user) {
+                        resolve(null);
+                        return;
+                    }
+                    
+                    try {
+                        const cachedUser = sessionStorage.getItem(`user_${user.uid}`);
+                        if (cachedUser) {
+                            const userData = JSON.parse(cachedUser);
+                            resolve(userData.role);
+                            return;
+                        }
+                        
+                        const doc = await firebase.firestore().collection('users').doc(user.uid).get();
+                        if (doc.exists) {
+                            const userData = doc.data();
+                            sessionStorage.setItem(`user_${user.uid}`, JSON.stringify(userData));
+                            resolve(userData.role);
+                        } else {
+                            resolve(null);
+                        }
+                    } catch (error) {
+                        console.error('Error getting user role:', error);
+                        resolve(null);
+                    }
+                });
+            });
+        },
+
+        hasSalesPermission: async function() {
+            const role = await this.getCurrentUserRole();
+            const allowedRoles = ['admin', 'project manager', 'sales manager'];
+            return allowedRoles.includes(role);
+        },
+
+        requireSalesPermission: async function() {
+            const hasPermission = await this.hasSalesPermission();
+            if (!hasPermission) {
+                showToast('You do not have permission to access sales management', 'error');
+                setTimeout(() => {
+                    window.location.href = 'index.html';
+                }, 2000);
+                throw new Error('Insufficient permissions');
+            }
+            return true;
+        },
+
+        getCurrentUser: function() {
+            return new Promise((resolve) => {
+                firebase.auth().onAuthStateChanged(async (user) => {
+                    if (!user) {
+                        resolve(null);
+                        return;
+                    }
+                    
+                    try {
+                        const cachedUser = sessionStorage.getItem(`user_${user.uid}`);
+                        if (cachedUser) {
+                            const userData = JSON.parse(cachedUser);
+                            resolve({ uid: user.uid, ...userData });
+                            return;
+                        }
+                        
+                        const doc = await firebase.firestore().collection('users').doc(user.uid).get();
+                        if (doc.exists) {
+                            const userData = doc.data();
+                            sessionStorage.setItem(`user_${user.uid}`, JSON.stringify(userData));
+                            resolve({ uid: user.uid, ...userData });
+                        } else {
+                            resolve({ uid: user.uid, name: user.displayName || 'Unknown User' });
+                        }
+                    } catch (error) {
+                        console.error('Error getting user:', error);
+                        resolve({ uid: user.uid, name: user.displayName || 'Unknown User' });
+                    }
+                });
+            });
+        }
+    };
+
+    // Loading Manager
+    const LoadingManager = {
+        show: function(element, text = 'Loading...') {
+            if (element) {
+                const originalHTML = element.innerHTML;
+                const originalDisabled = element.disabled;
+                
+                element.dataset.originalHTML = originalHTML;
+                element.dataset.originalDisabled = originalDisabled;
+                
+                element.innerHTML = `<i class="fas fa-spinner fa-spin"></i> ${text}`;
+                element.disabled = true;
+            }
+        },
+        
+        hide: function(element) {
+            if (element && element.dataset.originalHTML) {
+                element.innerHTML = element.dataset.originalHTML;
+                element.disabled = element.dataset.originalDisabled === 'true';
+                
+                delete element.dataset.originalHTML;
+                delete element.dataset.originalDisabled;
+            }
+        },
+        
+        showPageLoading: function() {
+            const loader = document.createElement('div');
+            loader.id = 'page-loader';
+            loader.className = 'page-loader';
+            loader.innerHTML = `
+                <div class="loader-content">
+                    <i class="fas fa-spinner fa-spin fa-3x"></i>
+                    <p>Loading Purchase History...</p>
+                </div>
+            `;
+            
+            loader.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0,0,0,0.7);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                z-index: 9999;
+                color: white;
+                font-size: 1.2rem;
+            `;
+            
+            document.body.appendChild(loader);
+        },
+        
+        hidePageLoading: function() {
+            const loader = document.getElementById('page-loader');
+            if (loader) {
+                loader.remove();
+            }
+        }
+    };
+
+    // Purchase History Manager with Pagination
+    function PurchaseHistoryManager() {
+        this.salesHistory = [];
+        this.filteredSales = [];
+        this.currentUserRole = null;
+        this.currentUser = null;
+        this.salesUnsubscribe = null;
+        this.currentPage = 1;
+        this.itemsPerPage = 10;
+        this.scanner = null;
+        this.isScanning = false;
+    }
+
+    PurchaseHistoryManager.prototype.checkPermissions = async function() {
+        try {
+            await AuthUtils.requireSalesPermission();
+            this.currentUserRole = await AuthUtils.getCurrentUserRole();
+            return true;
+        } catch (error) {
+            throw error;
+        }
+    };
+
+    PurchaseHistoryManager.prototype.getCurrentUser = function() {
+        return AuthUtils.getCurrentUser();
+    };
+
+    PurchaseHistoryManager.prototype.initialize = function() {
+        var self = this;
+        return new Promise(function(resolve, reject) {
+            LoadingManager.showPageLoading();
+            
+            self.checkPermissions().then(function() {
+                self.setupEventListeners();
+                return self.getCurrentUser();
+            }).then(function(user) {
+                self.currentUser = user;
+                return self.loadInitialData();
+            }).then(function() {
+                LoadingManager.hidePageLoading();
+                showToast('Purchase history system ready', 'success');
+                resolve();
+            }).catch(function(error) {
+                console.error('Initialization error:', error);
+                LoadingManager.hidePageLoading();
+                showToast('Failed to initialize system', 'error');
+                reject(error);
+            });
+        });
+    };
+
+    PurchaseHistoryManager.prototype.loadInitialData = function() {
+        var self = this;
+        return FirebaseDB.getAllRecords('sales')
+            .then(function(sales) {
+                self.salesHistory = sales;
+                // Sort by date (newest first)
+                self.salesHistory.sort((a, b) => new Date(b.datetime) - new Date(a.datetime));
+                self.filteredSales = [...self.salesHistory];
+                self.renderHistoryTable();
+                self.updatePaginationControls();
+                
+                // Setup real-time listeners
+                self.setupRealTimeListeners();
+            })
+            .catch(function(error) {
+                console.error('Error loading initial data:', error);
+                throw new Error('Failed to load initial data: ' + error.message);
+            });
+    };
+
+    PurchaseHistoryManager.prototype.setupRealTimeListeners = function() {
+        var self = this;
+        
+        if (this.salesUnsubscribe) {
+            this.salesUnsubscribe();
+        }
+        
+        this.salesUnsubscribe = firebase.firestore()
+            .collection('database')
+            .doc('sales')
+            .collection('sales')
+            .onSnapshot(function(snapshot) {
+                snapshot.docChanges().forEach(function(change) {
+                    if (change.type === 'added' || change.type === 'modified') {
+                        const sale = { id: change.doc.id, ...change.doc.data() };
+                        const index = self.salesHistory.findIndex(s => s.id === sale.id);
+                        
+                        if (index !== -1) {
+                            self.salesHistory[index] = sale;
+                        } else {
+                            self.salesHistory.push(sale);
+                        }
+                    } else if (change.type === 'removed') {
+                        const saleId = change.doc.id;
+                        self.salesHistory = self.salesHistory.filter(s => s.id !== saleId);
+                    }
+                });
+                
+                self.salesHistory.sort((a, b) => new Date(b.datetime) - new Date(a.datetime));
+                self.filteredSales = [...self.salesHistory];
+                self.currentPage = 1;
+                self.renderHistoryTable();
+                self.updatePaginationControls();
+            }, function(error) {
+                console.error('Sales real-time listener error:', error);
+            });
+    };
+
+    PurchaseHistoryManager.prototype.renderHistoryTable = function() {
+        const tbody = document.getElementById('history-data');
+        tbody.innerHTML = '';
+        
+        if (this.filteredSales.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6">No sales history found</td></tr>';
+            return;
+        }
+        
+        const startIndex = (this.currentPage - 1) * this.itemsPerPage;
+        const endIndex = Math.min(startIndex + this.itemsPerPage, this.filteredSales.length);
+        const salesToShow = this.filteredSales.slice(startIndex, endIndex);
+        
+        salesToShow.forEach(sale => {
+            const row = document.createElement('tr');
+            row.dataset.id = sale.id;
+            
+            const totalItems = sale.items ? sale.items.reduce((sum, item) => sum + (item.quantity || 0), 0) : 0;
+            
+            // Determine payment status
+            let statusText = 'Paid';
+            let statusClass = 'paid';
+            if (sale.debt) {
+                if (sale.debt.amount > 0) {
+                    statusText = 'Partial';
+                    statusClass = 'partial';
+                } else {
+                    statusText = 'Debt';
+                    statusClass = 'debt';
+                }
+            }
+            
+            row.innerHTML = `
+                <td>${formatDate(sale.datetime)}</td>
+                <td>${totalItems} item${totalItems !== 1 ? 's' : ''}</td>
+                <td>${formatCurrency(sale.total)}</td>
+                <td><span class="badge ${statusClass}">${statusText}</span></td>
+                <td>${sale.createdByName || 'Unknown'}</td>
+                <td>
+                    <button class="btn btn-sm btn-info view-receipt-btn" data-id="${sale.id}">
+                        <i class="fas fa-receipt"></i> Receipt
+                    </button>
+                </td>
+            `;
+            
+            row.addEventListener('click', (event) => {
+                if (event.target.tagName !== 'BUTTON' && !event.target.closest('button')) {
+                    window.open(`selling-receipt.html?saleId=${sale.id}`, '_blank');
+                }
+            });
+            
+            tbody.appendChild(row);
+        });
+        
+        // Add event listeners for receipt buttons
+        document.querySelectorAll('.view-receipt-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                window.open(`selling-receipt.html?saleId=${btn.dataset.id}`, '_blank');
+            });
+        });
+    };
+
+    PurchaseHistoryManager.prototype.filterHistory = function() {
+        const searchTerm = document.getElementById('history-search').value.toLowerCase();
+        const dateFrom = document.getElementById('date-from').value;
+        const dateTo = document.getElementById('date-to').value;
+        const statusFilter = document.getElementById('payment-status').value;
+        
+        this.filteredSales = this.salesHistory.filter(sale => {
+            const matchesSearch = 
+                formatDate(sale.datetime).toLowerCase().includes(searchTerm) ||
+                formatCurrency(sale.total).toLowerCase().includes(searchTerm) ||
+                (sale.createdByName && sale.createdByName.toLowerCase().includes(searchTerm));
+            
+            const saleDate = sale.datetime ? sale.datetime.split('T')[0] : '';
+            const matchesDate = 
+                (!dateFrom || saleDate >= dateFrom) && 
+                (!dateTo || saleDate <= dateTo);
+            
+            let status = 'paid';
+            if (sale.debt) {
+                status = sale.debt.amount > 0 ? 'partial' : 'debt';
+            }
+            const matchesStatus = statusFilter === 'all' || status === statusFilter;
+            
+            return matchesSearch && matchesDate && matchesStatus;
+        });
+        
+        this.currentPage = 1;
+        this.renderHistoryTable();
+        this.updatePaginationControls();
+    };
+
+    PurchaseHistoryManager.prototype.goToPage = function(pageNumber) {
+        const totalPages = Math.ceil(this.filteredSales.length / this.itemsPerPage);
+        if (pageNumber < 1 || pageNumber > totalPages) return;
+        this.currentPage = pageNumber;
+        this.renderHistoryTable();
+        this.updatePaginationControls();
+    };
+
+    PurchaseHistoryManager.prototype.updatePaginationControls = function() {
+        const totalPages = Math.ceil(this.filteredSales.length / this.itemsPerPage);
+        const startIndex = (this.currentPage - 1) * this.itemsPerPage + 1;
+        const endIndex = Math.min(this.currentPage * this.itemsPerPage, this.filteredSales.length);
+        
+        document.getElementById('page-info').textContent = 
+            `Page ${this.currentPage} of ${totalPages} (${startIndex}-${endIndex} of ${this.filteredSales.length})`;
+        
+        document.getElementById('first-page').disabled = this.currentPage === 1;
+        document.getElementById('prev-page').disabled = this.currentPage === 1;
+        document.getElementById('next-page').disabled = this.currentPage === totalPages;
+        document.getElementById('last-page').disabled = this.currentPage === totalPages;
+    };
+
+    // ============ QR SCANNER FUNCTIONS ============
+    PurchaseHistoryManager.prototype.startScanner = function() {
+        const modal = document.getElementById('scanner-modal');
+        const video = document.getElementById('scanner-video');
+        const resultDiv = document.getElementById('scanner-result');
+        const statusEl = document.getElementById('scan-status');
+        const scannedIdSpan = document.getElementById('scanned-sale-id');
+        
+        // Reset state
+        resultDiv.className = 'scanner-result';
+        resultDiv.style.display = 'none';
+        statusEl.textContent = 'Requesting camera access...';
+        scannedIdSpan.textContent = '';
+        
+        modal.style.display = 'block';
+        
+        // Start scanning
+        this.isScanning = true;
+        
+        if (typeof ZXing === 'undefined') {
+            statusEl.textContent = 'QR Scanner library not loaded. Please refresh.';
+            return;
+        }
+        
+        const codeReader = new ZXing.BrowserMultiFormatReader();
+        this.scanner = codeReader;
+        
+        codeReader.decodeFromVideoDevice(null, video, (result, err) => {
+            if (result) {
+                const text = result.getText();
+                console.log('QR Code detected:', text);
+                
+                // Check if it's a sale ID (starts with "sale-" or looks like one)
+                if (text && (text.startsWith('sale-') || text.length > 5)) {
+                    this.handleScannedCode(text);
+                } else {
+                    statusEl.textContent = 'QR Code detected but not a valid sale ID';
+                    resultDiv.className = 'scanner-result error';
+                    resultDiv.style.display = 'block';
+                    document.querySelector('#scanner-result h4').innerHTML = '<i class="fas fa-exclamation-circle" style="color: var(--danger);"></i> Invalid QR Code';
+                    document.querySelector('#scanner-result p').innerHTML = 'The QR code does not contain a valid sale ID.';
+                }
+            }
+        }).catch(err => {
+            console.error('Scanner error:', err);
+            statusEl.textContent = 'Error: ' + err.message;
+        });
+    };
+
+    PurchaseHistoryManager.prototype.handleScannedCode = function(saleId) {
+        const resultDiv = document.getElementById('scanner-result');
+        const scannedIdSpan = document.getElementById('scanned-sale-id');
+        const statusEl = document.getElementById('scan-status');
+        
+        // Stop scanning
+        this.stopScanner();
+        
+        // Display result
+        scannedIdSpan.textContent = saleId;
+        resultDiv.className = 'scanner-result success';
+        resultDiv.style.display = 'block';
+        document.querySelector('#scanner-result h4').innerHTML = '<i class="fas fa-check-circle" style="color: var(--success);"></i> QR Code Detected!';
+        document.querySelector('#scanner-result p').innerHTML = `<strong>Sale ID:</strong> <span id="scanned-sale-id">${saleId}</span>`;
+        statusEl.textContent = 'QR Code scanned successfully!';
+    };
+
+    PurchaseHistoryManager.prototype.stopScanner = function() {
+        this.isScanning = false;
+        if (this.scanner) {
+            try {
+                this.scanner.reset();
+                this.scanner = null;
+            } catch (e) {
+                console.error('Error stopping scanner:', e);
+            }
+        }
+        const video = document.getElementById('scanner-video');
+        if (video && video.srcObject) {
+            try {
+                video.srcObject.getTracks().forEach(track => track.stop());
+                video.srcObject = null;
+            } catch (e) {
+                console.error('Error stopping video tracks:', e);
+            }
+        }
+    };
+
+    PurchaseHistoryManager.prototype.closeScanner = function() {
+        this.stopScanner();
+        document.getElementById('scanner-modal').style.display = 'none';
+    };
+
+    PurchaseHistoryManager.prototype.viewScannedReceipt = function() {
+        const saleId = document.getElementById('scanned-sale-id').textContent;
+        if (saleId) {
+            this.closeScanner();
+            window.open(`selling-receipt.html?saleId=${saleId}`, '_blank');
+        }
+    };
+
+    // ============ EXPORT FUNCTIONS ============
+    PurchaseHistoryManager.prototype.exportHistory = async function() {
+        try {
+            const format = await this.showExportDialog({
+                title: 'Export Purchase History',
+                options: [
+                    { value: 'csv', label: 'CSV', icon: 'fa-file-csv' },
+                    { value: 'json', label: 'JSON', icon: 'fa-file-code' },
+                    { value: 'pdf', label: 'PDF', icon: 'fa-file-pdf' }
+                ]
+            });
+            
+            if (!format) return;
+            
+            const data = this.filteredSales.map(sale => {
+                const status = sale.debt ? 
+                    (sale.debt.amount > 0 ? 'Partial Payment' : 'Debt') : 
+                    'Paid';
+                
+                return {
+                    'Sale ID': sale.id,
+                    'Date': formatDate(sale.datetime),
+                    'Items Count': sale.items ? sale.items.reduce((sum, item) => sum + (item.quantity || 0), 0) : 0,
+                    'Total Amount': sale.total,
+                    'Payment Method': sale.paymentMethod || 'Cash',
+                    'Status': status,
+                    'Seller': sale.createdByName || 'Unknown'
+                };
+            });
+            
+            const headers = Object.keys(data[0] || {});
+            const filename = `purchase-history-${new Date().toISOString().slice(0, 10)}`;
+            
+            switch (format) {
+                case 'csv':
+                    await this.exportToCSV(data, headers, filename);
+                    break;
+                case 'json':
+                    await this.exportToJSON(data, filename);
+                    break;
+                case 'pdf':
+                    await this.exportToPDF(data, headers, filename, 'Purchase History');
+                    break;
+            }
+            
+            showToast('Export completed successfully', 'success');
+        } catch (error) {
+            console.error('Export error:', error);
+            showToast('Export failed: ' + error.message, 'error');
+        }
+    };
+
+    PurchaseHistoryManager.prototype.showExportDialog = function({ title, options }) {
+        return new Promise(resolve => {
+            const dialog = document.createElement('div');
+            dialog.className = 'export-dialog-overlay';
+            
+            dialog.innerHTML = `
+                <div class="export-dialog">
+                    <h3>${title}</h3>
+                    <div class="export-options">
+                        ${options.map(opt => `
+                            <button class="btn btn-primary export-option" data-value="${opt.value}">
+                                <i class="fas ${opt.icon}"></i> ${opt.label}
+                            </button>
+                        `).join('')}
+                    </div>
+                    <button class="btn btn-secondary cancel-export">Cancel</button>
+                </div>
+            `;
+            
+            document.body.appendChild(dialog);
+            
+            const cleanup = () => {
+                document.body.removeChild(dialog);
+            };
+            
+            dialog.querySelectorAll('.export-option').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    cleanup();
+                    resolve(btn.dataset.value);
+                });
+            });
+            
+            dialog.querySelector('.cancel-export').addEventListener('click', () => {
+                cleanup();
+                resolve(null);
+            });
+        });
+    };
+
+    PurchaseHistoryManager.prototype.exportToCSV = async function(data, headers, filename) {
+        let csvContent = headers.join(',') + '\n';
+        
+        data.forEach(row => {
+            const values = headers.map(header => {
+                let value = row[header];
+                if (typeof value === 'string' && value.includes(',')) {
+                    value = `"${value}"`;
+                }
+                return value;
+            });
+            csvContent += values.join(',') + '\n';
+        });
+        
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        await this.downloadFile(blob, `${filename}.csv`);
+    };
+
+    PurchaseHistoryManager.prototype.exportToJSON = async function(data, filename) {
+        const json = JSON.stringify(data, null, 2);
+        const blob = new Blob([json], { type: 'application/json' });
+        await this.downloadFile(blob, `${filename}.json`);
+    };
+
+    PurchaseHistoryManager.prototype.exportToPDF = async function(data, headers, filename, title) {
+        if (typeof jsPDF === 'undefined') {
+            await this.loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+            await this.loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js');
+        }
+        
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        
+        doc.setFontSize(18);
+        doc.text(title, 14, 15);
+        doc.setFontSize(10);
+        doc.text(`Exported on: ${new Date().toLocaleString()}`, 14, 22);
+        
+        const tableData = data.map(row => headers.map(header => row[header]));
+        
+        doc.autoTable({
+            head: [headers],
+            body: tableData,
+            startY: 30,
+            styles: { 
+                fontSize: 8,
+                cellPadding: 2,
+                overflow: 'linebreak'
+            },
+            headStyles: { 
+                fillColor: [67, 97, 238],
+                textColor: 255,
+                fontStyle: 'bold'
+            }
+        });
+        
+        doc.save(`${filename}.pdf`);
+    };
+
+    PurchaseHistoryManager.prototype.downloadFile = function(blob, filename) {
+        return new Promise(resolve => {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.style.display = 'none';
+            document.body.appendChild(a);
+            a.click();
+            
+            setTimeout(() => {
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                resolve();
+            }, 100);
+        });
+    };
+
+    PurchaseHistoryManager.prototype.loadScript = function(src) {
+        return new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = src;
+            script.onload = resolve;
+            script.onerror = reject;
+            document.head.appendChild(script);
+        });
+    };
+
+    PurchaseHistoryManager.prototype.setupEventListeners = function() {
+        var self = this;
+        
+        // Search
+        document.getElementById('history-search').addEventListener('input', function() {
+            self.filterHistory();
+        });
+        
+        document.getElementById('clear-search').addEventListener('click', function() {
+            document.getElementById('history-search').value = '';
+            self.filterHistory();
+        });
+        
+        // Filters
+        document.getElementById('date-from').addEventListener('change', function() {
+            self.filterHistory();
+        });
+        
+        document.getElementById('date-to').addEventListener('change', function() {
+            self.filterHistory();
+        });
+        
+        document.getElementById('payment-status').addEventListener('change', function() {
+            self.filterHistory();
+        });
+        
+        document.getElementById('apply-filters').addEventListener('click', function() {
+            self.filterHistory();
+        });
+        
+        document.getElementById('reset-filters').addEventListener('click', function() {
+            document.getElementById('date-from').value = '';
+            document.getElementById('date-to').value = '';
+            document.getElementById('payment-status').value = 'all';
+            self.filterHistory();
+        });
+        
+        // Export
+        document.getElementById('export-history').addEventListener('click', function() {
+            self.exportHistory();
+        });
+        
+        // Pagination
+        document.getElementById('first-page').addEventListener('click', function() {
+            self.goToPage(1);
+        });
+        
+        document.getElementById('prev-page').addEventListener('click', function() {
+            self.goToPage(self.currentPage - 1);
+        });
+        
+        document.getElementById('next-page').addEventListener('click', function() {
+            self.goToPage(self.currentPage + 1);
+        });
+        
+        document.getElementById('last-page').addEventListener('click', function() {
+            const totalPages = Math.ceil(self.filteredSales.length / self.itemsPerPage);
+            self.goToPage(totalPages);
+        });
+        
+        // QR Scanner
+        document.getElementById('scan-qr-btn').addEventListener('click', function() {
+            self.startScanner();
+        });
+        
+        document.getElementById('close-scanner-modal').addEventListener('click', function() {
+            self.closeScanner();
+        });
+        
+        document.getElementById('cancel-scan-btn').addEventListener('click', function() {
+            self.closeScanner();
+        });
+        
+        document.getElementById('scan-again-btn').addEventListener('click', function() {
+            self.startScanner();
+        });
+        
+        document.getElementById('view-receipt-btn').addEventListener('click', function() {
+            self.viewScannedReceipt();
+        });
+    };
+
+    // Make functions globally available
+    window.getAllRecords = FirebaseDB.getAllRecords.bind(FirebaseDB);
+
+    // Cleanup
+    window.addEventListener('beforeunload', function() {
+        const manager = window.purchaseHistoryManager;
+        if (manager) {
+            if (manager.salesUnsubscribe) manager.salesUnsubscribe();
+            manager.stopScanner();
+        }
+    });
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', function() {
+        if (typeof firebase === 'undefined' || !firebase.apps.length) {
+            showToast('Firebase not initialized. Please check your connection.', 'error');
+            return;
+        }
+        
+        var purchaseHistoryManager = new PurchaseHistoryManager();
+        purchaseHistoryManager.initialize().then(function() {
+            window.purchaseHistoryManager = purchaseHistoryManager;
+        }).catch(function(error) {
+            console.error('Initialization error:', error);
+            showToast('Failed to initialize purchase history system', 'error');
+        });
+    });
+    </script>
+</body>
+</html>

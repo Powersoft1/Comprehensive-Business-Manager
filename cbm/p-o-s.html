@@ -1,0 +1,2516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>POS Dashboard</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        /* Remove navigation links */
+        .header-actions a {
+            display: none;
+        }
+
+        .pos-dashboard {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .page-header h1 i {
+            color: var(--primary);
+        }
+
+        .action-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+        }
+
+        .action-card {
+            background: var(--card-bg);
+            border-radius: var(--radius-md);
+            padding: 22px 24px;
+            box-shadow: var(--shadow);
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            cursor: pointer;
+            transition: var(--transition);
+            border-left: 5px solid var(--primary);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .action-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        .action-card .card-icon {
+            width: 55px;
+            height: 55px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        .action-card .card-icon.primary {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+        }
+
+        .action-card .card-icon.success {
+            background: linear-gradient(135deg, #2ecc71, #27ae60);
+        }
+
+        .action-card .card-content {
+            flex: 1;
+        }
+
+        .action-card .card-content h3 {
+            font-size: 1rem;
+            margin-bottom: 4px;
+            color: var(--text-color);
+        }
+
+        .action-card .card-content p {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin: 0;
+        }
+
+        .action-card .card-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            font-size: 0.65rem;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-weight: 600;
+        }
+
+        .badge-today {
+            background: rgba(46, 204, 113, 0.15);
+            color: #27ae60;
+        }
+
+        .badge-pending {
+            background: rgba(248, 150, 30, 0.15);
+            color: #e67e22;
+        }
+
+        .badge-done {
+            background: rgba(46, 204, 113, 0.15);
+            color: #27ae60;
+        }
+
+        .badge-disabled {
+            background: rgba(220, 53, 69, 0.15);
+            color: #dc3545;
+        }
+
+        .card-arrow {
+            color: var(--text-muted);
+            font-size: 1.2rem;
+            opacity: 0.5;
+            transition: var(--transition);
+        }
+
+        .action-card:hover .card-arrow {
+            opacity: 1;
+            transform: translateX(5px);
+        }
+
+        .action-card.disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .action-card.disabled:hover {
+            transform: none;
+            box-shadow: var(--shadow);
+        }
+
+        .summary-card {
+            background: var(--card-bg);
+            border-radius: var(--radius-md);
+            padding: 20px 24px;
+            box-shadow: var(--shadow);
+            border-left: 5px solid var(--info);
+        }
+
+        .summary-card .summary-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .summary-card .summary-header h3 {
+            margin: 0;
+            font-size: 1.05rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .summary-card .summary-header h3 i {
+            color: var(--info);
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+        }
+
+        .summary-item {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            padding: 10px 14px;
+            background: var(--bg-color);
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-color);
+        }
+
+        .summary-item .summary-label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+
+        .summary-item .summary-value {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text-color);
+        }
+
+        .summary-item .summary-value.positive {
+            color: var(--success);
+        }
+
+        .summary-item .summary-value.negative {
+            color: var(--danger);
+        }
+
+        .summary-item .summary-value.primary-text {
+            color: var(--primary);
+        }
+
+        .summary-item .summary-value.warning-text {
+            color: var(--warning);
+        }
+
+        .summary-item .summary-value.info-text {
+            color: var(--info);
+        }
+
+        .summary-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+
+        .modal .modal-content {
+            max-width: 600px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+            color: var(--text-color);
+            font-size: 0.9rem;
+        }
+
+        /* Force black color for form fields in all modes */
+        .form-control,
+        .form-control:focus,
+        .form-control:active,
+        .form-control:hover,
+        input.form-control,
+        select.form-control,
+        textarea.form-control {
+            color: #000000 !important;
+            background-color: #ffffff !important;
+            border: 1px solid #ced4da !important;
+        }
+
+        .form-control option {
+            color: #000000 !important;
+            background-color: #ffffff !important;
+        }
+
+        .form-control::placeholder {
+            color: #6c757d !important;
+        }
+
+        .form-control:disabled,
+        .form-control[readonly] {
+            background-color: #e9ecef !important;
+            color: #495057 !important;
+        }
+
+        .readonly-field {
+            background-color: #e9ecef !important;
+            color: #495057 !important;
+            padding: 10px 12px;
+            border-radius: 4px;
+            border: 1px solid #ced4da;
+            cursor: not-allowed;
+        }
+
+        /* Beautiful Calculation Details - Fixed */
+        .calculation-container {
+            background: #1a1a2e;
+            border-radius: 10px;
+            padding: 14px 16px;
+            border: 1px solid #2d2d44;
+            margin-top: 5px;
+        }
+
+        .calculation-container .calc-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+            color: #4fc3f7;
+            margin-bottom: 8px;
+            font-size: 0.85rem;
+            border-bottom: 1px solid #2d2d44;
+            padding-bottom: 8px;
+        }
+
+        .calculation-container .calc-header i {
+            font-size: 0.9rem;
+        }
+
+        .calculation-container .calc-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 3px 0;
+            font-size: 0.82rem;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+            color: #c8d0dc;
+        }
+
+        .calculation-container .calc-row:last-child {
+            border-bottom: none;
+        }
+
+        .calculation-container .calc-row .calc-label {
+            color: #8892a8;
+        }
+
+        .calculation-container .calc-row .calc-value {
+            font-weight: 500;
+            color: #e6edf5;
+        }
+
+        .calculation-container .calc-row .calc-value.positive {
+            color: #4caf50;
+        }
+
+        .calculation-container .calc-row .calc-value.negative {
+            color: #ef5350;
+        }
+
+        .calculation-container .calc-row .calc-value.primary {
+            color: #4fc3f7;
+        }
+
+        .calculation-container .calc-group {
+            background: rgba(79, 195, 247, 0.08);
+            border-radius: 6px;
+            padding: 5px 10px;
+            margin: 3px 0;
+            border-left: 3px solid #4fc3f7;
+        }
+
+        .calculation-container .calc-group .calc-group-name {
+            font-weight: 600;
+            font-size: 0.78rem;
+            color: #4fc3f7;
+        }
+
+        .calculation-container .calc-group .calc-sub-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 2px 0;
+            font-size: 0.78rem;
+            padding-left: 10px;
+            color: #c8d0dc;
+        }
+
+        .calculation-container .calc-group .calc-sub-row .sub-label {
+            color: #8892a8;
+        }
+
+        .calculation-container .calc-group .calc-sub-row .sub-value {
+            font-weight: 500;
+            color: #e6edf5;
+        }
+
+        .calculation-container .calc-total {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0 2px 0;
+            font-weight: 700;
+            font-size: 0.9rem;
+            border-top: 2px solid #2d2d44;
+            margin-top: 4px;
+        }
+
+        .calculation-container .calc-total .total-label {
+            color: #8892a8;
+        }
+
+        .calculation-container .calc-total .total-value {
+            color: #4fc3f7;
+        }
+
+        .calculation-container .calc-total .total-value.positive {
+            color: #4caf50;
+        }
+
+        .calculation-container .calc-total .total-value.negative {
+            color: #ef5350;
+        }
+
+        .calculation-container .calc-empty {
+            text-align: center;
+            padding: 15px 10px;
+            color: #8892a8;
+            font-size: 0.82rem;
+        }
+
+        .calculation-container .calc-separator {
+            padding: 4px 0;
+            font-weight: 600;
+            color: #4fc3f7;
+            font-size: 0.78rem;
+            letter-spacing: 0.5px;
+        }
+
+        .calculation-container .calc-discount {
+            display: flex;
+            justify-content: space-between;
+            padding: 3px 0;
+            font-size: 0.82rem;
+            border-bottom: 1px solid rgba(255,255,255,0.04);
+            color: #c8d0dc;
+        }
+
+        .calculation-container .calc-discount .discount-label {
+            color: #ffb74d;
+        }
+
+        .calculation-container .calc-discount .discount-value {
+            color: #ffb74d;
+            font-weight: 500;
+        }
+
+        /* Custom Alert Modal */
+        .custom-alert-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.6);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(4px);
+        }
+
+        .custom-alert-modal.open {
+            display: flex;
+        }
+
+        .custom-alert-content {
+            background: var(--card-bg);
+            border-radius: 16px;
+            max-width: 420px;
+            width: 90%;
+            padding: 30px;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            animation: alertSlideIn 0.3s ease-out;
+        }
+
+        @keyframes alertSlideIn {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        .custom-alert-content .alert-icon {
+            font-size: 3.5rem;
+            margin-bottom: 15px;
+        }
+
+        .custom-alert-content .alert-icon.warning {
+            color: var(--warning);
+        }
+
+        .custom-alert-content .alert-icon.success {
+            color: var(--success);
+        }
+
+        .custom-alert-content .alert-icon.error {
+            color: var(--danger);
+        }
+
+        .custom-alert-content .alert-icon.info {
+            color: var(--info);
+        }
+
+        .custom-alert-content h3 {
+            font-size: 1.3rem;
+            margin-bottom: 10px;
+            color: var(--text-color);
+        }
+
+        .custom-alert-content p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            margin-bottom: 20px;
+            line-height: 1.6;
+        }
+
+        .custom-alert-content .alert-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .custom-alert-content .alert-buttons .btn {
+            min-width: 100px;
+            padding: 10px 24px;
+        }
+
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 22px;
+            margin: 0 8px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .3s;
+            border-radius: 22px;
+        }
+
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 16px;
+            width: 16px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .3s;
+            border-radius: 50%;
+        }
+
+        input:checked + .toggle-slider {
+            background-color: var(--primary);
+        }
+
+        input:checked + .toggle-slider:before {
+            transform: translateX(22px);
+        }
+
+        .toggle-label {
+            display: flex;
+            align-items: center;
+            margin-top: 8px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .generate-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 14px;
+            background: var(--secondary);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: var(--transition);
+            margin-left: 8px;
+            white-space: nowrap;
+            font-size: 0.85rem;
+        }
+
+        .generate-btn:hover {
+            background: var(--primary);
+        }
+
+        .generate-btn.hidden {
+            display: none !important;
+        }
+
+        .modal-footer {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding-top: 15px;
+            border-top: 1px solid var(--border-color);
+            margin-top: 10px;
+        }
+
+        .modal-footer .footer-notice {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            padding: 8px 12px;
+            background: var(--bg-color);
+            border-radius: 4px;
+            text-align: center;
+        }
+
+        .modal-footer .footer-notice.purchase {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffc107;
+        }
+
+        .modal-footer .footer-notice.pos {
+            background: #e8f4fd;
+            color: #004085;
+            border: 1px solid #b8daff;
+        }
+
+        .modal-footer .footer-buttons {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+
+        .summary-input-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .summary-input-group input {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1px solid #ced4da !important;
+            border-radius: 4px;
+            background-color: #ffffff !important;
+            color: #000000 !important;
+        }
+
+        .summary-input-group .summary-value {
+            min-width: 100px;
+            text-align: right;
+            font-weight: 600;
+            color: var(--primary);
+            padding: 8px 12px;
+            background: rgba(67, 97, 238, 0.08);
+            border-radius: 4px;
+        }
+
+        .transaction-totals-box {
+            padding: 12px 15px;
+            background: var(--bg-color);
+            border-radius: 4px;
+            margin-top: 10px;
+        }
+
+        .transaction-totals-box div {
+            padding: 3px 0;
+            font-size: 0.9rem;
+        }
+
+        .daily-summary-modal .modal-content {
+            max-width: 600px;
+        }
+
+        .daily-summary-modal .modal-footer {
+            display: flex;
+            flex-direction: row !important;
+            justify-content: flex-end;
+            gap: 10px;
+            padding-top: 15px;
+            border-top: 1px solid var(--border-color);
+            margin-top: 10px;
+        }
+
+        .daily-summary-modal .modal-footer .btn {
+            flex: 0 0 auto;
+        }
+
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.6);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+
+        .loading-overlay.active {
+            display: flex;
+        }
+
+        .loading-spinner {
+            background: var(--card-bg);
+            padding: 30px 40px;
+            border-radius: 8px;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+
+        .loading-spinner i {
+            font-size: 2rem;
+            color: var(--primary);
+            margin-bottom: 10px;
+        }
+
+        .loading-spinner p {
+            margin: 0;
+            color: var(--text-color);
+        }
+
+        .currency-amount {
+            font-weight: 600;
+        }
+
+        .charges-editable {
+            border-color: var(--warning) !important;
+            background-color: #fff8e1 !important;
+        }
+
+        .charges-editable:focus {
+            border-color: var(--primary) !important;
+            box-shadow: 0 0 0 0.2rem rgba(67, 97, 238, 0.2) !important;
+        }
+
+        .field-hidden {
+            display: none !important;
+        }
+
+        @media (max-width: 768px) {
+            .action-cards {
+                grid-template-columns: 1fr;
+            }
+
+            .summary-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .page-header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .modal-content {
+                width: 95%;
+                margin: 1rem auto;
+            }
+
+            .calculation-container .calc-row {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 2px;
+            }
+
+            .calculation-container .calc-group .calc-sub-row {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 2px;
+            }
+
+            .calculation-container .calc-total {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 4px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .summary-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .action-card {
+                padding: 15px;
+            }
+
+            .action-card .card-icon {
+                width: 40px;
+                height: 40px;
+                font-size: 1.2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container" id="app-container">
+        <main class="main-content">
+            <div class="page-header">
+                <h1><i class="fas fa-money-bill-wave"></i> POS Dashboard</h1>
+                <div class="header-actions">
+                    <a href="pos-settings.html" class="btn btn-secondary">
+                        <i class="fas fa-cog"></i> Settings
+                    </a>
+                    <a href="pos-transactions.html" class="btn btn-info">
+                        <i class="fas fa-list"></i> View Transactions
+                    </a>
+                    <button id="refresh-data-btn" class="btn btn-secondary">
+                        <i class="fas fa-sync-alt"></i> Refresh
+                    </button>
+                </div>
+            </div>
+
+            <div class="action-cards">
+                <div class="action-card" id="add-transaction-card">
+                    <div class="card-icon primary">
+                        <i class="fas fa-plus"></i>
+                    </div>
+                    <div class="card-content">
+                        <h3>Add Transaction</h3>
+                        <p>Record a new POS transaction</p>
+                    </div>
+                    <span class="card-badge badge-today" id="add-transaction-badge">New</span>
+                    <i class="fas fa-chevron-right card-arrow"></i>
+                </div>
+
+                <div class="action-card" id="daily-summary-card">
+                    <div class="card-icon success">
+                        <i class="fas fa-calendar-day"></i>
+                    </div>
+                    <div class="card-content">
+                        <h3>Daily Summary</h3>
+                        <p>Manage today's opening/closing</p>
+                    </div>
+                    <span class="card-badge" id="summary-status-badge">Loading...</span>
+                    <i class="fas fa-chevron-right card-arrow"></i>
+                </div>
+            </div>
+
+            <div class="summary-card">
+                <div class="summary-header">
+                    <h3><i class="fas fa-calendar-day"></i> Today's Summary - <span id="current-date"></span></h3>
+                    <div>
+                        <button id="update-summary-btn" class="btn btn-sm btn-secondary">
+                            <i class="fas fa-sync"></i> Update
+                        </button>
+                    </div>
+                </div>
+                <div class="summary-grid">
+                    <div class="summary-item">
+                        <span class="summary-label">Account Opening</span>
+                        <span class="summary-value primary-text" id="account-opening-display">-</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Cash Opening</span>
+                        <span class="summary-value primary-text" id="cash-opening-display">-</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Card Total</span>
+                        <span class="summary-value info-text" id="card-total-display">₦0.00</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Sent Total</span>
+                        <span class="summary-value negative" id="sent-total-display">₦0.00</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Received Total</span>
+                        <span class="summary-value positive" id="received-total-display">₦0.00</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Account Closing</span>
+                        <span class="summary-value" id="account-calculated-display">₦0.00</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Cash Closing</span>
+                        <span class="summary-value" id="cash-calculated-display">₦0.00</span>
+                    </div>
+                    <div class="summary-item">
+                        <span class="summary-label">Today's Profit</span>
+                        <span class="summary-value" id="today-profit-display">₦0.00</span>
+                    </div>
+                </div>
+                <div class="summary-actions">
+                    <span class="text-muted" style="font-size: 0.85rem;" id="transaction-count-label">Loading transactions...</span>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Add Transaction Modal -->
+    <div id="transaction-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modal-title"><i class="fas fa-plus"></i> Add Transaction</h2>
+                <button class="close-modal" id="close-transaction-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="transaction-form">
+                    <input type="hidden" id="transaction-id">
+                    
+                    <!-- Transaction Category (POS or Purchase) -->
+                    <div class="form-group" id="transaction-type-group">
+                        <label for="transaction-category">Transaction Category</label>
+                        <select id="transaction-category" class="form-control">
+                            <option value="pos">POS</option>
+                            <option value="purchase">Purchase (Shop Sale)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="customer-name">Customer Name *</label>
+                        <div style="display: flex; align-items: center;">
+                            <input type="text" id="customer-name" class="form-control" required style="flex: 1;">
+                            <button type="button" id="generate-name-btn" class="generate-btn">
+                                <i class="fas fa-random"></i> Generate
+                            </button>
+                        </div>
+                        <div class="toggle-label" id="auto-generate-container">
+                            <span>Auto-generate name:</span>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="auto-generate-toggle">
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="phone-number">Phone Number *</label>
+                        <div style="display: flex; align-items: center;">
+                            <input type="tel" id="phone-number" class="form-control" required pattern="[0-9]{11}" placeholder="08012345678">
+                            <button type="button" id="generate-phone-btn" class="generate-btn">
+                                <i class="fas fa-random"></i> Generate
+                            </button>
+                        </div>
+                        <small style="color: var(--text-muted); font-size: 0.75rem;">11 digits Nigerian number</small>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="transaction-type">Transaction Type *</label>
+                            <select id="transaction-type" class="form-control" required>
+                                <option value="Card">Card</option>
+                                <option value="Sent">Sent</option>
+                                <option value="Received">Received</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="charges-process">Charges Process</label>
+                            <select id="charges-process" class="form-control">
+                                <option value="">Select</option>
+                                <option value="IN">IN</option>
+                                <option value="OUT">OUT</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="amount">Amount (₦) *</label>
+                            <input type="number" id="amount" class="form-control" min="0" step="0.01" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="charges">Charges (₦)</label>
+                            <input type="number" id="charges" class="form-control" min="0" step="0.01" readonly>
+                        </div>
+                    </div>
+                    
+                    <!-- Hidden fields to store calculated values -->
+                    <input type="hidden" id="bank-charges" value="0">
+                    <input type="hidden" id="cbn-charges" value="0">
+                    <input type="hidden" id="total-cost" value="0">
+                    <input type="hidden" id="profit" value="0">
+                    <input type="hidden" id="system-cost-details" value="">
+                    <input type="hidden" id="discount-applied" value="0">
+                    <input type="hidden" id="charges-applied" value="0">
+                    
+                    <div class="form-group" id="calculation-details-container">
+                        <label>Calculation Details</label>
+                        <div id="calculation-details" class="calculation-container">
+                            <div class="calc-header">
+                                <i class="fas fa-calculator"></i> Calculation Summary
+                            </div>
+                            <div id="calc-content">
+                                <div class="calc-empty">Fill in fields above to see calculations</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="modal-footer">
+                        <div class="footer-notice" id="footer-notice">
+                            <i class="fas fa-credit-card"></i> Transaction Type: <strong>POS</strong> - Banking/Transfer Service
+                        </div>
+                        <div class="footer-buttons">
+                            <button type="button" id="cancel-transaction" class="btn btn-secondary">Cancel</button>
+                            <button type="submit" class="btn btn-primary" id="save-transaction-btn">
+                                <i class="fas fa-save"></i> Save Transaction
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Daily Summary Modal -->
+    <div id="daily-summary-modal" class="modal daily-summary-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-calendar-day"></i> Daily Summary</h2>
+                <button class="close-modal" id="close-daily-summary-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <h4 style="margin-bottom: 15px;">Date: <span id="summary-date"></span></h4>
+                
+                <div class="form-group">
+                    <label>Account Opening (₦) *</label>
+                    <div class="summary-input-group">
+                        <input type="number" id="account-opening-input" class="form-control" min="0" step="0.01" required>
+                        <span class="summary-value" id="account-opening-value">-</span>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label>Cash Opening (₦) *</label>
+                    <div class="summary-input-group">
+                        <input type="number" id="cash-opening-input" class="form-control" min="0" step="0.01" required>
+                        <span class="summary-value" id="cash-opening-value">-</span>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label>Today's Transactions</label>
+                    <div class="transaction-totals-box">
+                        <div>Card Total: <strong id="modal-card-total">₦0.00</strong></div>
+                        <div>Sent Total: <strong id="modal-sent-total">₦0.00</strong></div>
+                        <div>Received Total: <strong id="modal-received-total">₦0.00</strong></div>
+                        <div>Total Profit: <strong id="modal-profit-total">₦0.00</strong></div>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label>Account Closing (₦)</label>
+                    <div class="summary-input-group">
+                        <input type="number" id="account-calculated-input" class="form-control" min="0" step="0.01">
+                        <span class="summary-value" id="account-calculated-value">₦0.00</span>
+                    </div>
+                    <small style="color: var(--text-muted);">Calculated: Opening + Card + Received - Sent</small>
+                </div>
+                
+                <div class="form-group">
+                    <label>Cash Closing (₦)</label>
+                    <div class="summary-input-group">
+                        <input type="number" id="cash-calculated-input" class="form-control" min="0" step="0.01">
+                        <span class="summary-value" id="cash-calculated-value">₦0.00</span>
+                    </div>
+                    <small style="color: var(--text-muted);">Calculated: Opening + Sent - Card - Received</small>
+                </div>
+                
+                <div class="modal-footer">
+                    <button type="button" id="cancel-daily-summary" class="btn btn-secondary">Cancel</button>
+                    <button type="button" id="save-daily-summary" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Save Summary
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Alert Modal -->
+    <div class="custom-alert-modal" id="custom-alert-modal">
+        <div class="custom-alert-content">
+            <div class="alert-icon warning" id="alert-icon">
+                <i class="fas fa-exclamation-triangle"></i>
+            </div>
+            <h3 id="alert-title">Attention</h3>
+            <p id="alert-message">Daily summary needs to be updated after adding this transaction.</p>
+            <div class="alert-buttons">
+                <button class="btn btn-secondary" id="alert-cancel-btn">Cancel</button>
+                <button class="btn btn-primary" id="alert-confirm-btn">
+                    <i class="fas fa-sync"></i> Update Summary
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="loading-overlay" id="loading-overlay">
+        <div class="loading-spinner">
+            <i class="fas fa-spinner fa-spin"></i>
+            <p id="loading-text">Loading...</p>
+        </div>
+    </div>
+
+    <div class="gen"></div>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+
+    <script src="js/db.js"></script>
+    <script src="js/common.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/header-sidebar.js"></script>
+
+    <script>
+    // POS Dashboard - Uses settings from Firestore
+    function POSDashboard() {
+        this.transactions = [];
+        this.todayTransactions = [];
+        this.dailySummary = null;
+        this.currentUser = null;
+        this.currentUserData = null;
+        this.transactionsUnsubscribe = null;
+        this.summaryUnsubscribe = null;
+        this.settingsUnsubscribe = null;
+        this.isLoading = false;
+        this.isInitialized = false;
+        this.isSaving = false;
+        this.isUpdatingSummary = false;
+        this.saveTimeout = null;
+        this.pendingAlertCallback = null;
+        this.chargesApplied = 0;
+        
+        // Settings
+        this.settings = {
+            canAddTransaction: true,
+            generateNamePhone: true,
+            canAddPurchase: false,
+            allowDiscount: false,
+            showCalculationDetails: true,
+            customerLogics: [],
+            systemGroups: []
+        };
+        
+        // Default names
+        this.hausaFirstNames = [
+            "Abdullahi", "Abubakar", "Adamu", "Ahmad", "Ali", "Aminu", "Bashir", "Ibrahim", "Idris", "Isa",
+            "Ishaq", "Ismail", "Kabiru", "Muhammad", "Musa", "Mustapha", "Nuhu", "Suleiman", "Umar", "Usman",
+            "Yahaya", "Yusuf", "Zakariyya", "Abdul", "Abdulaziz", "Abdulkadir", "Abdulrahman", "Abdulsalam",
+            "Abdu", "Habibu", "Hamisu", "Haruna", "Hassan", "Hussaini", "Jibril", "Kamal", "Lawan", "Mansur",
+            "Aisha", "Amina", "Fatima", "Hauwa", "Khadija", "Mariam", "Zainab", "Halima", "Maryam", "Rahma",
+            "Safiya", "Asma'u", "Bilkisu", "Fadila", "Habiba", "Hadiza", "Hannatu", "Hassana", "Jamila"
+        ];
+        
+        this.nonHausaFirstNames = [
+            "Adebayo", "Adeola", "Adeyemi", "Akin", "Babajide", "Bamidele", "Damilola", "Femi",
+            "Kayode", "Kunle", "Oladapo", "Olajide", "Olamide", "Olanrewaju", "Olawale", "Olu",
+            "Olufemi", "Olumide", "Olusegun", "Olusola", "Segun", "Temitope", "Tunde",
+            "Abimbola", "Adejoke", "Ajoke", "Ayobami", "Ayomide", "Bolanle", "Bukola", "Eniola",
+            "Folake", "Funke", "Funmilayo", "Modupe", "Mojisola", "Olabisi", "Olamide", "Omolara",
+            "Omotola", "Ronke", "Taiwo", "Temitope", "Tolani", "Toyin",
+            "Chibueze", "Chidi", "Chidiebere", "Chiemeka", "Chigozie", "Chijioke", "Chima", "Chimezie",
+            "Chinonso", "Ebuka", "Emeka", "Ikechukwu", "Kenechukwu", "Nnamdi", "Obiora", "Okechukwu",
+            "Onyeka", "Uche", "Uchenna", "Ada", "Adaobi", "Adanna", "Amarachi", "Amara", "Chiamaka",
+            "Chidera", "Chidimma", "Chika", "Chinasa", "Chinwe", "Chioma", "Ebube", "Ezinne", "Ifeanyi",
+            "Ijeoma", "Kelechi", "Ngozi", "Nneka", "Nnenna", "Ogechi", "Ogochukwu"
+        ];
+        
+        this.lastNames = [
+            "Abdullahi", "Abubakar", "Adamu", "Ahmad", "Ahmed", "Ali", "Aminu", "Bello", "Dauda", "Garba",
+            "Habibu", "Haruna", "Hassan", "Ibrahim", "Idris", "Isa", "Ishaq", "Ismail", "Jibril", "Kabiru",
+            "Khalid", "Lawan", "Mansur", "Muhammad", "Musa", "Mustapha", "Nuhu", "Omar", "Rabiu", "Rasheed",
+            "Sadiq", "Salisu", "Sanusi", "Suleiman", "Umar", "Usman", "Yahaya", "Yakubu", "Yusuf", "Zakariyya",
+            "Abdul", "Abdulaziz", "Abdulkadir", "Abdulrahman", "Abdulsalam", "Abdu", "Ado", "Auwal", "Babangida",
+            "Bala", "Bappah", "Dahiru", "Danladi", "Danjuma", "Faruq", "Haliru", "Hamza", "Iliyasu", "Jafar"
+        ];
+        
+        this.middleNames = [
+            "Abu", "Adam", "Ali", "Baba", "Bako", "Bala", "Bello", "Daud", "Garba", "Hadi", "Hassan", "Idris",
+            "Ishaq", "Jibril", "Khalid", "Lawan", "Malam", "Mudi", "Musa", "Nura", "Omar", "Rabiu", "Sadiq",
+            "Sani", "Tahir", "Umar", "Wada", "Yahya", "Zakari", "Abba", "Ado", "Amin", "Anas", "Atiku", "Auwal"
+        ];
+    }
+
+    POSDashboard.prototype = {
+        initialize: function() {
+            var self = this;
+            
+            if (typeof firebase === 'undefined' || !firebase.apps.length) {
+                showToast('Firebase not initialized.', 'error');
+                return;
+            }
+
+            if (this.isInitialized) return;
+            this.isInitialized = true;
+
+            this.showLoading('Authenticating...');
+
+            auth.onAuthStateChanged(function(user) {
+                if (user) {
+                    self.currentUser = user;
+                    self.checkUserAccess(user);
+                } else {
+                    self.hideLoading();
+                    showToast('Please login to access POS dashboard', 'error');
+                    setTimeout(function() {
+                        window.location.href = 'index.html';
+                    }, 1500);
+                }
+            });
+        },
+
+        checkUserAccess: function(user) {
+            var self = this;
+            
+            this.showLoading('Checking permissions...');
+
+            db.collection('users').doc(user.uid).get()
+                .then(function(doc) {
+                    if (doc.exists) {
+                        var userData = doc.data();
+                        var role = userData.role || '';
+                        var allowedRoles = ['admin', 'project manager', 'sales manager', 'manager', 'ceo'];
+                        
+                        if (allowedRoles.includes(role.toLowerCase())) {
+                            console.log('User authorized:', role);
+                            self.currentUserData = userData;
+                            self.hideLoading();
+                            self.loadSettings();
+                            self.setupEventListeners();
+                            self.loadData();
+                            showToast('POS Dashboard ready', 'success');
+                        } else {
+                            self.hideLoading();
+                            showToast('Access denied. Insufficient permissions.', 'error');
+                            setTimeout(function() {
+                                window.location.href = 'index.html';
+                            }, 1500);
+                        }
+                    } else {
+                        self.hideLoading();
+                        showToast('User data not found', 'error');
+                        setTimeout(function() {
+                            window.location.href = 'index.html';
+                        }, 1500);
+                    }
+                })
+                .catch(function(error) {
+                    self.hideLoading();
+                    console.error('Error checking user access:', error);
+                    showToast('Error checking permissions: ' + error.message, 'error');
+                });
+        },
+
+        loadSettings: function() {
+            var self = this;
+
+            if (this.settingsUnsubscribe) {
+                this.settingsUnsubscribe();
+            }
+
+            try {
+                this.settingsUnsubscribe = firebase.firestore()
+                    .collection('database')
+                    .doc('settings')
+                    .collection('pos')
+                    .doc('config')
+                    .onSnapshot(function(doc) {
+                        if (doc.exists) {
+                            var data = doc.data();
+                            self.settings = {
+                                canAddTransaction: data.canAddTransaction !== undefined ? data.canAddTransaction : true,
+                                generateNamePhone: data.generateNamePhone !== undefined ? data.generateNamePhone : true,
+                                canAddPurchase: data.canAddPurchase !== undefined ? data.canAddPurchase : false,
+                                allowDiscount: data.allowDiscount !== undefined ? data.allowDiscount : false,
+                                showCalculationDetails: data.showCalculationDetails !== undefined ? data.showCalculationDetails : true,
+                                customerLogics: data.customerLogics || [],
+                                systemGroups: data.systemGroups || []
+                            };
+                            self.applySettings();
+                        }
+                    }, function(error) {
+                        console.error('Settings listener error:', error);
+                    });
+            } catch (e) {
+                console.error('Error setting up settings listener:', e);
+            }
+        },
+
+        applySettings: function() {
+            var settings = this.settings;
+            
+            var addCard = document.getElementById('add-transaction-card');
+            var addBadge = document.getElementById('add-transaction-badge');
+            if (settings.canAddTransaction) {
+                addCard.classList.remove('disabled');
+                addBadge.textContent = 'New';
+                addBadge.className = 'card-badge badge-today';
+            } else {
+                addCard.classList.add('disabled');
+                addBadge.textContent = 'Disabled';
+                addBadge.className = 'card-badge badge-disabled';
+            }
+            
+            var generateNameBtn = document.getElementById('generate-name-btn');
+            var generatePhoneBtn = document.getElementById('generate-phone-btn');
+            var autoGenerateContainer = document.getElementById('auto-generate-container');
+            if (settings.generateNamePhone) {
+                generateNameBtn.classList.remove('hidden');
+                generatePhoneBtn.classList.remove('hidden');
+                autoGenerateContainer.style.display = 'flex';
+            } else {
+                generateNameBtn.classList.add('hidden');
+                generatePhoneBtn.classList.add('hidden');
+                autoGenerateContainer.style.display = 'none';
+            }
+            
+            var categoryGroup = document.getElementById('transaction-type-group');
+            if (settings.canAddPurchase) {
+                categoryGroup.style.display = 'block';
+            } else {
+                categoryGroup.style.display = 'none';
+                document.getElementById('transaction-category').value = 'pos';
+            }
+            
+            var calcContainer = document.getElementById('calculation-details-container');
+            if (settings.showCalculationDetails) {
+                calcContainer.style.display = 'block';
+            } else {
+                calcContainer.style.display = 'none';
+            }
+            
+            var chargesField = document.getElementById('charges');
+            if (settings.allowDiscount) {
+                chargesField.readOnly = false;
+                chargesField.classList.add('charges-editable');
+                chargesField.title = 'Click to edit charges (discount allowed)';
+            } else {
+                chargesField.readOnly = true;
+                chargesField.classList.remove('charges-editable');
+                chargesField.title = '';
+            }
+            
+            var autoGenerate = localStorage.getItem('posAutoGenerateName') === 'true';
+            document.getElementById('auto-generate-toggle').checked = autoGenerate;
+        },
+
+        loadData: function() {
+            var today = new Date().toLocaleDateString('en-NG', { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            });
+            document.getElementById('current-date').textContent = today;
+            document.getElementById('summary-date').textContent = today;
+
+            this.loadTransactions();
+            this.loadDailySummary();
+            this.loadSavedPreferences();
+        },
+
+        loadSavedPreferences: function() {
+            var savedType = localStorage.getItem('posTransactionType');
+            var savedProcess = localStorage.getItem('posChargesProcess');
+            var savedCategory = localStorage.getItem('posTransactionCategory');
+            
+            if (savedType) {
+                document.getElementById('transaction-type').value = savedType;
+            }
+            if (savedProcess) {
+                document.getElementById('charges-process').value = savedProcess;
+            }
+            if (savedCategory) {
+                document.getElementById('transaction-category').value = savedCategory;
+            }
+        },
+
+        loadTransactions: function() {
+            var self = this;
+            
+            if (this.transactionsUnsubscribe) {
+                this.transactionsUnsubscribe();
+            }
+
+            try {
+                this.transactionsUnsubscribe = firebase.firestore()
+                    .collection('database')
+                    .doc('pos')
+                    .collection('pos_transactions')
+                    .onSnapshot(function(snapshot) {
+                        if (self.isLoading) return;
+                        self.isLoading = true;
+                        
+                        self.transactions = [];
+                        snapshot.forEach(function(doc) {
+                            var data = doc.data();
+                            data.id = doc.id;
+                            self.transactions.push(data);
+                        });
+                        
+                        self.updateTodayTransactions();
+                        self.updateTodaySummary();
+                        self.updateTransactionCount();
+                        self.isLoading = false;
+                    }, function(error) {
+                        console.error('Transactions listener error:', error);
+                        document.getElementById('transaction-count-label').textContent = 'Error loading transactions';
+                        self.isLoading = false;
+                    });
+            } catch (e) {
+                console.error('Error setting up transactions listener:', e);
+                self.isLoading = false;
+            }
+        },
+
+        loadDailySummary: function() {
+            var self = this;
+            
+            if (this.summaryUnsubscribe) {
+                this.summaryUnsubscribe();
+            }
+
+            try {
+                this.summaryUnsubscribe = firebase.firestore()
+                    .collection('database')
+                    .doc('pos')
+                    .collection('daily_summaries')
+                    .onSnapshot(function(snapshot) {
+                        if (self.isLoading) return;
+                        
+                        var today = new Date().toISOString().split('T')[0];
+                        self.dailySummary = null;
+                        
+                        snapshot.forEach(function(doc) {
+                            var data = doc.data();
+                            if (data.date === today) {
+                                self.dailySummary = { id: doc.id, ...data };
+                            }
+                        });
+                        
+                        self.updateDailySummaryUI();
+                        self.updateTodaySummary();
+                        self.updateSummaryBadge();
+                    }, function(error) {
+                        console.error('Summary listener error:', error);
+                    });
+            } catch (e) {
+                console.error('Error setting up summary listener:', e);
+            }
+        },
+
+        updateTodayTransactions: function() {
+            var today = new Date().toISOString().split('T')[0];
+            this.todayTransactions = this.transactions.filter(function(t) {
+                if (!t.createdAt) return false;
+                try {
+                    var transDate = new Date(t.createdAt).toISOString().split('T')[0];
+                    return transDate === today;
+                } catch (e) {
+                    return false;
+                }
+            });
+        },
+
+        formatCurrency: function(amount) {
+            if (amount === undefined || amount === null || isNaN(amount)) return 'N0.00';
+            return 'N' + Number(amount).toLocaleString('en-NG', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        },
+
+        updateTodaySummary: function() {
+            var cardTotal = this.todayTransactions
+                .filter(function(t) { return t.transactionType === 'Card'; })
+                .reduce(function(sum, t) { return sum + (t.amount || 0); }, 0);
+            
+            var sentTotal = this.todayTransactions
+                .filter(function(t) { return t.transactionType === 'Sent'; })
+                .reduce(function(sum, t) { return sum + (t.amount || 0); }, 0);
+            
+            var receivedTotal = this.todayTransactions
+                .filter(function(t) { return t.transactionType === 'Received'; })
+                .reduce(function(sum, t) { return sum + (t.amount || 0); }, 0);
+            
+            var totalProfit = this.todayTransactions
+                .reduce(function(sum, t) { return sum + (t.profit || 0); }, 0);
+
+            document.getElementById('card-total-display').textContent = this.formatCurrency(cardTotal);
+            document.getElementById('sent-total-display').textContent = this.formatCurrency(sentTotal);
+            document.getElementById('received-total-display').textContent = this.formatCurrency(receivedTotal);
+            document.getElementById('today-profit-display').textContent = this.formatCurrency(totalProfit);
+            
+            document.getElementById('modal-card-total').textContent = this.formatCurrency(cardTotal);
+            document.getElementById('modal-sent-total').textContent = this.formatCurrency(sentTotal);
+            document.getElementById('modal-received-total').textContent = this.formatCurrency(receivedTotal);
+            document.getElementById('modal-profit-total').textContent = this.formatCurrency(totalProfit);
+            
+            this.calculateClosingAmounts();
+        },
+
+        calculateClosingAmounts: function() {
+            var accountOpening = this.dailySummary ? (this.dailySummary.accountOpening || 0) : 0;
+            var cashOpening = this.dailySummary ? (this.dailySummary.cashOpening || 0) : 0;
+            
+            var cardTotal = this.todayTransactions
+                .filter(function(t) { return t.transactionType === 'Card'; })
+                .reduce(function(sum, t) { return sum + (t.amount || 0); }, 0);
+            
+            var sentTotal = this.todayTransactions
+                .filter(function(t) { return t.transactionType === 'Sent'; })
+                .reduce(function(sum, t) { return sum + (t.amount || 0); }, 0);
+            
+            var receivedTotal = this.todayTransactions
+                .filter(function(t) { return t.transactionType === 'Received'; })
+                .reduce(function(sum, t) { return sum + (t.amount || 0); }, 0);
+            
+            var accountCalculated = accountOpening + cardTotal + receivedTotal - sentTotal;
+            var cashCalculated = cashOpening + sentTotal - cardTotal - receivedTotal;
+            
+            document.getElementById('account-calculated-display').textContent = this.formatCurrency(accountCalculated);
+            document.getElementById('cash-calculated-display').textContent = this.formatCurrency(cashCalculated);
+            
+            var accInput = document.getElementById('account-calculated-input');
+            var cashInput = document.getElementById('cash-calculated-input');
+            
+            if (accInput && !accInput.dataset.userEdited) {
+                accInput.value = accountCalculated.toFixed(2);
+                document.getElementById('account-calculated-value').textContent = this.formatCurrency(accountCalculated);
+            }
+            if (cashInput && !cashInput.dataset.userEdited) {
+                cashInput.value = cashCalculated.toFixed(2);
+                document.getElementById('cash-calculated-value').textContent = this.formatCurrency(cashCalculated);
+            }
+        },
+
+        updateDailySummaryUI: function() {
+            var summary = this.dailySummary;
+            
+            if (summary) {
+                document.getElementById('account-opening-display').textContent = this.formatCurrency(summary.accountOpening || 0);
+                document.getElementById('cash-opening-display').textContent = this.formatCurrency(summary.cashOpening || 0);
+                
+                var accInput = document.getElementById('account-opening-input');
+                var cashInput = document.getElementById('cash-opening-input');
+                if (accInput && !accInput.dataset.userEdited) {
+                    accInput.value = summary.accountOpening || '';
+                    document.getElementById('account-opening-value').textContent = this.formatCurrency(summary.accountOpening || 0);
+                }
+                if (cashInput && !cashInput.dataset.userEdited) {
+                    cashInput.value = summary.cashOpening || '';
+                    document.getElementById('cash-opening-value').textContent = this.formatCurrency(summary.cashOpening || 0);
+                }
+            } else {
+                document.getElementById('account-opening-display').textContent = '-';
+                document.getElementById('cash-opening-display').textContent = '-';
+            }
+        },
+
+        updateSummaryBadge: function() {
+            var badge = document.getElementById('summary-status-badge');
+            if (this.dailySummary) {
+                badge.textContent = 'Done';
+                badge.className = 'card-badge badge-done';
+            } else {
+                badge.textContent = 'Pending';
+                badge.className = 'card-badge badge-pending';
+            }
+        },
+
+        updateTransactionCount: function() {
+            var count = this.todayTransactions.length;
+            document.getElementById('transaction-count-label').textContent = count + ' transactions today';
+        },
+
+        showCustomAlert: function(title, message, icon, confirmText, callback) {
+            var modal = document.getElementById('custom-alert-modal');
+            document.getElementById('alert-title').textContent = title;
+            document.getElementById('alert-message').textContent = message;
+            
+            var iconEl = document.getElementById('alert-icon');
+            iconEl.className = 'alert-icon ' + (icon || 'warning');
+            iconEl.innerHTML = '<i class="fas fa-' + (icon === 'warning' ? 'exclamation-triangle' : icon === 'success' ? 'check-circle' : icon === 'error' ? 'times-circle' : 'info-circle') + '"></i>';
+            
+            document.getElementById('alert-confirm-btn').innerHTML = '<i class="fas fa-sync"></i> ' + (confirmText || 'Update Summary');
+            
+            this.pendingAlertCallback = callback || null;
+            modal.classList.add('open');
+        },
+
+        hideCustomAlert: function() {
+            document.getElementById('custom-alert-modal').classList.remove('open');
+            this.pendingAlertCallback = null;
+        },
+
+        updateDailySummaryAfterTransaction: function(showAlertIfFailed) {
+            var self = this;
+            if (this.isUpdatingSummary) return;
+            this.isUpdatingSummary = true;
+            
+            var today = new Date().toISOString().split('T')[0];
+            
+            firebase.firestore()
+                .collection('database')
+                .doc('pos')
+                .collection('daily_summaries')
+                .where('date', '==', today)
+                .get()
+                .then(function(snapshot) {
+                    if (!snapshot.empty) {
+                        snapshot.forEach(function(doc) {
+                            self.dailySummary = { id: doc.id, ...doc.data() };
+                        });
+                    } else {
+                        self.dailySummary = null;
+                    }
+                    
+                    self.updateDailySummaryUI();
+                    self.updateTodayTransactions();
+                    self.updateTodaySummary();
+                    self.updateSummaryBadge();
+                    self.updateTransactionCount();
+                    console.log('Daily summary updated after transaction');
+                    
+                    self.saveDailySummaryAfterTransaction();
+                })
+                .catch(function(error) {
+                    console.error('Error refreshing daily summary:', error);
+                    if (showAlertIfFailed !== false) {
+                        self.showCustomAlert(
+                            'Summary Update Failed',
+                            'Failed to update daily summary automatically. Would you like to save it manually?',
+                            'error',
+                            'Save Summary',
+                            function() {
+                                self.saveDailySummary();
+                            }
+                        );
+                    }
+                })
+                .finally(function() {
+                    self.isUpdatingSummary = false;
+                });
+        },
+
+        saveDailySummaryAfterTransaction: function() {
+            var self = this;
+            var today = new Date().toISOString().split('T')[0];
+            
+            if (!this.dailySummary) {
+                this.showCustomAlert(
+                    'Daily Summary Missing',
+                    'No daily summary found for today. Would you like to create one now?',
+                    'warning',
+                    'Create Summary',
+                    function() {
+                        self.openDailySummaryModal();
+                    }
+                );
+                return;
+            }
+            
+            var cardTotal = this.todayTransactions
+                .filter(function(t) { return t.transactionType === 'Card'; })
+                .reduce(function(sum, t) { return sum + (t.amount || 0); }, 0);
+            
+            var sentTotal = this.todayTransactions
+                .filter(function(t) { return t.transactionType === 'Sent'; })
+                .reduce(function(sum, t) { return sum + (t.amount || 0); }, 0);
+            
+            var receivedTotal = this.todayTransactions
+                .filter(function(t) { return t.transactionType === 'Received'; })
+                .reduce(function(sum, t) { return sum + (t.amount || 0); }, 0);
+            
+            var totalProfit = this.todayTransactions
+                .reduce(function(sum, t) { return sum + (t.profit || 0); }, 0);
+            var totalCharges = this.todayTransactions
+                .reduce(function(sum, t) { return sum + (t.charges || 0); }, 0);
+            var totalCost = this.todayTransactions
+                .reduce(function(sum, t) { return sum + (t.totalCost || 0); }, 0);
+            var totalDiscount = this.todayTransactions
+                .reduce(function(sum, t) { return sum + (t.discount || 0); }, 0);
+            
+            var accountClosing = (this.dailySummary.accountOpening || 0) + cardTotal + receivedTotal - sentTotal;
+            var cashClosing = (this.dailySummary.cashOpening || 0) + sentTotal - cardTotal - receivedTotal;
+            
+            var updatedSummary = {
+                id: this.dailySummary.id,
+                date: today,
+                accountOpening: this.dailySummary.accountOpening || 0,
+                cashOpening: this.dailySummary.cashOpening || 0,
+                cardTotal: cardTotal,
+                sentTotal: sentTotal,
+                receivedTotal: receivedTotal,
+                accountClosing: accountClosing,
+                cashClosing: cashClosing,
+                totalProfit: totalProfit,
+                totalCharges: totalCharges,
+                totalCost: totalCost,
+                totalDiscount: totalDiscount,
+                transactionCount: this.todayTransactions.length,
+                createdBy: this.dailySummary.createdBy,
+                createdByName: this.dailySummary.createdByName || 'Unknown User',
+                createdAt: this.dailySummary.createdAt || new Date().toISOString(),
+                updatedAt: new Date().toISOString()
+            };
+            
+            firebase.firestore()
+                .collection('database')
+                .doc('pos')
+                .collection('daily_summaries')
+                .doc(updatedSummary.id)
+                .set(updatedSummary, { merge: true })
+                .then(function() {
+                    self.dailySummary = updatedSummary;
+                    self.updateDailySummaryUI();
+                    self.updateTodaySummary();
+                    self.updateSummaryBadge();
+                    console.log('Daily summary auto-saved after transaction');
+                })
+                .catch(function(error) {
+                    console.error('Error auto-saving daily summary:', error);
+                    self.showCustomAlert(
+                        'Summary Save Failed',
+                        'Failed to auto-save daily summary. Please save it manually.',
+                        'error',
+                        'Save Manually',
+                        function() {
+                            self.openDailySummaryModal();
+                        }
+                    );
+                });
+        },
+
+        updateFooterNotice: function() {
+            var category = document.getElementById('transaction-category').value;
+            var footerNotice = document.getElementById('footer-notice');
+            
+            if (category === 'purchase') {
+                footerNotice.className = 'footer-notice purchase';
+                footerNotice.innerHTML = '<i class="fas fa-shopping-cart"></i> Transaction Type: <strong>PURCHASE</strong> - Shop Sale (Customer buying goods)';
+            } else {
+                footerNotice.className = 'footer-notice pos';
+                footerNotice.innerHTML = '<i class="fas fa-credit-card"></i> Transaction Type: <strong>POS</strong> - Banking/Transfer Service';
+            }
+        },
+
+        setupEventListeners: function() {
+            var self = this;
+            
+            document.getElementById('add-transaction-card').addEventListener('click', function() {
+                if (self.settings.canAddTransaction) {
+                    self.openTransactionModal();
+                } else {
+                    showToast('Transaction adding is disabled in settings', 'warning');
+                }
+            });
+            
+            document.getElementById('daily-summary-card').addEventListener('click', function() {
+                self.openDailySummaryModal();
+            });
+            
+            document.getElementById('refresh-data-btn').addEventListener('click', function() {
+                self.updateTodayTransactions();
+                self.updateTodaySummary();
+                showToast('Data refreshed', 'success');
+            });
+            
+            document.getElementById('update-summary-btn').addEventListener('click', function() {
+                self.updateTodayTransactions();
+                self.updateTodaySummary();
+                showToast('Summary updated', 'success');
+            });
+            
+            document.getElementById('transaction-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                self.handleTransactionSubmit();
+            });
+            
+            document.getElementById('close-transaction-modal').addEventListener('click', function() {
+                self.closeModal('transaction-modal');
+                if (self.saveTimeout) {
+                    clearTimeout(self.saveTimeout);
+                    self.saveTimeout = null;
+                }
+            });
+            document.getElementById('cancel-transaction').addEventListener('click', function() {
+                self.closeModal('transaction-modal');
+                if (self.saveTimeout) {
+                    clearTimeout(self.saveTimeout);
+                    self.saveTimeout = null;
+                }
+            });
+            
+            document.getElementById('close-daily-summary-modal').addEventListener('click', function() {
+                self.closeModal('daily-summary-modal');
+            });
+            document.getElementById('cancel-daily-summary').addEventListener('click', function() {
+                self.closeModal('daily-summary-modal');
+            });
+            
+            document.getElementById('save-daily-summary').addEventListener('click', function() {
+                self.saveDailySummary();
+            });
+            
+            document.getElementById('generate-name-btn').addEventListener('click', function() {
+                self.generateRandomName();
+            });
+            
+            document.getElementById('generate-phone-btn').addEventListener('click', function() {
+                self.generateRandomPhone();
+            });
+            
+            document.getElementById('auto-generate-toggle').addEventListener('change', function(e) {
+                localStorage.setItem('posAutoGenerateName', e.target.checked);
+            });
+            
+            document.getElementById('transaction-type').addEventListener('change', function(e) {
+                var val = e.target.value;
+                localStorage.setItem('posTransactionType', val);
+                self.applyCustomerChargesLogic();
+                self.calculateFields();
+            });
+            
+            document.getElementById('transaction-category').addEventListener('change', function(e) {
+                localStorage.setItem('posTransactionCategory', e.target.value);
+                self.updateFooterNotice();
+                self.calculateFields();
+            });
+            
+            document.getElementById('charges-process').addEventListener('change', function(e) {
+                localStorage.setItem('posChargesProcess', e.target.value);
+                self.calculateFields();
+            });
+            
+            document.getElementById('amount').addEventListener('input', function() {
+                self.applyCustomerChargesLogic();
+                self.calculateFields();
+            });
+            
+            document.getElementById('charges').addEventListener('input', function() {
+                self.calculateFields();
+            });
+            
+            document.getElementById('charges').addEventListener('focus', function() {
+                if (self.settings.allowDiscount) {
+                    this.select();
+                }
+            });
+            
+            document.getElementById('account-opening-input').addEventListener('input', function() {
+                this.dataset.userEdited = 'true';
+                var value = parseFloat(this.value) || 0;
+                document.getElementById('account-opening-value').textContent = value ? self.formatCurrency(value) : '-';
+                self.calculateClosingAmounts();
+            });
+            
+            document.getElementById('cash-opening-input').addEventListener('input', function() {
+                this.dataset.userEdited = 'true';
+                var value = parseFloat(this.value) || 0;
+                document.getElementById('cash-opening-value').textContent = value ? self.formatCurrency(value) : '-';
+                self.calculateClosingAmounts();
+            });
+            
+            document.getElementById('account-calculated-input').addEventListener('input', function(e) {
+                this.dataset.userEdited = 'true';
+                var value = parseFloat(this.value) || 0;
+                document.getElementById('account-calculated-value').textContent = self.formatCurrency(value);
+            });
+            
+            document.getElementById('cash-calculated-input').addEventListener('input', function(e) {
+                this.dataset.userEdited = 'true';
+                var value = parseFloat(this.value) || 0;
+                document.getElementById('cash-calculated-value').textContent = self.formatCurrency(value);
+            });
+
+            document.getElementById('alert-confirm-btn').addEventListener('click', function() {
+                self.hideCustomAlert();
+                if (self.pendingAlertCallback) {
+                    self.pendingAlertCallback();
+                }
+            });
+
+            document.getElementById('alert-cancel-btn').addEventListener('click', function() {
+                self.hideCustomAlert();
+                self.pendingAlertCallback = null;
+            });
+
+            document.getElementById('custom-alert-modal').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    self.hideCustomAlert();
+                    self.pendingAlertCallback = null;
+                }
+            });
+        },
+
+        showLoading: function(text) {
+            var overlay = document.getElementById('loading-overlay');
+            var textEl = document.getElementById('loading-text');
+            if (text) textEl.textContent = text;
+            overlay.classList.add('active');
+        },
+
+        hideLoading: function() {
+            var overlay = document.getElementById('loading-overlay');
+            overlay.classList.remove('active');
+        },
+
+        generateRandomName: function() {
+            var allFirstNames = this.hausaFirstNames.concat(this.nonHausaFirstNames);
+            
+            var firstName = allFirstNames[Math.floor(Math.random() * allFirstNames.length)];
+            var lastName = this.lastNames[Math.floor(Math.random() * this.lastNames.length)];
+            
+            var includeMiddle = Math.random() < 0.25;
+            
+            var fullName;
+            if (includeMiddle && this.middleNames.length > 0) {
+                var middleName = this.middleNames[Math.floor(Math.random() * this.middleNames.length)];
+                fullName = firstName + ' ' + middleName + ' ' + lastName;
+            } else {
+                fullName = firstName + ' ' + lastName;
+            }
+            
+            document.getElementById('customer-name').value = fullName;
+            this.calculateFields();
+        },
+
+        generateRandomPhone: function() {
+            var prefixes = ['080', '081', '070', '090', '091'];
+            var prefix = prefixes[Math.floor(Math.random() * prefixes.length)];
+            var suffix = Math.floor(10000000 + Math.random() * 90000000).toString();
+            document.getElementById('phone-number').value = prefix + suffix.substring(0, 8);
+        },
+
+        applyCustomerChargesLogic: function() {
+    var transactionType = document.getElementById('transaction-type').value;
+    var amount = parseFloat(document.getElementById('amount').value) || 0;
+    var chargesField = document.getElementById('charges');
+    
+    var logics = this.settings.customerLogics || [];
+    
+    var matchedLogic = null;
+    var matchedCharges = 0;
+    
+    for (var i = 0; i < logics.length; i++) {
+        var logic = logics[i];
+        var types = logic.types || [];
+        var typeMatches = types.length === 0 || types.indexOf(transactionType) !== -1;
+        
+        if (!typeMatches) continue;
+        
+        var logicType = logic.logicType || 'simple';
+        var charges = 0;
+        var isValid = false;
+        
+        if (logicType === 'simple') {
+            // Simple logic: check if amount >= minAmount
+            if (amount >= (logic.minAmount || 0)) {
+                if (logic.chargeType === 'percentage') {
+                    charges = amount * (logic.charges / 100);
+                } else {
+                    charges = logic.charges || 0;
+                }
+                isValid = true;
+            }
+        } else if (logicType === 'series') {
+            // Series logic: calculate based on series range
+            var initialAmount = parseFloat(logic.initialAmount) || 0;
+            var initialCharges = parseFloat(logic.initialCharges) || 0;
+            var deference = parseFloat(logic.deference) || 0;
+            var chargesPerAddition = parseFloat(logic.chargesPerAddition) || 0;
+            
+            if (amount >= initialAmount) {
+                // Calculate how many steps above initial amount
+                var steps = 0;
+                if (deference > 0) {
+                    steps = Math.floor((amount - initialAmount) / deference);
+                }
+                charges = initialCharges + (steps * chargesPerAddition);
+                isValid = true;
+            }
+        }
+        
+        if (isValid) {
+            // Find the logic with the highest charges (or most specific)
+            if (!matchedLogic || charges > matchedCharges) {
+                matchedLogic = logic;
+                matchedCharges = charges;
+            }
+        }
+    }
+    
+    if (matchedLogic) {
+        this.chargesApplied = matchedCharges;
+        chargesField.value = matchedCharges.toFixed(2);
+    } else {
+        this.chargesApplied = 0;
+        chargesField.value = '0.00';
+    }
+    
+    this.calculateFields();
+},
+
+        calculateFields: function() {
+            try {
+                var transactionType = document.getElementById('transaction-type').value;
+                var transactionCategory = document.getElementById('transaction-category').value;
+                var amount = parseFloat(document.getElementById('amount').value) || 0;
+                var charges = parseFloat(document.getElementById('charges').value) || 0;
+                
+                var bankCharges = 0;
+                var cbnCharges = 0;
+                var totalCost = 0;
+                var profit = 0;
+                var discount = 0;
+                var calcRows = [];
+                var groupDetails = [];
+                
+                // Calculate discount (chargesApplied - actual charges entered)
+                if (this.chargesApplied > 0 && charges < this.chargesApplied) {
+                    discount = this.chargesApplied - charges;
+                }
+                
+                // Process system groups - only one matching logic per group (highest amount)
+                var systemGroups = this.settings.systemGroups || [];
+                
+                systemGroups.forEach(function(group) {
+                    var groupLogics = group.logics || [];
+                    var matchedLogic = null;
+                    
+                    groupLogics.forEach(function(logic) {
+                        var types = logic.types || [];
+                        var typeMatches = types.length === 0 || types.indexOf(transactionType) !== -1;
+                        
+                        if (typeMatches && amount >= (logic.minAmount || 0)) {
+                            if (!matchedLogic || (logic.minAmount || 0) > (matchedLogic.minAmount || 0)) {
+                                matchedLogic = logic;
+                            }
+                        }
+                    });
+                    
+                    if (matchedLogic) {
+                        var cost = 0;
+                        if (matchedLogic.costType === 'percentage') {
+                            cost = amount * (matchedLogic.cost / 100);
+                        } else {
+                            cost = matchedLogic.cost || 0;
+                        }
+                        totalCost += cost;
+                        
+                        groupDetails.push({
+                            name: group.name || 'Unnamed Group',
+                            logicName: matchedLogic.name || 'Logic',
+                            cost: cost,
+                            costType: matchedLogic.costType,
+                            minAmount: matchedLogic.minAmount
+                        });
+                    }
+                });
+                
+                // Calculate profit
+                profit = charges - totalCost;
+                
+                // Build calculation display - only show system charges and totals
+                if (groupDetails.length > 0) {
+                    calcRows.push({ label: '--- System Charges ---', value: '', type: 'separator' });
+                    groupDetails.forEach(function(detail) {
+                        calcRows.push({ 
+                            label: '📁 ' + detail.name + ' (' + detail.logicName + ')', 
+                            value: self.formatCurrency(detail.cost),
+                            type: 'group',
+                            subLabel: 'Amount ≥ ₦' + Number(detail.minAmount).toLocaleString()
+                        });
+                    });
+                }
+                
+                // Show discount if applied
+                if (discount > 0) {
+                    calcRows.push({ 
+                        label: 'Discount Applied', 
+                        value: '-' + this.formatCurrency(discount),
+                        type: 'discount'
+                    });
+                }
+                
+                calcRows.push({ label: 'Total Cost', value: this.formatCurrency(totalCost), type: 'cost' });
+                calcRows.push({ label: 'Profit', value: this.formatCurrency(profit), type: profit >= 0 ? 'positive' : 'negative' });
+                
+                // Render calculation details
+                this.renderCalculationDetails(calcRows);
+                
+                // Store calculated values in hidden fields
+                document.getElementById('bank-charges').value = bankCharges.toFixed(2);
+                document.getElementById('cbn-charges').value = cbnCharges.toFixed(2);
+                document.getElementById('total-cost').value = totalCost.toFixed(2);
+                document.getElementById('profit').value = profit.toFixed(2);
+                document.getElementById('discount-applied').value = discount.toFixed(2);
+                document.getElementById('charges-applied').value = this.chargesApplied.toFixed(2);
+                document.getElementById('system-cost-details').value = JSON.stringify(groupDetails);
+                
+            } catch (error) {
+                console.error('Calculation error:', error);
+            }
+        },
+
+        renderCalculationDetails: function(rows) {
+            var container = document.getElementById('calc-content');
+            if (!container) return;
+            
+            if (!rows || rows.length === 0) {
+                container.innerHTML = '<div class="calc-empty">Fill in fields above to see calculations</div>';
+                return;
+            }
+            
+            var html = '';
+            
+            rows.forEach(function(row) {
+                if (row.type === 'separator') {
+                    html += '<div class="calc-separator">' + row.label + '</div>';
+                } else if (row.type === 'group') {
+                    html += `
+                        <div class="calc-group">
+                            <div class="calc-group-name">${row.label}</div>
+                            ${row.subLabel ? `<div style="font-size:0.72rem;color:#8892a8;padding-left:10px;">${row.subLabel}</div>` : ''}
+                            <div class="calc-sub-row">
+                                <span class="sub-label">Cost</span>
+                                <span class="sub-value" style="color:#4fc3f7;">${row.value}</span>
+                            </div>
+                        </div>
+                    `;
+                } else if (row.type === 'discount') {
+                    html += `
+                        <div class="calc-discount">
+                            <span class="discount-label">${row.label}</span>
+                            <span class="discount-value">${row.value}</span>
+                        </div>
+                    `;
+                } else if (row.type === 'cost') {
+                    html += `
+                        <div class="calc-total">
+                            <span class="total-label">${row.label}</span>
+                            <span class="total-value">${row.value}</span>
+                        </div>
+                    `;
+                } else if (row.type === 'positive') {
+                    html += `
+                        <div class="calc-total">
+                            <span class="total-label">${row.label}</span>
+                            <span class="total-value positive">${row.value}</span>
+                        </div>
+                    `;
+                } else if (row.type === 'negative') {
+                    html += `
+                        <div class="calc-total">
+                            <span class="total-label">${row.label}</span>
+                            <span class="total-value negative">${row.value}</span>
+                        </div>
+                    `;
+                } else {
+                    html += `
+                        <div class="calc-row">
+                            <span class="calc-label">${row.label}</span>
+                            <span class="calc-value">${row.value}</span>
+                        </div>
+                    `;
+                }
+            });
+            
+            container.innerHTML = html;
+        },
+
+        openTransactionModal: function() {
+            var modal = document.getElementById('transaction-modal');
+            var form = document.getElementById('transaction-form');
+            
+            form.reset();
+            document.getElementById('transaction-type').value = 'Card';
+            document.getElementById('charges-process').value = 'IN';
+            this.chargesApplied = 0;
+            
+            var savedType = localStorage.getItem('posTransactionType');
+            var savedProcess = localStorage.getItem('posChargesProcess');
+            var savedCategory = localStorage.getItem('posTransactionCategory');
+            
+            if (savedType) {
+                document.getElementById('transaction-type').value = savedType;
+            }
+            if (savedProcess) {
+                document.getElementById('charges-process').value = savedProcess;
+            }
+            if (savedCategory && this.settings.canAddPurchase) {
+                document.getElementById('transaction-category').value = savedCategory;
+            }
+            
+            var autoGenerate = localStorage.getItem('posAutoGenerateName') === 'true';
+            document.getElementById('auto-generate-toggle').checked = autoGenerate;
+            
+            document.getElementById('transaction-id').value = '';
+            document.getElementById('modal-title').innerHTML = '<i class="fas fa-plus"></i> Add Transaction';
+            
+            this.applySettings();
+            this.updateFooterNotice();
+            
+            if (autoGenerate && this.settings.generateNamePhone) {
+                this.generateRandomName();
+                this.generateRandomPhone();
+            }
+            
+            this.applyCustomerChargesLogic();
+            this.calculateFields();
+            modal.style.display = 'block';
+        },
+
+        openDailySummaryModal: function() {
+            var modal = document.getElementById('daily-summary-modal');
+            
+            document.querySelectorAll('#daily-summary-modal input').forEach(function(el) {
+                delete el.dataset.userEdited;
+            });
+            
+            var summary = this.dailySummary;
+            document.getElementById('account-opening-input').value = summary ? summary.accountOpening || '' : '';
+            document.getElementById('account-opening-value').textContent = summary && summary.accountOpening ? this.formatCurrency(summary.accountOpening) : '-';
+            document.getElementById('cash-opening-input').value = summary ? summary.cashOpening || '' : '';
+            document.getElementById('cash-opening-value').textContent = summary && summary.cashOpening ? this.formatCurrency(summary.cashOpening) : '-';
+            
+            if (summary) {
+                document.getElementById('account-calculated-input').value = summary.accountClosing || '';
+                document.getElementById('cash-calculated-input').value = summary.cashClosing || '';
+            } else {
+                this.calculateClosingAmounts();
+            }
+            
+            this.updateTodaySummary();
+            modal.style.display = 'block';
+        },
+
+        handleTransactionSubmit: function() {
+            var self = this;
+            var submitBtn = document.getElementById('save-transaction-btn');
+            
+            if (this.isSaving) return;
+            
+            if (this.saveTimeout) {
+                clearTimeout(this.saveTimeout);
+                this.saveTimeout = null;
+            }
+            
+            if (!this.dailySummary) {
+                showToast('Please create a daily summary first before adding transactions.', 'error');
+                this.closeModal('transaction-modal');
+                this.openDailySummaryModal();
+                return;
+            }
+
+            var customerName = document.getElementById('customer-name').value.trim();
+            var phoneNumber = document.getElementById('phone-number').value.trim();
+            var transactionType = document.getElementById('transaction-type').value;
+            var chargesProcess = document.getElementById('charges-process').value;
+            var transactionCategory = document.getElementById('transaction-category').value || 'pos';
+            var amount = parseFloat(document.getElementById('amount').value) || 0;
+            var charges = parseFloat(document.getElementById('charges').value) || 0;
+
+            if (!customerName) {
+                showToast('Customer name is required', 'error');
+                document.getElementById('customer-name').focus();
+                return;
+            }
+            if (!phoneNumber || !/^[0-9]{11}$/.test(phoneNumber)) {
+                showToast('Valid 11-digit phone number is required', 'error');
+                document.getElementById('phone-number').focus();
+                return;
+            }
+            if (!amount || amount <= 0) {
+                showToast('Valid amount is required', 'error');
+                document.getElementById('amount').focus();
+                return;
+            }
+
+            this.isSaving = true;
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+
+            this.saveTimeout = setTimeout(function() {
+                if (self.isSaving) {
+                    self.isSaving = false;
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = '<i class="fas fa-save"></i> Save Transaction';
+                    showToast('Save operation timed out. Please try again.', 'error');
+                }
+            }, 30000);
+
+            this.calculateFields();
+            
+            var bankCharges = parseFloat(document.getElementById('bank-charges').value) || 0;
+            var cbnCharges = parseFloat(document.getElementById('cbn-charges').value) || 0;
+            var totalCost = parseFloat(document.getElementById('total-cost').value) || 0;
+            var profit = parseFloat(document.getElementById('profit').value) || 0;
+            var discount = parseFloat(document.getElementById('discount-applied').value) || 0;
+            var chargesApplied = parseFloat(document.getElementById('charges-applied').value) || 0;
+            var systemCostDetails = document.getElementById('system-cost-details').value || '';
+
+            var transactionId = 'POS-' + Date.now().toString(36) + '-' + Math.random().toString(36).substring(2, 7);
+            
+            var transaction = {
+                id: transactionId,
+                customerName: customerName,
+                phoneNumber: phoneNumber,
+                transactionType: transactionType,
+                transactionCategory: transactionCategory,
+                chargesProcess: chargesProcess || '',
+                amount: amount,
+                charges: charges,
+                chargesApplied: chargesApplied,
+                discount: discount,
+                bankCharges: bankCharges,
+                cbnCharges: cbnCharges,
+                totalCost: totalCost,
+                profit: profit,
+                systemCostDetails: systemCostDetails,
+                createdBy: this.currentUser.uid,
+                createdByName: this.currentUserData?.fullName || 'Unknown User',
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString()
+            };
+
+            console.log('Saving transaction:', transaction);
+
+            firebase.firestore()
+                .collection('database')
+                .doc('pos')
+                .collection('pos_transactions')
+                .doc(transactionId)
+                .set(transaction)
+                .then(function() {
+                    showToast('Transaction added successfully', 'success');
+                    self.closeModal('transaction-modal');
+                    self.updateDailySummaryAfterTransaction(true);
+                })
+                .catch(function(error) {
+                    console.error('Error saving transaction:', error);
+                    showToast('Error saving transaction: ' + error.message, 'error');
+                    self.showCustomAlert(
+                        'Transaction Saved but Summary Failed',
+                        'The transaction was saved but the daily summary could not be updated. Would you like to update it manually?',
+                        'warning',
+                        'Update Summary',
+                        function() {
+                            self.updateDailySummaryAfterTransaction(false);
+                        }
+                    );
+                })
+                .finally(function() {
+                    self.isSaving = false;
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = '<i class="fas fa-save"></i> Save Transaction';
+                    if (self.saveTimeout) {
+                        clearTimeout(self.saveTimeout);
+                        self.saveTimeout = null;
+                    }
+                });
+        },
+
+        saveDailySummary: function() {
+            var self = this;
+            var submitBtn = document.getElementById('save-daily-summary');
+            
+            if (this.isSaving) return;
+            
+            if (this.saveTimeout) {
+                clearTimeout(this.saveTimeout);
+                this.saveTimeout = null;
+            }
+            
+            var accountOpening = parseFloat(document.getElementById('account-opening-input').value) || 0;
+            var cashOpening = parseFloat(document.getElementById('cash-opening-input').value) || 0;
+            
+            if (!document.getElementById('account-opening-input').value.trim()) {
+                showToast('Account Opening is required', 'error');
+                document.getElementById('account-opening-input').focus();
+                return;
+            }
+            if (!document.getElementById('cash-opening-input').value.trim()) {
+                showToast('Cash Opening is required', 'error');
+                document.getElementById('cash-opening-input').focus();
+                return;
+            }
+            
+            this.isSaving = true;
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+
+            this.saveTimeout = setTimeout(function() {
+                if (self.isSaving) {
+                    self.isSaving = false;
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = '<i class="fas fa-save"></i> Save Summary';
+                    showToast('Save operation timed out. Please try again.', 'error');
+                }
+            }, 30000);
+
+            var today = new Date().toISOString().split('T')[0];
+            var cardTotal = this.todayTransactions
+                .filter(function(t) { return t.transactionType === 'Card'; })
+                .reduce(function(sum, t) { return sum + (t.amount || 0); }, 0);
+            var sentTotal = this.todayTransactions
+                .filter(function(t) { return t.transactionType === 'Sent'; })
+                .reduce(function(sum, t) { return sum + (t.amount || 0); }, 0);
+            var receivedTotal = this.todayTransactions
+                .filter(function(t) { return t.transactionType === 'Received'; })
+                .reduce(function(sum, t) { return sum + (t.amount || 0); }, 0);
+            var totalProfit = this.todayTransactions
+                .reduce(function(sum, t) { return sum + (t.profit || 0); }, 0);
+            var totalCharges = this.todayTransactions
+                .reduce(function(sum, t) { return sum + (t.charges || 0); }, 0);
+            var totalCost = this.todayTransactions
+                .reduce(function(sum, t) { return sum + (t.totalCost || 0); }, 0);
+            var totalDiscount = this.todayTransactions
+                .reduce(function(sum, t) { return sum + (t.discount || 0); }, 0);
+            
+            var accountClosing = parseFloat(document.getElementById('account-calculated-input').value) || 0;
+            var cashClosing = parseFloat(document.getElementById('cash-calculated-input').value) || 0;
+
+            var summaryId = this.dailySummary?.id || 'DAY-' + Date.now().toString(36) + '-' + Math.random().toString(36).substring(2, 7);
+            
+            var summary = {
+                id: summaryId,
+                date: today,
+                accountOpening: accountOpening,
+                cashOpening: cashOpening,
+                cardTotal: cardTotal,
+                sentTotal: sentTotal,
+                receivedTotal: receivedTotal,
+                accountClosing: accountClosing,
+                cashClosing: cashClosing,
+                totalProfit: totalProfit,
+                totalCharges: totalCharges,
+                totalCost: totalCost,
+                totalDiscount: totalDiscount,
+                transactionCount: this.todayTransactions.length,
+                createdBy: this.currentUser.uid,
+                createdByName: this.currentUserData?.fullName || 'Unknown User',
+                createdAt: this.dailySummary?.createdAt || new Date().toISOString(),
+                updatedAt: new Date().toISOString()
+            };
+
+            firebase.firestore()
+                .collection('database')
+                .doc('pos')
+                .collection('daily_summaries')
+                .doc(summaryId)
+                .set(summary, { merge: true })
+                .then(function() {
+                    showToast('Daily summary saved successfully', 'success');
+                    self.closeModal('daily-summary-modal');
+                })
+                .catch(function(error) {
+                    console.error('Error saving daily summary:', error);
+                    showToast('Error saving daily summary: ' + error.message, 'error');
+                })
+                .finally(function() {
+                    self.isSaving = false;
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = '<i class="fas fa-save"></i> Save Summary';
+                    if (self.saveTimeout) {
+                        clearTimeout(self.saveTimeout);
+                        self.saveTimeout = null;
+                    }
+                });
+        },
+
+        closeModal: function(modalId) {
+            document.getElementById(modalId).style.display = 'none';
+        }
+    };
+
+    // Cleanup
+    window.addEventListener('beforeunload', function() {
+        if (window.posDashboard) {
+            if (window.posDashboard.transactionsUnsubscribe) {
+                window.posDashboard.transactionsUnsubscribe();
+            }
+            if (window.posDashboard.summaryUnsubscribe) {
+                window.posDashboard.summaryUnsubscribe();
+            }
+            if (window.posDashboard.settingsUnsubscribe) {
+                window.posDashboard.settingsUnsubscribe();
+            }
+            if (window.posDashboard.saveTimeout) {
+                clearTimeout(window.posDashboard.saveTimeout);
+            }
+        }
+    });
+
+    document.addEventListener('DOMContentLoaded', function() {
+        var checkFirebase = setInterval(function() {
+            if (typeof firebase !== 'undefined' && firebase.apps && firebase.apps.length > 0) {
+                clearInterval(checkFirebase);
+                window.posDashboard = new POSDashboard();
+                window.posDashboard.initialize();
+            }
+        }, 500);
+        
+        setTimeout(function() {
+            clearInterval(checkFirebase);
+            if (!window.posDashboard) {
+                console.error('Firebase failed to initialize');
+                showToast('Failed to initialize Firebase. Please refresh the page.', 'error');
+            }
+        }, 10000);
+    });
+    </script>
+</body>
+</html>

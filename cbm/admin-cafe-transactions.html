@@ -1,0 +1,1631 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cafe & Printing Services Report</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        /* Cafe Report Specific Styles */
+        .cafe-table th, .cafe-table td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .cafe-table th {
+            background-color: var(--table-header-bg);
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .cafe-table tr:hover {
+            background-color: var(--table-hover-bg);
+        }
+
+        /* Transaction Details Modal Styles */
+        .transaction-details-container {
+            background: var(--card-bg);
+            border-radius: var(--radius-md);
+            padding: 20px;
+            margin-top: 20px;
+            box-shadow: var(--shadow);
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90%;
+            max-width: 800px;
+            max-height: 80vh;
+            overflow-y: auto;
+            z-index: 1000;
+        }
+
+        .transaction-details-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .transaction-details-body {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .transaction-info-section {
+            flex: 1;
+            min-width: 250px;
+        }
+
+        .transaction-info-item {
+            margin-bottom: 10px;
+        }
+
+        .transaction-info-label {
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .transaction-items-table {
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        .transaction-items-table th {
+            background-color: var(--table-header-bg);
+        }
+
+        .transaction-items-table td, .transaction-items-table th {
+            padding: 10px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .transaction-summary {
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .transaction-summary-item {
+            flex: 1;
+            min-width: 200px;
+        }
+        
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 999;
+            display: none;
+        }
+
+        /* Pagination styles */
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-top: 20px;
+            gap: 10px;
+        }
+        
+        .pagination button {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            background: white;
+            color: black;
+            cursor: pointer;
+            border-radius: 4px;
+        }
+        
+        .pagination button:hover:not(:disabled) {
+            background: #f5f5f5;
+        }
+        
+        .pagination button.active {
+            background: #4361ee;
+            color: white;
+            border-color: #4361ee;
+        }
+        
+        .pagination button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .pagination-info {
+            margin: 0 15px;
+            font-size: 14px;
+        }
+
+        /* Export and filter buttons in same row */
+        .export-filter-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        /* Filter Section Styles matching sales report */
+        .filter-section {
+            background: var(--card-bg);
+            border-radius: var(--radius-md);
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow);
+        }
+
+        .filter-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            cursor: pointer;
+        }
+
+        .filter-content {
+            display: none;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .custom-date-fields {
+            display: none;
+            grid-column: 1 / -1;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 10px;
+            padding-top: 15px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .custom-date-fields.show {
+            display: grid;
+        }
+
+        /* Service type badges */
+        .service-type-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            margin-right: 5px;
+        }
+
+        .service-type-badge.printing {
+            background: rgba(52, 152, 219, 0.15);
+            color: #3498db;
+            border: 1px solid rgba(52, 152, 219, 0.3);
+        }
+
+        .service-type-badge.digital {
+            background: rgba(155, 89, 182, 0.15);
+            color: #9b59b6;
+            border: 1px solid rgba(155, 89, 182, 0.3);
+        }
+
+        @media (max-width: 768px) {
+            .transaction-details-body {
+                flex-direction: column;
+            }
+            
+            .transaction-summary-item {
+                min-width: 100%;
+            }
+            
+            .transaction-details-container {
+                width: 95%;
+                padding: 15px;
+                max-height: 90vh;
+            }
+
+            .export-filter-group {
+                flex-direction: column;
+            }
+            
+            .filter-content {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container" id="app-container">
+        <main class="main-content">
+            <div class="page-header">
+                <h1><i class="fas fa-coffee"></i> Cafe & Printing Services Report</h1>
+                <div class="header-actions">
+                    <div class="export-filter-group">
+                        <button id="export-cafe-btn" class="btn btn-success">
+                            <i class="fas fa-file-export"></i> Export
+                        </button>
+                        <button id="toggle-filters-btn" class="btn btn-secondary">
+                            <i class="fas fa-filter"></i> Filters
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="page-actions">
+                <div class="search-container">
+                    <i class="fas fa-search search-icon"></i>
+                    <input type="text" id="cafe-search" placeholder="Search transactions...">
+                    <i class="fas fa-times clear-search" id="clear-search"></i>
+                </div>
+            </div>
+
+            <!-- Filter Section -->
+            <div class="filter-section" id="filter-section">
+                <div class="filter-header" id="filter-toggle">
+                    <h3><i class="fas fa-filter"></i> Filter Transaction Data</h3>
+                    <i class="fas fa-chevron-down"></i>
+                </div>
+                <div class="filter-content" id="filter-content">
+                    <div class="form-group">
+                        <label for="date-range">Date Range</label>
+                        <select id="date-range" class="form-control">
+                            <option value="today">Today</option>
+                            <option value="yesterday">Yesterday</option>
+                            <option value="this_week">This Week</option>
+                            <option value="last_week">Last Week</option>
+                            <option value="this_month">This Month</option>
+                            <option value="last_month">Last Month</option>
+                            <option value="this_year">This Year</option>
+                            <option value="last_year">Last Year</option>
+                            <option value="all_time">All Time</option>
+                            <option value="custom">Custom Date Range</option>
+                        </select>
+                    </div>
+                    
+                    <div class="custom-date-fields" id="custom-date-fields">
+                        <div class="form-group">
+                            <label for="start-date">From Date</label>
+                            <input type="date" id="start-date" class="form-control">
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="end-date">To Date</label>
+                            <input type="date" id="end-date" class="form-control">
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="filter-service-type">Service Type</label>
+                        <select id="filter-service-type" class="form-control">
+                            <option value="">All Service Types</option>
+                            <option value="printing">Printing Services</option>
+                            <option value="digital">Digital Services</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="filter-service">Service</label>
+                        <select id="filter-service" class="form-control" disabled>
+                            <option value="">All Services</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="filter-status">Status</label>
+                        <select id="filter-status" class="form-control">
+                            <option value="">All Status</option>
+                            <option value="completed">Completed</option>
+                            <option value="pending">Pending</option>
+                            <option value="cancelled">Cancelled</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <button id="apply-filters" class="btn btn-primary">Apply Filters</button>
+                        <button id="reset-filters" class="btn btn-secondary">Reset</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="table-container">
+                <table class="table cafe-table">
+                    <thead>
+                        <tr>
+                            <th>Transaction Date</th>
+                            <th>Transaction ID</th>
+                            <th>Service Type</th>
+                            <th>Service</th>
+                            <th>Customer</th>
+                            <th>Quantity</th>
+                            <th>Unit Price (₦)</th>
+                            <th>Total (₦)</th>
+                            <th>Cost (₦)</th>
+                            <th>Profit (₦)</th>
+                            <th>Created By</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cafe-data">
+                        <!-- Filled by JavaScript -->
+                    </tbody>
+                </table>
+                
+                <!-- Pagination Controls -->
+                <div class="pagination" id="pagination-controls">
+                    <button id="first-page" disabled>First</button>
+                    <button id="prev-page" disabled>Previous</button>
+                    <span class="pagination-info" id="page-info">Page 1 of 1</span>
+                    <button id="next-page" disabled>Next</button>
+                    <button id="last-page" disabled>Last</button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Transaction Details Modal -->
+    <div class="modal-overlay" id="transaction-details-overlay"></div>
+    <div class="transaction-details-container" id="transaction-details">
+        <div class="transaction-details-header">
+            <h3>Transaction Details</h3>
+            <button id="close-details" class="btn btn-sm btn-secondary">
+                <i class="fas fa-times"></i> Close
+            </button>
+        </div>
+        
+        <div class="transaction-details-body">
+            <div class="transaction-info-section">
+                <div class="transaction-info-item">
+                    <span class="transaction-info-label">Transaction ID:</span>
+                    <span id="detail-transaction-id"></span>
+                </div>
+                <div class="transaction-info-item">
+                    <span class="transaction-info-label">Transaction Date:</span>
+                    <span id="detail-transaction-date"></span>
+                </div>
+                <div class="transaction-info-item">
+                    <span class="transaction-info-label">Service Type:</span>
+                    <span id="detail-service-type"></span>
+                </div>
+                <div class="transaction-info-item">
+                    <span class="transaction-info-label">Status:</span>
+                    <span id="detail-status"></span>
+                </div>
+            </div>
+            
+            <div class="transaction-info-section">
+                <div class="transaction-info-item">
+                    <span class="transaction-info-label">Service:</span>
+                    <span id="detail-service-name"></span>
+                </div>
+                <div class="transaction-info-item">
+                    <span class="transaction-info-label">Quantity:</span>
+                    <span id="detail-quantity"></span>
+                </div>
+                <div class="transaction-info-item">
+                    <span class="transaction-info-label">Unit Price:</span>
+                    <span id="detail-unit-price"></span>
+                </div>
+                <div class="transaction-info-item">
+                    <span class="transaction-info-label">Customer:</span>
+                    <span id="detail-customer-name"></span>
+                </div>
+            </div>
+            
+            <div class="transaction-info-section">
+                <div class="transaction-info-item">
+                    <span class="transaction-info-label">Total Charges:</span>
+                    <span id="detail-total-charges"></span>
+                </div>
+                <div class="transaction-info-item">
+                    <span class="transaction-info-label">Cost Amount:</span>
+                    <span id="detail-cost-amount"></span>
+                </div>
+                <div class="transaction-info-item">
+                    <span class="transaction-info-label">Profit Amount:</span>
+                    <span id="detail-profit-amount"></span>
+                </div>
+                <div class="transaction-info-item">
+                    <span class="transaction-info-label">Created By:</span>
+                    <span id="detail-created-by"></span>
+                </div>
+            </div>
+        </div>
+        
+        <h4>Items Used</h4>
+        <div class="table-container">
+            <table class="table transaction-items-table">
+                <thead>
+                    <tr>
+                        <th>Item Name</th>
+                        <th>Quantity Used</th>
+                        <th>Unit Cost (₦)</th>
+                        <th>Total Cost (₦)</th>
+                    </tr>
+                </thead>
+                <tbody id="items-used-data">
+                    <!-- Filled by JavaScript -->
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="transaction-summary">
+            <div class="transaction-summary-item">
+                <div class="transaction-info-label">Total Revenue:</div>
+                <div class="transaction-info-value" id="summary-revenue"></div>
+            </div>
+            
+            <div class="transaction-summary-item">
+                <div class="transaction-info-label">Total Cost:</div>
+                <div class="transaction-info-value" id="summary-cost"></div>
+            </div>
+            
+            <div class="transaction-summary-item">
+                <div class="transaction-info-label">Total Profit:</div>
+                <div class="transaction-info-value" id="summary-total-profit"></div>
+            </div>
+            
+            <div class="transaction-summary-item">
+                <div class="transaction-info-label">Profit Margin:</div>
+                <div class="transaction-info-value" id="summary-profit-margin"></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+
+    <!-- JavaScript Imports -->
+    <script src="js/common.js"></script>
+    <script src="js/db.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/header-sidebar.js"></script>
+    
+    <script>
+// Cafe Report Manager Class
+function CafeReportManager() {
+    this.transactions = [];
+    this.printingServices = [];
+    this.digitalServices = [];
+    this.items = [];
+    this.users = [];
+    this.filteredTransactions = [];
+    this.currentUserRole = null;
+    this.transactionsUnsubscribe = null;
+    this.printingServicesUnsubscribe = null;
+    this.digitalServicesUnsubscribe = null;
+    this.itemsUnsubscribe = null;
+    
+    // Pagination properties
+    this.currentPage = 1;
+    this.itemsPerPage = 10;
+}
+
+// Helper function to calculate date ranges
+CafeReportManager.prototype.getDateRange = function(rangeType) {
+    var today = new Date();
+    var startDate, endDate;
+    
+    switch(rangeType) {
+        case 'today':
+            startDate = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 0, 0, 0, 0);
+            endDate = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59, 999);
+            break;
+            
+        case 'yesterday':
+            var yesterday = new Date(today);
+            yesterday.setDate(today.getDate() - 1);
+            startDate = new Date(yesterday.getFullYear(), yesterday.getMonth(), yesterday.getDate(), 0, 0, 0, 0);
+            endDate = new Date(yesterday.getFullYear(), yesterday.getMonth(), yesterday.getDate(), 23, 59, 59, 999);
+            break;
+            
+        case 'this_week':
+            var firstDay = new Date(today);
+            var day = today.getDay();
+            var diff = today.getDate() - day + (day === 0 ? -6 : 1);
+            firstDay.setDate(diff);
+            startDate = new Date(firstDay.getFullYear(), firstDay.getMonth(), firstDay.getDate(), 0, 0, 0, 0);
+            endDate = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59, 999);
+            break;
+            
+        case 'last_week':
+            var lastWeek = new Date(today);
+            lastWeek.setDate(today.getDate() - 7);
+            var firstDayLastWeek = new Date(lastWeek);
+            var day = lastWeek.getDay();
+            var diff = lastWeek.getDate() - day + (day === 0 ? -6 : 1);
+            firstDayLastWeek.setDate(diff);
+            startDate = new Date(firstDayLastWeek.getFullYear(), firstDayLastWeek.getMonth(), firstDayLastWeek.getDate(), 0, 0, 0, 0);
+            
+            var lastDayLastWeek = new Date(firstDayLastWeek);
+            lastDayLastWeek.setDate(firstDayLastWeek.getDate() + 6);
+            endDate = new Date(lastDayLastWeek.getFullYear(), lastDayLastWeek.getMonth(), lastDayLastWeek.getDate(), 23, 59, 59, 999);
+            break;
+            
+        case 'this_month':
+            startDate = new Date(today.getFullYear(), today.getMonth(), 1, 0, 0, 0, 0);
+            endDate = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59, 999);
+            break;
+            
+        case 'last_month':
+            var lastMonth = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+            var daysInLastMonth = new Date(lastMonth.getFullYear(), lastMonth.getMonth() + 1, 0).getDate();
+            startDate = new Date(lastMonth.getFullYear(), lastMonth.getMonth(), 1, 0, 0, 0, 0);
+            endDate = new Date(lastMonth.getFullYear(), lastMonth.getMonth(), daysInLastMonth, 23, 59, 59, 999);
+            break;
+            
+        case 'this_year':
+            startDate = new Date(today.getFullYear(), 0, 1, 0, 0, 0, 0);
+            endDate = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59, 999);
+            break;
+            
+        case 'last_year':
+            startDate = new Date(today.getFullYear() - 1, 0, 1, 0, 0, 0, 0);
+            endDate = new Date(today.getFullYear() - 1, 11, 31, 23, 59, 59, 999);
+            break;
+            
+        case 'all_time':
+            return null;
+            
+        default:
+            return null;
+    }
+    
+    return {
+        startDate: startDate,
+        endDate: endDate
+    };
+};
+
+// Method to set date range based on selection
+CafeReportManager.prototype.setDateRange = function(rangeType) {
+    var dateRange = this.getDateRange(rangeType);
+    var dateRangeSelect = document.getElementById('date-range');
+    var customDateFields = document.getElementById('custom-date-fields');
+    var startDateInput = document.getElementById('start-date');
+    var endDateInput = document.getElementById('end-date');
+    
+    dateRangeSelect.value = rangeType;
+    
+    if (rangeType === 'custom') {
+        customDateFields.classList.add('show');
+        
+        if (!startDateInput.value || !endDateInput.value) {
+            var today = new Date();
+            var yesterday = new Date(today);
+            yesterday.setDate(today.getDate() - 1);
+            
+            startDateInput.value = yesterday.toISOString().split('T')[0];
+            endDateInput.value = today.toISOString().split('T')[0];
+        }
+    } else {
+        customDateFields.classList.remove('show');
+        
+        if (dateRange) {
+            startDateInput.value = dateRange.startDate.toISOString().split('T')[0];
+            endDateInput.value = dateRange.endDate.toISOString().split('T')[0];
+        } else if (rangeType === 'all_time') {
+            startDateInput.value = '';
+            endDateInput.value = '';
+        }
+    }
+    
+    return dateRange;
+};
+
+// Authentication and Authorization functions
+CafeReportManager.prototype.checkPermissions = async function() {
+    try {
+        const role = await this.getCurrentUserRole();
+        const allowedRoles = ['admin', 'manager', 'ceo', 'finance manager', 'cafe manager'];
+        if (!allowedRoles.includes(role)) {
+            throw new Error('Insufficient permissions');
+        }
+        this.currentUserRole = role;
+        return true;
+    } catch (error) {
+        showToast('You do not have permission to access cafe reports', 'error');
+        setTimeout(() => {
+            window.location.href = 'index.html';
+        }, 2000);
+        throw error;
+    }
+};
+
+CafeReportManager.prototype.getCurrentUserRole = function() {
+    return new Promise((resolve, reject) => {
+        auth.onAuthStateChanged(async (user) => {
+            if (!user) {
+                resolve(null);
+                return;
+            }
+            
+            try {
+                const cachedUser = sessionStorage.getItem(`user_${user.uid}`);
+                if (cachedUser) {
+                    const userData = JSON.parse(cachedUser);
+                    resolve(userData.role);
+                    return;
+                }
+                
+                const doc = await db.collection('users').doc(user.uid).get();
+                if (doc.exists) {
+                    const userData = doc.data();
+                    sessionStorage.setItem(`user_${user.uid}`, JSON.stringify(userData));
+                    resolve(userData.role);
+                } else {
+                    resolve(null);
+                }
+            } catch (error) {
+                console.error('Error getting user role:', error);
+                resolve(null);
+            }
+        });
+    });
+};
+
+CafeReportManager.prototype.getCreatorName = async function(creatorId, createdByName) {
+    if (createdByName && createdByName !== 'Unknown User') {
+        return createdByName;
+    }
+    
+    if (!creatorId) return createdByName || 'Unknown User';
+    
+    try {
+        const user = this.users.find(u => u.uid === creatorId);
+        if (user) {
+            return user.fullName || 'Unknown User';
+        }
+        
+        const userDoc = await db.collection('users').doc(creatorId).get();
+        if (userDoc.exists) {
+            const userData = userDoc.data();
+            if (!this.users.some(u => u.uid === creatorId)) {
+                this.users.push({ uid: creatorId, ...userData });
+            }
+            return userData.fullName || 'Unknown User';
+        }
+        
+        return createdByName || 'Unknown User';
+    } catch (error) {
+        console.error('Error getting creator name:', error);
+        return createdByName || 'Unknown User';
+    }
+};
+
+CafeReportManager.prototype.initialize = function() {
+    var self = this;
+    return new Promise(function(resolve, reject) {
+        LoadingManager.showPageLoading();
+        
+        self.checkPermissions().then(function() {
+            self.setupEventListeners();
+            return self.loadInitialData();
+        }).then(function() {
+            LoadingManager.hidePageLoading();
+            
+            self.setDateRange('today');
+            self.applyFilters();
+            
+            showToast('Cafe report system ready', 'success');
+            resolve();
+        }).catch(function(error) {
+            console.error('Initialization error:', error);
+            LoadingManager.hidePageLoading();
+            showToast('Failed to initialize cafe report', 'error');
+            reject(error);
+        });
+    });
+};
+
+// Loading Manager
+const LoadingManager = {
+    show: function(element, text = 'Loading...') {
+        if (element) {
+            const originalHTML = element.innerHTML;
+            const originalDisabled = element.disabled;
+            
+            element.dataset.originalHTML = originalHTML;
+            element.dataset.originalDisabled = originalDisabled;
+            
+            element.innerHTML = `<i class="fas fa-spinner fa-spin"></i> ${text}`;
+            element.disabled = true;
+        }
+    },
+    
+    hide: function(element) {
+        if (element && element.dataset.originalHTML) {
+            element.innerHTML = element.dataset.originalHTML;
+            element.disabled = element.dataset.originalDisabled === 'true';
+            
+            delete element.dataset.originalHTML;
+            delete element.dataset.originalDisabled;
+        }
+    },
+    
+    showPageLoading: function() {
+        const loader = document.createElement('div');
+        loader.id = 'page-loader';
+        loader.className = 'page-loader';
+        loader.innerHTML = `
+            <div class="loader-content">
+                <i class="fas fa-spinner fa-spin fa-3x"></i>
+                <p>Loading Cafe Report...</p>
+            </div>
+        `;
+        
+        loader.style.cssText = `
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            color: white;
+            font-size: 1.2rem;
+        `;
+        
+        document.body.appendChild(loader);
+    },
+    
+    hidePageLoading: function() {
+        const loader = document.getElementById('page-loader');
+        if (loader) {
+            loader.remove();
+        }
+    }
+};
+
+CafeReportManager.prototype.loadInitialData = function() {
+    var self = this;
+    return Promise.all([
+        this.loadTransactions(),
+        this.loadPrintingServices(),
+        this.loadDigitalServices(),
+        this.loadItems(),
+        this.loadUsers()
+    ]).then(function() {
+        self.setupRealTimeListeners();
+        self.populateServiceFilter();
+        return Promise.resolve();
+    }).catch(function(error) {
+        console.error('Error loading initial data:', error);
+        throw new Error('Failed to load initial data: ' + error.message);
+    });
+};
+
+CafeReportManager.prototype.loadTransactions = function() {
+    var self = this;
+    return new Promise(function(resolve, reject) {
+        db.collection('database').doc('cafe').collection('printing_transactions').get()
+            .then(function(snapshot) {
+                var processPromises = snapshot.docs.map(function(doc) {
+                    var transaction = { id: doc.id, ...doc.data() };
+                    return self.processSingleTransaction(transaction);
+                });
+                
+                return Promise.all(processPromises);
+            })
+            .then(function(processedTransactions) {
+                self.transactions = processedTransactions.sort(function(a, b) {
+                    var dateA = new Date(a.createdAt || 0);
+                    var dateB = new Date(b.createdAt || 0);
+                    return dateB - dateA;
+                });
+                resolve();
+            })
+            .catch(reject);
+    });
+};
+
+CafeReportManager.prototype.loadPrintingServices = function() {
+    var self = this;
+    return new Promise(function(resolve, reject) {
+        db.collection('database').doc('cafe').collection('printingServices').get()
+            .then(function(snapshot) {
+                self.printingServices = snapshot.docs.map(function(doc) {
+                    return { id: doc.id, ...doc.data() };
+                });
+                resolve();
+            })
+            .catch(reject);
+    });
+};
+
+CafeReportManager.prototype.loadDigitalServices = function() {
+    var self = this;
+    return new Promise(function(resolve, reject) {
+        db.collection('database').doc('cafe').collection('digitalServices').get()
+            .then(function(snapshot) {
+                self.digitalServices = snapshot.docs.map(function(doc) {
+                    return { id: doc.id, ...doc.data() };
+                });
+                resolve();
+            })
+            .catch(reject);
+    });
+};
+
+CafeReportManager.prototype.loadItems = function() {
+    var self = this;
+    return new Promise(function(resolve, reject) {
+        db.collection('database').doc('cafe').collection('items').get()
+            .then(function(snapshot) {
+                self.items = snapshot.docs.map(function(doc) {
+                    return { id: doc.id, ...doc.data() };
+                });
+                resolve();
+            })
+            .catch(reject);
+    });
+};
+
+CafeReportManager.prototype.loadUsers = function() {
+    var self = this;
+    return new Promise(function(resolve, reject) {
+        db.collection('users').get()
+            .then(function(snapshot) {
+                self.users = snapshot.docs.map(function(doc) {
+                    return { uid: doc.id, ...doc.data() };
+                });
+                resolve();
+            })
+            .catch(reject);
+    });
+};
+
+CafeReportManager.prototype.processSingleTransaction = function(transaction) {
+    var self = this;
+    
+    var service = null;
+    var itemsUsedDetails = [];
+    var totalItemsCost = 0;
+    
+    // Get service details based on service type
+    if (transaction.serviceType === 'printing') {
+        service = this.printingServices.find(function(s) {
+            return s.id === transaction.service.id;
+        });
+    } else if (transaction.serviceType === 'digital') {
+        service = this.digitalServices.find(function(s) {
+            return s.id === transaction.service.id;
+        });
+    }
+    
+    transaction.serviceName = service ? service.name : 'Unknown Service';
+    transaction.serviceDescription = service ? service.description : '';
+    
+    // Calculate items used cost
+    if (transaction.itemsUsed && transaction.itemsUsed.length > 0) {
+        itemsUsedDetails = transaction.itemsUsed.map(function(itemUsed) {
+            var item = self.items.find(function(i) {
+                return i.id === itemUsed.id;
+            });
+            
+            var itemCost = item ? parseFloat(item.cost || 0) : 0;
+            var itemTotalCost = itemCost * itemUsed.quantity;
+            totalItemsCost += itemTotalCost;
+            
+            return {
+                name: item ? item.name : 'Unknown Item',
+                quantity: itemUsed.quantity,
+                unitCost: itemCost,
+                totalCost: itemTotalCost
+            };
+        });
+    }
+    
+    // Calculate total cost (40% profit, 60% cost split)
+    var totalCharges = parseFloat(transaction.totalCharges || 0);
+    var profitAmount = parseFloat(transaction.profitAmount || (totalCharges * 0.4));
+    var costAmount = parseFloat(transaction.costAmount || (totalCharges * 0.6));
+    
+    transaction.itemsUsedDetails = itemsUsedDetails;
+    transaction.totalItemsCost = totalItemsCost;
+    transaction.totalCharges = totalCharges;
+    transaction.profitAmount = profitAmount;
+    transaction.costAmount = costAmount;
+    transaction.profitMargin = totalCharges > 0 ? ((profitAmount / totalCharges) * 100).toFixed(2) + '%' : '0%';
+    
+    return this.getCreatorName(transaction.createdBy, transaction.createdByName)
+        .then(function(creatorName) {
+            transaction.creatorName = creatorName;
+            return transaction;
+        });
+};
+
+CafeReportManager.prototype.setupRealTimeListeners = function() {
+    var self = this;
+    
+    // Real-time listener for transactions
+    this.transactionsUnsubscribe = db.collection('database').doc('cafe').collection('printing_transactions')
+        .onSnapshot(function(snapshot) {
+            var processPromises = [];
+            
+            snapshot.docChanges().forEach(function(change) {
+                if (change.type === 'added' || change.type === 'modified') {
+                    const transaction = { id: change.doc.id, ...change.doc.data() };
+                    var processPromise = self.processSingleTransaction(transaction)
+                        .then(function(processedTransaction) {
+                            const index = self.transactions.findIndex(t => t.id === transaction.id);
+                            if (index !== -1) {
+                                self.transactions[index] = processedTransaction;
+                            } else {
+                                self.transactions.push(processedTransaction);
+                            }
+                            return processedTransaction;
+                        });
+                    
+                    processPromises.push(processPromise);
+                } else if (change.type === 'removed') {
+                    const transactionId = change.doc.id;
+                    self.transactions = self.transactions.filter(t => t.id !== transactionId);
+                }
+            });
+            
+            Promise.all(processPromises).then(function() {
+                self.transactions.sort(function(a, b) {
+                    var dateA = new Date(a.createdAt || 0);
+                    var dateB = new Date(b.createdAt || 0);
+                    return dateB - dateA;
+                });
+                self.applyFilters();
+            });
+        }, function(error) {
+            console.error('Transactions real-time listener error:', error);
+        });
+    
+    // Real-time listeners for services and items can be added here if needed
+};
+
+CafeReportManager.prototype.renderTransactionsTable = function() {
+    var self = this;
+    var tbody = document.getElementById('cafe-data');
+    tbody.innerHTML = '';
+
+    if (this.filteredTransactions.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="11">No transactions found for the selected filters</td></tr>';
+        this.updatePaginationControls();
+        return;
+    }
+
+    // Calculate pagination
+    const startIndex = (this.currentPage - 1) * this.itemsPerPage;
+    const endIndex = Math.min(startIndex + this.itemsPerPage, this.filteredTransactions.length);
+    const transactionsToShow = this.filteredTransactions.slice(startIndex, endIndex);
+
+    transactionsToShow.forEach(function(transaction) {
+        var row = document.createElement('tr');
+        row.dataset.id = transaction.id;
+        row.innerHTML = `
+            <td>${formatDate(transaction.createdAt)}</td>
+            <td>${transaction.id}</td>
+            <td>
+                <span class="service-type-badge ${transaction.serviceType}">
+                    ${transaction.serviceType === 'printing' ? 'Printing' : 'Digital'}
+                </span>
+            </td>
+            <td>${transaction.serviceName}</td>
+            <td>${transaction.customerName || 'Walk-in Customer'}</td>
+            <td>${transaction.quantity || 1}</td>
+            <td>${formatCurrency(transaction.chargePerUnit || 0)}</td>
+            <td>${formatCurrency(transaction.totalCharges || 0)}</td>
+            <td>${formatCurrency(transaction.costAmount || 0)}</td>
+            <td class="${transaction.profitAmount >= 0 ? 'text-success' : 'text-danger'}">
+                ${formatCurrency(transaction.profitAmount || 0)}
+            </td>
+            <td>${transaction.creatorName || 'Unknown User'}</td>
+        `;
+        tbody.appendChild(row);
+    });
+
+    tbody.addEventListener('click', function(e) {
+        var row = e.target.closest('tr');
+        if (row) {
+            var transactionId = row.dataset.id;
+            self.showTransactionDetails(transactionId);
+        }
+    });
+
+    this.updatePaginationControls();
+};
+
+CafeReportManager.prototype.showTransactionDetails = function(transactionId) {
+    var transaction = this.transactions.find(function(t) {
+        return t.id === transactionId;
+    });
+    if (!transaction) return;
+
+    document.getElementById('detail-transaction-id').textContent = transaction.id;
+    document.getElementById('detail-transaction-date').textContent = formatDate(transaction.createdAt);
+    document.getElementById('detail-service-type').innerHTML = `
+        <span class="service-type-badge ${transaction.serviceType}">
+            ${transaction.serviceType === 'printing' ? 'Printing Service' : 'Digital Service'}
+        </span>
+    `;
+    document.getElementById('detail-status').innerHTML = `
+        <span class="status-badge status-${transaction.status || 'completed'}">
+            ${transaction.status || 'completed'}
+        </span>
+    `;
+    document.getElementById('detail-service-name').textContent = transaction.serviceName;
+    document.getElementById('detail-quantity').textContent = transaction.quantity || 1;
+    document.getElementById('detail-unit-price').textContent = formatCurrency(transaction.chargePerUnit || 0);
+    document.getElementById('detail-customer-name').textContent = transaction.customerName || 'Walk-in Customer';
+    document.getElementById('detail-total-charges').textContent = formatCurrency(transaction.totalCharges || 0);
+    document.getElementById('detail-cost-amount').textContent = formatCurrency(transaction.costAmount || 0);
+    document.getElementById('detail-profit-amount').textContent = formatCurrency(transaction.profitAmount || 0);
+    document.getElementById('detail-profit-amount').className = transaction.profitAmount >= 0 ? 'text-success' : 'text-danger';
+    document.getElementById('detail-created-by').textContent = transaction.creatorName || 'Unknown User';
+
+    this.renderItemsUsedTable(transaction);
+    
+    // Update summary
+    document.getElementById('summary-revenue').textContent = formatCurrency(transaction.totalCharges || 0);
+    document.getElementById('summary-cost').textContent = formatCurrency(transaction.costAmount || 0);
+    document.getElementById('summary-total-profit').textContent = formatCurrency(transaction.profitAmount || 0);
+    document.getElementById('summary-total-profit').className = transaction.profitAmount >= 0 ? 'text-success' : 'text-danger';
+    document.getElementById('summary-profit-margin').textContent = transaction.profitMargin || '0%';
+    
+    // Show modal overlay and details
+    document.getElementById('transaction-details-overlay').style.display = 'block';
+    document.getElementById('transaction-details').style.display = 'block';
+};
+
+CafeReportManager.prototype.renderItemsUsedTable = function(transaction) {
+    var tbody = document.getElementById('items-used-data');
+    tbody.innerHTML = '';
+
+    if (transaction.itemsUsedDetails && transaction.itemsUsedDetails.length > 0) {
+        transaction.itemsUsedDetails.forEach(function(item) {
+            var row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${item.name}</td>
+                <td>${item.quantity}</td>
+                <td>${formatCurrency(item.unitCost)}</td>
+                <td>${formatCurrency(item.totalCost)}</td>
+            `;
+            tbody.appendChild(row);
+        });
+        
+        // Add total row
+        var totalRow = document.createElement('tr');
+        totalRow.style.fontWeight = 'bold';
+        totalRow.innerHTML = `
+            <td colspan="3">Total Items Cost</td>
+            <td>${formatCurrency(transaction.totalItemsCost || 0)}</td>
+        `;
+        tbody.appendChild(totalRow);
+    } else {
+        tbody.innerHTML = '<tr><td colspan="4">No items used in this transaction</td></tr>';
+    }
+};
+
+CafeReportManager.prototype.populateServiceFilter = function() {
+    var self = this;
+    var select = document.getElementById('filter-service');
+    select.innerHTML = '<option value="">All Services</option>';
+    
+    // Combine printing and digital services
+    var allServices = [...this.printingServices, ...this.digitalServices];
+    
+    allServices.forEach(function(service) {
+        var option = document.createElement('option');
+        option.value = service.id;
+        option.textContent = service.name;
+        select.appendChild(option);
+    });
+};
+
+CafeReportManager.prototype.updateServiceFilter = function(serviceType) {
+    var select = document.getElementById('filter-service');
+    select.innerHTML = '<option value="">All Services</option>';
+    
+    if (serviceType === 'printing') {
+        select.disabled = false;
+        this.printingServices.forEach(function(service) {
+            var option = document.createElement('option');
+            option.value = service.id;
+            option.textContent = service.name;
+            select.appendChild(option);
+        });
+    } else if (serviceType === 'digital') {
+        select.disabled = false;
+        this.digitalServices.forEach(function(service) {
+            var option = document.createElement('option');
+            option.value = service.id;
+            option.textContent = service.name;
+            select.appendChild(option);
+        });
+    } else {
+        select.disabled = false;
+        var allServices = [...this.printingServices, ...this.digitalServices];
+        allServices.forEach(function(service) {
+            var option = document.createElement('option');
+            option.value = service.id;
+            option.textContent = service.name;
+            select.appendChild(option);
+        });
+    }
+};
+
+CafeReportManager.prototype.applyFilters = function() {
+    var self = this;
+    var dateRangeType = document.getElementById('date-range').value;
+    
+    var startDate = document.getElementById('start-date').value;
+    var endDate = document.getElementById('end-date').value;
+    var serviceTypeFilter = document.getElementById('filter-service-type').value;
+    var serviceFilter = document.getElementById('filter-service').value;
+    var statusFilter = document.getElementById('filter-status').value;
+    
+    // Apply date filtering
+    var dateRange = null;
+    if (dateRangeType === 'custom' && startDate && endDate) {
+        var start = new Date(startDate);
+        var end = new Date(endDate);
+        
+        dateRange = {
+            startDate: new Date(start.getFullYear(), start.getMonth(), start.getDate(), 0, 0, 0, 0),
+            endDate: new Date(end.getFullYear(), end.getMonth(), end.getDate(), 23, 59, 59, 999)
+        };
+    } else if (dateRangeType !== 'all_time') {
+        dateRange = this.getDateRange(dateRangeType);
+    }
+    
+    // Filter transactions
+    this.filteredTransactions = this.transactions.filter(function(transaction) {
+        var transactionDate = new Date(transaction.createdAt);
+        
+        // Check if date is within range
+        var matchesDate = true;
+        if (dateRange) {
+            matchesDate = transactionDate >= dateRange.startDate && transactionDate <= dateRange.endDate;
+        }
+        
+        // Check service type
+        var matchesServiceType = !serviceTypeFilter || transaction.serviceType === serviceTypeFilter;
+        
+        // Check specific service
+        var matchesService = !serviceFilter || transaction.service.id === serviceFilter;
+        
+        // Check status
+        var matchesStatus = !statusFilter || transaction.status === statusFilter;
+        
+        return matchesDate && matchesServiceType && matchesService && matchesStatus;
+    });
+    
+    // Reset to first page when applying filters
+    this.currentPage = 1;
+    this.renderTransactionsTable();
+    
+    var dateRangeText = dateRangeType === 'all_time' ? 'All Time' : 
+                       dateRangeType.charAt(0).toUpperCase() + dateRangeType.slice(1).replace('_', ' ');
+    
+    if (this.filteredTransactions.length > 0) {
+        showToast('Filters applied for ' + dateRangeText + ' successfully', 'success');
+    } else {
+        showToast('No data found for ' + dateRangeText, 'warning');
+    }
+};
+
+CafeReportManager.prototype.resetFilters = function() {
+    this.setDateRange('today');
+    
+    document.getElementById('filter-service-type').value = '';
+    document.getElementById('filter-service').value = '';
+    document.getElementById('filter-service').disabled = false;
+    document.getElementById('filter-status').value = '';
+    
+    this.updateServiceFilter('');
+    
+    this.currentPage = 1;
+    this.applyFilters();
+    
+    showToast('Filters reset to today', 'success');
+};
+
+CafeReportManager.prototype.toggleFilters = function() {
+    var filterContent = document.getElementById('filter-content');
+    var icon = document.querySelector('#filter-toggle .fa-chevron-down');
+    
+    if (filterContent.style.display === 'none' || filterContent.style.display === '') {
+        filterContent.style.display = 'grid';
+        icon.classList.remove('fa-chevron-down');
+        icon.classList.add('fa-chevron-up');
+    } else {
+        filterContent.style.display = 'none';
+        icon.classList.remove('fa-chevron-up');
+        icon.classList.add('fa-chevron-down');
+    }
+};
+
+CafeReportManager.prototype.setupEventListeners = function() {
+    var self = this;
+    
+    // Filter toggle
+    document.getElementById('filter-toggle').addEventListener('click', function() {
+        self.toggleFilters();
+    });
+    
+    // Date range change
+    document.getElementById('date-range').addEventListener('change', function() {
+        self.setDateRange(this.value);
+    });
+    
+    // Service type change updates service filter
+    document.getElementById('filter-service-type').addEventListener('change', function() {
+        self.updateServiceFilter(this.value);
+    });
+    
+    // Apply and reset filters
+    document.getElementById('apply-filters').addEventListener('click', function() {
+        self.applyFilters();
+    });
+    
+    document.getElementById('reset-filters').addEventListener('click', function() {
+        self.resetFilters();
+    });
+    
+    // Search functionality
+    document.getElementById('cafe-search').addEventListener('input', function(e) {
+        self.handleSearch(e.target.value);
+    });
+    
+    document.getElementById('clear-search').addEventListener('click', function() {
+        document.getElementById('cafe-search').value = '';
+        self.handleSearch('');
+    });
+    
+    // Export functionality
+    document.getElementById('export-cafe-btn').addEventListener('click', function() {
+        self.handleExport();
+    });
+    
+    // Toggle filters button (in header)
+    document.getElementById('toggle-filters-btn').addEventListener('click', function() {
+        self.toggleFilters();
+    });
+    
+    // Transaction details modal
+    document.getElementById('close-details').addEventListener('click', function() {
+        document.getElementById('transaction-details-overlay').style.display = 'none';
+        document.getElementById('transaction-details').style.display = 'none';
+    });
+    
+    document.getElementById('transaction-details-overlay').addEventListener('click', function() {
+        document.getElementById('transaction-details-overlay').style.display = 'none';
+        document.getElementById('transaction-details').style.display = 'none';
+    });
+    
+    // Pagination event listeners
+    document.getElementById('first-page').addEventListener('click', function() {
+        self.goToPage(1);
+    });
+    
+    document.getElementById('prev-page').addEventListener('click', function() {
+        self.goToPage(self.currentPage - 1);
+    });
+    
+    document.getElementById('next-page').addEventListener('click', function() {
+        self.goToPage(self.currentPage + 1);
+    });
+    
+    document.getElementById('last-page').addEventListener('click', function() {
+        const totalPages = Math.ceil(self.filteredTransactions.length / self.itemsPerPage);
+        self.goToPage(totalPages);
+    });
+};
+
+CafeReportManager.prototype.handleSearch = function(searchTerm) {
+    var rows = document.querySelectorAll('#cafe-data tr');
+    var term = searchTerm.toLowerCase();
+    
+    rows.forEach(function(row) {
+        var rowText = Array.from(row.cells)
+            .map(function(cell) {
+                return cell.textContent.toLowerCase();
+            })
+            .join(' ');
+        row.style.display = rowText.includes(term) ? '' : 'none';
+    });
+    
+    document.getElementById('clear-search').style.display = term ? 'block' : 'none';
+};
+
+CafeReportManager.prototype.handleExport = function() {
+    var self = this;
+    
+    this.showExportDialog('format', {
+        title: 'Select Export Format',
+        options: [
+            { value: 'csv', icon: 'fa-file-csv', label: 'CSV' },
+            { value: 'pdf', icon: 'fa-file-pdf', label: 'PDF' }
+        ]
+    }).then(function(format) {
+        if (!format) return;
+        
+        return confirmAction(
+            'Export cafe transactions data as ' + format.toUpperCase() + '?',
+            { title: 'Confirm Export' }
+        ).then(function(confirmed) {
+            if (!confirmed) return;
+            
+            return self.performExport(format).then(function(success) {
+                if (!success) throw new Error('Export failed');
+                showToast('Cafe transactions data exported as ' + format.toUpperCase() + ' successfully', 'success');
+            });
+        });
+    }).catch(function(error) {
+        console.error('Export error:', error);
+        showToast('Export failed: ' + error.message, 'error');
+    });
+};
+
+CafeReportManager.prototype.performExport = function(format) {
+    var self = this;
+    return new Promise(function(resolve, reject) {
+        var transactionsToExport = self.filteredTransactions.length > 0 ? self.filteredTransactions : self.transactions;
+        
+        if (transactionsToExport.length === 0) {
+            reject(new Error('No data available for export'));
+            return;
+        }
+
+        var headers = [
+            'Transaction Date', 'Transaction ID', 'Service Type', 'Service', 
+            'Customer', 'Quantity', 'Unit Price', 'Total', 'Cost', 'Profit', 'Created By', 'Status'
+        ];
+
+        var data = transactionsToExport.map(function(transaction) {
+            return {
+                'Transaction Date': formatDate(transaction.createdAt),
+                'Transaction ID': transaction.id,
+                'Service Type': transaction.serviceType === 'printing' ? 'Printing Service' : 'Digital Service',
+                'Service': transaction.serviceName,
+                'Customer': transaction.customerName || 'Walk-in Customer',
+                'Quantity': transaction.quantity || 1,
+                'Unit Price': formatCurrency(transaction.chargePerUnit || 0),
+                'Total': formatCurrency(transaction.totalCharges || 0),
+                'Cost': formatCurrency(transaction.costAmount || 0),
+                'Profit': formatCurrency(transaction.profitAmount || 0),
+                'Created By': transaction.creatorName || 'Unknown User',
+                'Status': transaction.status || 'completed'
+            };
+        });
+
+        if (format === 'csv') {
+            self.exportToCSV(data, headers).then(resolve).catch(reject);
+        } else if (format === 'pdf') {
+            self.exportToPDF(data, headers).then(resolve).catch(reject);
+        } else {
+            reject(new Error('Unsupported export format'));
+        }
+    });
+};
+
+CafeReportManager.prototype.exportToCSV = function(data, headers) {
+    var self = this;
+    return new Promise(function(resolve, reject) {
+        try {
+            var csvRows = [];
+            csvRows.push(headers.join(','));
+            
+            data.forEach(function(item) {
+                var row = headers.map(function(header) {
+                    var value = item[header] || '';
+                    if (typeof value === 'string') {
+                        value = value.replace(/"/g, '""');
+                        if (value.includes(',')) value = '"' + value + '"';
+                    }
+                    return value;
+                });
+                csvRows.push(row.join(','));
+            });
+
+            var blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            self.downloadFile(blob, 'cafe-report-' + new Date().toISOString().slice(0, 10) + '.csv')
+                .then(function() { resolve(true); })
+                .catch(reject);
+        } catch (error) {
+            reject(error);
+        }
+    });
+};
+
+CafeReportManager.prototype.exportToPDF = function(data, headers) {
+    var self = this;
+    return new Promise(function(resolve, reject) {
+        self.loadPDFLibrary().then(function() {
+            var jsPDF = window.jspdf.jsPDF;
+            var doc = new jsPDF();
+            
+            doc.setFontSize(18);
+            doc.text('Cafe & Printing Services Report', 14, 15);
+            doc.setFontSize(10);
+            doc.text('Generated on: ' + new Date().toLocaleString(), 14, 22);
+            
+            var tableData = data.map(function(item) {
+                return headers.map(function(header) {
+                    return item[header] || '';
+                });
+            });
+
+            doc.autoTable({
+                head: [headers],
+                body: tableData,
+                startY: 30,
+                styles: { 
+                    fontSize: 8,
+                    cellPadding: 2,
+                    overflow: 'linebreak'
+                },
+                headStyles: { 
+                    fillColor: [67, 97, 238],
+                    textColor: 255,
+                    fontStyle: 'bold'
+                },
+                columnStyles: {
+                    0: { cellWidth: 25 },
+                    1: { cellWidth: 30 },
+                    2: { cellWidth: 20 },
+                    3: { cellWidth: 30 },
+                    4: { cellWidth: 25 },
+                    5: { cellWidth: 15 },
+                    6: { cellWidth: 20 },
+                    7: { cellWidth: 20 },
+                    8: { cellWidth: 20 },
+                    9: { cellWidth: 20 },
+                    10: { cellWidth: 25 },
+                    11: { cellWidth: 20 }
+                }
+            });
+
+            doc.save('cafe-report-' + new Date().toISOString().slice(0, 10) + '.pdf');
+            resolve(true);
+        }).catch(reject);
+    });
+};
+
+CafeReportManager.prototype.loadPDFLibrary = function() {
+    return new Promise(function(resolve, reject) {
+        if (window.jspdf) {
+            resolve();
+            return;
+        }
+
+        var script = document.createElement('script');
+        script.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+        script.onload = resolve;
+        script.onerror = function() {
+            reject(new Error('Failed to load PDF library'));
+        };
+        document.head.appendChild(script);
+    });
+};
+
+CafeReportManager.prototype.downloadFile = function(blob, filename) {
+    return new Promise(function(resolve) {
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        
+        setTimeout(function() {
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            resolve();
+        }, 100);
+    });
+};
+
+CafeReportManager.prototype.showExportDialog = function(type, options) {
+    return new Promise(function(resolve) {
+        var modal = document.createElement('div');
+        modal.className = 'export-dialog-overlay';
+        modal.innerHTML = `
+            <div class="export-dialog">
+                <div class="export-header">
+                    <h3>${options.title}</h3>
+                </div>
+                <div class="export-options">
+                    ${options.options.map(function(opt) {
+                        return `<button class="btn btn-info export-option" data-value="${opt.value}">
+                            <i class="fas ${opt.icon}"></i> ${opt.label}
+                        </button>`;
+                    }).join('')}
+                </div>
+                <div class="export-footer">
+                    <button class="btn btn-danger cancel-export">Cancel</button>
+                </div>
+            </div>
+        `;
+
+        document.body.appendChild(modal);
+
+        var cleanup = function() {
+            document.body.removeChild(modal);
+        };
+
+        modal.querySelectorAll('.export-option').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                cleanup();
+                resolve(btn.dataset.value);
+            });
+        });
+
+        modal.querySelector('.cancel-export').addEventListener('click', function() {
+            cleanup();
+            resolve(null);
+        });
+    });
+};
+
+// Pagination methods
+CafeReportManager.prototype.goToPage = function(pageNumber) {
+    const totalPages = Math.ceil(this.filteredTransactions.length / this.itemsPerPage);
+    
+    if (pageNumber < 1 || pageNumber > totalPages) return;
+    
+    this.currentPage = pageNumber;
+    this.renderTransactionsTable();
+};
+
+CafeReportManager.prototype.updatePaginationControls = function() {
+    const totalPages = Math.ceil(this.filteredTransactions.length / this.itemsPerPage);
+    const startIndex = (this.currentPage - 1) * this.itemsPerPage + 1;
+    const endIndex = Math.min(this.currentPage * this.itemsPerPage, this.filteredTransactions.length);
+    
+    // Update page info
+    document.getElementById('page-info').textContent = 
+        `Page ${this.currentPage} of ${totalPages} (${startIndex}-${endIndex} of ${this.filteredTransactions.length})`;
+    
+    // Update button states
+    document.getElementById('first-page').disabled = this.currentPage === 1;
+    document.getElementById('prev-page').disabled = this.currentPage === 1;
+    document.getElementById('next-page').disabled = this.currentPage === totalPages;
+    document.getElementById('last-page').disabled = this.currentPage === totalPages;
+};
+
+// Cleanup real-time listeners when leaving page
+window.addEventListener('beforeunload', function() {
+    const cafeReportManager = window.cafeReportManager;
+    if (cafeReportManager) {
+        if (cafeReportManager.transactionsUnsubscribe) {
+            cafeReportManager.transactionsUnsubscribe();
+        }
+    }
+});
+
+// Initialize when DOM is loaded
+document.addEventListener('DOMContentLoaded', function() {
+    if (typeof firebase === 'undefined' || !firebase.apps.length) {
+        showToast('Firebase not initialized. Please check your connection.', 'error');
+        return;
+    }
+    
+    var cafeReportManager = new CafeReportManager();
+    cafeReportManager.initialize().then(function() {
+        window.cafeReportManager = cafeReportManager;
+    }).catch(function(error) {
+        console.error('Initialization error:', error);
+        showToast('Failed to initialize cafe report system', 'error');
+    });
+});
+    </script>
+</body>
+</html>

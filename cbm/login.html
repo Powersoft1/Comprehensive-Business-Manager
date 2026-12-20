@@ -1,0 +1,1636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Login</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+    <link rel="stylesheet" href="css/style.css">
+
+    <style>
+        html, body { height: 100%; overflow: hidden; }
+        .app-container * { margin: 0; padding: 0; box-sizing: border-box; }
+        .app-container {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0e1a;
+        }
+
+        /* Animated background */
+        .bg-animation { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+        .bg-animation .circle {
+            position: absolute; border-radius: 50%;
+            background: radial-gradient(circle, rgba(67, 97, 238, 0.08) 0%, transparent 70%);
+            animation: float 22s infinite ease-in-out;
+        }
+        .bg-animation .circle:nth-child(1) { width: 620px; height: 620px; top: -220px; right: -220px; }
+        .bg-animation .circle:nth-child(2) { width: 420px; height: 420px; bottom: -120px; left: -120px; animation-delay: -6s; }
+        .bg-animation .circle:nth-child(3) { width: 320px; height: 320px; top: 50%; left: 50%; transform: translate(-50%, -50%); animation-delay: -12s; }
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            25% { transform: translate(30px, -40px) scale(1.1); }
+            50% { transform: translate(-20px, 20px) scale(0.9); }
+            75% { transform: translate(40px, 30px) scale(1.05); }
+        }
+
+        /* Loading screen */
+        .loading-screen {
+            position: fixed; inset: 0;
+            background: linear-gradient(135deg, #f5f7fa 0%, #e4e9f2 100%);
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+            z-index: 10000;
+            transition: opacity .8s ease, visibility .8s ease;
+            overflow: hidden;
+        }
+        .loading-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+        .loading-screen .bg-image-wrapper {
+            position: absolute; inset: 0;
+            display: flex; align-items: center; justify-content: center; z-index: 1; overflow: hidden;
+        }
+        .loading-screen .bg-image { width: 100%; height: 100%; object-fit: cover; opacity: .08; filter: blur(3px); }
+        .loading-screen .bg-overlay {
+            position: absolute; inset: 0;
+            background: linear-gradient(to bottom, #f5f7fa0d 0%, #e4e9f21a 50%, #f5f7fa26 100%);
+            z-index: 2;
+        }
+        .loading-screen .content {
+            position: relative; z-index: 10;
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center; padding: 20px;
+        }
+        .loading-screen .brand-name {
+            font-size: 28px; font-weight: 700; color: #1a1a3e;
+            letter-spacing: 2px; margin-bottom: 20px;
+            text-shadow: 0 2px 20px rgba(67, 97, 238, .1);
+            text-align: center;
+        }
+        .loading-screen .brand-name .highlight { color: #4361ee; }
+        .loading-screen .brand-name .dot { color: #f72585; }
+        .loading-screen .rotating-container { width: 100px; height: 100px; margin-bottom: 20px; position: relative; }
+        .loading-screen .rotating-container::before {
+            content: ''; position: absolute; inset: -6px; border-radius: 50%;
+            background: conic-gradient(from 0deg, #4361ee, #4cc9f0, #2ecc71, #f72585, #4361ee);
+            animation: spin 3s linear infinite; opacity: .15;
+        }
+        .loading-screen .rotating-logo {
+            width: 100px; height: 100px; border-radius: 50%; object-fit: cover;
+            animation: pulse 2s ease-in-out infinite;
+            border: 3px solid rgba(67, 97, 238, .2);
+            padding: 6px; background: rgba(255,255,255,.8);
+            box-shadow: 0 10px 40px rgba(67, 97, 238, .1);
+            backdrop-filter: blur(10px); position: relative; z-index: 1;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+
+        .progress-container {
+            width: 280px; max-width: 80%; height: 6px;
+            background: rgba(0,0,0,.06); border-radius: 10px; overflow: hidden; margin-top: 15px;
+        }
+        .progress-bar {
+            height: 100%; width: 0%; border-radius: 10px;
+            background: linear-gradient(90deg, #4361ee 0%, #4cc9f0 25%, #2ecc71 50%, #f72585 75%, #f8961e 100%);
+            background-size: 200% 100%; animation: progressGlow 2s ease-in-out infinite;
+            transition: width .3s ease;
+        }
+        @keyframes progressGlow { 0% { background-position: 0 0; } 100% { background-position: 200% 0; } }
+        .progress-text { font-size: 12px; color: #2c3e50; margin-top: 8px; font-weight: 500; letter-spacing: .5px; }
+        .loading-screen .footer {
+            position: absolute; bottom: 30px; left: 0; width: 100%;
+            display: flex; align-items: center; justify-content: center;
+            gap: 12px; padding: 0 20px; z-index: 10;
+        }
+        .loading-screen .footer .powersoft-logo {
+            width: 30px; height: 30px; border-radius: 50%; object-fit: cover;
+            border: 2px solid rgba(67, 97, 238, .1);
+        }
+        .loading-screen .footer .footer-text { font-size: 12px; color: #2c3e50; letter-spacing: 1px; }
+        .loading-screen .footer .footer-text .company { color: #4361ee; font-weight: 600; }
+
+        /* Login wrapper */
+        .login-wrapper {
+            position: relative; z-index: 1;
+            width: 100%; height: 100vh;
+            display: none; align-items: center; justify-content: center;
+            padding: 20px;
+        }
+        .login-wrapper.visible { display: flex; }
+
+        .login-card {
+            background: rgba(255, 255, 255, .92);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            border-radius: 24px;
+            padding: 40px 36px;
+            width: 100%; max-width: 500px;
+            max-height: 92vh;
+            overflow-y: auto;
+            border: 1px solid rgba(255,255,255,.6);
+            box-shadow: 0 25px 80px rgba(0,0,0,.1);
+            position: relative;
+            animation: cardIn .55s cubic-bezier(.4,0,.2,1);
+        }
+        .login-card::-webkit-scrollbar { width: 5px; }
+        .login-card::-webkit-scrollbar-track { background: transparent; }
+        .login-card::-webkit-scrollbar-thumb { background: rgba(67,97,238,.25); border-radius: 3px; }
+        @keyframes cardIn { from { opacity: 0; transform: translateY(24px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+        .brand-header { text-align: center; margin-bottom: 28px; position: relative; }
+        .brand-header .logo-container {
+            display: flex; align-items: center; justify-content: center;
+            gap: 12px; margin-bottom: 8px;
+        }
+        .brand-header .logo-container img {
+            width: 48px; height: 48px; border-radius: 50%; object-fit: cover;
+            border: 2px solid rgba(67,97,238,.2);
+            box-shadow: 0 6px 20px rgba(67,97,238,.12);
+        }
+        .brand-header .logo-container .brand-text {
+            font-size: 20px; font-weight: 700; color: #1a1a3e; letter-spacing: .5px;
+            text-align: left; line-height: 1.2;
+        }
+        .brand-header .logo-container .brand-text .highlight { color: #4361ee; }
+        .brand-header .logo-container .brand-text small {
+            display: block; font-size: .7rem; color: #8d99ae;
+            font-weight: 400; letter-spacing: 1px; margin-top: 3px;
+        }
+        .brand-header .subtitle {
+            font-size: 12px; color: #8d99ae;
+            font-weight: 300; letter-spacing: 2px; text-transform: uppercase;
+        }
+        .brand-header .divider {
+            width: 60px; height: 2px;
+            background: linear-gradient(90deg, transparent, #4361ee, transparent);
+            margin: 10px auto 0; border-radius: 2px;
+        }
+
+        /* Software */
+        .software-id-section { margin-bottom: 18px; position: relative; }
+        .field-label {
+            display: block; font-size: 12px; font-weight: 500;
+            color: #6c757d; margin-bottom: 6px; letter-spacing: .5px;
+        }
+        .field-label i { margin-right: 6px; color: #4361ee; }
+        .input-group { display: flex; gap: 0; }
+        .input-group .form-control {
+            flex: 1; padding: 12px 16px;
+            border: 1px solid #e9ecef;
+            border-radius: 10px 0 0 10px;
+            font-size: 14px; transition: all .3s ease;
+            background: #ffffff; color: #1a1a3e; outline: none;
+            box-sizing: border-box; font-family: inherit;
+        }
+        .input-group .form-control::placeholder { color: #adb5bd; }
+        .input-group .form-control:focus {
+            border-color: #4361ee; background: #ffffff;
+            box-shadow: 0 0 0 4px rgba(67,97,238,.08);
+        }
+        .input-group .form-control:disabled { background: #f1f3f5; cursor: not-allowed; opacity: .85; }
+
+        .btn-connect {
+            padding: 12px 20px; border: none;
+            border-radius: 0 10px 10px 0;
+            font-size: 13px; font-weight: 600; cursor: pointer;
+            transition: all .3s ease;
+            background: linear-gradient(135deg, #4361ee, #3a0ca3);
+            color: white; white-space: nowrap;
+            display: flex; align-items: center; gap: 6px;
+            font-family: inherit;
+        }
+        .btn-connect:hover:not(:disabled) {
+            background: linear-gradient(135deg, #3a56d4, #2e0a8a);
+            box-shadow: 0 6px 20px rgba(67,97,238,.25);
+        }
+        .btn-connect:disabled { opacity: .5; cursor: not-allowed; }
+
+        .software-id-info, .project-info {
+            margin-top: 6px; font-size: 11px; color: #adb5bd; font-style: italic;
+        }
+        .software-id-info i, .project-info i { margin-right: 4px; color: #4361ee; }
+
+        .software-id-selected {
+            display: none; align-items: center; justify-content: space-between;
+            padding: 10px 16px;
+            background: linear-gradient(135deg, rgba(67,97,238,.05), rgba(58,12,163,.05));
+            border: 1px solid rgba(67,97,238,.1);
+            border-radius: 10px; margin-bottom: 18px;
+        }
+        .software-id-selected.visible { display: flex; }
+        .software-id-selected .info { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .software-id-selected .info i { color: #4361ee; font-size: 14px; }
+        .software-id-selected .info .id-text { font-size: 12px; color: #6c757d; }
+        .software-id-selected .info .id-value {
+            font-size: 13px; font-weight: 600; color: #4361ee;
+            overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        }
+        .software-id-selected .btn-disconnect {
+            padding: 5px 14px; border: 1px solid rgba(231,76,60,.3);
+            border-radius: 6px; font-size: 11px; font-weight: 500;
+            color: #e74c3c; background: transparent; cursor: pointer;
+            transition: all .3s ease; flex-shrink: 0;
+        }
+        .software-id-selected .btn-disconnect:hover {
+            background: rgba(231,76,60,.06);
+            border-color: rgba(231,76,60,.5);
+            transform: translateY(-1px);
+        }
+
+        /* Project selector */
+        .project-selector { margin-bottom: 18px; display: none; }
+        .project-selector.visible { display: block; }
+        .project-select {
+            width: 100%; padding: 12px 16px;
+            border: 1px solid #e9ecef; border-radius: 10px;
+            font-size: 14px; transition: all .3s ease;
+            background: #ffffff; color: #1a1a3e; outline: none;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%234361ee' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+            background-repeat: no-repeat; background-position: right 14px center;
+            padding-right: 36px; cursor: pointer; box-sizing: border-box; font-family: inherit;
+        }
+        .project-select:focus { border-color: #4361ee; box-shadow: 0 0 0 4px rgba(67,97,238,.08); }
+        .project-select:disabled { background: #f1f3f5; cursor: not-allowed; opacity: .85; }
+        .project-select option { background: #ffffff; color: #1a1a3e; padding: 8px; }
+
+        /* Form */
+        .form-group { margin-bottom: 16px; position: relative; }
+        .input-with-icon { position: relative; }
+        .input-with-icon .form-control {
+            width: 100%; padding: 12px 16px 12px 42px;
+            border: 1px solid #e9ecef; border-radius: 10px;
+            font-size: 14px; transition: all .3s ease;
+            background: #ffffff; color: #1a1a3e; outline: none;
+            box-sizing: border-box; font-family: inherit;
+        }
+        .input-with-icon .form-control::placeholder { color: #adb5bd; }
+        .input-with-icon .form-control:focus {
+            border-color: #4361ee;
+            box-shadow: 0 0 0 4px rgba(67,97,238,.08);
+        }
+        .input-with-icon .input-icon {
+            position: absolute; left: 14px; top: 50%;
+            transform: translateY(-50%); color: #adb5bd;
+            font-size: 14px; transition: all .3s ease; pointer-events: none;
+        }
+        .input-with-icon .form-control:focus ~ .input-icon { color: #4361ee; }
+        .input-with-icon .toggle-password {
+            position: absolute; right: 14px; top: 50%;
+            transform: translateY(-50%); color: #adb5bd;
+            cursor: pointer; font-size: 14px;
+            transition: all .3s ease; background: none; border: none;
+        }
+        .input-with-icon .toggle-password:hover { color: #4361ee; }
+
+        /* Form options */
+        .form-options {
+            display: flex; justify-content: space-between;
+            align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 8px;
+        }
+        .remember-me { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+        .remember-me input[type="checkbox"] {
+            width: 16px; height: 16px; accent-color: #4361ee;
+            cursor: pointer; border-radius: 3px; flex-shrink: 0;
+        }
+        .remember-me label { font-size: 12px; color: #6c757d; cursor: pointer; }
+        .forgot-password {
+            font-size: 12px; color: rgba(67,97,238,.7);
+            text-decoration: none; cursor: pointer; transition: all .3s ease;
+        }
+        .forgot-password:hover { color: #4361ee; }
+
+        /* Login button */
+        .btn-login {
+            width: 100%; padding: 14px; border: none;
+            border-radius: 10px; font-size: 15px; font-weight: 600;
+            cursor: pointer; transition: all .3s ease;
+            background: linear-gradient(135deg, #4361ee, #3a0ca3);
+            color: white; display: flex; align-items: center;
+            justify-content: center; gap: 8px;
+            position: relative; overflow: hidden; font-family: inherit;
+        }
+        .btn-login::before {
+            content: ''; position: absolute; top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,.15), transparent);
+            transition: left .6s ease;
+        }
+        .btn-login:hover::before { left: 100%; }
+        .btn-login:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 40px rgba(67,97,238,.35);
+        }
+        .btn-login:active { transform: translateY(0); }
+        .btn-login:disabled { opacity: .6; cursor: not-allowed; transform: none !important; }
+        .btn-login .spinner {
+            display: none; width: 18px; height: 18px;
+            border: 2px solid rgba(255,255,255,.25);
+            border-top-color: #ffffff; border-radius: 50%;
+            animation: spin .8s linear infinite;
+        }
+        .btn-login.loading .spinner { display: inline-block; }
+        .btn-login.loading .btn-text { display: none; }
+
+        /* Reset container */
+        .reset-container {
+            display: none; margin-top: 18px; padding: 20px;
+            background: rgba(248, 249, 250, .8);
+            border-radius: 12px; border: 1px solid #e9ecef;
+        }
+        .reset-container.visible { display: block; animation: fadeInUp .35s ease; }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+        .reset-container h3 { color: #1a1a3e; font-size: 15px; margin-bottom: 6px; }
+        .reset-container p { color: #6c757d; font-size: 12px; margin-bottom: 14px; }
+        .reset-container .btn-reset {
+            width: 100%; padding: 12px; border: none;
+            border-radius: 10px; font-size: 13px; font-weight: 600;
+            cursor: pointer; transition: all .3s ease;
+            background: linear-gradient(135deg, #f72585, #b5179e);
+            color: white; display: flex; align-items: center;
+            justify-content: center; gap: 6px; font-family: inherit;
+        }
+        .reset-container .btn-reset:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(247,37,133,.3);
+        }
+        .reset-container .back-to-login {
+            display: inline-flex; align-items: center; gap: 6px;
+            margin-top: 12px; color: rgba(67,97,238,.7);
+            font-size: 12px; cursor: pointer;
+            transition: all .3s ease; text-decoration: none;
+        }
+        .reset-container .back-to-login:hover { color: #4361ee; }
+
+        /* Toast */
+        .toast {
+            position: fixed; bottom: 30px; left: 50%;
+            transform: translateX(-50%) translateY(120px);
+            padding: 12px 24px; border-radius: 10px;
+            color: white; font-weight: 500; z-index: 9999;
+            opacity: 0; transition: all .4s ease;
+            max-width: 90%; text-align: center; font-size: 13px;
+            backdrop-filter: blur(10px);
+            background: rgba(0,0,0,.85);
+            border: 1px solid rgba(255,255,255,.05);
+        }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+        .toast.success { border-color: rgba(46,204,113,.35); }
+        .toast.error { border-color: rgba(231,76,60,.35); }
+        .toast.warning { border-color: rgba(241,196,15,.35); }
+        .toast.info { border-color: rgba(52,152,219,.35); }
+
+        input[list]::-webkit-calendar-picker-indicator { display: none !important; }
+
+        @media (max-width: 768px) {
+            .login-card { padding: 28px 20px; border-radius: 18px; }
+            .brand-header .logo-container .brand-text { font-size: 18px; }
+            .brand-header .logo-container img { width: 40px; height: 40px; }
+            .loading-screen .brand-name { font-size: 22px; }
+            .loading-screen .rotating-container,
+            .loading-screen .rotating-logo { width: 80px; height: 80px; }
+            .input-group { flex-direction: column; gap: 8px; }
+            .input-group .form-control { border-radius: 10px; }
+            .btn-connect { border-radius: 10px; justify-content: center; width: 100%; }
+            .form-options { flex-direction: column; align-items: flex-start; }
+            .software-id-selected { flex-direction: column; gap: 8px; align-items: stretch; text-align: center; }
+            .software-id-selected .info { justify-content: center; }
+            .software-id-selected .btn-disconnect { align-self: center; }
+            .progress-container { width: 200px; }
+        }
+        @media (max-width: 480px) {
+            .login-card { padding: 20px 14px; border-radius: 14px; }
+            .brand-header .logo-container .brand-text { font-size: 16px; }
+            .brand-header .logo-container img { width: 34px; height: 34px; }
+            .brand-header .subtitle { font-size: 10px; }
+            .loading-screen .brand-name { font-size: 18px; }
+            .loading-screen .rotating-container,
+            .loading-screen .rotating-logo { width: 65px; height: 65px; }
+            .btn-login { font-size: 14px; padding: 12px; }
+            .input-with-icon .form-control { padding: 10px 14px 10px 38px; font-size: 13px; }
+            .input-group .form-control { padding: 10px 14px; font-size: 13px; }
+            .btn-connect { padding: 10px 16px; font-size: 12px; }
+            .progress-container { width: 160px; }
+        }
+        @media (min-width: 769px) and (max-width: 1024px) {
+            .login-card { padding: 36px 28px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container" id="app-container">
+    <main class="main-content">
+
+        <div class="bg-animation">
+            <div class="circle"></div>
+            <div class="circle"></div>
+            <div class="circle"></div>
+        </div>
+
+        <div class="loading-screen" id="loading-screen">
+            <div class="bg-image-wrapper">
+                <img src="" alt="Background" class="bg-image" id="loading-bg-image">
+            </div>
+            <div class="bg-overlay"></div>
+            <div class="content">
+                <div class="brand-name" id="loading-brand-name"></div>
+                <div class="rotating-container">
+                    <img src="" alt="Logo" class="rotating-logo" id="loading-rotating-logo">
+                </div>
+                <div class="loader-text" style="color:#2c3e50;font-size:13px;letter-spacing:2px;">Loading <span class="dots">...</span></div>
+                <div class="progress-container"><div class="progress-bar" id="progress-bar"></div></div>
+                <div class="progress-text" id="progress-text">0%</div>
+            </div>
+            <div class="footer">
+                <img src="" alt="PowerSoft" class="powersoft-logo" id="loading-footer-logo">
+                <span class="footer-text">Developed by <span class="company">PowerSoft</span></span>
+            </div>
+        </div>
+
+        <div class="main-wrapper" id="main-wrapper">
+            <div class="login-wrapper" id="login-wrapper">
+                <div class="login-card">
+                    <div class="brand-header">
+                        <div class="logo-container">
+                            <img src="" alt="Logo" id="header-logo">
+                            <div class="brand-text" id="header-brand-text">
+                                Secure Access Portal
+                                <small id="header-brand-sub">PowerSoft Control Panel</small>
+                            </div>
+                        </div>
+                        <div class="subtitle">Secure Access Portal</div>
+                        <div class="divider"></div>
+                    </div>
+
+                    <div class="software-id-selected" id="software-id-selected">
+                        <div class="info">
+                            <i class="fas fa-id-card"></i>
+                            <span class="id-text">Software ID:</span>
+                            <span class="id-value" id="selected-software-id-display"></span>
+                        </div>
+                        <button class="btn-disconnect" id="disconnect-software-id">
+                            <i class="fas fa-plug"></i> Disconnect
+                        </button>
+                    </div>
+
+                    <div class="software-id-section" id="software-id-section">
+                        <label class="field-label" for="software-id-input"><i class="fas fa-id-card"></i> Software ID</label>
+                        <div class="input-group">
+                            <input type="text" id="software-id-input" class="form-control"
+                                   placeholder="Enter Software ID"
+                                   list="software-id-list" autocomplete="off">
+                            <datalist id="software-id-list"></datalist>
+                            <button type="button" id="connect-software-btn" class="btn-connect">
+                                <i class="fas fa-link"></i> Connect
+                            </button>
+                        </div>
+                        <div class="software-id-info" id="software-id-info">
+                            <i class="fas fa-info-circle"></i> Enter your software ID to access your projects
+                        </div>
+                    </div>
+
+                    <div class="project-selector" id="project-selector-container">
+                        <label class="field-label" for="project-select"><i class="fas fa-diagram-project"></i> Project</label>
+                        <select id="project-select" class="project-select" required>
+                            <option value="">-- Choose your project --</option>
+                        </select>
+                        <div class="project-info" id="project-info">
+                            <i class="fas fa-info-circle"></i> Select the project you want to access
+                        </div>
+                    </div>
+
+                    <form id="login-form" autocomplete="on">
+                        <div class="form-group">
+                            <label class="field-label" for="login-email"><i class="fas fa-envelope"></i> Email</label>
+                            <div class="input-with-icon">
+                                <input type="email" id="login-email" class="form-control" required
+                                       placeholder="you@example.com"
+                                       list="email-list" autocomplete="username">
+                                <datalist id="email-list"></datalist>
+                                <i class="fas fa-envelope input-icon"></i>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="field-label" for="login-password"><i class="fas fa-lock"></i> Password</label>
+                            <div class="input-with-icon">
+                                <input type="password" id="login-password" class="form-control" required
+                                       placeholder="Enter your password" autocomplete="current-password">
+                                <i class="fas fa-lock input-icon"></i>
+                                <button type="button" class="toggle-password" id="password-toggle" aria-label="Toggle password">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="form-options">
+                            <label class="remember-me">
+                                <input type="checkbox" id="remember-me" checked>
+                                <label for="remember-me">Remember me</label>
+                            </label>
+                            <a class="forgot-password" id="forgot-password-link">
+                                <i class="fas fa-key"></i> Forgot Password?
+                            </a>
+                        </div>
+
+                        <button type="submit" class="btn-login" id="login-submit">
+                            <span class="spinner"></span>
+                            <span class="btn-text"><i class="fas fa-sign-in-alt"></i> Sign In</span>
+                        </button>
+                    </form>
+
+                    <div class="reset-container" id="reset-container">
+                        <h3><i class="fas fa-redo"></i> Reset Password</h3>
+                        <p>Enter your email address and we'll send you a link to reset your password.</p>
+                        <div class="form-group">
+                            <label class="field-label"><i class="fas fa-envelope"></i> Email</label>
+                            <div class="input-with-icon">
+                                <input type="email" id="reset-email" class="form-control" placeholder="Enter your email address">
+                                <i class="fas fa-envelope input-icon"></i>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-reset" id="reset-submit">
+                            <i class="fas fa-paper-plane"></i> Send Reset Link
+                        </button>
+                        <a class="back-to-login" id="back-to-login">
+                            <i class="fas fa-arrow-left"></i> Back to Login
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>window.__SKIP_AUTH_GUARD__ = true;</script>
+<script src="js/db.js"></script>
+
+<script>
+/* ============================================================
+   INDEXED DB — LOGO CACHE
+   ============================================================ */
+var LOGO_DB_NAME = 'powersoft_logo_cache';
+var LOGO_DB_VERSION = 1;
+var LOGO_STORE = 'logos';
+var LOGO_KEY = 'current_business_logo';
+
+function idbOpen() {
+    return new Promise(function(resolve, reject) {
+        if (!('indexedDB' in window)) return reject(new Error('IndexedDB unavailable'));
+        var req = indexedDB.open(LOGO_DB_NAME, LOGO_DB_VERSION);
+        req.onupgradeneeded = function(e) {
+            var db = e.target.result;
+            if (!db.objectStoreNames.contains(LOGO_STORE)) db.createObjectStore(LOGO_STORE);
+        };
+        req.onsuccess = function(e) { resolve(e.target.result); };
+        req.onerror = function(e) { reject(e.target.error); };
+    });
+}
+function idbSaveLogo(url) {
+    return new Promise(function(resolve, reject) {
+        if (!url) return resolve(false);
+        if (window.location.protocol === 'file:') return resolve(false);
+        fetch(url, { mode: 'cors' }).then(function(r) { return r.blob(); }).then(function(blob) {
+            idbOpen().then(function(db) {
+                var tx = db.transaction(LOGO_STORE, 'readwrite');
+                tx.objectStore(LOGO_STORE).put({ url: url, blob: blob, savedAt: Date.now() }, LOGO_KEY);
+                tx.oncomplete = function() { db.close(); resolve(true); };
+                tx.onerror = function(e) { db.close(); reject(e.target.error); };
+            }).catch(reject);
+        }).catch(reject);
+    });
+}
+function idbReadLogo() {
+    return new Promise(function(resolve, reject) {
+        idbOpen().then(function(db) {
+            var tx = db.transaction(LOGO_STORE, 'readonly');
+            var req = tx.objectStore(LOGO_STORE).get(LOGO_KEY);
+            req.onsuccess = function(e) {
+                db.close();
+                var rec = e.target.result;
+                if (rec && rec.blob) {
+                    try { resolve({ url: rec.url, objectUrl: URL.createObjectURL(rec.blob) }); }
+                    catch (err) { reject(err); }
+                } else resolve(null);
+            };
+            req.onerror = function(e) { db.close(); reject(e.target.error); };
+        }).catch(reject);
+    });
+}
+
+/* ============================================================
+   GLOBALS
+   ============================================================ */
+var currentSoftwareId = null;
+var currentProject = null;
+var startTime = Date.now();
+var redirectDone = false;
+var isAuthenticated = false;
+var minLoadingTime = 10000;
+var progressInterval = null;
+var authCheckComplete = false;
+var authCheckResult = false;
+var cachedLogoObjectUrl = null;
+var lockSoftwareChange = false;
+var lockProjectChange = false;
+
+/* ============================================================
+   DOM
+   ============================================================ */
+var loadingScreen = document.getElementById('loading-screen');
+var loadingBgImage = document.getElementById('loading-bg-image');
+var loadingRotatingLogo = document.getElementById('loading-rotating-logo');
+var loadingFooterLogo = document.getElementById('loading-footer-logo');
+var loadingBrandName = document.getElementById('loading-brand-name');
+var progressBar = document.getElementById('progress-bar');
+var progressText = document.getElementById('progress-text');
+
+var mainWrapper = document.getElementById('main-wrapper');
+var loginWrapper = document.getElementById('login-wrapper');
+var headerLogo = document.getElementById('header-logo');
+var headerBrandText = document.getElementById('header-brand-text');
+
+var softwareIdInput = document.getElementById('software-id-input');
+var softwareIdList = document.getElementById('software-id-list');
+var connectSoftwareBtn = document.getElementById('connect-software-btn');
+var softwareIdInfo = document.getElementById('software-id-info');
+var softwareIdSection = document.getElementById('software-id-section');
+var softwareIdSelected = document.getElementById('software-id-selected');
+var selectedSoftwareIdDisplay = document.getElementById('selected-software-id-display');
+var disconnectSoftwareBtn = document.getElementById('disconnect-software-id');
+
+var projectSelectorContainer = document.getElementById('project-selector-container');
+var projectSelect = document.getElementById('project-select');
+var projectInfo = document.getElementById('project-info');
+
+var loginForm = document.getElementById('login-form');
+var loginSubmit = document.getElementById('login-submit');
+var loginEmail = document.getElementById('login-email');
+var emailList = document.getElementById('email-list');
+var loginPassword = document.getElementById('login-password');
+var passwordToggle = document.getElementById('password-toggle');
+var forgotPasswordLink = document.getElementById('forgot-password-link');
+var resetContainer = document.getElementById('reset-container');
+var resetEmail = document.getElementById('reset-email');
+var resetSubmit = document.getElementById('reset-submit');
+var backToLogin = document.getElementById('back-to-login');
+var toast = document.getElementById('toast');
+var rememberMe = document.getElementById('remember-me');
+
+/* ============================================================
+   RECENTS / COUNTERS
+   ============================================================ */
+var RECENT_SOFTWARE_KEY = 'ps_recent_software_ids';
+var RECENT_EMAIL_KEY = 'ps_recent_emails';
+var ATTEMPT_COUNT_KEY = 'ps_login_attempt_count';
+var MAX_RECENT = 12;
+
+function loadRecent(key) {
+    try { var raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : []; }
+    catch (e) { return []; }
+}
+function pushRecent(key, value) {
+    if (!value) return;
+    var list = loadRecent(key).filter(function(v) { return v !== value; });
+    list.unshift(value);
+    if (list.length > MAX_RECENT) list = list.slice(0, MAX_RECENT);
+    try { localStorage.setItem(key, JSON.stringify(list)); } catch (e) {}
+}
+function refreshSoftwareIdDatalist() {
+    if (!softwareIdList) return;
+    softwareIdList.innerHTML = '';
+    loadRecent(RECENT_SOFTWARE_KEY).forEach(function(v) {
+        var o = document.createElement('option'); o.value = v; softwareIdList.appendChild(o);
+    });
+    var configs = getFirebaseConfigs();
+    Object.keys(configs).forEach(function(k) {
+        var o = document.createElement('option');
+        o.value = k;
+        o.label = configs[k].businessName || '';
+        softwareIdList.appendChild(o);
+    });
+}
+function refreshEmailDatalist() {
+    if (!emailList) return;
+    emailList.innerHTML = '';
+    loadRecent(RECENT_EMAIL_KEY).forEach(function(v) {
+        var o = document.createElement('option'); o.value = v; emailList.appendChild(o);
+    });
+}
+function getAttemptCount() {
+    var v = parseInt(localStorage.getItem(ATTEMPT_COUNT_KEY) || '0', 10);
+    return isNaN(v) ? 0 : v;
+}
+function setAttemptCount(n) { try { localStorage.setItem(ATTEMPT_COUNT_KEY, String(n)); } catch (e) {} }
+function bumpAttemptCount() { var n = getAttemptCount() + 1; setAttemptCount(n); return n; }
+function resetAttemptCount() { setAttemptCount(0); }
+
+/* ============================================================
+   DEVICE INFO
+   ============================================================ */
+function detectDeviceInfo() {
+    var ua = navigator.userAgent || '';
+    var deviceType = 'Desktop';
+    if (/Mobi|Android|iPhone|iPad|iPod|Opera Mini|IEMobile/i.test(ua)) {
+        deviceType = /iPad|Tablet/i.test(ua) ? 'Tablet' : 'Mobile';
+    }
+    var browser = 'Unknown';
+    if (/Edg\//.test(ua)) browser = 'Edge';
+    else if (/OPR\//.test(ua) || /Opera/.test(ua)) browser = 'Opera';
+    else if (/Chrome\//.test(ua) && !/Edg|OPR/.test(ua)) browser = 'Chrome';
+    else if (/Safari\//.test(ua) && !/Chrome/.test(ua)) browser = 'Safari';
+    else if (/Firefox\//.test(ua)) browser = 'Firefox';
+    var os = 'Unknown';
+    if (/Windows NT/.test(ua)) os = 'Windows';
+    else if (/Mac OS X/.test(ua)) os = 'macOS';
+    else if (/Android/.test(ua)) os = 'Android';
+    else if (/iPhone|iPad|iPod/.test(ua)) os = 'iOS';
+    else if (/Linux/.test(ua)) os = 'Linux';
+    return {
+        userAgent: ua,
+        platform: navigator.platform || '',
+        deviceType: deviceType,
+        browser: browser,
+        os: os,
+        language: navigator.language || navigator.userLanguage || '',
+        screen: (window.screen && (window.screen.width + 'x' + window.screen.height)) || '',
+        timezone: (function() {
+            try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { return ''; }
+        })()
+    };
+}
+function getCurrentDomain() { return window.location.hostname || 'localhost'; }
+function getCurrentUrl() { return window.location.href; }
+
+/* ============================================================
+   PROGRESS BAR
+   ============================================================ */
+function startProgress() {
+    var progress = 0;
+    progressInterval = setInterval(function() {
+        progress += Math.random() * 3 + 1;
+        if (progress > 95) progress = 95;
+        updateProgress(progress);
+    }, 150);
+}
+function updateProgress(v) {
+    var p = Math.min(v, 100);
+    progressBar.style.width = p + '%';
+    progressText.textContent = Math.round(p) + '%';
+}
+function completeProgress() { clearInterval(progressInterval); updateProgress(100); }
+
+/* ============================================================
+   CONFIG HELPERS
+   ============================================================ */
+function getDefaultBusiness() {
+    return window.DEFAULT_BUSINESS || { businessName: 'Business', shortName: 'Business', logo: '' };
+}
+function getDefaultLogo() { return getDefaultBusiness().logo || ''; }
+function getFirebaseConfigs() {
+    return (window.FIREBASE_CONFIGS && typeof window.FIREBASE_CONFIGS === 'object') ? window.FIREBASE_CONFIGS : {};
+}
+function getBusinessDetailsForProject(softwareId, projectName) {
+    if (typeof window.getBusinessDetailsForProject === 'function') return window.getBusinessDetailsForProject(softwareId, projectName);
+    var configs = getFirebaseConfigs();
+    var software = configs[softwareId];
+    var def = getDefaultBusiness();
+    if (!software) return Object.assign({}, def);
+    var p = software.projects ? software.projects[projectName] : null;
+    return {
+        businessName: (p && p.businessName) || software.businessName || def.businessName,
+        shortName: (p && p.shortName) || software.shortName || def.shortName,
+        logo: (p && p.logo) || software.logo || def.logo,
+        address: (p && p.address) || software.address || def.address,
+        email: (p && p.email) || software.email || def.email,
+        phone: (p && p.phone) || software.phone || def.phone
+    };
+}
+function getBusinessDetailsForSoftware(softwareId) {
+    if (typeof window.getBusinessDetailsForSoftware === 'function') return window.getBusinessDetailsForSoftware(softwareId);
+    var configs = getFirebaseConfigs();
+    var software = configs[softwareId];
+    var def = getDefaultBusiness();
+    if (!software) return Object.assign({}, def);
+    return {
+        businessName: software.businessName || def.businessName,
+        shortName: software.shortName || def.shortName,
+        logo: software.logo || def.logo,
+        address: software.address || def.address,
+        email: software.email || def.email,
+        phone: software.phone || def.phone
+    };
+}
+function getProjectsForSoftware(softwareId) {
+    if (typeof window.getProjectsForSoftware === 'function') return window.getProjectsForSoftware(softwareId);
+    var configs = getFirebaseConfigs();
+    return configs[softwareId] ? configs[softwareId].projects : null;
+}
+function getProjectDisplayName(softwareId, projectKey) {
+    if (typeof window.getProjectDisplayName === 'function') return window.getProjectDisplayName(softwareId, projectKey);
+    var d = getBusinessDetailsForProject(softwareId, projectKey);
+    return d.projectName || d.businessName || projectKey;
+}
+function getCurrentProjectFirebaseConfig() {
+    var sw = currentSoftwareId || getSelectedSoftwareId();
+    var pj = currentProject || getSelectedProject();
+    if (!sw || !pj) return null;
+    var configs = getFirebaseConfigs();
+    var software = configs[sw];
+    if (!software || !software.projects) return null;
+    return software.projects[pj] || null;
+}
+
+/* ============================================================
+   STORAGE
+   ============================================================ */
+function getSelectedSoftwareId() {
+    if (typeof window.getSelectedSoftwareId === 'function') return window.getSelectedSoftwareId();
+    return localStorage.getItem('selectedSoftwareId') || null;
+}
+function setSelectedSoftwareId(id) {
+    if (typeof window.setSelectedSoftwareId === 'function') return window.setSelectedSoftwareId(id);
+    localStorage.setItem('selectedSoftwareId', id);
+}
+function getSelectedProject() {
+    if (typeof window.getSelectedProject === 'function') return window.getSelectedProject();
+    return localStorage.getItem('selectedProject') || null;
+}
+function setSelectedProject(p) {
+    if (typeof window.setSelectedProject === 'function') return window.setSelectedProject(p);
+    localStorage.setItem('selectedProject', p);
+}
+function getRememberMe() { return localStorage.getItem('rememberMe') === 'true'; }
+function setRememberMe(v) { localStorage.setItem('rememberMe', v ? 'true' : 'false'); }
+function getLastLoginEmail() { return localStorage.getItem('lastLoginEmail') || ''; }
+function setLastLoginEmail(e) { localStorage.setItem('lastLoginEmail', e); }
+function saveCurrentBusinessDetails(sw, pj) {
+    if (typeof window.saveCurrentBusinessDetails === 'function') return window.saveCurrentBusinessDetails(sw, pj);
+    var d;
+    if (sw && pj) d = getBusinessDetailsForProject(sw, pj);
+    else if (sw) d = getBusinessDetailsForSoftware(sw);
+    else d = getDefaultBusiness();
+    localStorage.setItem('businessDetails', JSON.stringify(d));
+    return d;
+}
+
+/* ============================================================
+   LOADING SCREEN
+   ============================================================ */
+function setImageWithFallback(imgEl, url, fallback) {
+    if (!imgEl) return;
+    if (url && url !== '') {
+        imgEl.src = url;
+        imgEl.onerror = function() { this.src = fallback || ''; };
+    } else {
+        imgEl.src = fallback || '';
+    }
+}
+function updateLoadingScreen(softwareId, project) {
+    var details;
+    if (softwareId && project) details = getBusinessDetailsForProject(softwareId, project);
+    else if (softwareId) details = getBusinessDetailsForSoftware(softwareId);
+    else details = getDefaultBusiness();
+    var logoUrl = details.logo || getDefaultLogo();
+    var displayName = details.businessName || details.shortName || 'Business';
+    var shortName = details.shortName || 'Business';
+
+    loadingBrandName.innerHTML = '<span class="highlight">' + shortName + '</span> ' +
+        displayName.replace(shortName, '').trim() + '<span class="dot">.</span>';
+    setImageWithFallback(loadingBgImage, logoUrl, getDefaultLogo());
+    setImageWithFallback(loadingRotatingLogo, logoUrl, getDefaultLogo());
+    setImageWithFallback(loadingFooterLogo, window.POWERSOFT_LOGO || logoUrl, getDefaultLogo());
+    if (logoUrl) idbSaveLogo(logoUrl).catch(function() {});
+}
+function hideLoadingScreen() {
+    loadingScreen.classList.add('hidden');
+    loginWrapper.classList.add('visible');
+    mainWrapper.style.display = 'flex';
+}
+
+/* ============================================================
+   TOAST
+   ============================================================ */
+function showToast(message, type) {
+    if (!type) type = 'success';
+    toast.innerHTML = '<i class="fas fa-' +
+        (type === 'success' ? 'check-circle' :
+         type === 'error' ? 'exclamation-circle' :
+         type === 'warning' ? 'exclamation-triangle' : 'info-circle') + '"></i> ' + message;
+    toast.className = 'toast ' + type;
+    setTimeout(function() { toast.classList.add('show'); }, 10);
+    setTimeout(function() { toast.classList.remove('show'); }, 4000);
+}
+
+/* ============================================================
+   SOFTWARE UI
+   ============================================================ */
+function showSoftwareIdInput(show) {
+    if (show) {
+        softwareIdSection.style.display = 'block';
+        softwareIdSelected.classList.remove('visible');
+        softwareIdInput.focus();
+    } else {
+        softwareIdSection.style.display = 'none';
+        var savedId = getSelectedSoftwareId();
+        if (savedId) {
+            selectedSoftwareIdDisplay.textContent = savedId;
+            softwareIdSelected.classList.add('visible');
+        }
+    }
+}
+function updateSoftwareIdUI(id) {
+    if (id) {
+        selectedSoftwareIdDisplay.textContent = id;
+        softwareIdSelected.classList.add('visible');
+        softwareIdSection.style.display = 'none';
+    } else {
+        softwareIdSelected.classList.remove('visible');
+        softwareIdSection.style.display = 'block';
+    }
+}
+
+/* ============================================================
+   URL PARAMS / LOCKS
+   ============================================================ */
+function getUrlParam(name) {
+    try {
+        var s = window.location.search || '';
+        if (s) {
+            var q = s.charAt(0) === '?' ? s.substring(1) : s;
+            var parts = q.split('&');
+            for (var i = 0; i < parts.length; i++) {
+                var p = parts[i]; if (!p) continue;
+                var eq = p.indexOf('=');
+                var k = eq === -1 ? decodeURIComponent(p) : decodeURIComponent(p.substring(0, eq));
+                var v = eq === -1 ? '' : decodeURIComponent(p.substring(eq + 1));
+                if (k.toLowerCase() === name.toLowerCase()) return v;
+            }
+        }
+        if (typeof URLSearchParams !== 'undefined') return new URLSearchParams(s).get(name);
+    } catch (e) {}
+    return null;
+}
+function applyLockRules() {
+    var cfg = window.dbjsConfig || {};
+    var urlChange = getUrlParam('change');
+    var urlChangeBool = null;
+    if (urlChange !== null) {
+        var lc = String(urlChange).toLowerCase();
+        if (lc === 'true' || lc === '1' || lc === 'yes') urlChangeBool = true;
+        else if (lc === 'false' || lc === '0' || lc === 'no') urlChangeBool = false;
+    }
+    lockSoftwareChange = false;
+    if (cfg.softwareId && cfg.allowSoftwareChange === false) lockSoftwareChange = true;
+    else if (!cfg.softwareId && urlChangeBool === false) lockSoftwareChange = true;
+
+    lockProjectChange = false;
+    if (cfg.projectId && cfg.allowProjectChange === false) lockProjectChange = true;
+    else if (!cfg.projectId && urlChangeBool === false) lockProjectChange = true;
+}
+
+/* ============================================================
+   PROJECT DROPDOWN
+   ============================================================ */
+function populateProjectDropdown(softwareId) {
+    projectSelect.innerHTML = '<option value="">-- Choose your project --</option>';
+    var projects = getProjectsForSoftware(softwareId);
+    if (!projects || Object.keys(projects).length === 0) {
+        projectInfo.textContent = 'No projects found for this software ID';
+        projectSelectorContainer.classList.remove('visible');
+        return;
+    }
+    var keys = Object.keys(projects);
+    projectSelectorContainer.classList.add('visible');
+    for (var i = 0; i < keys.length; i++) {
+        var pj = keys[i];
+        var option = document.createElement('option');
+        option.value = pj;
+        option.textContent = getProjectDisplayName(softwareId, pj);
+        projectSelect.appendChild(option);
+    }
+    projectInfo.textContent = 'Select the project you want to access';
+    projectSelect.disabled = !!lockProjectChange;
+    var saved = getSelectedProject();
+    if (saved && keys.indexOf(saved) !== -1) {
+        projectSelect.value = saved;
+        projectInfo.textContent = 'Selected: ' + getProjectDisplayName(softwareId, saved);
+        currentProject = saved;
+    }
+}
+
+/* ============================================================
+   HEADER
+   ============================================================ */
+function updateHeaderWithDetails(softwareId, project) {
+    var details;
+    if (softwareId && project) details = getBusinessDetailsForProject(softwareId, project);
+    else if (softwareId) details = getBusinessDetailsForSoftware(softwareId);
+    else details = getDefaultBusiness();
+    setImageWithFallback(headerLogo, details.logo, getDefaultLogo());
+    var shortName = details.shortName || 'Business';
+    var businessName = details.businessName || shortName;
+    headerBrandText.innerHTML = shortName +
+        '<small id="header-brand-sub">' + businessName.replace(shortName, '').trim() + '</small>';
+    updateLoadingScreen(softwareId, project);
+}
+
+/* ============================================================
+   SOFTWARE HANDLING
+   ============================================================ */
+function loadSoftware(softwareId) {
+    if (!softwareId) { showToast('Please enter a Software ID', 'error'); return; }
+    var configs = getFirebaseConfigs();
+    if (!configs[softwareId]) {
+        showToast('Software ID not found. Please check and try again.', 'error');
+        softwareIdInfo.textContent = 'Software ID not found';
+        projectSelectorContainer.classList.remove('visible');
+        return;
+    }
+    currentSoftwareId = softwareId;
+    setSelectedSoftwareId(softwareId);
+    pushRecent(RECENT_SOFTWARE_KEY, softwareId);
+    refreshSoftwareIdDatalist();
+    softwareIdInfo.textContent = 'Loaded: ' + (configs[softwareId].businessName || softwareId);
+    updateSoftwareIdUI(softwareId);
+    populateProjectDropdown(softwareId);
+    updateHeaderWithDetails(softwareId, null);
+    showToast('Software connected successfully', 'success');
+}
+function disconnectSoftware() {
+    var last = currentSoftwareId || softwareIdInput.value.trim();
+    currentSoftwareId = null;
+    currentProject = null;
+    localStorage.removeItem('selectedSoftwareId');
+    localStorage.removeItem('selectedProject');
+    localStorage.removeItem('businessDetails');
+    showSoftwareIdInput(true);
+    softwareIdInput.value = last || '';
+    softwareIdInput.disabled = !!lockSoftwareChange;
+    connectSoftwareBtn.disabled = !!lockSoftwareChange;
+    projectSelect.value = '';
+    projectSelectorContainer.classList.remove('visible');
+    projectInfo.textContent = 'Select the project you want to access';
+    setImageWithFallback(headerLogo, null, getDefaultLogo());
+    headerBrandText.innerHTML = 'Secure Access Portal<small id="header-brand-sub">PowerSoft Control Panel</small>';
+    updateLoadingScreen(null, null);
+    showToast('Disconnected successfully', 'info');
+}
+function switchProject(project) {
+    if (!project) { projectInfo.textContent = 'Please select a project'; return; }
+    if (!currentSoftwareId) { showToast('Please connect a software ID first', 'error'); return; }
+    currentProject = project;
+    setSelectedProject(project);
+    saveCurrentBusinessDetails(currentSoftwareId, project);
+    projectInfo.textContent = 'Selected: ' + getProjectDisplayName(currentSoftwareId, project);
+    updateHeaderWithDetails(currentSoftwareId, project);
+    showToast('Switched to ' + getProjectDisplayName(currentSoftwareId, project), 'success');
+    initializeFirebase(currentSoftwareId, project);
+}
+
+/* ============================================================
+   FIREBASE INIT
+   ============================================================ */
+var firebaseInitialized = false;
+function initializeFirebase(softwareId, project) {
+    if (firebaseInitialized) return;
+    if (typeof window.initializeFirebaseForProject === 'function') {
+        var result = window.initializeFirebaseForProject(softwareId, project);
+        if (result) {
+            window.firebaseAuth = result.auth;
+            window.firebaseDb = result.db;
+            firebaseInitialized = true;
+            setupAuthListener();
+            return result;
+        }
+    }
+    try {
+        var configs = getFirebaseConfigs();
+        var config = configs[softwareId] && configs[softwareId].projects && configs[softwareId].projects[project];
+        if (config) {
+            if (firebase.apps.length === 0) {
+                var app = firebase.initializeApp(config);
+                window.firebaseAuth = firebase.auth();
+                window.firebaseDb = firebase.firestore();
+                firebaseInitialized = true;
+                setupAuthListener();
+                return { app: app, auth: window.firebaseAuth, db: window.firebaseDb };
+            } else {
+                window.firebaseAuth = firebase.auth();
+                window.firebaseDb = firebase.firestore();
+                firebaseInitialized = true;
+                setupAuthListener();
+                return { auth: window.firebaseAuth, db: window.firebaseDb };
+            }
+        }
+    } catch (e) { console.error('Firebase init error:', e); }
+    return null;
+}
+
+/* ============================================================
+   AUTH LISTENER
+   ============================================================ */
+function setupAuthListener() {
+    var authObj = window.firebaseAuth;
+    if (!authObj) return;
+    authObj.onAuthStateChanged(function(user) {
+        if (user) {
+            isAuthenticated = true;
+            if (getRememberMe() === true && !redirectDone) {
+                setTimeout(function() {
+                    if (!redirectDone) redirectBasedOnRole(user);
+                }, 10000);
+            }
+        } else {
+            isAuthenticated = false;
+        }
+    });
+}
+
+/* ============================================================
+   RTDB helper — get a working .database() instance
+   ============================================================ */
+function getRtdb() {
+    try {
+        // 1) Prefer any already-initialized app that has a databaseURL
+        if (firebase.apps && firebase.apps.length > 0) {
+            for (var i = 0; i < firebase.apps.length; i++) {
+                var opts = firebase.apps[i].options || {};
+                if (opts.databaseURL) {
+                    return firebase.app(firebase.apps[i].name).database();
+                }
+            }
+        }
+        // 2) Fall back to the current project's config
+        var cfg = getCurrentProjectFirebaseConfig();
+        if (cfg && cfg.databaseURL) {
+            var name = 'rtdb_login_attempts';
+            var existing = null;
+            try { existing = firebase.app(name); } catch (e) { existing = null; }
+            if (!existing) {
+                existing = firebase.initializeApp({
+                    apiKey: cfg.apiKey,
+                    authDomain: cfg.authDomain,
+                    databaseURL: cfg.databaseURL,
+                    projectId: cfg.projectId,
+                    storageBucket: cfg.storageBucket,
+                    messagingSenderId: cfg.messagingSenderId,
+                    appId: cfg.appId
+                }, name);
+            }
+            return existing.database();
+        }
+    } catch (e) {
+        console.warn('[LoginTracking] getRtdb failed:', e && e.message);
+    }
+    return null;
+}
+
+/* ============================================================
+   WRONG PASSWORD ATTEMPTS → RTDB
+   ------------------------------------------------------------
+   Writes the failed attempt to:
+     loginAttempts/<safeEmail>/attempts/<key>   → full record
+     loginAttempts/<safeEmail>/summary/*        → last summary
+   ============================================================ */
+function logWrongPasswordAttempt(email, softwareId, project, reason) {
+    try {
+        var device = detectDeviceInfo();
+        var domain = getCurrentDomain();
+        var url = getCurrentUrl();
+        var tsNow = Date.now();
+        var attempts = bumpAttemptCount();   // localStorage counter
+
+        var rtdb = getRtdb();
+        if (!rtdb) {
+            console.warn('[LoginTracking] RTDB unavailable — attempt NOT written.');
+            return;
+        }
+
+        var safeEmail = String(email || 'unknown')
+            .toLowerCase()
+            .replace(/[.#$/\[\]]/g, '_');
+
+        var ref = rtdb.ref('loginAttempts/' + safeEmail);
+        var recordKey = String(tsNow) + '_' + Math.random().toString(36).substring(2, 7);
+
+        var record = {
+            email: email || '',
+            softwareId: softwareId || null,
+            project: project || null,
+            domain: domain,
+            url: url,
+            reason: reason || 'wrong-password',
+            attemptCountInSession: attempts,
+            device: device,
+            createdAt: tsNow,
+            createdAtReadable: new Date(tsNow).toISOString()
+        };
+
+        console.log('[LoginTracking] Writing attempt →', 'loginAttempts/' + safeEmail, record);
+
+        ref.child('attempts').child(recordKey).set(record)
+            .then(function() {
+                console.log('[LoginTracking] ✅ Attempt written OK');
+            })
+            .catch(function(e) {
+                console.warn('[LoginTracking] ❌ Attempt write failed:', e && e.message);
+            });
+
+        ref.child('summary').update({
+            lastAttemptAt: tsNow,
+            lastSoftwareId: softwareId || null,
+            lastProject: project || null,
+            lastDomain: domain,
+            lastReason: reason || 'wrong-password',
+            lastEmail: email || ''
+        }).catch(function() {});
+
+        ref.child('summary').child('totalCount').transaction(function(cur) {
+            return (cur || 0) + 1;
+        }).catch(function() {});
+
+    } catch (e) {
+        console.warn('[LoginTracking] logWrongPasswordAttempt failed:', e && e.message);
+    }
+}
+
+/* ============================================================
+   FIRESTORE WRITES
+   ============================================================ */
+async function writeLoginHistory(user, meta) {
+    try {
+        var db = window.firebaseDb;
+        if (!db) return;
+        var device = detectDeviceInfo();
+        await db.collection('login_history').add({
+            userId: user.uid,
+            email: user.email,
+            softwareId: meta.softwareId || null,
+            project: meta.project || null,
+            domain: getCurrentDomain(),
+            url: getCurrentUrl(),
+            status: meta.status || 'success',
+            reason: meta.reason || null,
+            device: device,
+            loginAt: firebase.firestore.FieldValue.serverTimestamp(),
+            loginAtMs: Date.now()
+        });
+    } catch (e) {
+        console.warn('Failed to write login history:', e && e.message);
+    }
+}
+async function updateUserLoginTracking(user, meta) {
+    try {
+        var db = window.firebaseDb;
+        if (!db) return;
+        var device = detectDeviceInfo();
+        var attempts = getAttemptCount();
+        await db.collection('users').doc(user.uid).set({
+            lastLogin: {
+                at: firebase.firestore.FieldValue.serverTimestamp(),
+                atMs: Date.now(),
+                softwareId: meta.softwareId || null,
+                project: meta.project || null,
+                domain: getCurrentDomain(),
+                device: device,
+                userAgent: device.userAgent,
+                browser: device.browser,
+                os: device.os,
+                deviceType: device.deviceType,
+                timezone: device.timezone,
+                attemptsSinceLastSuccess: attempts
+            },
+            loginTracking: {
+                lastSoftwareId: meta.softwareId || null,
+                lastProject: meta.project || null,
+                lastDomain: getCurrentDomain(),
+                lastDeviceType: device.deviceType,
+                lastBrowser: device.browser,
+                lastOs: device.os,
+                passwordFailCount: attempts,
+                totalLoginCount: firebase.firestore.FieldValue.increment(1)
+            },
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+    } catch (e) {
+        console.warn('Failed to update user login tracking:', e && e.message);
+    }
+}
+
+/* ============================================================
+   REDIRECT / AUTH CHECK
+   ============================================================ */
+async function redirectBasedOnRole(user) {
+    if (redirectDone) return;
+    redirectDone = true;
+    try {
+        var db = window.firebaseDb;
+        if (db) await db.collection('users').doc(user.uid).get();
+        window.location.href = 'dashboard-menu.html';
+    } catch (e) {
+        window.location.href = 'dashboard-menu.html';
+    }
+}
+function checkExistingAuth() {
+    return new Promise(function(resolve) {
+        var rm = getRememberMe();
+        var lastEmail = getLastLoginEmail();
+        if (lastEmail) loginEmail.value = lastEmail;
+        if (rm === false) { authCheckComplete = true; resolve(false); return; }
+        var authData = localStorage.getItem('authData');
+        if (!authData) { authCheckComplete = true; resolve(false); return; }
+        var parsed; try { parsed = JSON.parse(authData); } catch (e) { authCheckComplete = true; resolve(false); return; }
+        if (!parsed.rememberMe) { authCheckComplete = true; resolve(false); return; }
+        var authObj = window.firebaseAuth;
+        if (authObj && authObj.currentUser) {
+            isAuthenticated = true; authCheckComplete = true; resolve(true); return;
+        }
+        authCheckComplete = true; resolve(false);
+    });
+}
+
+/* ============================================================
+   LOGIN
+   ============================================================ */
+async function handleLogin(e) {
+    e.preventDefault();
+
+    var email = loginEmail.value.trim();
+    var password = loginPassword.value;
+    var selectedProject = projectSelect.value;
+
+    if (!currentSoftwareId) {
+        var typed = softwareIdInput.value.trim();
+        if (typed) loadSoftware(typed);
+    }
+    if (!currentSoftwareId) { showToast('Please connect a software ID first', 'error'); return; }
+    if (!selectedProject) { showToast('Please select a project', 'error'); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showToast('Please enter a valid email address', 'error'); return; }
+
+    var authObj = window.firebaseAuth;
+    if (!authObj) { showToast('System not ready. Please try again.', 'error'); return; }
+
+    loginSubmit.disabled = true;
+    loginSubmit.classList.add('loading');
+
+    pushRecent(RECENT_EMAIL_KEY, email);
+    refreshEmailDatalist();
+
+    try {
+        var cred = await authObj.signInWithEmailAndPassword(email, password);
+        var user = cred.user;
+
+        setSelectedSoftwareId(currentSoftwareId);
+        setSelectedProject(selectedProject);
+        saveCurrentBusinessDetails(currentSoftwareId, selectedProject);
+        pushRecent(RECENT_SOFTWARE_KEY, currentSoftwareId);
+        refreshSoftwareIdDatalist();
+
+        var rememberMeFlag = rememberMe.checked;
+        setRememberMe(rememberMeFlag);
+        setLastLoginEmail(email);
+
+        localStorage.setItem('authData', JSON.stringify({
+            uid: user.uid, email: user.email,
+            softwareId: currentSoftwareId, project: selectedProject,
+            isOnline: true, lastLogin: new Date().toISOString(),
+            userAgent: navigator.userAgent, timestamp: Date.now(),
+            rememberMe: rememberMeFlag
+        }));
+
+        await writeLoginHistory(user, {
+            softwareId: currentSoftwareId,
+            project: selectedProject,
+            status: 'success'
+        });
+        await updateUserLoginTracking(user, {
+            softwareId: currentSoftwareId,
+            project: selectedProject
+        });
+
+        var failedBefore = getAttemptCount();
+        resetAttemptCount();
+
+        var displayName = getProjectDisplayName(currentSoftwareId, selectedProject);
+        showToast(
+            failedBefore > 0
+                ? 'Welcome back — ' + failedBefore + ' failed attempt(s) since last success.'
+                : 'Welcome to ' + displayName + '!',
+            'success'
+        );
+
+        await redirectBasedOnRole(user);
+
+    } catch (error) {
+        var reason = (error && error.code) || 'unknown';
+        var msg = 'Login failed: ';
+
+        if (reason === 'auth/user-not-found') msg += 'No account found with these credentials';
+        else if (reason === 'auth/wrong-password') msg += 'Incorrect password';
+        else if (reason === 'auth/invalid-email') msg += 'Invalid email address';
+        else if (reason === 'auth/user-disabled') msg += 'This account has been disabled';
+        else if (reason === 'auth/network-request-failed') msg = 'Connection failed. Please try again.';
+        else msg += (error && error.message) || reason;
+
+        // Track failed attempts in RTDB
+        if (reason === 'auth/wrong-password' ||
+            reason === 'auth/user-not-found' ||
+            reason === 'auth/invalid-email') {
+            logWrongPasswordAttempt(email, currentSoftwareId, selectedProject, reason);
+        }
+
+        showToast(msg, 'error');
+    } finally {
+        loginSubmit.disabled = false;
+        loginSubmit.classList.remove('loading');
+    }
+}
+
+/* ============================================================
+   PASSWORD RESET
+   ============================================================ */
+function handlePasswordReset() {
+    var email = resetEmail.value.trim();
+    if (!email) { showToast('Please enter your email address', 'error'); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showToast('Please enter a valid email address', 'error'); return; }
+    var authObj = window.firebaseAuth;
+    if (!authObj) { showToast('System not ready. Please try again.', 'error'); return; }
+    resetSubmit.disabled = true;
+    resetSubmit.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending...';
+    authObj.sendPasswordResetEmail(email)
+        .then(function() { showToast('Password reset email sent! Check your inbox.', 'success'); resetEmail.value = ''; })
+        .catch(function(error) {
+            if (error.code === 'auth/user-not-found') showToast('No account found with this email address', 'error');
+            else showToast('Error: ' + error.message, 'error');
+        })
+        .finally(function() {
+            resetSubmit.disabled = false;
+            resetSubmit.innerHTML = '<i class="fas fa-paper-plane"></i> Send Reset Link';
+        });
+}
+
+/* ============================================================
+   UI EVENTS
+   ============================================================ */
+function togglePasswordVisibility() {
+    var type = loginPassword.getAttribute('type') === 'password' ? 'text' : 'password';
+    loginPassword.setAttribute('type', type);
+    var icon = passwordToggle.querySelector('i');
+    if (type === 'text') { icon.classList.remove('fa-eye'); icon.classList.add('fa-eye-slash'); }
+    else { icon.classList.remove('fa-eye-slash'); icon.classList.add('fa-eye'); }
+}
+function showResetForm() { loginForm.style.display = 'none'; resetContainer.classList.add('visible'); }
+function hideResetForm() { loginForm.style.display = 'block'; resetContainer.classList.remove('visible'); resetEmail.value = ''; }
+
+var __loginListenersBound = false;
+function setupEventListeners() {
+    if (__loginListenersBound) return;
+    __loginListenersBound = true;
+
+    connectSoftwareBtn.addEventListener('click', function() {
+        if (lockSoftwareChange) { showToast('Software ID is locked for this site', 'warning'); return; }
+        loadSoftware(softwareIdInput.value.trim());
+    });
+    softwareIdInput.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            if (lockSoftwareChange) { showToast('Software ID is locked for this site', 'warning'); return; }
+            loadSoftware(softwareIdInput.value.trim());
+        }
+    });
+    softwareIdInput.addEventListener('focus', refreshSoftwareIdDatalist);
+    loginEmail.addEventListener('focus', refreshEmailDatalist);
+
+    disconnectSoftwareBtn.addEventListener('click', function(e) {
+        e.preventDefault();
+        if (lockSoftwareChange) { showToast('Cannot disconnect — software is locked for this site', 'warning'); return; }
+        disconnectSoftware();
+    });
+    projectSelect.addEventListener('change', function() {
+        if (lockProjectChange) { showToast('Project is locked for this site', 'warning'); return; }
+        var pj = this.value;
+        if (pj) switchProject(pj);
+        else projectInfo.textContent = 'Please select a project';
+    });
+
+    loginForm.addEventListener('submit', handleLogin);
+    passwordToggle.addEventListener('click', togglePasswordVisibility);
+    forgotPasswordLink.addEventListener('click', showResetForm);
+    backToLogin.addEventListener('click', hideResetForm);
+    resetSubmit.addEventListener('click', handlePasswordReset);
+
+    var storedRm = localStorage.getItem('rememberMe');
+    rememberMe.checked = (storedRm === null) ? true : (storedRm === 'true');
+    if (storedRm === null) setRememberMe(true);
+
+    var lastEmail = getLastLoginEmail();
+    if (lastEmail) loginEmail.value = lastEmail;
+
+    refreshSoftwareIdDatalist();
+    refreshEmailDatalist();
+}
+
+/* ============================================================
+   INIT
+   ============================================================ */
+async function initApp() {
+    startProgress();
+    applyLockRules();
+
+    var cfg = window.dbjsConfig || {};
+    var urlSoftwareId = getUrlParam('softwareId');
+    var urlProject = getUrlParam('project');
+
+    var initialSoftwareId = cfg.softwareId || urlSoftwareId || localStorage.getItem('selectedSoftwareId');
+    var initialProject = cfg.projectId || urlProject || localStorage.getItem('selectedProject');
+
+    try {
+        var cached = await idbReadLogo();
+        if (cached && cached.objectUrl) {
+            cachedLogoObjectUrl = cached.objectUrl;
+            loadingBgImage.src = cached.objectUrl;
+            loadingRotatingLogo.src = cached.objectUrl;
+            loadingFooterLogo.src = cached.objectUrl;
+        }
+    } catch (e) {}
+
+    if (initialSoftwareId && initialProject) {
+        updateLoadingScreen(initialSoftwareId, initialProject);
+        var details = getBusinessDetailsForProject(initialSoftwareId, initialProject);
+        setImageWithFallback(headerLogo, details.logo, getDefaultLogo());
+        headerBrandText.innerHTML = (details.shortName || 'Business') +
+            '<small id="header-brand-sub">' + (details.businessName || '') + '</small>';
+    } else if (initialSoftwareId) {
+        updateLoadingScreen(initialSoftwareId, null);
+        var details2 = getBusinessDetailsForSoftware(initialSoftwareId);
+        setImageWithFallback(headerLogo, details2.logo, getDefaultLogo());
+        headerBrandText.innerHTML = (details2.shortName || 'Business') +
+            '<small id="header-brand-sub">' + (details2.businessName || '') + '</small>';
+    } else {
+        updateLoadingScreen(null, null);
+        setImageWithFallback(headerLogo, null, getDefaultLogo());
+    }
+
+    if (initialSoftwareId) {
+        currentSoftwareId = initialSoftwareId;
+        softwareIdInput.value = initialSoftwareId;
+        setSelectedSoftwareId(initialSoftwareId);
+        updateSoftwareIdUI(initialSoftwareId);
+        populateProjectDropdown(initialSoftwareId);
+
+        if (initialProject) {
+            currentProject = initialProject;
+            setSelectedProject(initialProject);
+            projectSelect.value = initialProject;
+            projectInfo.textContent = 'Selected: ' + getProjectDisplayName(initialSoftwareId, initialProject);
+            saveCurrentBusinessDetails(initialSoftwareId, initialProject);
+            initializeFirebase(initialSoftwareId, initialProject);
+        }
+    } else {
+        showSoftwareIdInput(true);
+    }
+
+    softwareIdInput.disabled = !!lockSoftwareChange;
+    connectSoftwareBtn.disabled = !!lockSoftwareChange;
+    if (lockSoftwareChange) softwareIdInfo.innerHTML = '<i class="fas fa-lock"></i> Software is locked for this site';
+    if (lockProjectChange && initialSoftwareId) {
+        projectSelect.disabled = true;
+        projectInfo.innerHTML = '<i class="fas fa-lock"></i> Project is locked for this site';
+    }
+
+    await checkExistingAuth();
+    var elapsed = Date.now() - startTime;
+    var remaining = Math.max(0, minLoadingTime - elapsed);
+    await new Promise(function(r) { setTimeout(r, remaining); });
+    completeProgress();
+
+    if (!redirectDone) {
+        setupEventListeners();
+        hideLoadingScreen();
+    }
+}
+
+var __loginInitStarted = false;
+function startLoginInit() {
+    if (__loginInitStarted) return;
+    __loginInitStarted = true;
+    setTimeout(initApp, 200);
+}
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', startLoginInit, { once: true });
+} else {
+    startLoginInit();
+}
+
+window.addEventListener('beforeunload', function() {
+    if (cachedLogoObjectUrl) { try { URL.revokeObjectURL(cachedLogoObjectUrl); } catch (e) {} }
+});
+</script>
+</body>
+</html>

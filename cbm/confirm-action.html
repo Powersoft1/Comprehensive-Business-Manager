@@ -1,0 +1,2130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Confirm Edit Requests</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        /* Page loading overlay */
+        .page-loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            flex-direction: column;
+        }
+        
+        .page-loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid var(--border-color);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .page-loading-text {
+            font-size: 1.2rem;
+            color: white;
+        }
+        
+        /* Tabs for different confirmation types */
+        .confirmation-tabs {
+            display: flex;
+            border-bottom: 2px solid var(--border-color);
+            margin-bottom: 20px;
+        }
+        
+        .confirmation-tab {
+            padding: 12px 24px;
+            cursor: pointer;
+            font-weight: 500;
+            border-bottom: 3px solid transparent;
+            transition: var(--transition);
+        }
+        
+        .confirmation-tab:hover {
+            background: var(--table-hover-bg);
+        }
+        
+        .confirmation-tab.active {
+            border-bottom: 3px solid var(--primary);
+            color: var(--primary);
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        /* Specific styles for confirm page */
+        .requests-container {
+            margin-top: 20px;
+        }
+        
+        .request-card {
+            background: var(--card-bg);
+            border-radius: var(--radius-md);
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: var(--shadow);
+            border-left: 4px solid var(--warning);
+            transition: var(--transition);
+            cursor: pointer;
+        }
+        
+        .request-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .request-card.completed {
+            border-left-color: var(--success);
+            opacity: 0.7;
+        }
+        
+        .request-card.cancelled {
+            border-left-color: var(--danger);
+            opacity: 0.7;
+        }
+        
+        .request-card.pending-order {
+            border-left-color: var(--info);
+        }
+        
+        .request-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 15px;
+        }
+        
+        .request-title {
+            margin: 0;
+            font-size: 1.1rem;
+            color: var(--text-color);
+        }
+        
+        .request-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        
+        .badge-pending {
+            background: rgba(248, 150, 30, 0.1);
+            color: var(--warning);
+        }
+        
+        .badge-completed {
+            background: rgba(46, 204, 113, 0.1);
+            color: var(--success);
+        }
+        
+        .badge-cancelled {
+            background: rgba(231, 76, 60, 0.1);
+            color: var(--danger);
+        }
+        
+        .badge-order {
+            background: rgba(67, 97, 238, 0.1);
+            color: var(--primary);
+        }
+        
+        .request-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .info-item {
+            padding: 8px 0;
+        }
+        
+        .info-label {
+            font-weight: 600;
+            color: var(--text-muted);
+            font-size: 0.9em;
+            margin-bottom: 3px;
+        }
+        
+        .info-value {
+            font-size: 0.95em;
+        }
+        
+        .changes-list {
+            margin: 15px 0;
+            padding: 15px;
+            background: var(--table-hover-bg);
+            border-radius: var(--radius-sm);
+        }
+        
+        .change-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .change-item:last-child {
+            border-bottom: none;
+        }
+        
+        .change-field {
+            font-weight: 600;
+            color: var(--primary);
+        }
+        
+        .change-values {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        
+        .original-value {
+            text-decoration: line-through;
+            color: var(--text-muted);
+        }
+        
+        .new-value {
+            color: var(--success);
+            font-weight: 600;
+        }
+        
+        .request-notes {
+            padding: 10px;
+            background: var(--primary-light);
+            border-radius: var(--radius-sm);
+            margin: 10px 0;
+            font-style: italic;
+        }
+        
+        .request-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            justify-content: flex-end;
+        }
+        
+        .confirmation-modal .modal-content {
+            max-width: 500px;
+        }
+        
+        .confirmation-code {
+            text-align: center;
+            padding: 20px;
+            background: var(--primary-light);
+            border-radius: var(--radius-md);
+            margin: 20px 0;
+        }
+        
+        .code-display {
+            font-size: 2.5rem;
+            font-weight: bold;
+            letter-spacing: 5px;
+            color: var(--primary);
+            margin: 15px 0;
+            font-family: monospace;
+        }
+        
+        .code-instructions {
+            color: var(--text-muted);
+            font-size: 0.9em;
+            margin-top: 10px;
+        }
+        
+        .no-requests {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-muted);
+        }
+        
+        .no-requests i {
+            font-size: 3rem;
+            margin-bottom: 15px;
+            color: var(--border-color);
+        }
+        
+        .warning-box {
+            padding: 12px;
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: var(--radius-sm);
+            margin: 15px 0;
+            color: #856404;
+        }
+        
+        .warning-box i {
+            color: #f39c12;
+            margin-right: 8px;
+        }
+        
+        .info-box {
+            padding: 12px;
+            background: rgba(67, 97, 238, 0.1);
+            border: 1px solid rgba(67, 97, 238, 0.2);
+            border-radius: var(--radius-sm);
+            margin: 15px 0;
+            color: var(--primary);
+        }
+        
+        .info-box i {
+            color: var(--primary);
+            margin-right: 8px;
+        }
+        
+        /* Order items list in modal */
+        .order-items-list {
+            margin: 15px 0;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .order-item-card {
+            padding: 15px;
+            margin-bottom: 10px;
+            background: var(--table-hover-bg);
+            border-radius: var(--radius-sm);
+            border-left: 4px solid var(--info);
+        }
+        
+        .order-item-card.completed {
+            border-left-color: var(--success);
+            opacity: 0.8;
+        }
+        
+        .order-item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .order-item-title {
+            margin: 0;
+            font-size: 1rem;
+        }
+        
+        .order-item-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        /* Complete all orders button at top */
+        .complete-all-orders-section {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 20px;
+            padding: 10px;
+            background: rgba(46, 204, 113, 0.1);
+            border-radius: var(--radius-sm);
+            border-left: 4px solid var(--success);
+        }
+        
+        /* Complete order button in modal */
+        .complete-order-section {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 20px 0;
+            padding: 15px;
+            background: rgba(67, 97, 238, 0.1);
+            border-radius: var(--radius-sm);
+            border-left: 4px solid var(--primary);
+        }
+        
+        .complete-order-info {
+            flex: 1;
+        }
+        
+        /* Action confirmation modal styles */
+        .action-confirmation-modal .modal-content {
+            max-width: 450px;
+        }
+        
+        /* Request details modal styles */
+        .request-details-modal .modal-content {
+            max-width: 700px;
+        }
+        
+        .change-details {
+            margin: 15px 0;
+            padding: 15px;
+            background: var(--table-hover-bg);
+            border-radius: var(--radius-sm);
+        }
+        
+        .change-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .change-row:last-child {
+            border-bottom: none;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        
+        @media (max-width: 768px) {
+            .confirmation-tabs {
+                flex-direction: column;
+            }
+            
+            .confirmation-tab {
+                text-align: center;
+            }
+            
+            .request-header {
+                flex-direction: column;
+                gap: 10px;
+            }
+            
+            .request-actions {
+                flex-direction: column;
+            }
+            
+            .change-values {
+                flex-direction: column;
+                align-items: flex-end;
+                gap: 5px;
+            }
+            
+            .change-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 5px;
+            }
+            
+            .change-field {
+                min-width: auto;
+            }
+            
+            .complete-all-orders-section,
+            .complete-order-section {
+                flex-direction: column;
+                gap: 10px;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Page Loading Overlay -->
+    <div id="page-loading" class="page-loading-overlay">
+        <div class="page-loading-spinner"></div>
+        <div class="page-loading-text">Loading Confirmation System...</div>
+    </div>
+    
+    <div class="app-container" id="app-container" style="display: none;">
+        <main class="main-content">
+            <div class="page-header">
+                <h1><i class="fas fa-clipboard-check"></i> Confirm Actions</h1>
+            </div>
+            
+            <!-- Tabs for different confirmation types -->
+            <div class="confirmation-tabs">
+                <div class="confirmation-tab active" data-tab="edit-requests">
+                    <i class="fas fa-edit"></i> Edit Requests
+                </div>
+                <div class="confirmation-tab" data-tab="pending-orders">
+                    <i class="fas fa-truck"></i> Pending Orders
+                    <span class="badge badge-danger" id="pending-orders-count" style="display: none;">0</span>
+                </div>
+            </div>
+            
+            <!-- Edit Requests Tab -->
+            <div id="edit-requests-tab" class="tab-content active">
+                <div class="warning-box">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <strong>Important:</strong> Admin is requesting to update product stock in your inventory. 
+                    Review each request carefully before confirming.
+                </div>
+                
+                <div class="requests-container" id="edit-requests-container">
+                    <!-- Edit requests will be loaded here -->
+                </div>
+                
+                <div id="no-edit-requests" class="no-requests" style="display: none;">
+                    <i class="fas fa-inbox"></i>
+                    <h3>No Pending Edit Requests</h3>
+                    <p>No edit requests from admin at the moment.</p>
+                </div>
+            </div>
+            
+            <!-- Pending Orders Tab -->
+            <div id="pending-orders-tab" class="tab-content">
+                <!-- Complete All Orders Button -->
+                <div class="complete-all-orders-section" id="complete-all-orders-section" style="display: none;">
+                    <div class="complete-all-info">
+                        <h4><i class="fas fa-check-double"></i> Complete All Pending Orders</h4>
+                        <p class="text-muted">Complete all pending orders at once and update inventory stock for all products.</p>
+                    </div>
+                    <button id="complete-all-orders" class="btn btn-success">
+                        <i class="fas fa-check-double"></i> Complete All Orders
+                    </button>
+                </div>
+                
+                <div class="info-box">
+                    <i class="fas fa-info-circle"></i>
+                    <strong>Order Completion:</strong> Review and complete pending orders to update inventory stock.
+                </div>
+                
+                <div class="requests-container" id="pending-orders-container">
+                    <!-- Pending orders will be loaded here -->
+                </div>
+                
+                <div id="no-pending-orders" class="no-requests" style="display: none;">
+                    <i class="fas fa-inbox"></i>
+                    <h3>No Pending Orders</h3>
+                    <p>All orders have been completed.</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Confirmation Modal (for edit requests) -->
+    <div id="confirmation-modal" class="modal confirmation-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-check-circle"></i> Confirm Edit Request</h2>
+                <button class="close-modal" id="close-confirmation-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="request-details">
+                    <!-- Request details will be loaded here -->
+                </div>
+                
+                <div class="confirmation-code">
+                    <h4>Confirmation Code</h4>
+                    <div class="code-display" id="generated-code">------</div>
+                    <p class="code-instructions">
+                        Share this code with the Admin. They need to enter this code to complete the edit.
+                    </p>
+                </div>
+                
+                <div class="warning-box">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <strong>Warning:</strong> This will update product stock in your inventory. 
+                    Please verify the changes are correct before generating code.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="cancel-confirmation" class="btn btn-secondary">
+                    <i class="fas fa-times"></i> Close
+                </button>
+                <button id="generate-code" class="btn btn-primary">
+                    <i class="fas fa-key"></i> Generate Code
+                </button>
+                <button id="copy-code" class="btn btn-success" style="display: none;">
+                    <i class="fas fa-copy"></i> Copy Code
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Order Completion Modal -->
+    <div id="order-completion-modal" class="modal" style="max-width: 800px;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-truck"></i> Complete Order</h2>
+                <button class="close-modal" id="close-order-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="order-details">
+                    <!-- Order details will be loaded here -->
+                </div>
+                
+                <div class="order-items-list" id="order-items-list">
+                    <!-- Order items will be loaded here -->
+                </div>
+                
+                <!-- Complete Order Button (replaces Complete All Items) -->
+                <div class="complete-order-section" id="complete-order-section" style="display: none;">
+                    <div class="complete-order-info">
+                        <h4><i class="fas fa-check"></i> Complete This Order</h4>
+                        <p class="text-muted">Complete this order and update inventory stock for the product.</p>
+                    </div>
+                    <button id="complete-order" class="btn btn-success">
+                        <i class="fas fa-check"></i> Complete Order
+                    </button>
+                </div>
+                
+                <div class="info-box">
+                    <i class="fas fa-info-circle"></i>
+                    <strong>Note:</strong> Completing orders will add the ordered quantity to inventory stock.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="cancel-order-completion" class="btn btn-secondary">
+                    <i class="fas fa-times"></i> Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Action Confirmation Modal -->
+    <div id="action-confirmation-modal" class="modal action-confirmation-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-exclamation-triangle"></i> Confirm Action</h2>
+                <button class="close-modal" id="close-action-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="action-message">Are you sure you want to proceed with this action?</p>
+            </div>
+            <div class="modal-footer">
+                <button id="cancel-action" class="btn btn-secondary">
+                    <i class="fas fa-times"></i> Cancel
+                </button>
+                <button id="confirm-action" class="btn btn-primary">
+                    <i class="fas fa-check"></i> Confirm
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Request Details Modal -->
+    <div id="request-details-modal" class="modal request-details-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-file-alt"></i> Request Details</h2>
+                <button class="close-modal" id="close-request-details-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="full-request-details">
+                    <!-- Full request details will be loaded here -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="close-request-details" class="btn btn-primary">
+                    <i class="fas fa-times"></i> Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+
+    <!-- JavaScript Imports -->
+    <script src="js/common.js"></script>
+    <script src="js/db.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/header-sidebar.js"></script>
+    
+    <script>
+        // Simplified Firebase helper functions
+        const FirebaseHelpers = {
+            getFirestore: function() {
+                if (window.firebaseDb) {
+                    return window.firebaseDb;
+                } else if (firebase.firestore) {
+                    return firebase.firestore();
+                } else {
+                    console.error('Firestore not available');
+                    return null;
+                }
+            },
+
+            getDatabase: function() {
+                if (firebase.database) {
+                    return firebase.database();
+                } else {
+                    console.error('Realtime Database not available');
+                    return null;
+                }
+            },
+
+            getAuth: function() {
+                if (window.firebaseAuth) {
+                    return window.firebaseAuth;
+                } else if (firebase.auth) {
+                    return firebase.auth();
+                } else {
+                    console.error('Auth not available');
+                    return null;
+                }
+            }
+        };
+
+        // Confirm Actions Manager Class
+        function ConfirmActionsManager() {
+            this.editRequests = [];
+            this.pendingOrders = [];
+            this.products = [];
+            this.categories = [];
+            this.currentUser = null;
+            this.database = null;
+            this.firestore = null;
+            this.auth = null;
+            this.requestsListener = null;
+            this.ordersListener = null;
+            this.currentRequestId = null;
+            this.currentOrderId = null;
+            this.currentConfirmationCode = null;
+            this.hasGeneratedCode = false;
+            this.confirmationModalOpen = false;
+            this.currentOrderItems = [];
+            this.currentOrder = null;
+        }
+
+        ConfirmActionsManager.prototype.init = async function() {
+            var self = this;
+            
+            try {
+                // Show page loading
+                document.getElementById('page-loading').style.display = 'flex';
+                
+                // Wait for Firebase to initialize from db.js
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                
+                // Get Firebase services
+                this.database = FirebaseHelpers.getDatabase();
+                this.firestore = FirebaseHelpers.getFirestore();
+                this.auth = FirebaseHelpers.getAuth();
+                
+                if (!this.database || !this.firestore || !this.auth) {
+                    throw new Error('Firebase services not available');
+                }
+                
+                // Check if user is sales manager
+                await this.checkSalesManagerAuth();
+                
+                // Get current user
+                this.currentUser = await this.getCurrentUser();
+                
+                // Load products and categories
+                await this.loadProductsAndCategories();
+                
+                // Setup event listeners
+                this.setupEventListeners();
+                
+                // Load edit requests
+                this.loadEditRequests();
+                
+                // Load pending orders
+                this.loadPendingOrders();
+                
+                // Hide page loading and show content
+                setTimeout(function() {
+                    document.getElementById('page-loading').style.display = 'none';
+                    document.getElementById('app-container').style.display = 'block';
+                    showToast('Confirmation system ready', 'success');
+                }, 500);
+                
+            } catch (error) {
+                console.error('Initialization error:', error);
+                document.getElementById('page-loading').style.display = 'none';
+                document.getElementById('app-container').style.display = 'block';
+                
+                if (error.message.includes('Sales manager privileges')) {
+                    // Don't show toast for auth errors
+                } else {
+                    showToast('Failed to initialize system: ' + error.message, 'error');
+                }
+            }
+        };
+
+        ConfirmActionsManager.prototype.checkSalesManagerAuth = function() {
+            var self = this;
+            return new Promise((resolve, reject) => {
+                if (!self.auth) {
+                    reject(new Error('Authentication not available'));
+                    return;
+                }
+                
+                self.auth.onAuthStateChanged(function(user) {
+                    if (user) {
+                        self.firestore.collection('users').doc(user.uid).get()
+                            .then(doc => {
+                                if (doc.exists) {
+                                    var role = doc.data().role;
+                                    var allowedRoles = ['sales manager', 'project manager', 'admin'];
+                                    
+                                    if (allowedRoles.includes(role)) {
+                                        resolve(true);
+                                    } else {
+                                        showToast('Access denied. Sales manager privileges required.', 'error');
+                                        setTimeout(() => {
+                                            window.location.href = 'index.html';
+                                        }, 2000);
+                                        resolve(false);
+                                    }
+                                } else {
+                                    showToast('User not found in database', 'error');
+                                    setTimeout(() => {
+                                        window.location.href = 'index.html';
+                                    }, 2000);
+                                    resolve(false);
+                                }
+                            })
+                            .catch(error => {
+                                showToast('Error verifying user access', 'error');
+                                setTimeout(() => {
+                                    window.location.href = 'index.html';
+                                }, 2000);
+                                resolve(false);
+                            });
+                    } else {
+                        showToast('Please login to access confirmation system', 'error');
+                        setTimeout(() => {
+                            window.location.href = 'index.html';
+                        }, 2000);
+                        resolve(false);
+                    }
+                });
+            });
+        };
+
+        ConfirmActionsManager.prototype.getCurrentUser = function() {
+            var self = this;
+            return new Promise((resolve) => {
+                if (!self.auth) {
+                    resolve({ uid: 'unknown', name: 'Unknown User' });
+                    return;
+                }
+                
+                self.auth.onAuthStateChanged(async (user) => {
+                    if (!user) {
+                        resolve(null);
+                        return;
+                    }
+                    
+                    try {
+                        // Try to get from sessionStorage first
+                        const cachedUser = sessionStorage.getItem(`user_${user.uid}`);
+                        if (cachedUser) {
+                            const userData = JSON.parse(cachedUser);
+                            resolve({ uid: user.uid, ...userData });
+                            return;
+                        }
+                        
+                        // Get from Firestore
+                        const doc = await self.firestore.collection('users').doc(user.uid).get();
+                        if (doc.exists) {
+                            const userData = doc.data();
+                            sessionStorage.setItem(`user_${user.uid}`, JSON.stringify(userData));
+                            resolve({ uid: user.uid, ...userData });
+                        } else {
+                            resolve({ uid: user.uid, name: user.displayName || 'Unknown User' });
+                        }
+                    } catch (error) {
+                        console.error('Error getting user:', error);
+                        resolve({ uid: user.uid, name: user.displayName || 'Unknown User' });
+                    }
+                });
+            });
+        };
+
+        ConfirmActionsManager.prototype.loadProductsAndCategories = async function() {
+            try {
+                console.log('Loading products and categories...');
+                
+                // Get products
+                const productsSnapshot = await this.firestore
+                    .collection('database')
+                    .doc('inventory')
+                    .collection('products')
+                    .get();
+                this.products = productsSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                
+                // Get categories
+                const categoriesSnapshot = await this.firestore
+                    .collection('database')
+                    .doc('inventory')
+                    .collection('categories')
+                    .get();
+                this.categories = categoriesSnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                
+                console.log('Loaded products:', this.products.length, 'categories:', this.categories.length);
+            } catch (error) {
+                console.error('Error loading products and categories:', error);
+            }
+        };
+
+        ConfirmActionsManager.prototype.setupEventListeners = function() {
+            var self = this;
+            
+            // Tab switching
+            document.querySelectorAll('.confirmation-tab').forEach(tab => {
+                tab.addEventListener('click', function() {
+                    const tabId = this.dataset.tab;
+                    self.switchTab(tabId);
+                });
+            });
+            
+            // Confirmation modal (edit requests)
+            document.getElementById('close-confirmation-modal').addEventListener('click', function() {
+                self.closeConfirmationModal();
+            });
+            
+            document.getElementById('cancel-confirmation').addEventListener('click', function() {
+                self.closeConfirmationModal();
+            });
+            
+            document.getElementById('generate-code').addEventListener('click', function() {
+                self.generateConfirmationCode();
+            });
+            
+            document.getElementById('copy-code').addEventListener('click', function() {
+                self.copyConfirmationCode();
+            });
+            
+            // Order completion modal
+            document.getElementById('close-order-modal').addEventListener('click', function() {
+                self.closeOrderCompletionModal();
+            });
+            
+            document.getElementById('cancel-order-completion').addEventListener('click', function() {
+                self.closeOrderCompletionModal();
+            });
+            
+            // Complete order button in modal
+            document.getElementById('complete-order').addEventListener('click', function() {
+                self.completeCurrentOrder();
+            });
+            
+            // Complete all orders button at top
+            document.getElementById('complete-all-orders').addEventListener('click', function() {
+                self.completeAllPendingOrders();
+            });
+            
+            // Action confirmation modal
+            document.getElementById('close-action-modal').addEventListener('click', function() {
+                self.closeActionModal();
+            });
+            
+            document.getElementById('cancel-action').addEventListener('click', function() {
+                self.closeActionModal();
+            });
+            
+            document.getElementById('confirm-action').addEventListener('click', function() {
+                self.executeAction();
+            });
+            
+            // Request details modal
+            document.getElementById('close-request-details-modal').addEventListener('click', function() {
+                self.closeRequestDetailsModal();
+            });
+            
+            document.getElementById('close-request-details').addEventListener('click', function() {
+                self.closeRequestDetailsModal();
+            });
+        };
+
+        ConfirmActionsManager.prototype.switchTab = function(tabId) {
+            // Update active tab
+            document.querySelectorAll('.confirmation-tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelector(`.confirmation-tab[data-tab="${tabId}"]`).classList.add('active');
+            
+            // Update active tab content
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            document.getElementById(`${tabId}-tab`).classList.add('active');
+        };
+
+        ConfirmActionsManager.prototype.loadEditRequests = function() {
+            var self = this;
+            
+            if (!this.database) {
+                console.error('Realtime Database not available for edit requests');
+                this.showNoEditRequests();
+                return;
+            }
+            
+            // Stop previous listener if exists
+            if (this.requestsListener) {
+                this.requestsListener();
+            }
+            
+            console.log('Setting up edit requests listener...');
+            
+            // Listen for edit requests in real-time
+            try {
+                this.requestsListener = this.database.ref('editRequests')
+                    .orderByChild('timestamp')
+                    .on('value', function(snapshot) {
+                        console.log('Edit requests snapshot received');
+                        self.editRequests = [];
+                        
+                        if (snapshot.exists()) {
+                            snapshot.forEach(function(childSnapshot) {
+                                var request = childSnapshot.val();
+                                request.key = childSnapshot.key;
+                                self.editRequests.push(request);
+                            });
+                            
+                            // Sort by timestamp (newest first)
+                            self.editRequests.sort(function(a, b) {
+                                return new Date(b.timestamp) - new Date(a.timestamp);
+                            });
+                            
+                            console.log('Edit requests loaded:', self.editRequests.length);
+                        }
+                        
+                        self.renderEditRequests();
+                        
+                        // Check if current request is still valid
+                        if (self.currentRequestId && self.confirmationModalOpen) {
+                            self.checkCurrentRequestStatus();
+                        }
+                        
+                    }, function(error) {
+                        console.error('Error loading edit requests:', error);
+                        self.showNoEditRequests();
+                    });
+            } catch (error) {
+                console.error('Error setting up edit requests listener:', error);
+                self.showNoEditRequests();
+            }
+        };
+
+        ConfirmActionsManager.prototype.loadPendingOrders = function() {
+            var self = this;
+            
+            if (!this.firestore) {
+                console.error('Firestore not available for pending orders');
+                this.showNoPendingOrders();
+                return;
+            }
+            
+            // Stop previous listener if exists
+            if (this.ordersListener) {
+                this.ordersListener();
+            }
+            
+            console.log('Setting up pending orders listener...');
+            
+            // Listen for all orders in Firestore - NO COMPLEX QUERIES THAT NEED INDEXES
+            try {
+                this.ordersListener = this.firestore
+                    .collection('database')
+                    .doc('orders')
+                    .collection('orders')
+                    .onSnapshot(function(snapshot) {
+                        console.log('Orders snapshot received');
+                        self.pendingOrders = [];
+                        
+                        snapshot.forEach(function(doc) {
+                            var order = { id: doc.id, ...doc.data() };
+                            // Filter pending orders in JavaScript instead of in query
+                            if (order.status === 'pending') {
+                                self.pendingOrders.push(order);
+                            }
+                        });
+                        
+                        // Sort by date in JavaScript
+                        self.pendingOrders.sort(function(a, b) {
+                            return new Date(b.createdAt) - new Date(a.createdAt);
+                        });
+                        
+                        console.log('Pending orders loaded:', self.pendingOrders.length);
+                        
+                        // Update badge count
+                        const badge = document.getElementById('pending-orders-count');
+                        if (badge) {
+                            if (self.pendingOrders.length > 0) {
+                                badge.textContent = self.pendingOrders.length;
+                                badge.style.display = 'inline-block';
+                            } else {
+                                badge.style.display = 'none';
+                            }
+                        }
+                        
+                        // Show/hide complete all orders button
+                        if (self.pendingOrders.length > 0) {
+                            document.getElementById('complete-all-orders-section').style.display = 'flex';
+                        } else {
+                            document.getElementById('complete-all-orders-section').style.display = 'none';
+                        }
+                        
+                        self.renderPendingOrders();
+                        
+                    }, function(error) {
+                        console.error('Error loading pending orders:', error);
+                        self.showNoPendingOrders();
+                    });
+            } catch (error) {
+                console.error('Error setting up pending orders listener:', error);
+                self.showNoPendingOrders();
+            }
+        };
+
+        ConfirmActionsManager.prototype.showNoEditRequests = function() {
+            var container = document.getElementById('edit-requests-container');
+            var noRequestsDiv = document.getElementById('no-edit-requests');
+            
+            container.style.display = 'none';
+            noRequestsDiv.style.display = 'block';
+        };
+
+        ConfirmActionsManager.prototype.showNoPendingOrders = function() {
+            var container = document.getElementById('pending-orders-container');
+            var noOrdersDiv = document.getElementById('no-pending-orders');
+            
+            container.style.display = 'none';
+            noOrdersDiv.style.display = 'block';
+        };
+
+        ConfirmActionsManager.prototype.checkCurrentRequestStatus = function() {
+            var self = this;
+            
+            if (!this.currentRequestId || !this.database) return;
+            
+            this.database.ref('editRequests/' + this.currentRequestId).once('value')
+                .then(function(snapshot) {
+                    if (!snapshot.exists()) {
+                        // Request has been deleted (cancelled or completed)
+                        self.closeConfirmationModal();
+                        showToast('Request was cancelled or completed by Admin', 'info');
+                        self.loadEditRequests();
+                    } else {
+                        var request = snapshot.val();
+                        if (request.status === 'completed') {
+                            // Request completed by admin
+                            self.closeConfirmationModal();
+                            showToast('Request was completed by Admin', 'info');
+                            self.loadEditRequests();
+                        }
+                    }
+                })
+                .catch(function(error) {
+                    console.error('Error checking request status:', error);
+                });
+        };
+
+        ConfirmActionsManager.prototype.renderEditRequests = function() {
+            var container = document.getElementById('edit-requests-container');
+            var noRequestsDiv = document.getElementById('no-edit-requests');
+            
+            container.innerHTML = '';
+            
+            // Filter to show only pending requests
+            var pendingRequests = this.editRequests.filter(r => r.status === 'pending');
+            
+            if (pendingRequests.length === 0) {
+                this.showNoEditRequests();
+                return;
+            }
+            
+            container.style.display = 'block';
+            noRequestsDiv.style.display = 'none';
+            
+            var self = this;
+            pendingRequests.forEach(function(request) {
+                var requestCard = self.createEditRequestCard(request);
+                container.appendChild(requestCard);
+                
+                // Add click event to show full details
+                requestCard.addEventListener('click', function(e) {
+                    // Don't trigger if clicking on buttons
+                    if (!e.target.closest('.btn')) {
+                        self.showFullRequestDetails(request);
+                    }
+                });
+            });
+        };
+
+        ConfirmActionsManager.prototype.renderPendingOrders = function() {
+            var container = document.getElementById('pending-orders-container');
+            var noOrdersDiv = document.getElementById('no-pending-orders');
+            
+            container.innerHTML = '';
+            
+            if (this.pendingOrders.length === 0) {
+                this.showNoPendingOrders();
+                return;
+            }
+            
+            container.style.display = 'block';
+            noOrdersDiv.style.display = 'none';
+            
+            var self = this;
+            this.pendingOrders.forEach(function(order) {
+                var orderCard = self.createPendingOrderCard(order);
+                container.appendChild(orderCard);
+                
+                // Add click event to open order completion modal
+                orderCard.addEventListener('click', function(e) {
+                    // Don't trigger if clicking on buttons
+                    if (!e.target.closest('.btn')) {
+                        self.openOrderCompletionModal(order);
+                    }
+                });
+            });
+        };
+
+        ConfirmActionsManager.prototype.createEditRequestCard = function(request) {
+            var self = this;
+            var card = document.createElement('div');
+            card.className = 'request-card';
+            
+            // Format timestamp
+            var timestamp = formatDate(request.timestamp);
+            
+            // Create changes list with detailed display
+            var changesList = '';
+            if (request.editDetails && request.editDetails.changes) {
+                request.editDetails.changes.forEach(function(change) {
+                    var fieldName = '';
+                    var originalDisplay = '';
+                    var newDisplay = '';
+                    
+                    // Display based on field type
+                    switch(change.field) {
+                        case 'quantity':
+                            fieldName = 'Quantity';
+                            originalDisplay = change.original;
+                            newDisplay = change.new;
+                            break;
+                        case 'price':
+                            fieldName = 'Selling Price';
+                            originalDisplay = formatCurrency(change.original);
+                            newDisplay = formatCurrency(change.new);
+                            break;
+                        case 'cost':
+                            fieldName = 'Cost Price';
+                            originalDisplay = formatCurrency(change.original);
+                            newDisplay = formatCurrency(change.new);
+                            break;
+                        default:
+                            fieldName = change.field;
+                            originalDisplay = change.original;
+                            newDisplay = change.new;
+                    }
+                    
+                    var productInfo = change.productName ? ` (${change.productName})` : '';
+                    
+                    changesList += `
+                        <div class="change-item">
+                            <div class="change-field">${fieldName}${productInfo}</div>
+                            <div class="change-values">
+                                <span class="original-value">${originalDisplay}</span>
+                                <i class="fas fa-arrow-right" style="color: var(--text-muted);"></i>
+                                <span class="new-value">${newDisplay}</span>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+            
+            // Create card content
+            card.innerHTML = `
+                <div class="request-header">
+                    <div>
+                        <h3 class="request-title">
+                            ${request.recordType === 'order' ? 'Order Edit' : 'Sale Edit'} Request
+                        </h3>
+                        <div class="text-muted" style="font-size: 0.9em; margin-top: 5px;">
+                            Request ID: ${request.id} • ${timestamp}
+                        </div>
+                    </div>
+                    <span class="request-badge badge-pending">
+                        ${request.status}
+                    </span>
+                </div>
+                
+                <div class="request-info">
+                    <div class="info-item">
+                        <div class="info-label">Record ID</div>
+                        <div class="info-value">${request.recordId}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Requested By</div>
+                        <div class="info-value">${request.adminName || 'Unknown Admin'}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Type</div>
+                        <div class="info-value">
+                            ${request.recordType === 'order' ? 'Order' : 'Sale'} Edit
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Add changes list if available
+            if (changesList) {
+                var changesDiv = document.createElement('div');
+                changesDiv.className = 'changes-list';
+                
+                var changesTitle = document.createElement('h4');
+                changesTitle.style.margin = '0 0 10px 0';
+                changesTitle.style.fontSize = '0.95em';
+                changesTitle.textContent = 'Requested Changes:';
+                changesDiv.appendChild(changesTitle);
+                
+                changesDiv.innerHTML += changesList;
+                card.appendChild(changesDiv);
+            }
+            
+            // Add notes if available
+            if (request.notes) {
+                var notesDiv = document.createElement('div');
+                notesDiv.className = 'request-notes';
+                notesDiv.innerHTML = `<strong>Admin Notes:</strong> ${request.notes}`;
+                card.appendChild(notesDiv);
+            }
+            
+            // Add warning box
+            var warningDiv = document.createElement('div');
+            warningDiv.className = 'warning-box';
+            warningDiv.innerHTML = `
+                <i class="fas fa-exclamation-triangle"></i>
+                <strong>Stock Update:</strong> Admin is requesting to update product stock in your inventory.
+            `;
+            card.appendChild(warningDiv);
+            
+            // Add action buttons
+            var actionsDiv = document.createElement('div');
+            actionsDiv.className = 'request-actions';
+            
+            var cancelBtn = document.createElement('button');
+            cancelBtn.className = 'btn btn-danger';
+            cancelBtn.innerHTML = '<i class="fas fa-times"></i> Cancel Request';
+            cancelBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                self.showCancelConfirmation(request.key, request);
+            });
+            
+            var continueBtn = document.createElement('button');
+            continueBtn.className = 'btn btn-success';
+            continueBtn.innerHTML = '<i class="fas fa-check"></i> Continue & Generate Code';
+            continueBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                self.showContinueConfirmation(request);
+            });
+            
+            actionsDiv.appendChild(cancelBtn);
+            actionsDiv.appendChild(continueBtn);
+            card.appendChild(actionsDiv);
+            
+            return card;
+        };
+
+        ConfirmActionsManager.prototype.createPendingOrderCard = function(order) {
+            var self = this;
+            var card = document.createElement('div');
+            card.className = 'request-card pending-order';
+            
+            var product = this.products.find(p => p.id === order.productId) || {};
+            var category = this.categories.find(c => c.id === product.category) || {};
+            
+            card.innerHTML = `
+                <div class="request-header">
+                    <div>
+                        <h3 class="request-title">Order: ${order.id}</h3>
+                        <div class="text-muted" style="font-size: 0.9em; margin-top: 5px;">
+                            Product: ${product.name || 'N/A'} • ${formatDate(order.date)}
+                        </div>
+                    </div>
+                    <span class="request-badge badge-order">
+                        Pending Order
+                    </span>
+                </div>
+                
+                <div class="request-info">
+                    <div class="info-item">
+                        <div class="info-label">Product</div>
+                        <div class="info-value">${product.name || 'N/A'}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Category</div>
+                        <div class="info-value">${category.name || 'N/A'}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Quantity</div>
+                        <div class="info-value">${order.quantity} units</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Supplier</div>
+                        <div class="info-value">${order.supplier || '-'}</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Created By</div>
+                        <div class="info-value">${order.createdByName || 'System'}</div>
+                    </div>
+                </div>
+                
+                <div class="info-box">
+                    <i class="fas fa-info-circle"></i>
+                    <strong>Action Required:</strong> Click to review and complete this order to update inventory stock.
+                </div>
+                
+                <div class="request-actions">
+                    <button class="btn btn-success complete-order-btn">
+                        <i class="fas fa-check"></i> Complete Order
+                    </button>
+                </div>
+            `;
+            
+            // Add event listener to complete button
+            card.querySelector('.complete-order-btn').addEventListener('click', function(e) {
+                e.stopPropagation();
+                self.openOrderCompletionModal(order);
+            });
+            
+            return card;
+        };
+
+        ConfirmActionsManager.prototype.openOrderCompletionModal = function(order) {
+            this.currentOrder = order;
+            this.currentOrderId = order.id;
+            
+            // Get product details
+            var product = this.products.find(p => p.id === order.productId) || {};
+            var category = this.categories.find(c => c.id === product.category) || {};
+            
+            var detailsHtml = `
+                <div style="margin-bottom: 20px;">
+                    <h3>Complete Order: ${order.id}</h3>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-top: 15px;">
+                        <div>
+                            <div class="info-label">Product</div>
+                            <div class="info-value">${product.name || 'N/A'}</div>
+                        </div>
+                        <div>
+                            <div class="info-label">Category</div>
+                            <div class="info-value">${category.name || 'N/A'}</div>
+                        </div>
+                        <div>
+                            <div class="info-label">Order Date</div>
+                            <div class="info-value">${formatDate(order.date)}</div>
+                        </div>
+                        <div>
+                            <div class="info-label">Supplier</div>
+                            <div class="info-value">${order.supplier || '-'}</div>
+                        </div>
+                        <div>
+                            <div class="info-label">Quantity</div>
+                            <div class="info-value">${order.quantity} units</div>
+                        </div>
+                        <div>
+                            <div class="info-label">Created By</div>
+                            <div class="info-value">${order.createdByName || 'System'}</div>
+                        </div>
+                        ${order.notes ? `
+                        <div style="grid-column: 1 / -1;">
+                            <div class="info-label">Notes</div>
+                            <div class="info-value">${order.notes}</div>
+                        </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('order-details').innerHTML = detailsHtml;
+            
+            // Create order item card (simplified - no individual complete button)
+            var orderItemHtml = `
+                <div class="order-item-card" id="order-item-${order.id}">
+                    <div class="order-item-header">
+                        <h4 class="order-item-title">${product.name || 'Product'}</h4>
+                        <span class="request-badge badge-pending">Pending</span>
+                    </div>
+                    <div class="order-item-details">
+                        <div>
+                            <div class="info-label">Category</div>
+                            <div class="info-value">${category.name || 'N/A'}</div>
+                        </div>
+                        <div>
+                            <div class="info-label">Quantity</div>
+                            <div class="info-value">${order.quantity} units</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('order-items-list').innerHTML = orderItemHtml;
+            
+            // Show complete order section
+            document.getElementById('complete-order-section').style.display = 'flex';
+            
+            document.getElementById('order-completion-modal').style.display = 'block';
+        };
+
+        // Complete the current order
+        ConfirmActionsManager.prototype.completeCurrentOrder = function() {
+            var self = this;
+            var order = this.currentOrder;
+            
+            if (!order) {
+                showToast('Order not found', 'error');
+                return;
+            }
+            
+            confirmAction(
+                `Are you sure you want to complete this order? This will add ${order.quantity} units to inventory stock.`,
+                { title: 'Complete Order', okText: 'Complete', danger: false }
+            ).then(function(confirmed) {
+                if (!confirmed) return;
+                
+                // Show loading
+                var completeBtn = document.getElementById('complete-order');
+                if (completeBtn) {
+                    completeBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Completing...';
+                    completeBtn.disabled = true;
+                }
+                
+                // Update order status first
+                var updatedOrder = {
+                    ...order,
+                    status: 'completed',
+                    completedBy: self.currentUser.uid,
+                    completedByName: self.currentUser.fullName || self.currentUser.name,
+                    received: order.quantity,
+                    saleStatus: 'in_stock',
+                    updatedAt: new Date().toISOString()
+                };
+                
+                // Save updated order
+                self.firestore.collection('database').doc('orders').collection('orders').doc(order.id)
+                    .update(updatedOrder)
+                    .then(function() {
+                        // Now update product stock
+                        return self.firestore.collection('database').doc('inventory').collection('products').doc(order.productId).get();
+                    })
+                    .then(function(doc) {
+                        if (!doc.exists) {
+                            throw new Error('Product not found');
+                        }
+                        
+                        var product = doc.data();
+                        product.stock = (product.stock || 0) + order.quantity;
+                        product.cost = order.priceBought;
+                        product.updatedAt = new Date().toISOString();
+                        
+                        // Update product in database
+                        return self.firestore.collection('database').doc('inventory').collection('products').doc(order.productId).update(product);
+                    })
+                    .then(function() {
+                        showToast('Order completed successfully and stock updated', 'success');
+                        
+                        // Update UI
+                        var orderItemCard = document.getElementById(`order-item-${order.id}`);
+                        if (orderItemCard) {
+                            orderItemCard.classList.add('completed');
+                            orderItemCard.querySelector('.request-badge').className = 'request-badge badge-completed';
+                            orderItemCard.querySelector('.request-badge').textContent = 'Completed';
+                        }
+                        
+                        // Disable complete button
+                        if (completeBtn) {
+                            completeBtn.innerHTML = '<i class="fas fa-check"></i> Completed';
+                            completeBtn.disabled = true;
+                        }
+                        
+                        // Close modal after 2 seconds
+                        setTimeout(function() {
+                            self.closeOrderCompletionModal();
+                            // Refresh the orders list
+                            self.loadPendingOrders();
+                        }, 2000);
+                        
+                    })
+                    .catch(function(error) {
+                        console.error('Error completing order:', error);
+                        showToast('Error completing order: ' + error.message, 'error');
+                        if (completeBtn) {
+                            completeBtn.innerHTML = '<i class="fas fa-check"></i> Complete Order';
+                            completeBtn.disabled = false;
+                        }
+                    });
+            });
+        };
+
+        // Complete all pending orders
+        ConfirmActionsManager.prototype.completeAllPendingOrders = function() {
+            var self = this;
+            
+            if (this.pendingOrders.length === 0) {
+                showToast('No pending orders to complete', 'warning');
+                return;
+            }
+            
+            confirmAction(
+                `Are you sure you want to complete all ${this.pendingOrders.length} pending orders? This will update inventory stock for all products.`,
+                { title: 'Complete All Orders', okText: 'Complete All', danger: false }
+            ).then(function(confirmed) {
+                if (!confirmed) return;
+                
+                // Show loading
+                var completeAllBtn = document.getElementById('complete-all-orders');
+                if (completeAllBtn) {
+                    completeAllBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Completing All...';
+                    completeAllBtn.disabled = true;
+                }
+                
+                // Process all orders
+                var promises = [];
+                var completedCount = 0;
+                var errorCount = 0;
+                
+                self.pendingOrders.forEach(function(order) {
+                    var promise = self.completeSingleOrder(order)
+                        .then(function() {
+                            completedCount++;
+                        })
+                        .catch(function(error) {
+                            console.error('Error completing order:', order.id, error);
+                            errorCount++;
+                        });
+                    
+                    promises.push(promise);
+                });
+                
+                // Wait for all orders to be processed
+                Promise.all(promises).then(function() {
+                    // Hide complete all section
+                    document.getElementById('complete-all-orders-section').style.display = 'none';
+                    
+                    // Show success message
+                    if (errorCount === 0) {
+                        showToast(`Successfully completed all ${completedCount} orders`, 'success');
+                    } else {
+                        showToast(`Completed ${completedCount} orders, ${errorCount} failed`, 'warning');
+                    }
+                    
+                    // Refresh orders list
+                    self.loadPendingOrders();
+                    
+                    // Restore button
+                    if (completeAllBtn) {
+                        completeAllBtn.innerHTML = '<i class="fas fa-check-double"></i> Complete All Orders';
+                        completeAllBtn.disabled = false;
+                    }
+                });
+            });
+        };
+
+        // Helper function to complete a single order
+        ConfirmActionsManager.prototype.completeSingleOrder = function(order) {
+            var self = this;
+            
+            return new Promise(function(resolve, reject) {
+                // Update order status
+                var updatedOrder = {
+                    ...order,
+                    status: 'completed',
+                    completedBy: self.currentUser.uid,
+                    completedByName: self.currentUser.fullName || self.currentUser.name,
+                    received: order.quantity,
+                    saleStatus: 'in_stock',
+                    updatedAt: new Date().toISOString()
+                };
+                
+                // Save updated order
+                self.firestore.collection('database').doc('orders').collection('orders').doc(order.id)
+                    .update(updatedOrder)
+                    .then(function() {
+                        // Now update product stock
+                        return self.firestore.collection('database').doc('inventory').collection('products').doc(order.productId).get();
+                    })
+                    .then(function(doc) {
+                        if (!doc.exists) {
+                            throw new Error('Product not found: ' + order.productId);
+                        }
+                        
+                        var product = doc.data();
+                        product.stock = (product.stock || 0) + order.quantity;
+                        product.cost = order.priceBought;
+                        product.updatedAt = new Date().toISOString();
+                        
+                        // Update product in database
+                        return self.firestore.collection('database').doc('inventory').collection('products').doc(order.productId).update(product);
+                    })
+                    .then(function() {
+                        console.log('Order completed:', order.id);
+                        resolve();
+                    })
+                    .catch(function(error) {
+                        console.error('Error completing order:', order.id, error);
+                        reject(error);
+                    });
+            });
+        };
+
+        ConfirmActionsManager.prototype.showCancelConfirmation = function(requestKey, request) {
+            this.currentRequestId = requestKey;
+            
+            document.getElementById('action-message').textContent = 
+                'Are you sure you want to cancel this edit request? Admin will be notified.';
+            
+            document.getElementById('confirm-action').onclick = function() {
+                this.cancelEditRequest(requestKey, request);
+            }.bind(this);
+            
+            document.getElementById('action-confirmation-modal').style.display = 'block';
+        };
+
+        ConfirmActionsManager.prototype.cancelEditRequest = function(requestKey, request) {
+            var self = this;
+            
+            // Show loading state
+            var confirmBtn = document.getElementById('confirm-action');
+            var originalHTML = confirmBtn.innerHTML;
+            confirmBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Cancelling...';
+            confirmBtn.disabled = true;
+            
+            // Update the request with cancellation info
+            var cancelledRequest = {
+                ...request,
+                status: 'cancelled',
+                cancelledBy: this.currentUser.uid,
+                cancelledByName: this.currentUser.fullName || this.currentUser.name,
+                cancelledAt: new Date().toISOString(),
+                cancellationReason: 'Cancelled by Sales Manager'
+            };
+            
+            // Save to Firestore history
+            this.firestore.collection('database').doc('system').collection('edit_requests_history').add(cancelledRequest)
+                .then(function() {
+                    // Then delete from Realtime Database
+                    return self.database.ref('editRequests/' + requestKey).remove();
+                })
+                .then(function() {
+                    showToast('Edit request cancelled and saved to history', 'success');
+                    self.closeActionModal();
+                    
+                    // Restore button
+                    confirmBtn.innerHTML = originalHTML;
+                    confirmBtn.disabled = false;
+                })
+                .catch(function(error) {
+                    console.error('Error cancelling request:', error);
+                    showToast('Error cancelling request: ' + error.message, 'error');
+                    
+                    // Restore button
+                    confirmBtn.innerHTML = originalHTML;
+                    confirmBtn.disabled = false;
+                });
+        };
+
+        ConfirmActionsManager.prototype.showContinueConfirmation = function(request) {
+            this.currentRequestId = request.key;
+            this.hasGeneratedCode = false;
+            this.confirmationModalOpen = true;
+            
+            // Update request details in modal
+            var detailsDiv = document.getElementById('request-details');
+            
+            var changesHtml = '';
+            if (request.editDetails && request.editDetails.changes) {
+                request.editDetails.changes.forEach(function(change) {
+                    var fieldName = '';
+                    var originalDisplay = '';
+                    var newDisplay = '';
+                    
+                    // Display based on field type
+                    switch(change.field) {
+                        case 'quantity':
+                            fieldName = 'Quantity';
+                            originalDisplay = change.original;
+                            newDisplay = change.new;
+                            break;
+                        case 'price':
+                            fieldName = 'Selling Price';
+                            originalDisplay = formatCurrency(change.original);
+                            newDisplay = formatCurrency(change.new);
+                            break;
+                        case 'cost':
+                            fieldName = 'Cost Price';
+                            originalDisplay = formatCurrency(change.original);
+                            newDisplay = formatCurrency(change.new);
+                            break;
+                        default:
+                            fieldName = change.field;
+                            originalDisplay = change.original;
+                            newDisplay = change.new;
+                    }
+                    
+                    var productInfo = change.productName ? ` (${change.productName})` : '';
+                    
+                    changesHtml += `
+                        <div style="display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid var(--border-color);">
+                            <span>${fieldName}${productInfo}:</span>
+                            <span>
+                                <span style="text-decoration: line-through; color: var(--text-muted); margin-right: 10px;">
+                                    ${originalDisplay}
+                                </span>
+                                <i class="fas fa-arrow-right" style="color: var(--text-muted);"></i>
+                                <span style="color: var(--success); font-weight: bold; margin-left: 10px;">
+                                    ${newDisplay}
+                                </span>
+                            </span>
+                        </div>
+                    `;
+                });
+            }
+            
+            // Count changes by type for summary
+            var quantityChanges = 0;
+            var priceChanges = 0;
+            var costChanges = 0;
+            
+            if (request.editDetails && request.editDetails.changes) {
+                request.editDetails.changes.forEach(function(change) {
+                    switch(change.field) {
+                        case 'quantity': quantityChanges++; break;
+                        case 'price': priceChanges++; break;
+                        case 'cost': costChanges++; break;
+                    }
+                });
+            }
+            
+            var summaryHtml = '';
+            if (quantityChanges > 0) summaryHtml += `${quantityChanges} quantity change${quantityChanges !== 1 ? 's' : ''}<br>`;
+            if (priceChanges > 0) summaryHtml += `${priceChanges} selling price change${priceChanges !== 1 ? 's' : ''}<br>`;
+            if (costChanges > 0) summaryHtml += `${costChanges} cost price change${costChanges !== 1 ? 's' : ''}<br>`;
+            
+            detailsDiv.innerHTML = `
+                <div style="margin-bottom: 15px;">
+                    <strong>Admin:</strong> ${request.adminName || 'Unknown'}<br>
+                    <strong>Record ID:</strong> ${request.recordId}<br>
+                    <strong>Type:</strong> ${request.recordType === 'order' ? 'Order' : 'Sale'}<br>
+                    ${summaryHtml ? `<strong>Summary:</strong><br>${summaryHtml}` : ''}
+                    ${request.notes ? `<strong>Notes:</strong> ${request.notes}<br>` : ''}
+                </div>
+                
+                ${changesHtml ? `
+                <div style="margin: 15px 0;">
+                    <strong>Changes to be applied:</strong>
+                    <div style="margin-top: 10px;">
+                        ${changesHtml}
+                    </div>
+                </div>
+                ` : ''}
+            `;
+            
+            // Reset code display
+            document.getElementById('generated-code').textContent = '------';
+            document.getElementById('copy-code').style.display = 'none';
+            document.getElementById('generate-code').style.display = 'block';
+            document.getElementById('generate-code').disabled = false;
+            
+            document.getElementById('confirmation-modal').style.display = 'block';
+        };
+
+        ConfirmActionsManager.prototype.generateConfirmationCode = function() {
+            var self = this;
+            
+            // Check if already generated
+            if (this.hasGeneratedCode && this.currentConfirmationCode) {
+                this.saveConfirmationCode();
+                return;
+            }
+            
+            // Generate a 6-digit numeric code
+            var code = Math.floor(100000 + Math.random() * 900000).toString();
+            this.currentConfirmationCode = code;
+            
+            // Display the code
+            document.getElementById('generated-code').textContent = code;
+            
+            // Update buttons
+            document.getElementById('copy-code').style.display = 'inline-block';
+            document.getElementById('generate-code').style.display = 'none';
+            
+            this.hasGeneratedCode = true;
+            
+            // Save the code to database
+            this.saveConfirmationCode();
+        };
+
+        ConfirmActionsManager.prototype.saveConfirmationCode = function() {
+            var self = this;
+            
+            if (!this.currentRequestId || !this.currentConfirmationCode || !this.database) {
+                showToast('Please generate a code first', 'warning');
+                return;
+            }
+            
+            // Save confirmation code to the request in Realtime Database
+            this.database.ref('editRequests/' + this.currentRequestId).update({
+                confirmationCode: this.currentConfirmationCode,
+                confirmedBy: this.currentUser.uid,
+                confirmedByName: this.currentUser.fullName || this.currentUser.name,
+                confirmedAt: new Date().toISOString()
+            })
+            .then(function() {
+                showToast('Confirmation code saved successfully', 'success');
+                
+                // Update button
+                document.getElementById('copy-code').focus();
+            })
+            .catch(function(error) {
+                console.error('Error saving confirmation code:', error);
+                showToast('Error saving confirmation code: ' + error.message, 'error');
+            });
+        };
+
+        ConfirmActionsManager.prototype.copyConfirmationCode = function() {
+            var code = document.getElementById('generated-code').textContent;
+            
+            if (code === '------') {
+                showToast('Please generate a code first', 'warning');
+                return;
+            }
+            
+            navigator.clipboard.writeText(code)
+                .then(function() {
+                    showToast('Confirmation code copied to clipboard', 'success');
+                })
+                .catch(function(err) {
+                    console.error('Failed to copy code: ', err);
+                    showToast('Failed to copy code', 'error');
+                });
+        };
+
+        ConfirmActionsManager.prototype.showFullRequestDetails = function(request) {
+            var content = document.getElementById('full-request-details');
+            
+            // Format dates
+            var formattedDate = formatDate(request.timestamp);
+            var confirmedDate = request.confirmedAt ? formatDate(request.confirmedAt) : 'Not confirmed yet';
+            
+            // Build changes details
+            var changesHtml = '';
+            if (request.editDetails && request.editDetails.changes) {
+                changesHtml = '<div class="change-details">';
+                changesHtml += '<h4 style="margin-bottom: 15px;">Change Details</h4>';
+                
+                request.editDetails.changes.forEach(function(change, index) {
+                    var fieldName = '';
+                    var originalDisplay = '';
+                    var newDisplay = '';
+                    
+                    // Format based on field type
+                    switch(change.field) {
+                        case 'quantity':
+                            fieldName = 'Quantity';
+                            originalDisplay = change.original;
+                            newDisplay = change.new;
+                            break;
+                        case 'price':
+                            fieldName = 'Selling Price';
+                            originalDisplay = formatCurrency(change.original);
+                            newDisplay = formatCurrency(change.new);
+                            break;
+                        case 'cost':
+                            fieldName = 'Cost Price';
+                            originalDisplay = formatCurrency(change.original);
+                            newDisplay = formatCurrency(change.new);
+                            break;
+                        default:
+                            fieldName = change.field;
+                            originalDisplay = change.original;
+                            newDisplay = change.new;
+                    }
+                    
+                    var productInfo = change.productName ? ` (${change.productName})` : '';
+                    
+                    changesHtml += `
+                        <div class="change-row">
+                            <div class="change-field">${fieldName}${productInfo}</div>
+                            <div class="change-values">
+                                <span class="original-value">${originalDisplay}</span>
+                                <i class="fas fa-arrow-right" style="color: var(--text-muted);"></i>
+                                <span class="new-value">${newDisplay}</span>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                changesHtml += '</div>';
+            }
+            
+            // Build confirmation info if available
+            var confirmationHtml = '';
+            if (request.confirmationCode || request.confirmedByName) {
+                confirmationHtml = `
+                    <div style="margin: 15px 0; padding: 15px; background: var(--primary-light); border-radius: var(--radius-sm);">
+                        <h4 style="margin-bottom: 10px;">Confirmation Details</h4>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px;">
+                            ${request.confirmationCode ? `
+                            <div>
+                                <div class="info-label">Confirmation Code</div>
+                                <div class="info-value" style="font-family: monospace; font-size: 1.2em;">${request.confirmationCode}</div>
+                            </div>
+                            ` : ''}
+                            ${request.confirmedByName ? `
+                            <div>
+                                <div class="info-label">Confirmed By</div>
+                                <div class="info-value">${request.confirmedByName}</div>
+                            </div>
+                            ` : ''}
+                            <div>
+                                <div class="info-label">Confirmed At</div>
+                                <div class="info-value">${confirmedDate}</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            // Build the full content
+            content.innerHTML = `
+                <div style="margin-bottom: 20px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                        <h3 style="margin: 0;">Edit Request: ${request.recordId}</h3>
+                        <span class="status-badge badge-pending">${request.status}</span>
+                    </div>
+                    
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 15px; margin-bottom: 20px;">
+                        <div>
+                            <div class="info-label">Record Type</div>
+                            <div class="info-value">${request.recordType === 'order' ? 'Order' : 'Sale'}</div>
+                        </div>
+                        <div>
+                            <div class="info-label">Requested By</div>
+                            <div class="info-value">${request.adminName || 'Unknown Admin'}</div>
+                        </div>
+                        <div>
+                            <div class="info-label">Request ID</div>
+                            <div class="info-value">${request.id}</div>
+                        </div>
+                        <div>
+                            <div class="info-label">Request Date</div>
+                            <div class="info-value">${formattedDate}</div>
+                        </div>
+                        <div>
+                            <div class="info-label">Confirmation Required</div>
+                            <div class="info-value">${request.requiresConfirmation ? 'Yes' : 'No'}</div>
+                        </div>
+                        <div>
+                            <div class="info-label">Data Source</div>
+                            <div class="info-value">Realtime Database (Active)</div>
+                        </div>
+                    </div>
+                    
+                    ${request.notes ? `
+                    <div style="margin: 15px 0; padding: 15px; background: var(--table-hover-bg); border-radius: var(--radius-sm);">
+                        <h4 style="margin-bottom: 10px;">Admin Notes</h4>
+                        <p>${request.notes}</p>
+                    </div>
+                    ` : ''}
+                    
+                    ${changesHtml}
+                    ${confirmationHtml}
+                    
+                    <div style="margin: 15px 0; padding: 15px; background: #fff3cd; color: black; border-radius: var(--radius-sm);">
+                        <h4 style="margin-bottom: 10px; color: #856404;"><i class="fas fa-exclamation-triangle"></i> Stock Impact Warning</h4>
+                        <p>Approving this request will update product stock levels in the inventory. Please ensure you have verified:</p>
+                        <ul style="margin: 10px 0; padding-left: 20px;">
+                            <li>Quantity changes are accurate</li>
+                            <li>Selling prices are appropriate</li>
+                            <li>The admin has provided valid reasons for changes</li>
+                        </ul>
+                    </div>
+                </div>
+            `;
+            
+            // Show the modal
+            document.getElementById('request-details-modal').style.display = 'block';
+        };
+
+        ConfirmActionsManager.prototype.closeConfirmationModal = function() {
+            document.getElementById('confirmation-modal').style.display = 'none';
+            this.currentRequestId = null;
+            this.currentConfirmationCode = null;
+            this.hasGeneratedCode = false;
+            this.confirmationModalOpen = false;
+        };
+
+        ConfirmActionsManager.prototype.closeOrderCompletionModal = function() {
+            document.getElementById('order-completion-modal').style.display = 'none';
+            this.currentOrderId = null;
+            this.currentOrder = null;
+            this.currentOrderItems = [];
+        };
+
+        ConfirmActionsManager.prototype.closeActionModal = function() {
+            document.getElementById('action-confirmation-modal').style.display = 'none';
+            this.currentRequestId = null;
+        };
+
+        ConfirmActionsManager.prototype.closeRequestDetailsModal = function() {
+            document.getElementById('request-details-modal').style.display = 'none';
+        };
+
+        ConfirmActionsManager.prototype.executeAction = function() {
+            // This is handled by the specific action handlers
+            this.closeActionModal();
+        };
+
+        // Cleanup real-time listeners when leaving page
+        window.addEventListener('beforeunload', function() {
+            const confirmActionsManager = window.confirmActionsManager;
+            if (confirmActionsManager) {
+                if (confirmActionsManager.requestsListener) {
+                    confirmActionsManager.requestsListener();
+                }
+                if (confirmActionsManager.ordersListener) {
+                    confirmActionsManager.ordersListener();
+                }
+            }
+        });
+
+        // Initialize when DOM is loaded
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('DOM loaded, initializing Confirm Actions Manager...');
+            
+            // Wait for Firebase to initialize
+            setTimeout(function() {
+                if (typeof firebase === 'undefined' || !firebase.apps.length) {
+                    console.error('Firebase not initialized');
+                    showToast('Firebase not initialized. Please check your connection.', 'error');
+                    return;
+                }
+                
+                var confirmActionsManager = new ConfirmActionsManager();
+                confirmActionsManager.init().then(function() {
+                    window.confirmActionsManager = confirmActionsManager;
+                    console.log('Confirm Actions Manager initialized successfully');
+                }).catch(function(error) {
+                    console.error('Initialization error:', error);
+                    showToast('Failed to initialize confirmation system: ' + error.message, 'error');
+                });
+            }, 1500); // Increased delay to ensure Firebase is initialized
+        });
+    </script>
+</body>
+</html>
