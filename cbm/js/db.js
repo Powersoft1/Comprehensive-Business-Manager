@@ -59,7 +59,7 @@
 //                         Matched case-insensitively.
 // ============================================================
 var dbjsConfig = {
-    softwareId: 'POWERSOFT/CBM/DEV',           // e.g. 'POWERSOFT/PCP/DEV'  |  null
+    softwareId: '',           // e.g. 'POWERSOFT/PCP/DEV'  |  null
     projectId:  null,           // e.g. 'development1'       |  null
     allowSoftwareChange: true,  // false → LOCKED, true → default (localStorage can override)
     allowProjectChange:  true,   // false → LOCKED, true → default (localStorage can override)
