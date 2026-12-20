@@ -1,4 +1,3 @@
-<script>
 // Firebase configurations for different software IDs
 const FIREBASE_CONFIGS = {
     'POWERSOFT/CBM/TEST': {
@@ -474,4 +473,3 @@ window.getCurrentFirebaseConfig = getCurrentFirebaseConfig;
 
 // Log for debugging
 console.log('db.js loaded. Available software IDs:', Object.keys(FIREBASE_CONFIGS));
-</script>
