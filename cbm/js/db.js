@@ -1,721 +1,477 @@
-// ============================================================
-// db.js — Firebase bootstrap & business-config loader
-// ------------------------------------------------------------
-// Edit `dbjsConfig` below per website.
-// Firebase configs live in the external js/configs.js file,
-// which db.js injects automatically.
-//
-// URL PARAMETERS (all optional):
-//   ?softwareId=<id>            override software
-//   ?project=<key>              override project
-//   ?change=true|false          allow/disallow localStorage overrides
-//
-//   Examples:
-//     page.html?softwareId=WAP/PCP/23002
-//     page.html?softwareId=WAP/PCP/23002&project=Main
-//     page.html?softwareId=WAP/PCP/23002&project=Main&change=true
-//     page.html?project=Main
-//     page.html?change=false
-//
-// PRIORITY for each field independently:
-//   1. dbjsConfig value (if set) — URL is SKIPPED for that field
-//      └ if corresponding allow...Change === false → LOCKED
-//   2. URL parameter (used ONLY when dbjsConfig value is null)
-//   3. localStorage
-//   4. null → DEFAULT_BUSINESS
-// ============================================================
+<script>
+// Firebase configurations for different software IDs
+const FIREBASE_CONFIGS = {
+    'POWERSOFT/CBM/TEST': {
+        businessName: "Comprehensive Business Manager (CBM)",
+        shortName: "CBM",
+        logo: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjGo3HFIVGSnQKKEe4LEAgCc7fG2BNv22fcO8P-M_ymou6SCMsi_TCwNKQ4sAW7XW93DNE0ejKjmq1UtwPKzG1lTM914dHr9h3R9RPs1b4FhPmt4lI78gJ-SflbjKTLwErM97dy0opUyUiTx2No-NmpQrLudrlOPbjQ-SIr859b1Z8-24kkI1sbVsJDaOo/s916/Gemini_Generated_Image_st2or0st2or0st2o.png",
+        address: "123 PowerSoft Office, Malumfashi, Nigeria",
+        email: "cvm@powersoft1.site",
+        phone: "08149559154",
+        branches: {
+            Testing1: {
+                apiKey: "AIzaSyDIV4u4JGuHS7gNvpETL-9oYd0XnoK6TuA",
+  authDomain: "powersoft-cbm-10.firebaseapp.com",
+  databaseURL: "https://powersoft-cbm-10-default-rtdb.firebaseio.com",
+  projectId: "powersoft-cbm-10",
+  storageBucket: "powersoft-cbm-10.firebasestorage.app",
+  messagingSenderId: "804026150870",
+  appId: "1:804026150870:web:67ee19aa09aaf9f6b6be77",
+  measurementId: "G-QEBGZ90Q9M",
+                businessName: "CBM Development",
+                shortName: "CBM-Dev",
+                logo: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjGo3HFIVGSnQKKEe4LEAgCc7fG2BNv22fcO8P-M_ymou6SCMsi_TCwNKQ4sAW7XW93DNE0ejKjmq1UtwPKzG1lTM914dHr9h3R9RPs1b4FhPmt4lI78gJ-SflbjKTLwErM97dy0opUyUiTx2No-NmpQrLudrlOPbjQ-SIr859b1Z8-24kkI1sbVsJDaOo/s916/Gemini_Generated_Image_st2or0st2or0st2o.png",
+                address: "123 Development PowerSoft, Malumfashi, Nigeria",
+                email: "dev@powersoft1.site",
+                phone: "08149559154"
+            }
+        }
+    },
+    'WAP/BNS/25008': {
+        businessName: "Agaji Cafe and Multi Business Concept",
+        shortName: "Agaji MB",
+        logo: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEj8ZPS-4Uuf4Cl2LNPGMqlWzA9tjE9rNuEDI1eNfuIqaX8_Balkq2Gh-XQGK4FRp5vtJAinn7-53TsuNgGFt7P91MSvjmtYUFpmqHN5rDxFKUoH16v7vudrT3W9nmuwV0nUhGuwtRrQcVwK6ab_iNFZAv0VlQhRB1L2x6v6Ci2ocEwejqZxiEoSKIQVgkA/s1600/logo_1.png",
+        address: "No1 Gidan yari Atiku Abubakar Road, Gandun albasa; Kano Municipal L.G.A; Kano",
+        email: "agajicafeandmultybusiconltd@gmail.com",
+        phone: "08142387348; 09129300200",
+        branches: {
+            cafe: {
+                apiKey: "AIzaSyDf-o6oBnsRM51HK-APztmzl_Pd2fiTbFg",
+                authDomain: "agaji-cafe.firebaseapp.com",
+                databaseURL: "https://agaji-cafe-default-rtdb.firebaseio.com",
+                projectId: "agaji-cafe",
+                storageBucket: "agaji-cafe.firebasestorage.app",
+                messagingSenderId: "838016527668",
+                appId: "1:838016527668:web:7753f940dc7905dc5ac961",
+                measurementId: "G-RVEM4ND0B9",
+                businessName: "Agaji Cafe and Business Center",
+                shortName: "Agaji Cafe",
+                logo: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEj8ZPS-4Uuf4Cl2LNPGMqlWzA9tjE9rNuEDI1eNfuIqaX8_Balkq2Gh-XQGK4FRp5vtJAinn7-53TsuNgGFt7P91MSvjmtYUFpmqHN5rDxFKUoH16v7vudrT3W9nmuwV0nUhGuwtRrQcVwK6ab_iNFZAv0VlQhRB1L2x6v6Ci2ocEwejqZxiEoSKIQVgkA/s1600/logo_1.png",
+                address: "No1 Gidan yari Atiku Abubakar Road, Gandun albasa; Kano Municipal L.G.A; Kano",
+                email: "agajicafeandmultybusiconltd@gmail.com",
+                phone: "08142387348; 09129300200"
+            },
 
-// ============================================================
-// SITE-LEVEL CONFIG — edit per website
-// ------------------------------------------------------------
-//   softwareId          : if set, db.js uses it and IGNORES the
-//                         URL softwareId for this site.
-//                         if null → URL / localStorage are used.
-//   projectId           : if set, db.js uses it and IGNORES the
-//                         URL project for this site.
-//                         if null → URL / localStorage are used.
-//   allowSoftwareChange : false → softwareId LOCKED.
-//                         true  → softwareId default, but localStorage
-//                                 can still override.
-//   allowProjectChange  : false → projectId LOCKED.
-//                         true  → projectId default, but localStorage
-//                                 can still override.
-//
-//   enforceAuthGuard    : true  → on every auth state change, verify
-//                                 the user doc:
-//                                   • must exist
-//                                   • status must be 'active'
-//                                   • user.project must match the
-//                                     currently selected project
-//                                   • UNLESS role is in authGuardAdminRoles
-//                                 If any check fails → show error,
-//                                 sign out, and (optionally) redirect.
-//                         false → skip the guard entirely.
-//   authGuardRedirect   : page to redirect to after logout when the
-//                         guard fails (default: 'login.html').
-//                         Set to null to stay on the current page.
-//   authGuardAdminRoles : roles that BYPASS the project-match check.
-//                         They still must exist and be 'active'.
-//                         Matched case-insensitively.
-// ============================================================
-var dbjsConfig = {
-    softwareId: '',           // e.g. 'POWERSOFT/PCP/DEV'  |  null
-    projectId:  null,           // e.g. 'development1'       |  null
-    allowSoftwareChange: true,  // false → LOCKED, true → default (localStorage can override)
-    allowProjectChange:  true,   // false → LOCKED, true → default (localStorage can override)
+            communication: {
+                apiKey: "AIzaSyDYntkoBTTb-m7BeYAoFher42am4PJu-4o",
+                authDomain: "agaji-communication.firebaseapp.com",
+                databaseURL: "https://agaji-communication-default-rtdb.firebaseio.com",
+                projectId: "agaji-communication",
+                storageBucket: "agaji-communication.firebasestorage.app",
+                messagingSenderId: "297541727156",
+                appId: "1:297541727156:web:3c763c77407aedeac3f8e1",
+                measurementId: "G-THYD0YNMK7",
+                businessName: "Agaji Phones and communication Store",
+                shortName: "Agaji Communication",
+                logo: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEj8ZPS-4Uuf4Cl2LNPGMqlWzA9tjE9rNuEDI1eNfuIqaX8_Balkq2Gh-XQGK4FRp5vtJAinn7-53TsuNgGFt7P91MSvjmtYUFpmqHN5rDxFKUoH16v7vudrT3W9nmuwV0nUhGuwtRrQcVwK6ab_iNFZAv0VlQhRB1L2x6v6Ci2ocEwejqZxiEoSKIQVgkA/s1600/logo_1.png",
+                address: "No1 Gidan yari Atiku Abubakar Road, Gandun albasa; Kano Municipal L.G.A; Kano",
+                email: "agajicafeandmultybusiconltd@gmail.com",
+                phone: "08142387348; 09129300200"
+            },
 
-    // ----- AUTH GUARD -----
-    enforceAuthGuard: true,
-    authGuardRedirect: 'login.html',
-    authGuardAdminRoles: ['admin', 'project manager']
+            provisons: {
+                apiKey: "AIzaSyBMMchZwn49oyV1Q_Is2trJUIufKISGWBQ",
+                authDomain: "agaji-electronics.firebaseapp.com",
+                databaseURL: "https://agaji-electronics-default-rtdb.firebaseio.com",
+                projectId: "agaji-electronics",
+                storageBucket: "agaji-electronics.firebasestorage.app",
+                messagingSenderId: "142608785938",
+                appId: "1:142608785938:web:ed326bfc88a5b4e1066ecb",
+                measurementId: "G-VDGS7TK7QF",
+                businessName: "Agaji Provisions Store",
+                shortName: "Agaji Provisions",
+                logo: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEj8ZPS-4Uuf4Cl2LNPGMqlWzA9tjE9rNuEDI1eNfuIqaX8_Balkq2Gh-XQGK4FRp5vtJAinn7-53TsuNgGFt7P91MSvjmtYUFpmqHN5rDxFKUoH16v7vudrT3W9nmuwV0nUhGuwtRrQcVwK6ab_iNFZAv0VlQhRB1L2x6v6Ci2ocEwejqZxiEoSKIQVgkA/s1600/logo_1.png",
+                address: "No1 Gidan yari Atiku Abubakar Road, Gandun albasa; Kano Municipal L.G.A; Kano",
+                email: "agajicafeandmultybusiconltd@gmail.com",
+                phone: "08142387348; 09129300200"
+            },
+
+            softdrinks: {
+                apiKey: "AIzaSyDQkQNCwN3YLSJfg5ecqj-TEz02RGipKYY",
+                authDomain: "agaji-softdrink.firebaseapp.com",
+                databaseURL: "https://agaji-softdrink-default-rtdb.firebaseio.com",
+                projectId: "agaji-softdrink",
+                storageBucket: "agaji-softdrink.firebasestorage.app",
+                messagingSenderId: "296251351984",
+                appId: "1:296251351984:web:8544b9a2d47d4ae4bf2c75",
+                measurementId: "G-8NB9Y5E8ME",
+                businessName: "Agaji Softdrinks and Sweet Store",
+                shortName: "Agaji Softdrink",
+                logo: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEj8ZPS-4Uuf4Cl2LNPGMqlWzA9tjE9rNuEDI1eNfuIqaX8_Balkq2Gh-XQGK4FRp5vtJAinn7-53TsuNgGFt7P91MSvjmtYUFpmqHN5rDxFKUoH16v7vudrT3W9nmuwV0nUhGuwtRrQcVwK6ab_iNFZAv0VlQhRB1L2x6v6Ci2ocEwejqZxiEoSKIQVgkA/s1600/logo_1.png",
+                address: "No1 Gidan yari Atiku Abubakar Road, Gandun albasa; Kano Municipal L.G.A; Kano",
+                email: "agajicafeandmultybusiconltd@gmail.com",
+                phone: "08142387348; 09129300200"
+            },
+        }
+    },
+
+    'WAP/BNS/26010': {
+        businessName: "Ali Mamula General Enterprice",
+        shortName: "AMG",
+        logo: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjGo3HFIVGSnQKKEe4LEAgCc7fG2BNv22fcO8P-M_ymou6SCMsi_TCwNKQ4sAW7XW93DNE0ejKjmq1UtwPKzG1lTM914dHr9h3R9RPs1b4FhPmt4lI78gJ-SflbjKTLwErM97dy0opUyUiTx2No-NmpQrLudrlOPbjQ-SIr859b1Z8-24kkI1sbVsJDaOo/s916/Gemini_Generated_Image_st2or0st2or0st2o.png",
+        address: "No9 Khadija Plaza",
+        email: "aliyuhussaini6@gmail.com",
+        phone: "08034186848",
+        branches: {
+            pharmacy: {
+                apiKey: "AIzaSyBcNpP_IksFjEedSvd-NPAMYUamLMXHP0o",
+                authDomain: "al-ihsan-med-care.firebaseapp.com",
+                databaseURL: "https://al-ihsan-med-care-default-rtdb.firebaseio.com",
+                projectId: "al-ihsan-med-care",
+                storageBucket: "al-ihsan-med-care.firebasestorage.app",
+                messagingSenderId: "423762899946",
+                appId: "1:423762899946:web:1f2ca42ecee466ea7ff893",
+                measurementId: "G-KZQRNJ04WH",
+                businessName: "AL IHSAN-MED-CARE",
+                shortName: "AL IHSAN-MED-CARE",
+                logo: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhaeudTOZ2MnqNpDxMzlM3yRybHJLF9sJDOWNAwJ8_mlHSvjmlSTxd60JsN9sFfhVcV-CABdNWXBvFZA4TP-FwJ7NC2n5_c5aG7dqnVOjm5SlGAEE9Sv88q6rJX_nH5Ko__WJsh_nt63eTARrf35kEaqqEBtwKYK9DtJBi3hbmsa6QG88UDkPMe9DxU2a9s/s320/Gemini_Generated_Image_ew3mwmew3mwmew3m_1.png",
+                address: "No9 Khadija Plaza",
+                email: "aliyuhussaini6@gmail.com",
+                phone: "08034186848"
+            },
+
+            communication: {
+           apiKey: "AIzaSyAugd4o8EP5_HkcxEj-z1556sVweL39xIs",
+            authDomain: "ali-mamula-general-enterprise.firebaseapp.com",
+            databaseURL: "https://ali-mamula-general-enterprise-default-rtdb.firebaseio.com",
+            projectId: "ali-mamula-general-enterprise",
+            storageBucket: "ali-mamula-general-enterprise.firebasestorage.app",
+            messagingSenderId: "586875518227",
+            appId: "1:586875518227:web:1bd893946a50ffcbfdaee6",
+            measurementId: "G-SYLTTTY5G8",
+            businessName: "Ali Mamula General Enterprice (Communication)",
+            shortName: "AMG (Communication)",
+            logo: "",
+            address: "No9 Khadija Plaza",
+            email: "aliyuhussaini6@gmail.com",
+            phone: "08034186848"
+            }
+        }
+    },
+
+    'WAP/BNS/25007': {
+        businessName: "herlyd TL Global",
+        shortName: "Kherlyd TLG",
+        logo: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEju3rcVcabUdN7KVGETgVC8bphcOGjhPqWoAyUn5OrBjbqRccQ_F1nnu6e3jDnkpYCwjNMY5P914cbeXr3g4aTXESd2iAGZVyVkVrx6m_BB2QxgJeAVkxUqnSEoJuiFFZ0mMGxtrbUY4FLrMKfEr7SANW9FwGEq3Yedl-hgcLxtNUlNYl4-y0jsRCoCz8Y/s907/Gemini_Generated_Image_nzt5g0nzt5g0nzt5.png",
+        address: "Near Izala No3 Mosque Water boaed; Malumfashi L.G.A; Katsina",
+        email: "khaleedtukur@gmail.com",
+        phone: "08028287800",
+        branches: {
+            provision: {
+                apiKey: "AIzaSyCFfM1o7scujAPFyVqhcFIpYiqmx74IgPU",
+                authDomain: "kherlyd-tl-global.firebaseapp.com",
+                databaseURL: "https://kherlyd-tl-global-default-rtdb.firebaseio.com",
+                projectId: "kherlyd-tl-global",
+                storageBucket: "kherlyd-tl-global.firebasestorage.app",
+                messagingSenderId: "671291918427",
+                appId: "1:671291918427:web:be6f6743432979fc2ed77e",
+                measurementId: "G-CE6BHWRC00",
+                businessName: "herlyd TL Global",
+                shortName: "Kherlyd TLG",
+                logo: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEju3rcVcabUdN7KVGETgVC8bphcOGjhPqWoAyUn5OrBjbqRccQ_F1nnu6e3jDnkpYCwjNMY5P914cbeXr3g4aTXESd2iAGZVyVkVrx6m_BB2QxgJeAVkxUqnSEoJuiFFZ0mMGxtrbUY4FLrMKfEr7SANW9FwGEq3Yedl-hgcLxtNUlNYl4-y0jsRCoCz8Y/s907/Gemini_Generated_Image_nzt5g0nzt5g0nzt5.png",
+                address: "Near Izala No3 Mosque Water boaed; Malumfashi L.G.A; Katsina",
+                email: "khaleedtukur@gmail.com",
+                phone: "08028287800",
+            }
+        }
+    },
 };
 
-// ============================================================
-// DB.JS INTERNALS
-// ============================================================
-(function () {
-    'use strict';
+// Default business details (shown when no software ID or branch selected)
+const DEFAULT_BUSINESS = {
+    businessName: "Comprehensive Business Manager (CBM)",
+    shortName: "CBM",
+    logo: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjGo3HFIVGSnQKKEe4LEAgCc7fG2BNv22fcO8P-M_ymou6SCMsi_TCwNKQ4sAW7XW93DNE0ejKjmq1UtwPKzG1lTM914dHr9h3R9RPs1b4FhPmt4lI78gJ-SflbjKTLwErM97dy0opUyUiTx2No-NmpQrLudrlOPbjQ-SIr859b1Z8-24kkI1sbVsJDaOo/s916/Gemini_Generated_Image_st2or0st2or0st2o.png",
+    address: "123 PowerSoft Office, Malumfashi, Nigeria",
+    email: "cvm@powersoft1.site",
+    phone: "08149559154 "
+};
 
-    // ============================================================
-    // 1) INJECT js/configs.js (once)
-    // ============================================================
-    var CONFIGS_SRC = 'js/configs.js';
+// PowerSoft logo
+const POWERSOFT_LOGO = "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjGo3HFIVGSnQKKEe4LEAgCc7fG2BNv22fcO8P-M_ymou6SCMsi_TCwNKQ4sAW7XW93DNE0ejKjmq1UtwPKzG1lTM914dHr9h3R9RPs1b4FhPmt4lI78gJ-SflbjKTLwErM97dy0opUyUiTx2No-NmpQrLudrlOPbjQ-SIr859b1Z8-24kkI1sbVsJDaOo/s916/Gemini_Generated_Image_st2or0st2or0st2o.png";
 
-    var alreadyLoaded =
-        typeof window.FIREBASE_CONFIGS !== 'undefined' &&
-        typeof window.DEFAULT_BUSINESS !== 'undefined';
+// ============================================
+// CORE FUNCTIONS
+// ============================================
 
-    if (!alreadyLoaded && !document.querySelector('script[data-configs-src]')) {
-        var s = document.createElement('script');
-        s.src = CONFIGS_SRC;
-        s.async = false;
-        s.setAttribute('data-configs-src', '1');
-        var head = document.head || document.getElementsByTagName('head')[0];
-        (head || document.body || document.documentElement).appendChild(s);
+// Get software config by ID
+function getSoftwareConfig(softwareId) {
+    return FIREBASE_CONFIGS[softwareId] || null;
+}
+
+// Get branches for a software ID
+function getBranchesForSoftware(softwareId) {
+    const config = getSoftwareConfig(softwareId);
+    return config ? config.branches : null;
+}
+
+// Get branch config for a specific software and branch
+function getBranchConfig(softwareId, branchName) {
+    const software = getSoftwareConfig(softwareId);
+    if (!software) return null;
+    return software.branches ? software.branches[branchName] : null;
+}
+
+// ============================================
+// BUSINESS DETAILS - WITH FALLBACK
+// ============================================
+
+// Get business details for a specific branch (with fallback to software level)
+function getBusinessDetailsForBranch(softwareId, branchName) {
+    // First try to get branch-specific details
+    const branchConfig = getBranchConfig(softwareId, branchName);
+    const softwareConfig = getSoftwareConfig(softwareId);
+    
+    if (branchConfig) {
+        // Use branch details, fallback to software details for missing fields
+        return {
+            businessName: branchConfig.businessName || softwareConfig?.businessName || DEFAULT_BUSINESS.businessName,
+            shortName: branchConfig.shortName || softwareConfig?.shortName || DEFAULT_BUSINESS.shortName,
+            logo: branchConfig.logo || softwareConfig?.logo || DEFAULT_BUSINESS.logo,
+            address: branchConfig.address || softwareConfig?.address || DEFAULT_BUSINESS.address,
+            email: branchConfig.email || softwareConfig?.email || DEFAULT_BUSINESS.email,
+            phone: branchConfig.phone || softwareConfig?.phone || DEFAULT_BUSINESS.phone,
+            branchName: branchConfig.branchName || branchName,
+            branchShortName: branchConfig.shortName || branchName
+        };
     }
+    
+    // If no branch config, try software level
+    if (softwareConfig) {
+        return {
+            businessName: softwareConfig.businessName || DEFAULT_BUSINESS.businessName,
+            shortName: softwareConfig.shortName || DEFAULT_BUSINESS.shortName,
+            logo: softwareConfig.logo || DEFAULT_BUSINESS.logo,
+            address: softwareConfig.address || DEFAULT_BUSINESS.address,
+            email: softwareConfig.email || DEFAULT_BUSINESS.email,
+            phone: softwareConfig.phone || DEFAULT_BUSINESS.phone,
+            branchName: branchName || 'Unknown',
+            branchShortName: branchName || 'Unknown'
+        };
+    }
+    
+    return { ...DEFAULT_BUSINESS };
+}
 
-    // ============================================================
-    // 2) WAIT for configs.js to expose its globals
-    // ============================================================
-    function bootDatabase() {
-        if (typeof window.FIREBASE_CONFIGS === 'undefined' ||
-            typeof window.DEFAULT_BUSINESS === 'undefined') {
-            setTimeout(bootDatabase, 50);
-            return;
+// Get business details for a software ID (fallback to default)
+function getBusinessDetailsForSoftware(softwareId) {
+    const config = getSoftwareConfig(softwareId);
+    if (config) {
+        return {
+            businessName: config.businessName || DEFAULT_BUSINESS.businessName,
+            shortName: config.shortName || DEFAULT_BUSINESS.shortName,
+            logo: config.logo || DEFAULT_BUSINESS.logo,
+            address: config.address || DEFAULT_BUSINESS.address,
+            email: config.email || DEFAULT_BUSINESS.email,
+            phone: config.phone || DEFAULT_BUSINESS.phone
+        };
+    }
+    return { ...DEFAULT_BUSINESS };
+}
+
+// ============================================
+// STORAGE MANAGEMENT
+// ============================================
+
+// Get selected software ID from localStorage
+function getSelectedSoftwareId() {
+    return localStorage.getItem('selectedSoftwareId') || null;
+}
+
+// Set selected software ID in localStorage
+function setSelectedSoftwareId(softwareId) {
+    localStorage.setItem('selectedSoftwareId', softwareId);
+}
+
+// Get selected branch from localStorage
+function getSelectedBranch() {
+    return localStorage.getItem('selectedBranch') || null;
+}
+
+// Set selected branch in localStorage
+function setSelectedBranch(branch) {
+    localStorage.setItem('selectedBranch', branch);
+}
+
+// Get current business details from localStorage or compute from saved selections
+function getCurrentBusinessDetails() {
+    const saved = localStorage.getItem('businessDetails');
+    if (saved) {
+        try {
+            return JSON.parse(saved);
+        } catch (e) {
+            // If parsing fails, compute from selections
         }
+    }
+    
+    // Compute from saved selections
+    const softwareId = getSelectedSoftwareId();
+    const branch = getSelectedBranch();
+    
+    if (softwareId && branch) {
+        const details = getBusinessDetailsForBranch(softwareId, branch);
+        localStorage.setItem('businessDetails', JSON.stringify(details));
+        return details;
+    }
+    
+    if (softwareId) {
+        const details = getBusinessDetailsForSoftware(softwareId);
+        localStorage.setItem('businessDetails', JSON.stringify(details));
+        return details;
+    }
+    
+    return { ...DEFAULT_BUSINESS };
+}
 
-        var FIREBASE_CONFIGS = window.FIREBASE_CONFIGS;
-        var DEFAULT_BUSINESS = window.DEFAULT_BUSINESS;
-        var POWERSOFT_LOGO   = window.POWERSOFT_LOGO || "";
+// Save business details for current selection
+function saveCurrentBusinessDetails(softwareId, branch) {
+    let details;
+    if (softwareId && branch) {
+        details = getBusinessDetailsForBranch(softwareId, branch);
+    } else if (softwareId) {
+        details = getBusinessDetailsForSoftware(softwareId);
+    } else {
+        details = { ...DEFAULT_BUSINESS };
+    }
+    localStorage.setItem('businessDetails', JSON.stringify(details));
+    return details;
+}
 
-        // ========================================================
-        // 3) SOFTWARE / PROJECT RESOLUTION
-        // --------------------------------------------------------
-        // Rules (per field independently):
-        //   1. dbjsConfig value set  → USE IT.
-        //      • if corresponding allow...Change === false
-        //          → LOCKED (overwrite localStorage, ignore URL)
-        //      • if allow...Change === true
-        //          → DEFAULT (localStorage can override, ignore URL)
-        //      URL is SKIPPED whenever dbjsConfig value is set.
-        //   2. dbjsConfig value null → URL wins (if present),
-        //      otherwise localStorage.
-        // ========================================================
-        var cfg                 = window.dbjsConfig || dbjsConfig || {};
-        var cfgSoftwareId       = cfg.softwareId || null;
-        var cfgProjectId        = cfg.projectId  || null;
-        var allowSoftwareChange = cfg.allowSoftwareChange !== false;
-        var allowProjectChange  = cfg.allowProjectChange  !== false;
+// ============================================
+// FIREBASE INITIALIZATION
+// ============================================
 
-        // ---------- Read URL parameters ----------
-        function readUrlParam(name) {
-            try {
-                var search = (window.location.search || '');
-                if (search) {
-                    var q = search.charAt(0) === '?' ? search.substring(1) : search;
-                    var parts = q.split('&');
-                    for (var i = 0; i < parts.length; i++) {
-                        var p = parts[i];
-                        if (!p) continue;
-                        var eq = p.indexOf('=');
-                        var k, v;
-                        if (eq === -1) { k = decodeURIComponent(p); v = ''; }
-                        else {
-                            k = decodeURIComponent(p.substring(0, eq));
-                            v = decodeURIComponent(p.substring(eq + 1));
-                        }
-                        if (k.toLowerCase() === name.toLowerCase()) return v;
-                    }
+// Get current Firebase config based on selected software and branch
+function getCurrentFirebaseConfig() {
+    const softwareId = getSelectedSoftwareId();
+    const branch = getSelectedBranch();
+    if (!softwareId || !branch) {
+        return null;
+    }
+    return getBranchConfig(softwareId, branch);
+}
+
+// Initialize Firebase with the selected configuration
+function initializeFirebaseForBranch(softwareId = null, branch = null) {
+    const selectedSoftware = softwareId || getSelectedSoftwareId();
+    const selectedBranch = branch || getSelectedBranch();
+    
+    if (!selectedSoftware || !selectedBranch) {
+        console.warn('No software or branch selected');
+        return null;
+    }
+    
+    const config = getBranchConfig(selectedSoftware, selectedBranch);
+    if (!config) {
+        console.warn(`No config found for software: ${selectedSoftware}, branch: ${selectedBranch}`);
+        return null;
+    }
+    
+    try {
+        if (firebase.apps.length > 0) {
+            const currentApp = firebase.app();
+            if (currentApp.name !== '[DEFAULT]') {
+                currentApp.delete();
+            } else {
+                const currentOptions = currentApp.options;
+                if (currentOptions.apiKey !== config.apiKey || 
+                    currentOptions.projectId !== config.projectId) {
+                    currentApp.delete();
                 }
-            } catch (e) {}
-            try {
-                if (typeof URLSearchParams !== 'undefined') {
-                    var sp = new URLSearchParams(window.location.search);
-                    return sp.get(name);
-                }
-            } catch (e) {}
+            }
+        }
+        
+        if (firebase.apps.length === 0) {
+            const app = firebase.initializeApp(config);
+            console.log(`Firebase initialized for software: ${selectedSoftware}, branch: ${selectedBranch}`);
+            return { app, auth: firebase.auth(), db: firebase.firestore() };
+        } else {
+            return { 
+                app: firebase.app(), 
+                auth: firebase.auth(), 
+                db: firebase.firestore() 
+            };
+        }
+    } catch (error) {
+        console.error('Firebase initialization error:', error);
+        try {
+            const firstSoftware = Object.keys(FIREBASE_CONFIGS)[0];
+            const firstBranch = Object.keys(FIREBASE_CONFIGS[firstSoftware].branches)[0];
+            const fallbackConfig = FIREBASE_CONFIGS[firstSoftware].branches[firstBranch];
+            const app = firebase.initializeApp(fallbackConfig);
+            return { app, auth: firebase.auth(), db: firebase.firestore() };
+        } catch (fallbackError) {
+            console.error('Fallback initialization also failed:', fallbackError);
             return null;
         }
-
-        var urlSoftwareId = readUrlParam('softwareId');
-        var urlProjectId  = readUrlParam('project');
-        var urlChange     = readUrlParam('change');
-
-        var urlChangeBool = null;
-        if (urlChange !== null) {
-            var lc = String(urlChange).trim().toLowerCase();
-            if (lc === 'true'  || lc === '1' || lc === 'yes') urlChangeBool = true;
-            else if (lc === 'false' || lc === '0' || lc === 'no') urlChangeBool = false;
-        }
-
-        // ---------- Effective allow flags ----------
-        var softwareLocked = !!(cfgSoftwareId && cfg.allowSoftwareChange === false);
-        var projectLocked  = !!(cfgProjectId  && cfg.allowProjectChange  === false);
-
-        var effectiveAllowSoftwareChange;
-        if (softwareLocked) {
-            effectiveAllowSoftwareChange = false;
-        } else if (urlChangeBool !== null) {
-            effectiveAllowSoftwareChange = urlChangeBool;
-        } else {
-            effectiveAllowSoftwareChange = allowSoftwareChange;
-        }
-
-        var effectiveAllowProjectChange;
-        if (projectLocked) {
-            effectiveAllowProjectChange = false;
-        } else if (urlChangeBool !== null) {
-            effectiveAllowProjectChange = urlChangeBool;
-        } else {
-            effectiveAllowProjectChange = allowProjectChange;
-        }
-
-        // ---------- Resolve softwareId ----------
-        var lsSoftwareId = localStorage.getItem('selectedSoftwareId') || null;
-        var resolvedSoftwareId;
-
-        if (cfgSoftwareId) {
-            if (softwareLocked) {
-                resolvedSoftwareId = cfgSoftwareId;
-                if (lsSoftwareId !== cfgSoftwareId) {
-                    localStorage.setItem('selectedSoftwareId', cfgSoftwareId);
-                }
-            } else {
-                resolvedSoftwareId = lsSoftwareId || cfgSoftwareId;
-                if (!lsSoftwareId) {
-                    localStorage.setItem('selectedSoftwareId', cfgSoftwareId);
-                }
-            }
-        } else if (urlSoftwareId) {
-            resolvedSoftwareId = urlSoftwareId;
-            localStorage.setItem('selectedSoftwareId', urlSoftwareId);
-        } else {
-            resolvedSoftwareId = lsSoftwareId;
-        }
-
-        // ---------- Resolve projectId ----------
-        var lsProjectId = localStorage.getItem('selectedProject') || null;
-        var resolvedProjectId;
-
-        if (cfgProjectId) {
-            if (projectLocked) {
-                resolvedProjectId = cfgProjectId;
-                if (lsProjectId !== cfgProjectId) {
-                    localStorage.setItem('selectedProject', cfgProjectId);
-                }
-            } else {
-                resolvedProjectId = lsProjectId || cfgProjectId;
-                if (!lsProjectId) {
-                    localStorage.setItem('selectedProject', cfgProjectId);
-                }
-            }
-        } else if (urlProjectId) {
-            resolvedProjectId = urlProjectId;
-            localStorage.setItem('selectedProject', urlProjectId);
-        } else {
-            resolvedProjectId = lsProjectId;
-        }
-
-        // ========================================================
-        // 4) CORE LOOKUP FUNCTIONS
-        // ========================================================
-        function getSoftwareConfig(softwareId) {
-            return FIREBASE_CONFIGS[softwareId] || null;
-        }
-
-        function getProjectsForSoftware(softwareId) {
-            var config = getSoftwareConfig(softwareId);
-            return config ? config.projects : null;
-        }
-
-        function getProjectConfig(softwareId, projectName) {
-            var software = getSoftwareConfig(softwareId);
-            if (!software) return null;
-            return software.projects ? software.projects[projectName] : null;
-        }
-
-        // ========================================================
-        // 5) BUSINESS DETAILS
-        // ========================================================
-        function getBusinessDetailsForProject(softwareId, projectName) {
-            var projectConfig  = getProjectConfig(softwareId, projectName);
-            var softwareConfig = getSoftwareConfig(softwareId);
-
-            if (projectConfig) {
-                return {
-                    businessName: projectConfig.businessName || (softwareConfig && softwareConfig.businessName) || DEFAULT_BUSINESS.businessName,
-                    shortName: projectConfig.shortName || (softwareConfig && softwareConfig.shortName) || DEFAULT_BUSINESS.shortName,
-                    logo: projectConfig.logo || (softwareConfig && softwareConfig.logo) || DEFAULT_BUSINESS.logo,
-                    address: projectConfig.address || (softwareConfig && softwareConfig.address) || DEFAULT_BUSINESS.address,
-                    email: projectConfig.email || (softwareConfig && softwareConfig.email) || DEFAULT_BUSINESS.email,
-                    phone: projectConfig.phone || (softwareConfig && softwareConfig.phone) || DEFAULT_BUSINESS.phone,
-                    projectName: projectConfig.projectName || projectName,
-                    projectShortName: projectConfig.shortName || projectName
-                };
-            }
-
-            if (softwareConfig) {
-                return {
-                    businessName: softwareConfig.businessName || DEFAULT_BUSINESS.businessName,
-                    shortName: softwareConfig.shortName || DEFAULT_BUSINESS.shortName,
-                    logo: softwareConfig.logo || DEFAULT_BUSINESS.logo,
-                    address: softwareConfig.address || DEFAULT_BUSINESS.address,
-                    email: softwareConfig.email || DEFAULT_BUSINESS.email,
-                    phone: softwareConfig.phone || DEFAULT_BUSINESS.phone,
-                    projectName: projectName || 'Unknown',
-                    projectShortName: projectName || 'Unknown'
-                };
-            }
-
-            return Object.assign({}, DEFAULT_BUSINESS);
-        }
-
-        function getBusinessDetailsForSoftware(softwareId) {
-            var config = getSoftwareConfig(softwareId);
-            if (config) {
-                return {
-                    businessName: config.businessName || DEFAULT_BUSINESS.businessName,
-                    shortName: config.shortName || DEFAULT_BUSINESS.shortName,
-                    logo: config.logo || DEFAULT_BUSINESS.logo,
-                    address: config.address || DEFAULT_BUSINESS.address,
-                    email: config.email || DEFAULT_BUSINESS.email,
-                    phone: config.phone || DEFAULT_BUSINESS.phone
-                };
-            }
-            return Object.assign({}, DEFAULT_BUSINESS);
-        }
-
-        // ========================================================
-        // 6) STORAGE HELPERS — respect effective locks
-        // ========================================================
-        function getSelectedSoftwareId() {
-            if (cfgSoftwareId && effectiveAllowSoftwareChange === false) return cfgSoftwareId;
-            return localStorage.getItem('selectedSoftwareId') || null;
-        }
-
-        function setSelectedSoftwareId(softwareId) {
-            if (cfgSoftwareId && effectiveAllowSoftwareChange === false) {
-                localStorage.setItem('selectedSoftwareId', cfgSoftwareId);
-                return;
-            }
-            localStorage.setItem('selectedSoftwareId', softwareId);
-        }
-
-        function getSelectedProject() {
-            if (cfgProjectId && effectiveAllowProjectChange === false) return cfgProjectId;
-            return localStorage.getItem('selectedProject') || null;
-        }
-
-        function setSelectedProject(project) {
-            if (cfgProjectId && effectiveAllowProjectChange === false) {
-                localStorage.setItem('selectedProject', cfgProjectId);
-                return;
-            }
-            localStorage.setItem('selectedProject', project);
-        }
-
-        function getCurrentBusinessDetails() {
-            var saved = localStorage.getItem('businessDetails');
-            if (saved) {
-                try { return JSON.parse(saved); } catch (e) {}
-            }
-
-            var softwareId = getSelectedSoftwareId();
-            var project    = getSelectedProject();
-
-            if (softwareId && project) {
-                var details = getBusinessDetailsForProject(softwareId, project);
-                localStorage.setItem('businessDetails', JSON.stringify(details));
-                return details;
-            }
-
-            if (softwareId) {
-                var details2 = getBusinessDetailsForSoftware(softwareId);
-                localStorage.setItem('businessDetails', JSON.stringify(details2));
-                return details2;
-            }
-
-            return Object.assign({}, DEFAULT_BUSINESS);
-        }
-
-        function saveCurrentBusinessDetails(softwareId, project) {
-            var details;
-            if (softwareId && project) {
-                details = getBusinessDetailsForProject(softwareId, project);
-            } else if (softwareId) {
-                details = getBusinessDetailsForSoftware(softwareId);
-            } else {
-                details = Object.assign({}, DEFAULT_BUSINESS);
-            }
-            localStorage.setItem('businessDetails', JSON.stringify(details));
-            return details;
-        }
-
-        // ========================================================
-        // 7) FIREBASE INITIALIZATION
-        // ========================================================
-        function getCurrentFirebaseConfig() {
-            var softwareId = getSelectedSoftwareId();
-            var project    = getSelectedProject();
-            if (!softwareId || !project) return null;
-            return getProjectConfig(softwareId, project);
-        }
-
-        function initializeFirebaseForProject(softwareId, project) {
-            var selectedSoftware = softwareId || getSelectedSoftwareId();
-            var selectedProject  = project || getSelectedProject();
-
-            if (!selectedSoftware || !selectedProject) {
-                return null;
-            }
-
-            var config = getProjectConfig(selectedSoftware, selectedProject);
-            if (!config) {
-                return null;
-            }
-
-            try {
-                if (firebase.apps.length > 0) {
-                    var currentApp = firebase.app();
-                    if (currentApp.name !== '[DEFAULT]') {
-                        currentApp.delete();
-                    } else {
-                        var currentOptions = currentApp.options;
-                        if (currentOptions.apiKey !== config.apiKey ||
-                            currentOptions.projectId !== config.projectId) {
-                            currentApp.delete();
-                        }
-                    }
-                }
-
-                if (firebase.apps.length === 0) {
-                    var app = firebase.initializeApp(config);
-                    return { app: app, auth: firebase.auth(), db: firebase.firestore() };
-                } else {
-                    return { app: firebase.app(), auth: firebase.auth(), db: firebase.firestore() };
-                }
-            } catch (error) {
-                try {
-                    var firstSoftware = Object.keys(FIREBASE_CONFIGS)[0];
-                    var firstProject = Object.keys(FIREBASE_CONFIGS[firstSoftware].projects)[0];
-                    var fallbackConfig = FIREBASE_CONFIGS[firstSoftware].projects[firstProject];
-                    var app2 = firebase.initializeApp(fallbackConfig);
-                    return { app: app2, auth: firebase.auth(), db: firebase.firestore() };
-                } catch (fallbackError) {
-                    return null;
-                }
-            }
-        }
-
-        // --------------------------------------------------------
-        // Initialize Firebase with default configuration
-        // --------------------------------------------------------
-        var firebaseApp = initializeFirebaseForProject();
-
-        var auth = firebaseApp ? firebaseApp.auth : null;
-        var db   = firebaseApp ? firebaseApp.db   : null;
-
-        // ========================================================
-        // 7b) AUTH GUARD
-        // --------------------------------------------------------
-        // On every onAuthStateChanged:
-        //   1. If no user → nothing to do (login page handles it).
-        //   2. Load users/{uid} from Firestore.
-        //   3. Reject if:
-        //        • user doc does not exist
-        //        • status !== 'active'
-        //        • user.project !== selectedProject
-        //          — UNLESS the user's role is in cfg.authGuardAdminRoles
-        //            (default: ['admin', 'project manager']).
-        //   4. On reject → show overlay, sign out, optionally redirect.
-        // ========================================================
-        var guardBusy = false;
-        var guardShown = false;
-
-        // Normalize admin-roles list once
-        var ADMIN_ROLES = (function () {
-            var list = (cfg.authGuardAdminRoles && Array.isArray(cfg.authGuardAdminRoles))
-                ? cfg.authGuardAdminRoles
-                : ['admin', 'project manager'];
-            var out = [];
-            for (var i = 0; i < list.length; i++) {
-                var r = String(list[i] || '').trim().toLowerCase();
-                if (r) out.push(r);
-            }
-            return out;
-        })();
-
-        function isAdminRole(role) {
-            var r = String(role || '').trim().toLowerCase();
-            if (!r) return false;
-            return ADMIN_ROLES.indexOf(r) !== -1;
-        }
-
-        function showAuthGuardOverlay(title, message) {
-            if (guardShown) return;
-            guardShown = true;
-
-            var existing = document.getElementById('__auth_guard_overlay__');
-            if (existing) existing.remove();
-
-            var overlay = document.createElement('div');
-            overlay.id = '__auth_guard_overlay__';
-            overlay.setAttribute('style', [
-                'position:fixed', 'inset:0', 'z-index:2147483647',
-                'background:rgba(15,23,42,0.65)',
-                'backdrop-filter:blur(8px)', '-webkit-backdrop-filter:blur(8px)',
-                'display:flex', 'align-items:center', 'justify-content:center',
-                'padding:20px',
-                'font-family:"Segoe UI",Tahoma,Geneva,Verdana,sans-serif'
-            ].join(';'));
-
-            var card = document.createElement('div');
-            card.setAttribute('style', [
-                'background:#ffffff', 'color:#1a202c',
-                'border-radius:18px', 'max-width:460px', 'width:100%',
-                'padding:36px 30px 30px',
-                'box-shadow:0 40px 120px -20px rgba(231,76,60,0.45),0 20px 60px rgba(0,0,0,0.25)',
-                'border-top:6px solid #e74c3c',
-                'text-align:center', 'position:relative', 'overflow:hidden',
-                'animation:__ag_pop 0.4s cubic-bezier(0.34,1.56,0.64,1)'
-            ].join(';'));
-
-            if (!document.getElementById('__auth_guard_kf__')) {
-                var st = document.createElement('style');
-                st.id = '__auth_guard_kf__';
-                st.textContent =
-                    '@keyframes __ag_pop{from{transform:scale(0.85) translateY(20px);opacity:0;}' +
-                    'to{transform:scale(1) translateY(0);opacity:1;}}';
-                document.head.appendChild(st);
-            }
-
-            card.innerHTML =
-                '<div style="width:88px;height:88px;margin:0 auto 20px;border-radius:50%;' +
-                    'background:linear-gradient(135deg,#e74c3c,#c0392b);display:flex;' +
-                    'align-items:center;justify-content:center;color:#fff;font-size:2.2rem;' +
-                    'box-shadow:0 15px 40px rgba(231,76,60,0.45);">' +
-                    '<i class="fas fa-user-slash" style="font-family:inherit;">⚠</i>' +
-                '</div>' +
-                '<h2 style="margin:0 0 10px;font-size:1.35rem;font-weight:800;color:#1a202c;">' +
-                    String(title || 'Access Denied') +
-                '</h2>' +
-                '<p style="margin:0 0 22px;color:#4a5568;font-size:0.92rem;line-height:1.55;">' +
-                    String(message || 'You are not authorized to access this project.') +
-                '</p>' +
-                '<div style="font-size:0.78rem;color:#95a5a6;">Signing you out…</div>';
-
-            overlay.appendChild(card);
-            document.body.appendChild(overlay);
-        }
-
-        async function enforceAuthGuard(user) {
-            if (!user) return;                    // not signed in → nothing to guard
-            if (guardBusy) return;                // don't run twice simultaneously
-            if (!cfg.enforceAuthGuard) return;    // guard disabled in config
-            guardBusy = true;
-
-            try {
-                var selectedProject  = getSelectedProject();
-                var selectedSoftware = getSelectedSoftwareId();
-
-                var database = window.firebaseDb || (firebaseApp && firebaseApp.db);
-                if (!database) {
-                    console.warn('[AuthGuard] Firestore not available — skipping guard.');
-                    guardBusy = false;
-                    return;
-                }
-
-                var snap;
-                try {
-                    snap = await database.collection('users').doc(user.uid).get();
-                } catch (readErr) {
-                    console.warn('[AuthGuard] Could not read user doc:', readErr && readErr.message);
-                    guardBusy = false;
-                    return;   // don't punish transient read errors
-                }
-
-                // ---- Check 1: user doc exists ----
-                if (!snap.exists) {
-                    showAuthGuardOverlay(
-                        'Account Not Found',
-                        'Your account record could not be found. Please contact your administrator.'
-                    );
-                    await signOutAndMaybeRedirect();
-                    return;
-                }
-
-                var data = snap.data() || {};
-                var role = (data.role || 'user').toString().trim().toLowerCase();
-
-                // ---- Check 2: status must be 'active' ----
-                var status = (data.status || 'active').toString().toLowerCase();
-                if (status !== 'active') {
-                    showAuthGuardOverlay(
-                        'Account ' + status.charAt(0).toUpperCase() + status.slice(1),
-                        'Your account is currently <strong>' + status + '</strong>. ' +
-                        'Please contact your administrator to reactivate it.'
-                    );
-                    await signOutAndMaybeRedirect();
-                    return;
-                }
-
-                // ---- Check 3: admin roles bypass the project-match check ----
-                if (isAdminRole(role)) {
-                    console.log('[AuthGuard] ✅ Admin/manager role "' + role +
-                                '" — project check bypassed. status="' + status + '"');
-                    guardBusy = false;
-                    return;
-                }
-
-                // ---- Check 4: user's project must match the selected project ----
-                // Accept both `project` (current) and `branch` (legacy).
-                var userProject = data.project || data.branch || null;
-
-                if (selectedProject && userProject && userProject !== selectedProject) {
-                    showAuthGuardOverlay(
-                        'Wrong Project',
-                        'Your account is assigned to <strong>' + String(userProject) + '</strong>, ' +
-                        'but this page is set to <strong>' + String(selectedProject) + '</strong>. ' +
-                        'Please log in to the correct project.'
-                    );
-                    await signOutAndMaybeRedirect();
-                    return;
-                }
-
-                // All good
-                console.log('[AuthGuard] ✅ User OK. status="' + status +
-                            '", role="' + role +
-                            '", project="' + (userProject || '(none)') + '"');
-
-            } catch (e) {
-                console.warn('[AuthGuard] Unexpected error:', e && e.message);
-            } finally {
-                guardBusy = false;
-            }
-        }
-
-        async function signOutAndMaybeRedirect() {
-            try {
-                // Clear local auth data too so the login page doesn't auto-redirect
-                try { localStorage.removeItem('authData'); } catch (e) {}
-
-                if (auth && auth.currentUser) {
-                    await auth.signOut();
-                }
-            } catch (e) {
-                console.warn('[AuthGuard] signOut error:', e && e.message);
-            }
-
-            var redirect = cfg.authGuardRedirect;
-            if (redirect) {
-                // Small delay so the overlay is visible for a moment
-                setTimeout(function () {
-                    window.location.href = redirect;
-                }, 1800);
-            }
-        }
-
-        // Wire the guard to onAuthStateChanged (if auth is available)
-        if (auth) {
-            auth.onAuthStateChanged(function (user) {
-                if (!user) return;      // nothing to do when signed out
-                setTimeout(function () { enforceAuthGuard(user); }, 0);
-            });
-        }
-
-        // Also expose manually for pages that want to re-check
-        window.enforceAuthGuard = enforceAuthGuard;
-
-        // ========================================================
-        // 8) HELPER FUNCTIONS
-        // ========================================================
-        function getAllSoftwareIds() {
-            return Object.keys(FIREBASE_CONFIGS);
-        }
-
-        function getAllProjectsForSoftware(softwareId) {
-            var config = getSoftwareConfig(softwareId);
-            if (!config || !config.projects) return [];
-            return Object.keys(config.projects);
-        }
-
-        function getProjectDisplayName(softwareId, projectKey) {
-            var details = getBusinessDetailsForProject(softwareId, projectKey);
-            return details.projectName || details.businessName || projectKey;
-        }
-
-        function getProjectShortName(softwareId, projectKey) {
-            var details = getBusinessDetailsForProject(softwareId, projectKey);
-            return details.projectShortName || details.shortName || projectKey;
-        }
-
-        // ========================================================
-        // 9) EXPOSE TO GLOBAL
-        // ========================================================
-        window.firebaseAuth = auth;
-        window.firebaseDb = db;
-
-        // Backwards-compat: expose `db` and `auth` as globals too.
-        window.db = db;
-        window.auth = auth;
-
-        window.FIREBASE_CONFIGS = FIREBASE_CONFIGS;
-        window.DEFAULT_BUSINESS = DEFAULT_BUSINESS;
-        window.POWERSOFT_LOGO   = POWERSOFT_LOGO;
-        window.dbjsConfig = cfg;
-
-        window.getSoftwareConfig = getSoftwareConfig;
-        window.getProjectsForSoftware = getProjectsForSoftware;
-        window.getProjectConfig = getProjectConfig;
-        window.getBusinessDetailsForProject = getBusinessDetailsForProject;
-        window.getBusinessDetailsForSoftware = getBusinessDetailsForSoftware;
-        window.getCurrentBusinessDetails = getCurrentBusinessDetails;
-        window.saveCurrentBusinessDetails = saveCurrentBusinessDetails;
-
-        window.getAllSoftwareIds = getAllSoftwareIds;
-        window.getAllProjectsForSoftware = getAllProjectsForSoftware;
-        window.getProjectDisplayName = getProjectDisplayName;
-        window.getProjectShortName = getProjectShortName;
-
-        window.setSelectedSoftwareId = setSelectedSoftwareId;
-        window.setSelectedProject = setSelectedProject;
-        window.getSelectedSoftwareId = getSelectedSoftwareId;
-        window.getSelectedProject = getSelectedProject;
-        window.initializeFirebaseForProject = initializeFirebaseForProject;
-        window.getCurrentFirebaseConfig = getCurrentFirebaseConfig;
-
-        // Backwards-compat aliases (old name → new name)
-        window.getBranchesForSoftware      = getProjectsForSoftware;
-        window.getBranchConfig             = getProjectConfig;
-        window.getBusinessDetailsForBranch = getBusinessDetailsForProject;
-        window.getAllBranchesForSoftware   = getAllProjectsForSoftware;
-        window.getBranchDisplayName        = getProjectDisplayName;
-        window.getBranchShortName          = getProjectShortName;
-        window.setSelectedBranch           = setSelectedProject;
-        window.getSelectedBranch           = getSelectedProject;
-        window.initializeFirebaseForBranch = initializeFirebaseForProject;
     }
+}
 
-    // Start the waiter
-    bootDatabase();
-})();
+// Initialize Firebase with default configuration
+const firebaseApp = initializeFirebaseForBranch();
+
+// Firebase services
+const auth = firebaseApp ? firebaseApp.auth : null;
+const db = firebaseApp ? firebaseApp.db : null;
+
+// ============================================
+// HELPER FUNCTIONS
+// ============================================
+
+// Get all available software IDs
+function getAllSoftwareIds() {
+    return Object.keys(FIREBASE_CONFIGS);
+}
+
+// Get all branches for a software ID
+function getAllBranchesForSoftware(softwareId) {
+    const config = getSoftwareConfig(softwareId);
+    if (!config || !config.branches) return [];
+    return Object.keys(config.branches);
+}
+
+// Get branch display name (with fallback)
+function getBranchDisplayName(softwareId, branchKey) {
+    const details = getBusinessDetailsForBranch(softwareId, branchKey);
+    return details.branchName || details.businessName || branchKey;
+}
+
+// Get branch short name (with fallback)
+function getBranchShortName(softwareId, branchKey) {
+    const details = getBusinessDetailsForBranch(softwareId, branchKey);
+    return details.branchShortName || details.shortName || branchKey;
+}
+
+// ============================================
+// EXPOSE TO GLOBAL
+// ============================================
+
+window.firebaseAuth = auth;
+window.firebaseDb = db;
+window.FIREBASE_CONFIGS = FIREBASE_CONFIGS;
+window.DEFAULT_BUSINESS = DEFAULT_BUSINESS;
+window.POWERSOFT_LOGO = POWERSOFT_LOGO;
+
+window.getSoftwareConfig = getSoftwareConfig;
+window.getBranchesForSoftware = getBranchesForSoftware;
+window.getBranchConfig = getBranchConfig;
+window.getBusinessDetailsForBranch = getBusinessDetailsForBranch;
+window.getBusinessDetailsForSoftware = getBusinessDetailsForSoftware;
+window.getCurrentBusinessDetails = getCurrentBusinessDetails;
+window.saveCurrentBusinessDetails = saveCurrentBusinessDetails;
+
+window.getAllSoftwareIds = getAllSoftwareIds;
+window.getAllBranchesForSoftware = getAllBranchesForSoftware;
+window.getBranchDisplayName = getBranchDisplayName;
+window.getBranchShortName = getBranchShortName;
+
+window.setSelectedSoftwareId = setSelectedSoftwareId;
+window.setSelectedBranch = setSelectedBranch;
+window.getSelectedSoftwareId = getSelectedSoftwareId;
+window.getSelectedBranch = getSelectedBranch;
+window.initializeFirebaseForBranch = initializeFirebaseForBranch;
+window.getCurrentFirebaseConfig = getCurrentFirebaseConfig;
+
+// Log for debugging
+console.log('db.js loaded. Available software IDs:', Object.keys(FIREBASE_CONFIGS));
+</script>
