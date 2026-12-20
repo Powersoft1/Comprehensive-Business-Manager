@@ -24,7 +24,7 @@
         address: "123 PowerSoft Office, Malumfashi, Nigeria",
         email: "cvm@powersoft1.site",
         phone: "08149559154",
-        projects: {
+        branches: {
             development1: {
                 apiKey: "AIzaSyADLJW6p_H4BiYaPS8Yx4HhqFGEda9z9tw",
                 authDomain: "testing-project-b88c4.firebaseapp.com",
@@ -50,7 +50,7 @@
         address: "Near Izala No3 Mosque Water boaed; Malumfashi L.G.A; Katsina",
         email: "khaleedtukur@gmail.com",
         phone: "08028287800",
-        projects: {
+        branches: {
             provision: {
                 apiKey: "AIzaSyCFfM1o7scujAPFyVqhcFIpYiqmx74IgPU",
                 authDomain: "kherlyd-tl-global.firebaseapp.com",
@@ -77,7 +77,7 @@
         address: "No1 Gidan yari Atiku Abubakar Road, Gandun albasa; Kano Municipal L.G.A; Kano",
         email: "agajicafeandmultybusiconltd@gmail.com",
         phone: "08142387348; 09129300200",
-        projects: {
+        branches: {
             cafe: {
                 apiKey: "AIzaSyDf-o6oBnsRM51HK-APztmzl_Pd2fiTbFg",
                 authDomain: "agaji-cafe.firebaseapp.com",
@@ -155,7 +155,7 @@
         address: "No9 Khadija Plaza",
         email: "aliyuhussaini6@gmail.com",
         phone: "08034186848",
-        projects: {
+        branches: {
             pharmacy: {
                 apiKey: "AIzaSyBcNpP_IksFjEedSvd-NPAMYUamLMXHP0o",
                 authDomain: "al-ihsan-med-care.firebaseapp.com",
@@ -199,7 +199,7 @@
             address: "Near Izala No3 Mosque Water boaed; Malumfashi L.G.A; Katsina",
             email: "dawudsaleh4@gmail.com",
         phone: "09036114444",
-        projects: {
+        branches: {
             communication: {
                 apiKey: "AIzaSyBe-SgzbYOrQrlYBdW5vXfuKLCzXKzHMD4",
                 authDomain: "naka-sai-naka.firebaseapp.com",
