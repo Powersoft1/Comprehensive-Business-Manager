@@ -814,8 +814,28 @@
             case 'csv': 
               result = await this.handleCSVExport(exportData.data, exportData.headers, exportData.filename);
               break;
-            case 'json': 
-              result = await this.handleJSONExport(exportData.data, exportData.filename);
+            case 'json':
+              if (scope !== 'products') {
+                throw new Error('Select Products scope for JSON that can be imported into Product Management.');
+              }
+              var importProducts = exportData.data.map(function(product) {
+                var sellingPrice = Number(product['Price (₦)']);
+                var costPrice = Number(product['Cost (₦)']);
+                var targetStock = Number(product['Target Stock']);
+                var lowStockThreshold = Number(product['Low Stock Threshold']);
+                return {
+                  productId: String(product['Product ID'] || ''),
+                  name: String(product['Product Name'] || ''),
+                  productCode: String(product['Barcode/SKU'] || ''),
+                  sellingPrice: Number.isFinite(sellingPrice) && sellingPrice >= 0 ? sellingPrice : 0,
+                  costPrice: Number.isFinite(costPrice) && costPrice >= 0 ? costPrice : 0,
+                  targetStock: Number.isInteger(targetStock) && targetStock >= 1 ? targetStock : 100,
+                  lowStockThreshold: Number.isInteger(lowStockThreshold) && lowStockThreshold >= 0
+                    ? lowStockThreshold : 10,
+                  description: String(product.Description || '')
+                };
+              });
+              result = await this.handleJSONExport(importProducts, exportData.filename);
               break;
             case 'pdf': 
               result = await this.handlePDFExport(exportData.data, exportData.headers, exportData.filename, scope);
