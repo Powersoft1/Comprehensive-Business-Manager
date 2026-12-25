@@ -1447,6 +1447,10 @@
 
             const status = String(value('status') || 'active').trim().toLowerCase();
             if (status !== 'active' && status !== 'inactive') fail('status must be active or inactive.');
+            const importedStock = value('stock', 'currentStock');
+            const stock = importedStock === undefined || importedStock === null || importedStock === ''
+                ? null
+                : numberValue(['stock', 'currentStock'], 'stock', undefined, { min: 0, integer: true });
 
             return {
                 id,
@@ -1455,6 +1459,7 @@
                     productCode: String(value('productCode', 'sku') || '').trim(),
                     category,
                     subcategory,
+                    stock,
                     sellingPrice: numberValue(['sellingPrice'], 'selling price', undefined, { min: 0 }),
                     costPrice: numberValue(['costPrice'], 'cost price', undefined, { min: 0 }),
                     targetStock: numberValue(['targetStock'], 'target stock', 100, { min: 1, integer: true }),
@@ -1701,6 +1706,7 @@
             applyViewOnlyLock();
 
             let importedCount = 0;
+            let updatedStockCount = 0;
             let importedCategoryCount = 0;
             let skippedExistingCount = 0;
             let skippedFileDuplicateCount = 0;
@@ -1800,13 +1806,26 @@
                         const refs = chunk.map(product => window.DB.getProduct(product.id));
                         const snapshots = await Promise.all(refs.map(ref => transaction.get(ref)));
                         const importedIds = [];
+                        const updatedStockIds = [];
+                        let skippedExisting = 0;
                         let order = nextOrder;
                         snapshots.forEach((snapshot, index) => {
-                            if (snapshot.exists) return;
                             const product = chunk[index];
+                            if (snapshot.exists) {
+                                if (product.data.stock === null) {
+                                    skippedExisting++;
+                                    return;
+                                }
+                                transaction.update(refs[index], {
+                                    stock: product.data.stock,
+                                    updatedAt: window.DB.serverTimestamp()
+                                });
+                                updatedStockIds.push(product.id);
+                                return;
+                            }
                             order++;
                             transaction.set(refs[index], Object.assign({}, product.data, {
-                                stock: 0,
+                                stock: product.data.stock === null ? 0 : product.data.stock,
                                 order,
                                 createdAt: window.DB.serverTimestamp(),
                                 updatedAt: window.DB.serverTimestamp()
@@ -1815,19 +1834,22 @@
                         });
                         return {
                             importedIds,
-                            skippedExisting: snapshots.length - importedIds.length
+                            updatedStockIds,
+                            skippedExisting
                         };
                     });
 
                     importedCount += result.importedIds.length;
+                    updatedStockCount += result.updatedStockIds.length;
                     skippedExistingCount += result.skippedExisting;
                     nextOrder += result.importedIds.length;
                 }
 
                 showToast('Import complete: ' + importedCategoryCount + ' categor' +
                     (importedCategoryCount === 1 ? 'y' : 'ies') + ' and ' +
-                    importedCount + ' product(s) imported; ' +
-                    skippedExistingCount + ' existing ID(s) and ' + skippedFileDuplicateCount +
+                    importedCount + ' product(s) imported; ' + updatedStockCount +
+                    ' existing stock value(s) updated; ' + skippedExistingCount +
+                    ' existing product(s) without uploaded stock and ' + skippedFileDuplicateCount +
                     ' duplicate file record(s) skipped. New products start with zero stock.');
             } catch (error) {
                 console.error('[ProductMgmt] Product import failed:', error);
