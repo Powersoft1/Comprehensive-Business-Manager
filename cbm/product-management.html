@@ -1788,16 +1788,19 @@
                     importButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Importing ' +
                         Math.min(offset + chunk.length, importRows.length) + '/' + importRows.length;
 
+                    const highestOrderSnapshot = await window.DB.getProducts()
+                        .orderBy('order', 'desc')
+                        .limit(1)
+                        .get({ source: 'server' });
+                    const firestoreMaxOrder = highestOrderSnapshot.empty
+                        ? 0 : Number(highestOrderSnapshot.docs[0].data().order) || 0;
+                    nextOrder = Math.max(nextOrder, firestoreMaxOrder);
+
                     const result = await window.firebaseDb.runTransaction(async transaction => {
-                        const highestOrderSnapshot = await transaction.get(
-                            window.DB.getProducts().orderBy('order', 'desc').limit(1)
-                        );
                         const refs = chunk.map(product => window.DB.getProduct(product.id));
                         const snapshots = await Promise.all(refs.map(ref => transaction.get(ref)));
                         const importedIds = [];
-                        const firestoreMaxOrder = highestOrderSnapshot.empty
-                            ? 0 : Number(highestOrderSnapshot.docs[0].data().order) || 0;
-                        let order = Math.max(nextOrder, firestoreMaxOrder);
+                        let order = nextOrder;
                         snapshots.forEach((snapshot, index) => {
                             if (snapshot.exists) return;
                             const product = chunk[index];
@@ -1812,14 +1815,13 @@
                         });
                         return {
                             importedIds,
-                            skippedExisting: snapshots.length - importedIds.length,
-                            nextOrder: order
+                            skippedExisting: snapshots.length - importedIds.length
                         };
                     });
 
                     importedCount += result.importedIds.length;
                     skippedExistingCount += result.skippedExisting;
-                    nextOrder = result.nextOrder;
+                    nextOrder += result.importedIds.length;
                 }
 
                 showToast('Import complete: ' + importedCategoryCount + ' categor' +
