@@ -520,9 +520,6 @@
             <div class="page-header">
                 <h1><i class="fas fa-truck"></i> Order Tracking</h1>
                 <div class="header-actions">
-                    <a href="order-date-management.html" class="btn btn-secondary">
-                        <i class="fas fa-calendar-day"></i> Orders by Date
-                    </a>
                     <button id="low-stock-btn" class="btn btn-warning">
                         <i class="fas fa-exclamation-triangle"></i> Low Stock Alert
                     </button>
@@ -997,9 +994,9 @@
                     productCode: String(order.productCode || product.productCode || ''),
                     categoryId: String(order.categoryId || product.category || ''),
                     categoryName: String(order.categoryName || ''),
-                    previousStock: 0,
+                    previousStock: '-',
                     quantityChanged: quantity,
-                    newStock: quantity,
+                    newStock: '-',
                     unitCost: unitCost,
                     unitSelling: unitSelling,
                     totalCostValue: Number.isFinite(totalCostValue) ? totalCostValue : unitCost * quantity,
