@@ -30,9 +30,10 @@
         .search-box input:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15); }
         .search-box i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
 
-        .category-filter { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 5px; flex: 1; min-width: 300px; }
+        .category-filter { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 5px; flex: 1; min-width: 220px; }
         .category-btn { padding: 8px 15px; border: 1px solid var(--border-color); border-radius: 20px; background: var(--card-bg); color: var(--text-color); cursor: pointer; white-space: nowrap; transition: var(--transition); font-size: 0.9em; font-family: inherit; }
         .category-btn.active, .category-btn:hover { background: var(--primary); color: white; border-color: var(--primary); }
+        .subcategory-filter { min-width: 180px; padding: 9px 12px; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--input-bg); color: var(--text-color); font: inherit; }
 
         .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
         .product-card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 16px; cursor: pointer; transition: var(--transition); box-shadow: var(--shadow); display: flex; flex-direction: column; position: relative; text-align: center; }
@@ -42,7 +43,7 @@
         .product-icon { width: 70px; height: 70px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px; overflow: hidden; box-shadow: 0 4px 8px rgba(0,0,0,0.08); background: #fff; }
         .product-icon img { width: 100%; height: 100%; object-fit: cover; }
         .product-name { font-weight: 700; margin-bottom: 4px; color: var(--text-color); font-size: 0.95rem; }
-        .product-denomination { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 6px; }
+        .product-category-label { font-size: 0.76rem; color: var(--text-muted); margin-bottom: 6px; }
         .product-price { color: var(--primary); font-weight: 800; margin-bottom: 6px; font-size: 1.15rem; }
         
         .stock-status { font-size: 0.7rem; margin-top: auto; padding: 3px 8px; border-radius: 20px; display: inline-block; font-weight: 700; text-transform: uppercase; }
@@ -87,16 +88,6 @@
         .summary-row { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 0.85rem; color: var(--text-color); }
         .summary-total { font-weight: 800; font-size: 1.1rem; border-top: 1px solid var(--border-color); padding-top: 8px; margin-top: 8px; color: var(--text-color); }
         
-        /* Custom Pricing Section */
-        .custom-pricing-section { margin: 10px 0; padding: 10px; background: rgba(243, 156, 18, 0.05); border-radius: var(--radius-md); border: 1px solid rgba(243, 156, 18, 0.3); display: none; }
-        .custom-pricing-section.active { display: block; }
-        .custom-pricing-section h4 { margin: 0 0 8px; font-size: 0.7rem; font-weight: 800; color: var(--warning); text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 5px; }
-        .custom-price-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-        .custom-price-item { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-        .custom-price-item label { font-size: 0.6rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; white-space: nowrap; }
-        .custom-price-item input { width: 100%; box-sizing: border-box; padding: 6px 4px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--input-bg); color: #000; font-size: 0.8rem; font-family: inherit; font-weight: 700; text-align: center; }
-        .custom-price-item input:focus { border-color: var(--warning); outline: none; box-shadow: 0 0 0 2px rgba(243, 156, 18, 0.2); }
-
         .customer-selector { margin: 10px 0; padding: 8px; background: var(--bg-color); border-radius: var(--radius-md); border: 1px solid var(--border-color); }
         .customer-selector label { display: block; margin-bottom: 5px; font-weight: 700; font-size: 0.7rem; text-transform: uppercase; color: var(--text-muted); }
         .custom-select-container { position: relative; width: 100%; }
@@ -126,12 +117,6 @@
         .customer-type-badge { font-size: 0.55rem; padding: 1px 4px; border-radius: 4px; margin-left: auto; text-transform: capitalize; }
         .badge-customer { background: rgba(220, 38, 38, 0.15); color: var(--primary); }
         .badge-regular { background: rgba(243, 156, 18, 0.15); color: var(--warning); }
-
-        .network-badge { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 0.6rem; font-weight: 800; color: white; text-transform: uppercase; letter-spacing: 0.5px; }
-        .mtn { background-color: #ffcc00; color: black; }
-        .airtel { background-color: #e21836; }
-        .glo { background-color: #00a859; }
-        .mobile9 { background-color: #3b015c; }
 
         .checkout-btn { width: 100%; padding: 10px; background: var(--success); color: white; border: none; border-radius: var(--radius-md); font-size: 0.9rem; font-weight: 700; cursor: pointer; margin-top: 10px; transition: var(--transition); display: flex; align-items: center; justify-content: center; gap: 6px; }
         .checkout-btn:hover:not(:disabled) { background: #16a34a; }
@@ -250,7 +235,7 @@
             gap: 2px !important;
         }
 
-        .product-grid.list-mode .product-denomination {
+        .product-grid.list-mode .product-category-label {
             font-size: 0.72rem !important;
             color: var(--text-muted) !important;
             margin: 0 !important;
@@ -367,12 +352,11 @@
                                 <input type="text" id="product-search" placeholder="Search recharge cards...">
                             </div>
                             <div class="category-filter" id="category-filter">
-                                <button class="category-btn active" data-category="all">All Networks</button>
-                                <button class="category-btn" data-category="mtn">MTN</button>
-                                <button class="category-btn" data-category="airtel">Airtel</button>
-                                <button class="category-btn" data-category="glo">Glo</button>
-                                <button class="category-btn" data-category="9mobile">9Mobile</button>
+                                <button class="category-btn active" data-category="all">All Categories</button>
                             </div>
+                            <select class="subcategory-filter" id="subcategory-filter" aria-label="Filter by subcategory" disabled>
+                                <option value="all">All Subcategories</option>
+                            </select>
                         </div>
                         
                         <div class="loading-container" id="products-loading">
@@ -409,16 +393,9 @@
                             <span>Subtotal:</span>
                             <span id="cart-subtotal">₦0.00</span>
                         </div>
-                        <div id="discount-breakdown" class="discount-breakdown" style="display:none; font-size:0.75rem; padding:5px; background:rgba(0,0,0,0.03); border-radius:4px; margin-bottom:5px;">
-                            <!-- Breakdown -->
-                        </div>
                         <div class="summary-row summary-total">
                             <span>Total:</span>
                             <span id="cart-total">₦0.00</span>
-                        </div>
-                        <div class="summary-row" id="discount-row" style="display: none;">
-                            <span><i class="fas fa-tag"></i> Discount:</span>
-                            <span id="cart-discount" style="color: var(--danger);">-₦0.00</span>
                         </div>
 
                         <div class="customer-selector">
@@ -445,29 +422,6 @@
                             <input type="hidden" id="selected-custom-pricing" value='{}'>
                         </div>
                         
-                        <!-- Custom Pricing Section for Regular Customers -->
-                        <div class="custom-pricing-section" id="custom-pricing-section">
-                            <h4><i class="fas fa-edit"></i> Editable Custom Prices</h4>
-                            <div class="custom-price-grid">
-                                <div class="custom-price-item">
-                                    <label>MTN</label>
-                                    <input type="number" id="custom-price-mtn" data-network="mtn" step="0.01">
-                                </div>
-                                <div class="custom-price-item">
-                                    <label>Airtel</label>
-                                    <input type="number" id="custom-price-airtel" data-network="airtel" step="0.01">
-                                </div>
-                                <div class="custom-price-item">
-                                    <label>Glo</label>
-                                    <input type="number" id="custom-price-glo" data-network="glo" step="0.01">
-                                </div>
-                                <div class="custom-price-item">
-                                    <label>9Mobile</label>
-                                    <input type="number" id="custom-price-9mobile" data-network="9mobile" step="0.01">
-                                </div>
-                            </div>
-                        </div>
-
                         <div class="customer-selector">
                             <label for="sale-notes">Sale Notes (Optional):</label>
                             <textarea id="sale-notes" style="width:100%; padding:6px; border:1px solid var(--border-color); border-radius:var(--radius-sm); background:var(--input-bg); color:#000; font-family:inherit; font-size:0.8rem; resize:vertical;" placeholder="Notes..." rows="1" maxlength="500"></textarea>
@@ -542,22 +496,20 @@
         let cart = [];
         let currentSearchTerm = '';
         let currentCategory = 'all';
-        let discountRules = {};
+        let currentSubcategory = 'all';
+        let categories = [];
         let customers = [];
         
         let selectedCustomer = { 
             id: 'walkin', 
             name: 'Walk-in Customer', 
-            type: 'customer', 
-            customPricing: {} 
+            type: 'customer'
         };
-        
-        let activeCustomPrices = {}; 
 
         let globalProducts = [];
 
         let productsListener = null;
-        let discountRulesListener = null;
+        let categoriesListener = null;
         let salesSettingsListener = null;
         let checkoutDateListener = null;
         let customersListener = null;
@@ -567,17 +519,11 @@
         let initLoadingTimer = null;
         let productsLoadingTimer = null;
 
-        const networkImages = {
-            mtn: "https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEhL5cW0gtxBm6tr7tN055e7p3I-wRY9lNP0RqftFYtXLUVaN5aB9DUrCC16gsX12WvkmwQ0v8jo9t6F6aXqEo3T2tBCAtbskp4Ij3yfFwbilkNvZV-iQ6Owv1X4AdqTeiVEyj3oO5IEI7jaAMP-bVhORhi3nBXtXTqkR8NctIB6OFUea6O0jmPV31-5tp0/s225/download.png",
-            airtel: "https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEjZUxvrRaMMUxO_wSvsAdjJp7cn6udQ48qxU1N321GR1AN4FXZeNqkpkMrZwQ7REwG6bVESxD0O8tVr5B7Ox3fIXdhHQFL9sGsS7Xr5vuFl64XqKzRCz5pWOS3NW6wWoJBLrhQDINeXqSRSAyx6lS1K4rDZ8_I-lSrvWP0Bmk7R_rb8sMTs56kcEcXcMSw/s316/images%20(2).jpeg",
-            glo: "https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEhDqFNSR67H2UNajSyzd7l2cPgMv2vTYdOcsHwbOgRjuAb273KdIGlMqV5BzC9Vs08-20Q4hrqaQZ-jAy6DUMBZTvmi8aL_tD-xwfnT9PDD-66tLQV1LPo02YTCW4_BSY34uVOv7TPS1FyXt8944gu8JxYMG3wu_33Fd61ynVH26EJqUNtMMEg32scGzMY/s200/images%20(3).jpeg",
-            '9mobile': "https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEg6Sc03VzmtP97MpQE1paIF_WZRZkPDSD5jmURVe9NLUr9wG0bvWkdZ3yzrX8jWESF2Q-JD0bpcN0jp4ql81RHe7YllXMB65S4g6r7Fnyi5AxUGXXRuV8aFNQaNn8yutm6fP352u49wQSw0NvKyO32_xt64s0z5VTlKXTrukrCn7aHNCQHqkHt2t3Tj0mY/s316/images%20(4).jpeg"
-        };
-
         const productsLoading = document.getElementById('products-loading');
         const productGrid = document.getElementById('product-grid');
         const productSearch = document.getElementById('product-search');
         const categoryFilter = document.getElementById('category-filter');
+        const subcategoryFilter = document.getElementById('subcategory-filter');
         const cartToggleBtn = document.getElementById('cart-toggle-btn');
         const cartContainer = document.getElementById('cart-container');
         const closeCart = document.getElementById('close-cart');
@@ -597,17 +543,8 @@
         const saleStatsBody = document.getElementById('sale-stats-body');
         const closeSaleStatsBtn = document.getElementById('close-sale-stats-btn');
         const loadingOverlay = document.getElementById('loading-overlay');
-        const discountBreakdown = document.getElementById('discount-breakdown');
         const statusDot = document.getElementById('status-dot');
         const statusText = document.getElementById('status-text');
-        
-        const customPricingSection = document.getElementById('custom-pricing-section');
-        const priceInputs = {
-            mtn: document.getElementById('custom-price-mtn'),
-            airtel: document.getElementById('custom-price-airtel'),
-            glo: document.getElementById('custom-price-glo'),
-            '9mobile': document.getElementById('custom-price-9mobile')
-        };
 
         const initLoading = document.getElementById('pos-init-loading');
         const gateEl      = document.getElementById('pos-gate');
@@ -782,7 +719,7 @@
                 clearTimeout(productsLoadingTimer);
                 productsLoadingTimer = null;
             }
-            [productsListener, discountRulesListener, salesSettingsListener, customersListener].forEach(unsubscribe => {
+            [productsListener, categoriesListener, salesSettingsListener, customersListener].forEach(unsubscribe => {
                 if (unsubscribe) {
                     try { unsubscribe(); } catch (error) {
                         console.warn('[AdminSales] Could not stop data listener:', error);
@@ -790,7 +727,7 @@
                 }
             });
             productsListener = null;
-            discountRulesListener = null;
+            categoriesListener = null;
             salesSettingsListener = null;
             customersListener = null;
             checkoutDateListener = null;
@@ -801,7 +738,7 @@
             if (dataListenersStarted) return;
             setupSalesSettingsListener();
             setupCheckoutDateListener();
-            setupDiscountRulesListener();
+            setupCategoriesListener();
             setupCustomersListener();
             loadProducts();
             dataListenersStarted = true;
@@ -810,7 +747,7 @@
         function verifyGetters() {
             if (!window.DB) return 'window.DB is null.';
             const required = [
-                'getProducts', 'getProduct',
+                'getProducts', 'getProduct', 'getCategories',
                 'getUsers',
                 'getStockMovements',
                 'getSaleTransactions', 'getFinanceCheckups',
@@ -991,19 +928,31 @@
             }
         }
 
-        // ========== DISCOUNT RULES ==========
-        function setupDiscountRulesListener() {
-            if (discountRulesListener) discountRulesListener();
-            discountRulesListener = window.DB.getSetting('discountRules').onSnapshot({ includeMetadataChanges: true }, doc => {
-                const newRules = doc.exists
-                    ? (doc.data().rules || { mtn: {}, airtel: {}, glo: {}, '9mobile': {} })
-                    : { mtn: {}, airtel: {}, glo: {}, '9mobile': {} };
-                const oldRules = JSON.stringify(discountRules);
-                discountRules = newRules;
-                if (oldRules !== JSON.stringify(discountRules) && cart.length > 0) {
-                    updateCartSummary();
-                }
-            }, error => console.warn('[AdminSales] Discount rules sync failed:', error));
+        function setupCategoriesListener() {
+            if (categoriesListener) {
+                try { categoriesListener(); } catch (error) {}
+                categoriesListener = null;
+            }
+            categoriesListener = window.DB.getCategories()
+                .onSnapshot({ includeMetadataChanges: true }, snapshot => {
+                    if (snapshot.empty && snapshot.metadata && snapshot.metadata.fromCache && navigator.onLine) return;
+                    categories = [];
+                    snapshot.forEach(doc => {
+                        const data = doc.data() || {};
+                        categories.push({
+                            id: doc.id,
+                            name: data.name || data.categoryName || 'Unnamed Category',
+                            subcategories: Array.isArray(data.subcategories) ? data.subcategories : []
+                        });
+                    });
+                    categories.sort((left, right) => left.name.localeCompare(right.name));
+                    if (currentCategory !== 'all' && !categories.some(category => category.id === currentCategory)) {
+                        currentCategory = 'all';
+                        currentSubcategory = 'all';
+                    }
+                    renderCategoryFilters();
+                    renderProducts(globalProducts);
+                }, error => console.warn('[AdminSales] Categories sync failed:', error));
         }
 
         // ========== CUSTOMERS ==========
@@ -1021,7 +970,6 @@
                                 id: doc.id,
                                 name: data.fullName || data.email || 'Unknown',
                                 type: data.customerType || 'customer',
-                                customPricing: data.customPricing || {},
                                 profilePicture: data.profilePicture || data.profileImage || null
                             });
                         }
@@ -1034,7 +982,7 @@
         function renderCustomerOptions() {
             const container = document.getElementById('customer-options-list');
 
-            let html = `<div class="custom-select-option ${selectedCustomer.id === 'walkin' ? 'selected' : ''}" data-id="walkin" data-name="Walk-in Customer" data-type="customer" data-custom-pricing='{}'>
+            let html = `<div class="custom-select-option ${selectedCustomer.id === 'walkin' ? 'selected' : ''}" data-id="walkin" data-name="Walk-in Customer" data-type="customer">
                             <div class="customer-option-avatar walkin"><i class="fas fa-user" style="font-size: 0.7rem;"></i></div>
                             <span class="customer-option-name">Walk-in Customer</span>
                         </div>`;
@@ -1053,7 +1001,6 @@
                               data-id="${customer.id}"
                               data-name="${escapeHtml(customer.name)}"
                               data-type="${customer.type}"
-                              data-custom-pricing='${JSON.stringify(customer.customPricing)}'
                               data-profile-picture="${escapeHtml(customer.profilePicture || '')}">
                             ${avatarHtml}
                             <span class="customer-option-name">${escapeHtml(customer.name)}</span>
@@ -1072,7 +1019,6 @@
                         id: opt.dataset.id,
                         name: opt.dataset.name,
                         type: opt.dataset.type,
-                        customPricing: JSON.parse(opt.dataset.customPricing || '{}'),
                         profilePicture: opt.dataset.profilePicture || null
                     };
 
@@ -1084,127 +1030,28 @@
 
                     document.getElementById('customer-select-options').classList.remove('show');
 
-                    handleCustomerSelectionLogic();
-                    
-                    if (customerChanged) {
-                        renderProducts(globalProducts);
-                        if (cart.length > 0) updateCartPricesAndDiscounts();
-                    }
+                    if (customerChanged) updateCartSummary();
                 });
             });
         }
 
-        // ========== CUSTOM PRICING LOGIC ==========
-        function handleCustomerSelectionLogic() {
-            activeCustomPrices = {};
-
-            if (selectedCustomer.type === 'regular') {
-                customPricingSection.classList.add('active');
-
-                ['mtn', 'airtel', 'glo', '9mobile'].forEach(network => {
-                    const rawPrice = selectedCustomer.customPricing && selectedCustomer.customPricing[network];
-                    const customPrice = rawPrice === null || rawPrice === undefined || rawPrice === ''
-                        ? 0
-                        : Number(rawPrice);
-                    activeCustomPrices[network] = Number.isFinite(customPrice) && customPrice > 0 ? customPrice : 0;
-                    priceInputs[network].value = activeCustomPrices[network] > 0 ? activeCustomPrices[network] : '';
-                });
-            } else {
-                customPricingSection.classList.remove('active');
-                Object.values(priceInputs).forEach(input => input.value = '');
-            }
-        }
-
-        Object.keys(priceInputs).forEach(network => {
-            priceInputs[network].addEventListener('input', (e) => {
-                let val = parseFloat(e.target.value);
-                if (isNaN(val)) val = 0;
-                activeCustomPrices[network] = val;
-                if (globalProducts.length > 0) renderProducts(globalProducts);
-                if (cart.length > 0) {
-                    updateCartPricesAndDiscounts();
-                }
-            });
-        });
-
-        function getProductDefaultPrice(product) {
-            const priceSource = product.sellingPrice !== undefined && product.sellingPrice !== null && product.sellingPrice !== ''
-                ? product.sellingPrice
-                : product.defaultPrice;
-            const price = Number(priceSource);
+        function getProductPrice(product) {
+            const price = Number(product.sellingPrice);
             return Number.isFinite(price) ? roundCurrency(price) : 0;
         }
 
         function getProductCartPrice(product) {
-            if (selectedCustomer && selectedCustomer.type === 'regular' && activeCustomPrices[product.network] !== undefined) {
-                const customPricePerUnit = Number(activeCustomPrices[product.network]);
-                const denomination = Number(product.denomination);
-                if (Number.isFinite(customPricePerUnit) && customPricePerUnit > 0 &&
-                    Number.isFinite(denomination) && denomination > 0) {
-                    return roundCurrency(customPricePerUnit * (denomination / 100));
-                }
-            }
-            return getProductDefaultPrice(product);
-        }
-
-        function hasCustomPriceForNetwork(network) {
-            if (!selectedCustomer || selectedCustomer.type !== 'regular') return false;
-            const customPrice = Number(activeCustomPrices[network]);
-            return Number.isFinite(customPrice) && customPrice > 0;
-        }
-
-        function updateCartPricesAndDiscounts() {
-            if (cart.length === 0) return;
-            let updated = false;
-            for (let item of cart) {
-                const newPrice = getProductCartPrice(item);
-                if (newPrice !== item.price) { 
-                    item.price = newPrice; 
-                    updated = true; 
-                }
-            }
-            if (updated) {
-                updateCartUI();
-                showToast('Cart prices updated for selected customer', 'info');
-            } else {
-                updateCartSummary();
-            }
-        }
-
-        function calculateCustomerTypeDiscount(network, weightedQuantity) {
-            if (!selectedCustomer || !selectedCustomer.type) return 0;
-            const networkRules = discountRules[network] || {};
-            let rules = networkRules[selectedCustomer.type];
-            if ((!Array.isArray(rules) || rules.length === 0) && selectedCustomer.type === 'regular') {
-                rules = networkRules.customer;
-            }
-            if (!Array.isArray(rules)) return 0;
-            const sortedRules = [...rules].sort((a, b) => b.quantity - a.quantity);
-            const applicableRule = sortedRules.find(rule => weightedQuantity >= rule.quantity);
-            if (!applicableRule) return 0;
-            const discount = Number(applicableRule.discount);
-            return Number.isFinite(discount) ? roundCurrency(weightedQuantity * discount) : 0;
-        }
-
-        function getNetworkClass(networkName) {
-            if (!networkName) return '';
-            const name = networkName.toLowerCase();
-            if (name.includes('mtn')) return 'mtn';
-            if (name.includes('airtel')) return 'airtel';
-            if (name.includes('glo')) return 'glo';
-            if (name.includes('9mobile') || name.includes('mobile9')) return 'mobile9';
-            return '';
+            return getProductPrice(product);
         }
 
         function resetToWalkInCustomer() {
-            selectedCustomer = { id: 'walkin', name: 'Walk-in Customer', type: 'customer', customPricing: {} };
+            selectedCustomer = { id: 'walkin', name: 'Walk-in Customer', type: 'customer' };
             const trigger = document.querySelector('.custom-select-placeholder');
             if (trigger) trigger.textContent = 'Walk-in Customer';
             document.querySelectorAll('#customer-options-list .custom-select-option').forEach(opt => {
                 opt.classList.remove('selected');
                 if (opt.dataset.id === 'walkin') opt.classList.add('selected');
             });
-            handleCustomerSelectionLogic();
         }
 
         // ========== CART LOGIC ==========
@@ -1227,18 +1074,15 @@
             if (newQty > 0) {
                 if (existingItem) {
                     existingItem.quantity = newQty;
-                    existingItem.price = getProductCartPrice(product); 
+                    existingItem.price = getProductCartPrice(product);
                 } else {
-                    const defaultPrice = getProductDefaultPrice(product);
-                    const price = getProductCartPrice(product);
-                    cart.push({ 
-                        id: product.id, 
-                        network: product.network, 
-                        name: product.name, 
-                        denomination: product.denomination, 
-                        price: price, 
-                        defaultPrice: defaultPrice, 
-                        quantity: newQty 
+                    cart.push({
+                        id: product.id,
+                        name: product.name,
+                        category: product.category || '',
+                        subcategory: product.subcategory || '',
+                        price: getProductCartPrice(product),
+                        quantity: newQty
                     });
                 }
                 showToast(`${product.name} added to cart`);
@@ -1272,10 +1116,14 @@
             const stockCheck = checkStockAvailability(product.id, 1);
             if (!stockCheck.available) { showToast(`Cannot add ${product.name}. Max stock: ${stockCheck.currentStock}`, 'warning'); return; }
             
-            const defaultPrice = getProductDefaultPrice(product);
-            const price = getProductCartPrice(product);
-            
-            cart.push({ id: product.id, network: product.network, name: product.name, denomination: product.denomination, price: price, defaultPrice: defaultPrice, quantity: 1 });
+            cart.push({
+                id: product.id,
+                name: product.name,
+                category: product.category || '',
+                subcategory: product.subcategory || '',
+                price: getProductCartPrice(product),
+                quantity: 1
+            });
             
             updateCartUI();
             showToast(`${product.name} added to cart`);
@@ -1325,12 +1173,12 @@
             
             cartItems.innerHTML = '';
             cart.forEach(item => {
-                const networkClass = getNetworkClass(item.network);
-                const networkBadge = networkClass ? `<span class="network-badge ${networkClass}">${item.network.toUpperCase()}</span>` : '';
                 const stockCheck = checkStockAvailability(item.id, item.quantity);
                 const maxStock = stockCheck.currentStock;
                 const hasStockIssue = item.quantity > maxStock;
-                const isCustomPrice = item.price !== item.defaultPrice;
+                const category = getCategoryById(item.category);
+                const subcategory = getSubcategoryById(item.category, item.subcategory);
+                const categoryPath = [category && category.name, subcategory && subcategory.name].filter(Boolean).join(' / ');
                 
                 const cartItem = document.createElement('div');
                 cartItem.className = 'cart-item';
@@ -1344,8 +1192,8 @@
                 cartItem.innerHTML = `
                     <div class="cart-item-header">
                         <div class="cart-item-name">
-                            ${networkBadge} ${escapeHtml(item.name)}
-                            ${isCustomPrice ? '<span style="background: var(--info); color: white; padding: 1px 4px; border-radius: 3px; font-size: 0.55rem; margin-left: 4px;">Custom Price</span>' : ''}
+                            ${escapeHtml(item.name)}
+                            ${categoryPath ? `<span class="cart-item-category">${escapeHtml(categoryPath)}</span>` : ''}
                             ${hasStockIssue ? '<span style="color: var(--danger); font-size: 0.65rem; display:block; margin-top:2px;"><i class="fas fa-exclamation-triangle"></i> Exceeds stock</span>' : ''}
                         </div>
                         <div class="cart-item-total">${formatCurrency(lineTotal)}</div>
@@ -1402,99 +1250,10 @@
             });
         }
 
-        function calculateWeightedQuantity(network) {
-            return cart.filter(item => item.network === network).reduce((total, item) => total + (item.quantity * (item.denomination / 100)), 0);
-        }
-
         function updateCartSummary() {
             const subtotal = roundCurrency(cart.reduce((total, item) => total + (item.price * item.quantity), 0));
-            
-            const customDiscounts = {};
-            let totalCustomDiscount = 0;
-            cart.forEach(item => {
-                if (item.price !== item.defaultPrice) {
-                    const itemDiscount = roundCurrency((item.defaultPrice - item.price) * item.quantity);
-                    if (itemDiscount > 0) {
-                        const network = item.network || 'other';
-                        customDiscounts[network] = roundCurrency((customDiscounts[network] || 0) + itemDiscount);
-                        totalCustomDiscount = roundCurrency(totalCustomDiscount + itemDiscount);
-                    }
-                }
-            });
-            
-            const volumeDiscounts = {};
-            let totalVolumeDiscount = 0;
-            
-            const weightedQuantities = {
-                mtn: calculateWeightedQuantity('mtn'),
-                airtel: calculateWeightedQuantity('airtel'),
-                glo: calculateWeightedQuantity('glo'),
-                '9mobile': calculateWeightedQuantity('9mobile')
-            };
-            
-            Object.keys(weightedQuantities).forEach(network => {
-                const isUsingCustomPricing = hasCustomPriceForNetwork(network);
-
-                if (!isUsingCustomPricing && weightedQuantities[network] > 0) {
-                    const discount = calculateCustomerTypeDiscount(network, weightedQuantities[network]);
-                    if (discount > 0) {
-                        volumeDiscounts[network] = discount;
-                        totalVolumeDiscount = roundCurrency(totalVolumeDiscount + discount);
-                    }
-                }
-            });
-            
-            const totalDiscount = roundCurrency(totalCustomDiscount + totalVolumeDiscount);
-            const total = roundCurrency(subtotal - totalVolumeDiscount);
-            
             cartSubtotal.textContent = formatCurrency(subtotal);
-            cartTotal.textContent = formatCurrency(total);
-            
-            if (totalDiscount > 0) {
-                discountBreakdown.style.display = 'block';
-                let html = '<div style="font-weight:bold;margin-bottom:2px;">Discount Breakdown:</div>';
-                if (selectedCustomer && selectedCustomer.name) {
-                    html += `<div style="margin-bottom:4px;color:var(--text-muted);font-size:0.7rem;">Customer: ${escapeHtml(selectedCustomer.name)} (${escapeHtml(selectedCustomer.type)})</div>`;
-                }
-                
-                Object.keys(customDiscounts).forEach(network => {
-                    if (customDiscounts[network] > 0) {
-                        const networkName = network.charAt(0).toUpperCase() + network.slice(1);
-                        html += `<div style="display:flex;justify-content:space-between;margin-bottom:2px;">
-                            <span>${networkName} Custom:</span>
-                            <span style="color:var(--info);font-weight:600;">-${formatCurrency(customDiscounts[network])}</span>
-                        </div>`;
-                    }
-                });
-                
-                Object.keys(volumeDiscounts).forEach(network => {
-                    if (volumeDiscounts[network] > 0) {
-                        const networkName = network.charAt(0).toUpperCase() + network.slice(1);
-                        html += `<div style="display:flex;justify-content:space-between;margin-bottom:2px;">
-                            <span>${networkName} Volume:</span>
-                            <span style="color:var(--warning);font-weight:600;">-${formatCurrency(volumeDiscounts[network])}</span>
-                        </div>`;
-                    }
-                });
-                
-                html += `<div style="display:flex;justify-content:space-between;border-top:1px dashed var(--border-color);padding-top:4px;margin-top:4px;font-weight:700;">
-                    <span>Total Discount:</span>
-                    <span style="color:var(--danger);">-${formatCurrency(totalDiscount)}</span>
-                </div>`;
-                
-                discountBreakdown.innerHTML = html;
-            } else {
-                discountBreakdown.style.display = 'none';
-            }
-            
-            const discountRow = document.getElementById('discount-row');
-            const cartDiscountSpan = document.getElementById('cart-discount');
-            if (totalDiscount > 0) {
-                discountRow.style.display = 'flex';
-                cartDiscountSpan.textContent = `-${formatCurrency(totalDiscount)}`;
-            } else {
-                discountRow.style.display = 'none';
-            }
+            cartTotal.textContent = formatCurrency(subtotal);
         }
 
         function updateCheckoutButtonState() {
@@ -1543,14 +1302,72 @@
             charRemaining.textContent = remaining + ' left';
         }
 
+        function getCategoryById(categoryId) {
+            return categories.find(category => category.id === categoryId) || null;
+        }
+
+        function getSubcategoryById(categoryId, subcategoryId) {
+            const category = getCategoryById(categoryId);
+            return category && Array.isArray(category.subcategories)
+                ? category.subcategories.find(subcategory => subcategory.id === subcategoryId) || null
+                : null;
+        }
+
+        function populateSubcategoryFilter() {
+            const options = [{ id: 'all', name: 'All Subcategories' }];
+            const category = getCategoryById(currentCategory);
+            if (category && Array.isArray(category.subcategories)) options.push(...category.subcategories);
+            subcategoryFilter.replaceChildren();
+            options.forEach(optionData => {
+                const option = document.createElement('option');
+                option.value = optionData.id;
+                option.textContent = optionData.name;
+                subcategoryFilter.appendChild(option);
+            });
+            if (!options.some(option => option.id === currentSubcategory)) currentSubcategory = 'all';
+            subcategoryFilter.value = currentSubcategory;
+            subcategoryFilter.disabled = currentCategory === 'all' || options.length === 1;
+        }
+
+        function renderCategoryFilters() {
+            categoryFilter.replaceChildren();
+            const allButton = document.createElement('button');
+            allButton.type = 'button';
+            allButton.className = 'category-btn' + (currentCategory === 'all' ? ' active' : '');
+            allButton.dataset.category = 'all';
+            allButton.textContent = 'All Categories';
+            categoryFilter.appendChild(allButton);
+
+            categories.forEach(category => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'category-btn' + (currentCategory === category.id ? ' active' : '');
+                button.dataset.category = category.id;
+                button.textContent = category.name || 'Unnamed Category';
+                categoryFilter.appendChild(button);
+            });
+            populateSubcategoryFilter();
+        }
+
         // ========== PRODUCTS ==========
         function renderProducts(products) {
             let filtered = products;
             if (currentSearchTerm) {
-                filtered = filtered.filter(p => p.name.toLowerCase().includes(currentSearchTerm.toLowerCase()) || p.network.toLowerCase().includes(currentSearchTerm.toLowerCase()));
+                const term = currentSearchTerm.toLowerCase();
+                filtered = filtered.filter(product => {
+                    const category = getCategoryById(product.category);
+                    const subcategory = getSubcategoryById(product.category, product.subcategory);
+                    return String(product.name || '').toLowerCase().includes(term) ||
+                        String(product.productCode || '').toLowerCase().includes(term) ||
+                        String(category && category.name || '').toLowerCase().includes(term) ||
+                        String(subcategory && subcategory.name || '').toLowerCase().includes(term);
+                });
             }
             if (currentCategory !== 'all') {
-                filtered = filtered.filter(p => p.network === currentCategory);
+                filtered = filtered.filter(product => product.category === currentCategory);
+            }
+            if (currentSubcategory !== 'all') {
+                filtered = filtered.filter(product => product.subcategory === currentSubcategory);
             }
             
             if (productGrid) productGrid.classList.toggle('list-mode', productDisplayMode === 'list');
@@ -1567,7 +1384,14 @@
                 const cartQty = inCart ? cart.find(item => item.id === product.id).quantity : '';
                 const stockCheck = checkStockAvailability(product.id, 1);
                 const stockText = stockCheck.currentStock <= 0 ? 'Out of Stock' : `${stockCheck.currentStock} left`;
-                const imgUrl = product.image || networkImages[product.network] || 'https://via.placeholder.com/80';
+                const imgUrl = product.productImage || product.image || '';
+                const iconClass = escapeHtml(product.productIcon || 'fa-box');
+                const category = getCategoryById(product.category);
+                const subcategory = getSubcategoryById(product.category, product.subcategory);
+                const categoryPath = [category && category.name, subcategory && subcategory.name].filter(Boolean).join(' / ');
+                const visual = imgUrl
+                    ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(product.name)}"><i class="fas ${iconClass} product-icon-fallback" aria-hidden="true" hidden></i>`
+                    : `<i class="fas ${iconClass} product-icon-fallback" aria-hidden="true"></i>`;
                 
                 const card = document.createElement('div');
                 card.className = `product-card ${inCart ? 'added' : ''}`;
@@ -1577,10 +1401,10 @@
                 if (productDisplayMode === 'list') {
                     card.innerHTML = `
                         <div>
-                            <div class="product-icon"><img src="${imgUrl}" alt="${escapeHtml(product.name)}"></div>
+                            <div class="product-icon">${visual}</div>
                             <div class="product-name">
                                 ${escapeHtml(product.name)}
-                                <div class="product-denomination">₦${product.denomination}</div>
+                                <div class="product-category-label">${escapeHtml(categoryPath || 'Uncategorized')}</div>
                                 <div class="product-price">${formatCurrency(price)}</div>
                             </div>
                         </div>
@@ -1607,9 +1431,9 @@
                 } else {
                     // Grid Mode
                     card.innerHTML = `
-                        <div class="product-icon"><img src="${imgUrl}" alt="${escapeHtml(product.name)}"></div>
+                        <div class="product-icon">${visual}</div>
                         <div class="product-name">${escapeHtml(product.name)}</div>
-                        <div class="product-denomination">${product.denomination} Naira</div>
+                        <div class="product-category-label">${escapeHtml(categoryPath || 'Uncategorized')}</div>
                         <div class="product-price">${formatCurrency(price)}</div>
                         <div class="stock-status ${stockCheck.currentStock > 0 ? 'stock-high' : 'stock-out'}">${stockText}</div>
                     `;
@@ -1622,6 +1446,12 @@
                     }
                 }
                 productGrid.appendChild(card);
+                const image = card.querySelector('.product-icon img');
+                if (image) image.addEventListener('error', () => {
+                    image.hidden = true;
+                    const fallback = image.parentElement.querySelector('.product-icon-fallback');
+                    if (fallback) fallback.hidden = false;
+                }, { once: true });
             });
         }
 
@@ -1688,12 +1518,6 @@
 
             let html = '<div class="sale-stats-summary">';
             html += `<div class="sale-stats-item"><div class="label">Subtotal</div><div class="value">${formatCurrency(saleData.subtotal || 0)}</div></div>`;
-            if (saleData.customDiscount > 0) {
-                html += `<div class="sale-stats-item"><div class="label">Custom Discount</div><div class="value">-${formatCurrency(saleData.customDiscount)}</div></div>`;
-            }
-            if (saleData.volumeDiscount > 0) {
-                html += `<div class="sale-stats-item"><div class="label">Volume Discount</div><div class="value">-${formatCurrency(saleData.volumeDiscount)}</div></div>`;
-            }
             html += `<div class="sale-stats-item"><div class="label">Total Paid</div><div class="value">${formatCurrency(saleData.total || 0)}</div></div>`;
             html += `<div class="sale-stats-item profit"><div class="label">Total Profit</div><div class="value">${formatCurrency(totalProfit)}</div></div>`;
             html += '</div>';
@@ -1701,15 +1525,18 @@
             if (saleData.items && saleData.items.length) {
                 html += `<div class="sale-stats-section-title"><i class="fas fa-boxes"></i> Items Sold (${saleData.items.length})</div><div class="sale-stats-items-list">`;
                 saleData.items.forEach(item => {
-                    const network = (item.network || '').toLowerCase();
-                    const image = networkImages[network] || networkImages.mtn;
+                    const image = item.productImage || item.image || '';
+                    const icon = escapeHtml(item.productIcon || 'fa-box');
+                    const categoryPath = [item.categoryName, item.subcategoryName].filter(Boolean).join(' / ');
                     html += `<div class="sale-stats-line-item">
                         <div class="item-info">
-                            <div class="customer-option-avatar" style="width:24px;height:24px;background:#fff;">
-                                <img src="${escapeHtml(image)}" alt="" style="width:100%;height:100%;object-fit:contain;">
+                            <div class="customer-option-avatar sale-stats-product-image" style="width:32px;height:32px;background:#fff;">
+                                ${image
+                                    ? `<img src="${escapeHtml(image)}" alt=""><i class="fas ${icon} sale-stats-fallback-icon" aria-hidden="true" hidden></i>`
+                                    : `<i class="fas ${icon} sale-stats-fallback-icon" aria-hidden="true"></i>`}
                             </div>
                             <div><div class="item-name">${escapeHtml(item.name)}</div>
-                            <div class="item-qty">${Number(item.quantity) || 0} x ${formatCurrency(item.customPrice || item.price || 0)}</div></div>
+                            <div class="item-qty">${escapeHtml(categoryPath || 'Uncategorized')} · ${Number(item.quantity) || 0} x ${formatCurrency(item.price || 0)}</div></div>
                         </div>
                         <div class="item-total">${formatCurrency(item.total || 0)}</div>
                     </div>`;
@@ -1718,6 +1545,13 @@
             }
 
             saleStatsBody.innerHTML = html;
+            saleStatsBody.querySelectorAll('.sale-stats-product-image img').forEach(image => {
+                image.addEventListener('error', () => {
+                    image.hidden = true;
+                    const fallback = image.parentElement.querySelector('.sale-stats-fallback-icon');
+                    if (fallback) fallback.hidden = false;
+                }, { once: true });
+            });
             saleStatsOverlay.classList.add('active');
             saleStatsOverlay.setAttribute('aria-hidden', 'false');
             closeSaleStatsBtn.focus();
@@ -1789,81 +1623,40 @@
             checkoutBtn.disabled = true;
             checkoutBtn.innerHTML = '<span class="loading-spinner" style="width:16px;height:16px;border-width:2px;"></span> Processing...';
 
-            const subtotal = roundCurrency(cart.reduce((sum, item) => sum + (item.price * item.quantity), 0));
-
-            const weightedQuantities = {
-                mtn: calculateWeightedQuantity('mtn'),
-                airtel: calculateWeightedQuantity('airtel'),
-                glo: calculateWeightedQuantity('glo'),
-                '9mobile': calculateWeightedQuantity('9mobile')
-            };
-
-            let totalVolumeDiscount = 0;
-            const volumeDiscounts = {};
-            const volumeDiscountTypes = {};
-
-            Object.keys(weightedQuantities).forEach(network => {
-                const weightedQty = weightedQuantities[network];
-                const isUsingCustomPricing = hasCustomPriceForNetwork(network);
-
-                if (!isUsingCustomPricing && weightedQty > 0) {
-                    const discount = calculateCustomerTypeDiscount(network, weightedQty);
-                    if (discount > 0) {
-                        volumeDiscounts[network] = discount;
-                        volumeDiscountTypes[network] = 'volume';
-                        totalVolumeDiscount = roundCurrency(totalVolumeDiscount + discount);
-                    }
-                } else if (isUsingCustomPricing) {
-                    volumeDiscountTypes[network] = 'custom';
-                }
-            });
-
-            let totalCustomDiscount = 0;
-            const customDiscounts = {};
-            cart.forEach(item => {
-                if (item.price !== item.defaultPrice) {
-                    const itemDiscount = roundCurrency((item.defaultPrice - item.price) * item.quantity);
-                    if (itemDiscount > 0) {
-                        const network = item.network || 'other';
-                        customDiscounts[network] = roundCurrency((customDiscounts[network] || 0) + itemDiscount);
-                        totalCustomDiscount = roundCurrency(totalCustomDiscount + itemDiscount);
-                    }
-                }
-            });
-
-            const totalDiscount = roundCurrency(totalCustomDiscount + totalVolumeDiscount);
-            const total = roundCurrency(subtotal - totalVolumeDiscount);
+            const total = roundCurrency(cart.reduce((sum, item) => sum + (item.price * item.quantity), 0));
+            const subtotal = total;
 
             const saleItems = cart.map(item => {
                 const originalProduct = globalProducts.find(p => p.id === item.id) || {};
                 const costPrice = Number(originalProduct.costPrice) || 0;
-                const price = item.defaultPrice;
-                const customPrice = item.price;
                 const quantity = item.quantity;
-                const profit = roundCurrency((customPrice - costPrice) * quantity);
+                const category = getCategoryById(item.category || originalProduct.category);
+                const subcategory = getSubcategoryById(item.category || originalProduct.category, item.subcategory || originalProduct.subcategory);
+                const profit = roundCurrency((item.price - costPrice) * quantity);
 
                 return {
-                    id: item.id, network: item.network, name: item.name, denomination: item.denomination,
-                    price: price, customPrice: customPrice, costPrice: costPrice, quantity: quantity,
-                    total: roundCurrency(customPrice * quantity), profit: profit,
-                    discountAmount: roundCurrency(Math.max(0, (price - customPrice) * quantity))
+                    id: item.id,
+                    name: item.name,
+                    categoryId: item.category || originalProduct.category || '',
+                    categoryName: category ? category.name : '',
+                    subcategoryId: item.subcategory || originalProduct.subcategory || '',
+                    subcategoryName: subcategory ? subcategory.name : '',
+                    productIcon: originalProduct.productIcon || 'fa-box',
+                    productImage: originalProduct.productImage || originalProduct.image || '',
+                    price: item.price,
+                    costPrice,
+                    quantity,
+                    total: roundCurrency(item.price * quantity),
+                    profit
                 };
             });
 
-            const profitSum = roundCurrency(
-                saleItems.reduce((s, i) => s + (i.profit || 0), 0) - totalVolumeDiscount
-            );
+            const profitSum = roundCurrency(saleItems.reduce((sum, item) => sum + (item.profit || 0), 0));
             const costSum = roundCurrency(saleItems.reduce((s, i) => s + ((i.costPrice || 0) * i.quantity), 0));
 
             const saleData = {
                 items: saleItems,
                 subtotal: subtotal,
-                discount: totalDiscount,
-                customDiscount: totalCustomDiscount,
-                volumeDiscount: totalVolumeDiscount,
-                customDiscounts: customDiscounts,
-                volumeDiscounts: volumeDiscounts,
-                volumeDiscountTypes: volumeDiscountTypes,
                 total: total,
                 totalCost: costSum,
                 totalProfit: profitSum,
@@ -1874,9 +1667,7 @@
                 staffRole: currentStaff?.role || 'staff',
                 customer: {
                     id: selectedCustomer.id,
-                    name: selectedCustomer.name,
-                    type: selectedCustomer.type,
-                    customPricing: selectedCustomer.customPricing || {}
+                    name: selectedCustomer.name
                 },
                 saleSource: 'admin_sales',
                 userId: currentUser.uid
@@ -1887,7 +1678,7 @@
                 items: saleItems.map(item => ({
                     id: item.id,
                     quantity: item.quantity,
-                    price: item.customPrice
+                    price: item.price
                 })),
                 customerId: selectedCustomer.id,
                 notes: saleData.notes
@@ -1919,6 +1710,10 @@
                         data: {
                         productId: item.id,
                         productName: item.name,
+                        categoryId: item.category || product.category || '',
+                        categoryName: (getCategoryById(item.category || product.category) || {}).name || '',
+                        subcategoryId: item.subcategory || product.subcategory || '',
+                        subcategoryName: (getSubcategoryById(item.category || product.category, item.subcategory || product.subcategory) || {}).name || '',
                         previousStock: prevStock,
                         quantityChanged: -item.quantity,
                         newStock: newStock,
@@ -2010,11 +1805,15 @@
             productSearch.addEventListener('input', (e) => { currentSearchTerm = e.target.value; renderProducts(globalProducts); });
             categoryFilter.addEventListener('click', (e) => {
                 if (e.target.classList.contains('category-btn')) {
-                    document.querySelectorAll('.category-btn').forEach(btn => btn.classList.remove('active'));
-                    e.target.classList.add('active');
                     currentCategory = e.target.dataset.category;
+                    currentSubcategory = 'all';
+                    renderCategoryFilters();
                     renderProducts(globalProducts);
                 }
+            });
+            subcategoryFilter.addEventListener('change', () => {
+                currentSubcategory = subcategoryFilter.value;
+                renderProducts(globalProducts);
             });
             
             cartToggleBtn.addEventListener('click', () => cartContainer.classList.toggle('open'));
