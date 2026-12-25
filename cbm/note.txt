@@ -1,0 +1,17 @@
+My recommendation is to build a complete Blogger PWA Offline System with these features:
+1. Automatic homepage caching.
+2. Automatic downloading of the latest 30 articles.
+3. Download articles individually when visited.
+4. Offline access to downloaded articles.
+5. Beautiful custom offline page.
+6. Install website button.
+7. App icons and splash-screen configuration.
+8. Automatic cache updates.
+9. Update notification.
+10. Offline image and CSS caching.
+11. Internet connection status indicator.
+12. Manual download button for articles.
+13. Make to download all pages 
+One question: Should the website automatically download the latest 30 articles when someone visits for the first time, or should it download all your published articles regardless of quantity?
+
+I recommend the latest 30 plus automatic caching of subsequently visited articles. Good this is correct

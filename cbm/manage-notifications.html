@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+    <title>Notifications Manager - Chindo Communication Ventures</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .main-content { padding: 0 !important; margin: 0 !important; display: flex; flex-direction: column; min-height: 100vh; background-color: var(--bg-color); }
+        .page-wrapper { margin: 20px auto; max-width: 1200px; padding: 0 20px; box-sizing: border-box; width: 100%; flex: 1; }
+        .container { width: 100%; }
+
+        .page-title { margin: 0 0 30px 0; color: var(--text-color); display: flex; align-items: center; gap: 10px; position: relative; font-size: 1.8rem; }
+        .page-title:after { content: ''; position: absolute; bottom: -10px; left: 0; width: 80px; height: 4px; background: linear-gradient(to right, var(--primary), var(--secondary)); border-radius: 2px; }
+        .page-title i { font-size: 2rem; color: var(--primary); }
+        .page-subtitle { margin: -18px 0 22px 0; color: var(--text-muted); font-size: .88rem; }
+
+        .realtime-indicator { display: inline-flex; align-items: center; gap: 5px; font-size: 0.8rem; color: var(--success); margin-left: 10px; }
+        .realtime-indicator i { font-size: 0.6rem; animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.3; } 100% { opacity: 1; } }
+
+        .section { background: var(--card-bg); border-radius: var(--radius-lg); padding: 25px; box-shadow: var(--shadow); margin-bottom: 30px; border: 1px solid var(--border-color); transition: var(--transition); }
+        .section:hover { box-shadow: var(--shadow-lg); }
+        .section-title { font-size: 1.4rem; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; color: var(--primary); border-bottom: 1px solid var(--border-color); padding-bottom: 10px; }
+        .section-title i { font-size: 1.5rem; color: var(--primary); background: var(--hover-bg); padding: 10px; border-radius: 50%; }
+
+        .btn { padding: 12px 22px; border: none; border-radius: var(--radius-md); cursor: pointer; font-weight: 600; transition: var(--transition); display: inline-flex; align-items: center; gap: 8px; text-decoration: none; font-size: 0.95rem; box-shadow: var(--shadow-sm); font-family: inherit; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover:not(:disabled) { background: var(--primary-dark); transform: translateY(-2px); }
+        .btn-success { background: var(--success); color: white; }
+        .btn-success:hover:not(:disabled) { background: #1e7e34; transform: translateY(-2px); }
+        .btn-warning { background: var(--warning); color: #201414; }
+        .btn-warning:hover:not(:disabled) { background: #d97706; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-danger:hover:not(:disabled) { background: #c0392b; }
+        .btn-sm { padding: 8px 16px; font-size: 0.85rem; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .form-group { margin-bottom: 25px; position: relative; }
+        .form-group label { display: block; margin-bottom: 10px; font-weight: 600; color: var(--text-color); font-size: 1rem; }
+        .form-control { width: 100%; padding: 14px 16px; border: 1px solid var(--border-color); border-radius: var(--radius-md); font-size: 1rem; transition: var(--transition); background-color: #fff; color: #000; box-sizing: border-box; box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.05); font-family: inherit; }
+        .form-control:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.2); }
+        .form-control:disabled { background-color: var(--bg-color); color: var(--text-muted); cursor: not-allowed; }
+        textarea.form-control { resize: vertical; min-height: 120px; line-height: 1.5; }
+
+        .form-check { display: flex; align-items: center; gap: 10px; }
+        .form-check input { width: 18px; height: 18px; cursor: pointer; accent-color: var(--primary); }
+        .form-check input:disabled { cursor: not-allowed; opacity: .6; }
+        .form-check label { margin: 0; font-weight: 500; cursor: pointer; }
+
+        .action-buttons { display: flex; gap: 15px; margin-top: 25px; justify-content: flex-end; }
+
+        .notification-item { background: var(--bg-color); padding: 20px; border-radius: var(--radius-md); margin-bottom: 20px; border-left: 4px solid var(--primary); transition: var(--transition); box-shadow: var(--shadow-sm); border: 1px solid var(--border-color); }
+        .notification-item:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+        .notification-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+        .notification-title { font-weight: 600; font-size: 1.2rem; color: var(--text-color); }
+        .notification-actions { display: flex; gap: 10px; }
+        .notification-message { margin-bottom: 12px; line-height: 1.6; color: var(--text-color); }
+        .notification-meta { font-size: 0.85rem; color: var(--text-muted); display: flex; justify-content: space-between; align-items: center; }
+        .notification-status { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: var(--radius-sm); font-size: 0.8rem; font-weight: 500; }
+        .notification-status.active { background-color: rgba(46, 204, 113, 0.2); color: var(--success); }
+        .notification-status.inactive { background-color: rgba(108, 117, 125, 0.2); color: var(--text-muted); }
+
+        .notification-limit { background: rgba(52, 152, 219, 0.1); border: 1px solid var(--info); border-radius: var(--radius-md); padding: 15px; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; color: var(--info); }
+        .notification-limit i { font-size: 1.5rem; }
+        .notification-limit.warning { background: rgba(231, 76, 60, 0.1); border-color: var(--danger); color: var(--danger); }
+
+        /* PAGE GATE */
+        .mn-gate { max-width: 620px; margin: 60px auto; text-align: center; background: var(--card-bg); border-radius: 20px; padding: 44px 32px; box-shadow: var(--shadow); border: 1px solid var(--border-color); }
+        .mn-gate .mn-gate-icon { width: 96px; height: 96px; border-radius: 50%; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center; font-size: 2.4rem; color: #fff; }
+        .mn-gate h2 { margin: 0 0 8px; font-size: 1.3rem; font-weight: 800; color: var(--text-color); }
+        .mn-gate p { margin: 0 0 20px; color: var(--text-muted); font-size: .9rem; line-height: 1.6; }
+        .mn-gate .mn-gate-reason { padding: 12px 16px; border-radius: 10px; background: rgba(220,38,38,.06); border-left: 4px solid #dc2626; text-align: left; font-size: .82rem; color: var(--text-color); margin-bottom: 20px; }
+
+        .mn-readonly-banner { background: linear-gradient(135deg, rgba(243,156,18,.12), rgba(217,119,6,.12)); border: 1px solid rgba(243,156,18,.3); border-left: 4px solid var(--warning); color: var(--text-color); padding: 14px 18px; border-radius: 12px; margin-bottom: 20px; display: none; align-items: center; gap: 12px; font-size: .88rem; }
+        .mn-readonly-banner.active { display: flex; }
+        .mn-readonly-banner i { color: var(--warning); font-size: 1.3rem; flex-shrink: 0; }
+
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.6); z-index: 2000; align-items: center; justify-content: center; padding: 15px; backdrop-filter: blur(5px); }
+        .modal.open { display: flex; }
+        .modal-content { background: var(--card-bg); border-radius: var(--radius-lg); width: 100%; max-width: 500px; box-shadow: var(--shadow-lg); animation: modalAppear 0.3s ease-out; }
+        .modal-header { padding: 20px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+        .modal-body { padding: 25px; }
+        .modal-footer { padding: 20px; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; gap: 10px; }
+        .close-modal { background: none; border: none; color: white; font-size: 1.5rem; cursor: pointer; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border-radius: 50%; transition: var(--transition); }
+        .close-modal:hover { background-color: rgba(255, 255, 255, 0.2); }
+
+        .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); padding: 14px 24px; border-radius: var(--radius-md); color: white; font-weight: 500; z-index: 2500; opacity: 0; transition: opacity 0.3s ease; box-shadow: var(--shadow-lg); }
+        .toast.show { opacity: 1; }
+        .toast.success { background: var(--success); }
+        .toast.error { background: var(--danger); }
+        .toast.warning { background: var(--warning); }
+
+        .loading-spinner { width: 20px; height: 20px; border: 3px solid rgba(255,255,255,0.3); border-left: 3px solid white; border-radius: 50%; animation: spin 1s linear infinite; display: inline-block; vertical-align: middle; margin-right: 8px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        @keyframes modalAppear { 0% { opacity: 0; transform: translateY(-20px) scale(0.95); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+
+        @media (max-width: 768px) {
+            .page-wrapper { padding: 0 10px; }
+            .action-buttons { flex-direction: column; }
+            .action-buttons .btn { width: 100%; justify-content: center; }
+            .notification-header { flex-direction: column; gap: 10px; }
+            .notification-actions { width: 100%; justify-content: flex-end; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container" id="app-container">
+        <main class="main-content">
+
+            <div id="mn-init-loading" class="mn-gate">
+                <div class="mn-gate-icon" style="background: linear-gradient(135deg, #dc2626, #7f1d1d);">
+                    <i class="fas fa-spinner fa-spin"></i>
+                </div>
+                <h2>Loading…</h2>
+                <p>Checking permissions and page status</p>
+            </div>
+
+            <div id="mn-gate" class="mn-gate" style="display: none;">
+                <div class="mn-gate-icon" id="mn-gate-icon"></div>
+                <h2 id="mn-gate-title"></h2>
+                <p id="mn-gate-message"></p>
+                <div class="mn-gate-reason" id="mn-gate-reason" style="display: none;"></div>
+                <a href="dashboard-menu.html" class="btn btn-primary" style="display: inline-flex;">
+                    <i class="fas fa-arrow-left"></i> Back to Dashboard
+                </a>
+            </div>
+
+            <div class="page-wrapper" id="mn-content" style="display: none;">
+                <div class="container">
+                    <h1 class="page-title">
+                        <i class="fas fa-bell"></i> Notifications Manager
+                        <span class="realtime-indicator">
+                            <i class="fas fa-sync-alt fa-spin"></i> Real-time
+                        </span>
+                    </h1>
+                    <p class="page-subtitle" id="mn-header-subtitle">Manage notifications visible to users</p>
+
+                    <div class="mn-readonly-banner" id="mn-readonly-banner">
+                        <i class="fas fa-eye"></i>
+                        <div>
+                            <strong>Read-only mode.</strong>
+                            Your role has view permission only. You can inspect notifications but cannot create, edit or delete them.
+                        </div>
+                    </div>
+
+                    <div class="section">
+                        <h2 class="section-title">
+                            <i class="fas fa-plus-circle"></i> Add New Notification
+                        </h2>
+
+                        <div id="notification-limit-message" class="notification-limit">
+                            <i class="fas fa-info-circle"></i>
+                            <span>Loading notification count...</span>
+                        </div>
+
+                        <form id="add-notification-form">
+                            <div class="form-group">
+                                <label for="notification-title">Notification Title</label>
+                                <input type="text" id="notification-title" class="form-control" placeholder="Enter notification title...">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="notification-message">Notification Message</label>
+                                <textarea id="notification-message" class="form-control" placeholder="Enter notification message..."></textarea>
+                            </div>
+
+                            <div class="form-group">
+                                <div class="form-check">
+                                    <input type="checkbox" id="notification-active" checked>
+                                    <label for="notification-active">Set as Active Notification</label>
+                                </div>
+                            </div>
+
+                            <div class="action-buttons">
+                                <button type="submit" class="btn btn-success" id="add-notification-btn">
+                                    <i class="fas fa-plus"></i> Add Notification
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="section">
+                        <h2 class="section-title">
+                            <i class="fas fa-list"></i> Existing Notifications
+                        </h2>
+                        <div id="notifications-container"></div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Edit Notification Modal -->
+    <div class="modal" id="edit-notification-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-edit"></i> Edit Notification</h2>
+                <button class="close-modal" id="close-edit-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="edit-notification-form">
+                    <div class="form-group">
+                        <label for="edit-notification-title">Notification Title</label>
+                        <input type="text" id="edit-notification-title" class="form-control" placeholder="Enter notification title...">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="edit-notification-message">Notification Message</label>
+                        <textarea id="edit-notification-message" class="form-control" placeholder="Enter notification message..."></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <div class="form-check">
+                            <input type="checkbox" id="edit-notification-active">
+                            <label for="edit-notification-active">Active Notification</label>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" id="cancel-edit-btn">
+                    <i class="fas fa-times"></i> Cancel
+                </button>
+                <button class="btn btn-success" id="save-edit-btn">
+                    <i class="fas fa-save"></i> Save Changes
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div class="modal" id="delete-confirmation-modal">
+        <div class="modal-content">
+            <div class="modal-header" style="background: linear-gradient(135deg, var(--danger), #ff6b6b);">
+                <h2><i class="fas fa-exclamation-triangle"></i> Confirm Deletion</h2>
+                <button class="close-modal" id="close-delete-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div style="text-align: center;">
+                    <i class="fas fa-trash-alt" style="font-size: 3rem; color: var(--danger); margin-bottom: 15px;"></i>
+                    <h3>Are you sure you want to delete this notification?</h3>
+                    <p>This action cannot be undone.</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" id="cancel-delete-btn">
+                    <i class="fas fa-times"></i> Cancel
+                </button>
+                <button class="btn btn-danger" id="confirm-delete-btn">
+                    <i class="fas fa-trash"></i> Delete
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div class="modal" id="confirmation-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-shield-alt"></i> Admin Verification</h2>
+                <button class="close-modal" id="close-confirmation-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="confirmation-message">Please enter your password to confirm this action:</p>
+                <div class="form-group">
+                    <label for="admin-password">Admin Password *</label>
+                    <input type="password" id="admin-password" class="form-control" required>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" id="cancel-confirmation-btn">
+                    <i class="fas fa-times"></i> Cancel
+                </button>
+                <button class="btn btn-primary" id="confirm-action-btn">
+                    <i class="fas fa-check"></i> Confirm
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+
+    <script src="js/common.js"></script>
+    <script src="js/db.js"></script>
+    <script src="js/header-sidebar.js"></script>
+    <script src="js/subscription-guard.js"></script>
+
+    <script>
+    (function () {
+        'use strict';
+
+        // ============================================================
+        // CONSTANTS
+        // ============================================================
+        const EDITOR_ROLES = ['admin', 'general manager', 'ceo', 'manager', 'project manager', 'project viewer'];
+        const PAGE_LINK    = 'manage-notifications.html';
+        const MAX_NOTIFICATIONS = 10;
+
+        // ============================================================
+        // STATE
+        // ============================================================
+        let currentUser = null;
+        let currentAdminDoc = null;
+        let rawRole = null;
+        let effectiveRole = null;
+        let currentSection = 'general';
+        let menuConfig = null;
+        let pageStatuses = null;
+        let permissions = null;
+        let isViewOnly = false;
+        let pendingAction = null;
+        let editingNotificationId = null;
+        let deletingNotificationId = null;
+        let notifications = [];
+        let notificationCount = 0;
+        let unsubscribeNotifications = null;
+
+        // DOM
+        const toast = document.getElementById('toast');
+        const notificationTitle = document.getElementById('notification-title');
+        const notificationMessage = document.getElementById('notification-message');
+        const notificationActive = document.getElementById('notification-active');
+        const addNotificationBtn = document.getElementById('add-notification-btn');
+        const notificationsContainer = document.getElementById('notifications-container');
+        const notificationLimitMessage = document.getElementById('notification-limit-message');
+
+        const confirmationModal = document.getElementById('confirmation-modal');
+        const closeConfirmationModal = document.getElementById('close-confirmation-modal');
+        const cancelConfirmationBtn = document.getElementById('cancel-confirmation-btn');
+        const confirmActionBtn = document.getElementById('confirm-action-btn');
+        const adminPassword = document.getElementById('admin-password');
+        const confirmationMessage = document.getElementById('confirmation-message');
+
+        const editNotificationModal = document.getElementById('edit-notification-modal');
+        const closeEditModal = document.getElementById('close-edit-modal');
+        const cancelEditBtn = document.getElementById('cancel-edit-btn');
+        const saveEditBtn = document.getElementById('save-edit-btn');
+
+        const deleteConfirmationModal = document.getElementById('delete-confirmation-modal');
+        const closeDeleteModal = document.getElementById('close-delete-modal');
+        const cancelDeleteBtn = document.getElementById('cancel-delete-btn');
+        const confirmDeleteBtn = document.getElementById('confirm-delete-btn');
+
+        const initLoading = document.getElementById('mn-init-loading');
+        const gateEl      = document.getElementById('mn-gate');
+        const gateIcon    = document.getElementById('mn-gate-icon');
+        const gateTitle   = document.getElementById('mn-gate-title');
+        const gateMessage = document.getElementById('mn-gate-message');
+        const gateReason  = document.getElementById('mn-gate-reason');
+        const contentEl   = document.getElementById('mn-content');
+        const readonlyBanner = document.getElementById('mn-readonly-banner');
+
+        // ============================================================
+        // HELPERS
+        // ============================================================
+        function showToast(message, type) {
+            type = type || 'success';
+            if (typeof window.showToast === 'function') return window.showToast(message, type);
+            toast.textContent = message;
+            toast.className = 'toast ' + type + ' show';
+            clearTimeout(toast._hide);
+            toast._hide = setTimeout(function() { toast.classList.remove('show'); }, 3000);
+        }
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str).replace(/[&<>"]/g, function(m) {
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
+                if (m === '"') return '&quot;';
+                return m;
+            });
+        }
+
+        function waitForFirebase() {
+            var start = Date.now();
+            return new Promise(function(resolve) {
+                var t = setInterval(function() {
+                    if (window.firebaseAuth && window.firebaseDb && window.DB) { clearInterval(t); resolve(true); return; }
+                    if (Date.now() - start > 15000) { clearInterval(t); resolve(false); }
+                }, 100);
+            });
+        }
+
+        // ============================================================
+        // ROLE RESOLUTION
+        // ============================================================
+        function resolveEffectiveRole(userDocData, section) {
+            var raw = (userDocData && userDocData.role || '').toString().toLowerCase().trim();
+            if (raw && raw !== 'user') {
+                return { rawRole: raw, effectiveRole: raw };
+            }
+            var secKey = (section || 'general').toString()
+                .replace(/\s+/g, '').replace(/[^\w]/g, '').toLowerCase() + 'role';
+            var sectionRole = (userDocData && userDocData[secKey] || '').toString().toLowerCase().trim();
+            return { rawRole: raw || 'user', effectiveRole: sectionRole || 'user' };
+        }
+
+        // ============================================================
+        // MENU CONFIG + PAGE STATUSES
+        // ============================================================
+        function expandCombinedRoles(cfg) {
+            var result = {};
+            Object.keys(cfg || {}).forEach(function(key) {
+                var value = cfg[key];
+                if (typeof key === 'string' && key.indexOf(',') !== -1) {
+                    key.split(',').map(function(s){return s.trim();}).filter(Boolean).forEach(function(role) {
+                        result[role] = JSON.parse(JSON.stringify(value));
+                    });
+                } else result[key] = value;
+            });
+            return result;
+        }
+
+        async function loadMenuConfig() {
+            try {
+                var doc = await window.DB.getMenuConfig().get();
+                if (doc.exists) {
+                    var cfg = (doc.data() || {}).config || {};
+                    menuConfig = expandCombinedRoles(cfg);
+                } else menuConfig = {};
+            } catch (e) {
+                console.warn('[ManageNotifications] menu_config load failed:', e);
+                menuConfig = {};
+            }
+        }
+
+        async function loadPageStatuses() {
+            try {
+                var doc = await window.DB.getSetting('pageStatuses').get();
+                if (doc.exists) {
+                    pageStatuses = (doc.data() || {}).statuses || {};
+                } else pageStatuses = {};
+            } catch (e) {
+                console.warn('[ManageNotifications] pageStatuses load failed:', e);
+                pageStatuses = {};
+            }
+        }
+
+        function resolvePermissions() {
+            if (!menuConfig || !effectiveRole) return null;
+            var bottoms = menuConfig[effectiveRole] || [];
+            for (var i = 0; i < bottoms.length; i++) {
+                var tabs = bottoms[i].tabs || [];
+                for (var j = 0; j < tabs.length; j++) {
+                    if (tabs[j].link === PAGE_LINK) {
+                        return (tabs[j].permissions && tabs[j].permissions[effectiveRole]) || null;
+                    }
+                }
+            }
+            return null;
+        }
+
+        function getPageStatus(link) {
+            return (pageStatuses && pageStatuses[link]) || 'active';
+        }
+
+        // ============================================================
+        // PAGE GATE
+        // ============================================================
+        function showGate(kind, title, message, reason) {
+            if (initLoading) initLoading.style.display = 'none';
+            if (contentEl) contentEl.style.display = 'none';
+            gateEl.style.display = 'block';
+            var configs = {
+                blocked:     { bg: 'linear-gradient(135deg, #ef4444, #dc2626)', icon: 'fa-ban' },
+                inactive:    { bg: 'linear-gradient(135deg, #6b7280, #4b5563)', icon: 'fa-eye-slash' },
+                maintenance: { bg: 'linear-gradient(135deg, #f59e0b, #d97706)', icon: 'fa-tools' }
+            };
+            var cfg = configs[kind] || configs.blocked;
+            gateIcon.style.background = cfg.bg;
+            gateIcon.innerHTML = '<i class="fas ' + cfg.icon + '"></i>';
+            gateTitle.textContent = title;
+            gateMessage.textContent = message;
+            if (reason) { gateReason.style.display = 'block'; gateReason.innerHTML = reason; }
+            else gateReason.style.display = 'none';
+        }
+
+        function enforceGate() {
+            var status = getPageStatus(PAGE_LINK);
+            if (status === 'blocked') {
+                showGate('blocked', 'Page Blocked', 'This page has been blocked by an administrator.',
+                    'Status: <strong>Blocked</strong> · Page: <code>' + PAGE_LINK + '</code>');
+                return false;
+            }
+            if (status === 'inactive') {
+                showGate('inactive', 'Page Inactive', 'This page is currently inactive.',
+                    'Status: <strong>Inactive</strong> · Page: <code>' + PAGE_LINK + '</code>');
+                return false;
+            }
+            if (status === 'maintenance') {
+                showGate('maintenance', 'Under Maintenance', 'This page is temporarily unavailable.',
+                    'Status: <strong>Maintenance</strong> · Page: <code>' + PAGE_LINK + '</code>');
+                return false;
+            }
+
+            if (EDITOR_ROLES.indexOf(effectiveRole) === -1) {
+                showGate('blocked', 'Access Denied',
+                    'Your role does not have access to Notifications Manager.',
+                    'Role: <strong>' + escapeHtml(effectiveRole) + '</strong>');
+                return false;
+            }
+
+            permissions = resolvePermissions();
+            if (!permissions) {
+                showGate('blocked', 'Not in Menu',
+                    'This page is not part of your role\'s menu.',
+                    'Role: <strong>' + escapeHtml(effectiveRole) + '</strong> · Page: <code>' + PAGE_LINK + '</code>');
+                return false;
+            }
+            if (!permissions.view) {
+                showGate('blocked', 'No View Permission',
+                    'Your role does not have view permission for this page.',
+                    'Role: <strong>' + escapeHtml(effectiveRole) + '</strong> · view: false');
+                return false;
+            }
+            if (!permissions.update) isViewOnly = true;
+            return true;
+        }
+
+        // ============================================================
+        // VIEW-ONLY LOCK
+        // ============================================================
+        function lockForViewOnly() {
+            if (!isViewOnly) return;
+            readonlyBanner.classList.add('active');
+            var form = document.getElementById('add-notification-form');
+            if (form) form.querySelectorAll('input, textarea, button').forEach(function(el) { el.disabled = true; });
+            if (addNotificationBtn) addNotificationBtn.style.display = 'none';
+            var section = document.querySelector('#add-notification-form').closest('.section');
+            if (section) section.style.display = 'none';
+        }
+
+        // ============================================================
+        // EVENTS
+        // ============================================================
+        function setupEventListeners() {
+            document.getElementById('add-notification-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                if (isViewOnly) { showToast('Read-only: you cannot add', 'warning'); return; }
+                if (notificationCount >= MAX_NOTIFICATIONS) { showToast('Maximum ' + MAX_NOTIFICATIONS + ' notifications allowed', 'warning'); return; }
+                pendingAction = 'notification';
+                confirmationMessage.textContent = 'Please enter your password to add notification:';
+                confirmationModal.classList.add('open');
+            });
+
+            closeConfirmationModal.addEventListener('click', function() { confirmationModal.classList.remove('open'); });
+            cancelConfirmationBtn.addEventListener('click', function() { confirmationModal.classList.remove('open'); });
+            confirmActionBtn.addEventListener('click', confirmAction);
+            adminPassword.addEventListener('keyup', function(e) { if (e.key === 'Enter') confirmAction(); });
+
+            closeEditModal.addEventListener('click', function() { editNotificationModal.classList.remove('open'); });
+            cancelEditBtn.addEventListener('click', function() { editNotificationModal.classList.remove('open'); });
+            saveEditBtn.addEventListener('click', function() {
+                if (isViewOnly) { showToast('Read-only', 'warning'); return; }
+                pendingAction = 'edit-notification';
+                confirmationMessage.textContent = 'Please enter your password to edit notification:';
+                confirmationModal.classList.add('open');
+            });
+
+            closeDeleteModal.addEventListener('click', function() { deleteConfirmationModal.classList.remove('open'); });
+            cancelDeleteBtn.addEventListener('click', function() { deleteConfirmationModal.classList.remove('open'); });
+            confirmDeleteBtn.addEventListener('click', function() {
+                if (isViewOnly) { showToast('Read-only', 'warning'); return; }
+                pendingAction = 'delete-notification';
+                confirmationMessage.textContent = 'Please enter your password to delete notification:';
+                confirmationModal.classList.add('open');
+            });
+        }
+
+        // ============================================================
+        // LOAD NOTIFICATIONS
+        // ============================================================
+        function loadNotifications() {
+            unsubscribeNotifications = window.DB.getNotices().orderBy('createdAt', 'desc').onSnapshot(function(snapshot) {
+                notifications = [];
+                snapshot.forEach(function(doc) { notifications.push(Object.assign({ id: doc.id }, doc.data())); });
+                notificationCount = notifications.length;
+                updateNotificationLimitMessage();
+                renderNotifications();
+            });
+        }
+
+        function updateNotificationLimitMessage() {
+            var remaining = MAX_NOTIFICATIONS - notificationCount;
+            if (notificationCount >= MAX_NOTIFICATIONS) {
+                notificationLimitMessage.className = 'notification-limit warning';
+                notificationLimitMessage.innerHTML = '<i class="fas fa-exclamation-triangle"></i><span>Maximum notification limit reached (' + MAX_NOTIFICATIONS + '/' + MAX_NOTIFICATIONS + '). Please delete some notifications to add more.</span>';
+                addNotificationBtn.disabled = true;
+            } else {
+                notificationLimitMessage.className = 'notification-limit';
+                notificationLimitMessage.innerHTML = '<i class="fas fa-info-circle"></i><span>You have ' + notificationCount + ' of ' + MAX_NOTIFICATIONS + ' notifications. ' + remaining + ' slots remaining.</span>';
+                if (!isViewOnly) addNotificationBtn.disabled = false;
+            }
+        }
+
+        function renderNotifications() {
+            if (notifications.length === 0) {
+                notificationsContainer.innerHTML = '<p style="text-align:center;padding:20px;color:var(--text-muted);">No notifications found.</p>';
+                return;
+            }
+            notificationsContainer.innerHTML = '';
+            notifications.forEach(function(n) {
+                var div = document.createElement('div');
+                div.className = 'notification-item';
+                div.innerHTML =
+                    '<div class="notification-header">' +
+                        '<div class="notification-title">' + escapeHtml(n.title) + '</div>' +
+                        (isViewOnly ? '' :
+                        '<div class="notification-actions">' +
+                            '<button class="btn btn-sm btn-warning edit-notification-btn" data-id="' + n.id + '"><i class="fas fa-edit"></i> Edit</button>' +
+                            '<button class="btn btn-sm btn-danger delete-notification-btn" data-id="' + n.id + '"><i class="fas fa-trash"></i> Delete</button>' +
+                        '</div>') +
+                    '</div>' +
+                    '<div class="notification-message">' + escapeHtml(n.message) + '</div>' +
+                    '<div class="notification-meta">' +
+                        '<div>' +
+                            '<span class="notification-status ' + (n.active ? 'active' : 'inactive') + '"><i class="fas fa-circle"></i> ' + (n.active ? 'Active' : 'Inactive') + '</span>' +
+                            '<span> • Created: ' + (n.createdAt ? new Date(n.createdAt.toDate()).toLocaleDateString() : 'Unknown') + '</span>' +
+                        '</div>' +
+                    '</div>';
+                notificationsContainer.appendChild(div);
+            });
+
+            if (!isViewOnly) {
+                document.querySelectorAll('.edit-notification-btn').forEach(function(btn) {
+                    btn.addEventListener('click', function(e) { editNotification(e.currentTarget.getAttribute('data-id')); });
+                });
+                document.querySelectorAll('.delete-notification-btn').forEach(function(btn) {
+                    btn.addEventListener('click', function(e) { showDeleteConfirmation(e.currentTarget.getAttribute('data-id')); });
+                });
+            }
+        }
+
+        // ============================================================
+        // CRUD
+        // ============================================================
+        function editNotification(id) {
+            if (isViewOnly) return;
+            var n = notifications.find(function(x) { return x.id === id; });
+            if (!n) return;
+            editingNotificationId = id;
+            document.getElementById('edit-notification-title').value = n.title || '';
+            document.getElementById('edit-notification-message').value = n.message || '';
+            document.getElementById('edit-notification-active').checked = n.active || false;
+            editNotificationModal.classList.add('open');
+        }
+
+        function showDeleteConfirmation(id) {
+            if (isViewOnly) return;
+            deletingNotificationId = id;
+            deleteConfirmationModal.classList.add('open');
+        }
+
+        function confirmAction() {
+            var pwd = adminPassword.value.trim();
+            if (!pwd) { showToast('Please enter your password', 'error'); return; }
+            confirmActionBtn.innerHTML = '<div class="loading-spinner"></div> Verifying...';
+            confirmActionBtn.disabled = true;
+            var credential = firebase.auth.EmailAuthProvider.credential(currentUser.email, pwd);
+            currentUser.reauthenticateWithCredential(credential).then(function() {
+                performPendingAction();
+            }).catch(function() {
+                showToast('Incorrect password', 'error');
+            }).finally(function() {
+                confirmActionBtn.innerHTML = '<i class="fas fa-check"></i> Confirm';
+                confirmActionBtn.disabled = false;
+                adminPassword.value = '';
+                confirmationModal.classList.remove('open');
+            });
+        }
+
+        function performPendingAction() {
+            if (isViewOnly) { showToast('Read-only: cannot modify', 'warning'); return; }
+            if (pendingAction === 'notification') addNotification();
+            else if (pendingAction === 'edit-notification') saveEditedNotification();
+            else if (pendingAction === 'delete-notification') deleteNotification();
+        }
+
+        function addNotification() {
+            var title = notificationTitle.value.trim();
+            var message = notificationMessage.value.trim();
+            var active = notificationActive.checked;
+            if (!title || !message) { showToast('Please fill in all fields', 'error'); return; }
+            addNotificationBtn.innerHTML = '<div class="loading-spinner"></div> Adding...';
+            addNotificationBtn.disabled = true;
+
+            window.DB.getNotices().add({
+                title: title, message: message, active: active,
+                createdAt: window.DB.serverTimestamp(),
+                updatedAt: window.DB.serverTimestamp(),
+                createdBy: currentUser.email
+            }).then(function() {
+                showToast('Notification added successfully');
+                notificationTitle.value = '';
+                notificationMessage.value = '';
+                notificationActive.checked = true;
+            }).catch(function(err) {
+                console.error(err);
+                showToast('Error adding notification', 'error');
+            }).finally(function() {
+                addNotificationBtn.innerHTML = '<i class="fas fa-plus"></i> Add Notification';
+                addNotificationBtn.disabled = isViewOnly;
+            });
+        }
+
+        function saveEditedNotification() {
+            var title = document.getElementById('edit-notification-title').value.trim();
+            var message = document.getElementById('edit-notification-message').value.trim();
+            var active = document.getElementById('edit-notification-active').checked;
+            if (!title || !message) { showToast('Please fill in all fields', 'error'); return; }
+            saveEditBtn.innerHTML = '<div class="loading-spinner"></div> Saving...';
+            saveEditBtn.disabled = true;
+
+            window.DB.getNotice(editingNotificationId).update({
+                title: title, message: message, active: active,
+                updatedAt: window.DB.serverTimestamp(),
+                updatedBy: currentUser.email
+            }).then(function() {
+                showToast('Notification updated successfully');
+                editNotificationModal.classList.remove('open');
+            }).catch(function(err) {
+                console.error(err);
+                showToast('Error updating notification', 'error');
+            }).finally(function() {
+                saveEditBtn.innerHTML = '<i class="fas fa-save"></i> Save Changes';
+                saveEditBtn.disabled = false;
+            });
+        }
+
+        function deleteNotification() {
+            confirmDeleteBtn.innerHTML = '<div class="loading-spinner"></div> Deleting...';
+            confirmDeleteBtn.disabled = true;
+            window.DB.getNotice(deletingNotificationId).delete().then(function() {
+                showToast('Notification deleted successfully');
+                deleteConfirmationModal.classList.remove('open');
+            }).catch(function(err) {
+                console.error(err);
+                showToast('Error deleting notification', 'error');
+            }).finally(function() {
+                confirmDeleteBtn.innerHTML = '<i class="fas fa-trash"></i> Delete';
+                confirmDeleteBtn.disabled = false;
+            });
+        }
+
+        // ============================================================
+        // CLEANUP
+        // ============================================================
+        window.addEventListener('beforeunload', function() {
+            if (unsubscribeNotifications) unsubscribeNotifications();
+        });
+
+        // ============================================================
+        // INIT
+        // ============================================================
+        async function initApp() {
+            var ready = await waitForFirebase();
+            if (!ready) {
+                showGate('blocked', 'Firebase Not Ready', 'The application could not initialize in time.', null);
+                return;
+            }
+
+            window.firebaseAuth.onAuthStateChanged(async function(user) {
+                if (!user) { window.location.href = 'login.html'; return; }
+                currentUser = user;
+
+                try {
+                    var authData = JSON.parse(localStorage.getItem('authData') || '{}');
+                    currentSection = authData.section || 'general';
+                } catch (e) { currentSection = 'general'; }
+
+                try {
+                    var doc = await window.DB.getUser(user.uid).get();
+                    if (doc.exists) currentAdminDoc = doc.data() || {};
+                } catch (e) {
+                    console.warn('[ManageNotifications] admin doc load failed:', e);
+                }
+
+                var roleInfo = resolveEffectiveRole(currentAdminDoc, currentSection);
+                rawRole = roleInfo.rawRole;
+                effectiveRole = roleInfo.effectiveRole;
+                console.log('[ManageNotifications] rawRole=' + rawRole + ' effectiveRole=' + effectiveRole + ' section=' + currentSection);
+
+                await Promise.all([loadMenuConfig(), loadPageStatuses()]);
+
+                if (!enforceGate()) return;
+
+                initLoading.style.display = 'none';
+                gateEl.style.display = 'none';
+                contentEl.style.display = 'block';
+
+                var sub = document.getElementById('mn-header-subtitle');
+                if (sub) sub.textContent = 'Managing as: ' + effectiveRole + ' · Section: ' + currentSection;
+
+                setupEventListeners();
+                loadNotifications();
+
+                if (isViewOnly) setTimeout(lockForViewOnly, 100);
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', initApp);
+    })();
+    </script>
+</body>
+</html>

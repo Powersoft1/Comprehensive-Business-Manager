@@ -1,0 +1,1911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Sales Transactions - Minor Sales</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        /* Layout */
+        .main-content { padding: 0 !important; margin: 0 !important; display: flex; flex-direction: column; min-height: 100vh; background-color: var(--bg-color); }
+        .page-wrapper { margin: 20px auto; max-width: 1300px; padding: 0 20px; box-sizing: border-box; width: 100%; flex: 1; display: flex; flex-direction: column; }
+        .container { width: 100%; flex: 1; }
+
+        .page-header-flex { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin: 20px 0; }
+        .page-header-flex h1 { display: flex; align-items: center; gap: 12px; font-size: 1.55rem; color: var(--primary); font-weight: 700; margin: 0; flex-wrap: wrap; }
+        .page-header-flex h1 i { background: rgba(220, 38, 38, 0.12); padding: 12px; border-radius: 50%; font-size: 1.4rem; }
+        .sales-header-actions { display: flex; align-items: flex-end; justify-content: flex-end; gap: 8px; flex-wrap: nowrap; min-width: 0; }
+        .sales-header-actions > .data-mode-select { flex: 0 0 92px; min-width: 0; }
+        .sales-header-actions .filter-group { flex: 0 0 112px; width: 112px; min-width: 0; }
+        .sales-header-actions .filter-group.custom-date-group { flex-basis: 132px; width: 132px; }
+        .sales-header-actions .filter-group label { margin-bottom: 4px; font-size: .64rem; }
+        .sales-header-actions .filter-control { padding: 8px 7px; font-size: .78rem; }
+        .sales-header-actions #refresh-btn { flex: 0 0 auto; padding: 8px 10px; white-space: nowrap; }
+        .data-mode-select { padding: 9px 10px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: #fff; color: #000; color-scheme: light; }
+        
+        .badge-admin { font-size: 0.72rem; background: rgba(220, 38, 38, 0.12); color: var(--primary); padding: 5px 12px; border-radius: 60px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; display: inline-flex; align-items: center; gap: 5px; }
+        .badge-readonly { background: rgba(243, 156, 18, 0.14); color: var(--warning); }
+
+        .readonly-banner { background: linear-gradient(135deg, rgba(243,156,18,0.12), rgba(217,119,6,0.12)); border: 1px solid rgba(243,156,18,0.3); border-left: 4px solid var(--warning); color: var(--text-color); padding: 14px 18px; border-radius: var(--radius-md); margin-bottom: 20px; display: none; align-items: center; gap: 12px; font-size: 0.88rem; }
+        .readonly-banner.active { display: flex; }
+        .readonly-banner i { color: var(--warning); font-size: 1.3rem; flex-shrink: 0; }
+
+        /* Live Stats Cards */
+        .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 20px; }
+        .stat-card { background: var(--card-bg); border-radius: var(--radius-md); padding: 16px; box-shadow: var(--shadow); display: flex; align-items: center; gap: 14px; border: 1px solid var(--border-color); transition: var(--transition); }
+        .stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+        .stat-card .stat-icon { width: 46px; height: 46px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0; }
+        .stat-card .stat-icon.sales { background: rgba(52, 152, 219, 0.15); color: var(--info); }
+        .stat-card .stat-icon.revenue { background: rgba(46, 204, 113, 0.15); color: var(--success); }
+        .stat-card .stat-icon.admin-revenue { background: rgba(155, 89, 182, 0.15); color: #9b59b6; }
+        .stat-card .stat-icon.profit { background: rgba(39, 174, 96, 0.15); color: #27ae60; }
+        .stat-card .stat-icon.discount { background: rgba(243, 156, 18, 0.15); color: var(--warning); }
+        .stat-card .stat-icon.items { background: rgba(220, 38, 38, 0.15); color: var(--primary); }
+
+        .stat-card .stat-info { min-width: 0; flex: 1; }
+        .stat-card .stat-info .stat-label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); font-weight: 700; margin-bottom: 3px; }
+        
+        /* Updated to prevent ellipsis and allow wrapping */
+        .stat-card .stat-info .stat-value { 
+            font-size: 1.1rem; 
+            font-weight: 800; 
+            color: var(--text-color); 
+            line-height: 1.2; 
+            white-space: normal; 
+            word-break: break-word;
+            overflow-wrap: break-word;
+        }
+
+        /* Filters */
+        .filters-section { background: var(--card-bg); border-radius: var(--radius-md); padding: 16px 20px; margin-bottom: 20px; box-shadow: var(--shadow); border: 1px solid var(--border-color); }
+        .filter-toolbar { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; align-items: end; }
+        .filter-group { min-width: 0; }
+        .filter-group label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+        .filter-control { width: 100%; padding: 10px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); font-size: 14px; background: var(--input-bg); color: var(--text-color); box-sizing: border-box; font-family: inherit; }
+        .filter-control:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15); }
+        .filter-group.buttons { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
+        .filter-group.buttons .btn { flex: 0 0 auto; }
+        .advanced-filters { border-top: 1px solid var(--border-color); padding-top: 10px; margin-top: 12px; }
+        .advanced-filters summary { display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text-color); font-weight: 700; font-size: .84rem; list-style: none; }
+        .advanced-filters summary::-webkit-details-marker { display: none; }
+        .advanced-filters summary::after { content: "\f054"; font-family: "Font Awesome 6 Free"; font-weight: 900; margin-left: auto; font-size: 1.1rem; transition: transform .18s ease; }
+        .advanced-filters[open] summary::after { transform: rotate(90deg); }
+        .advanced-filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; padding-top: 12px; }
+        .advanced-filter-field label { display: block; margin-bottom: 5px; color: var(--text-muted); font-size: .7rem; font-weight: 700; }
+        .advanced-filter-field select, .advanced-filter-field input { width: 100%; min-width: 0; padding: 8px 9px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: #fff; color: #000; font: inherit; font-size: .8rem; }
+        .range-filter { display: flex; gap: 6px; }
+        .range-filter input { min-width: 0; }
+        .range-filter-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; align-items: end; }
+
+        /* Table */
+        .history-container { background: var(--card-bg); border-radius: var(--radius-md); padding: 20px; box-shadow: var(--shadow); border: 1px solid var(--border-color); }
+        .history-table-scroll { width: 100%; max-height: min(65vh, 620px); overflow: auto; overscroll-behavior: contain; }
+        .data-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; min-width: 1000px; }
+        .data-table th { position: sticky; top: 0; z-index: 5; background: var(--table-header-bg); color: var(--primary); font-weight: 700; text-transform: uppercase; font-size: 0.7rem; padding: 12px 15px; text-align: left; border-bottom: 1px solid var(--border-color); white-space: nowrap; }
+        .data-table td { padding: 12px 15px; border-bottom: 1px solid var(--border-color); color: var(--text-color); vertical-align: middle; }
+        .data-table tr:hover { background: rgba(0,0,0,0.02); }
+        .pagination-container { position: static; box-sizing: border-box; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; margin-top: 8px; padding: 8px 0 0; border: 0; border-top: 1px solid var(--border-color); border-radius: 0; background: transparent; box-shadow: none; gap: 8px; }
+        .pagination-container.cached-mode { grid-template-columns: minmax(0, 1fr); }
+        .pagination-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .pagination-container .pagination-controls { grid-column: 1; justify-self: start; }
+        .pagination-container.cached-mode .pagination-controls { display: flex; grid-column: 1; justify-self: center; justify-content: center; }
+        .pagination-btn { padding: 8px 12px; border: 1px solid var(--border-color); background: var(--card-bg); color: var(--text-color); border-radius: var(--radius-sm); cursor: pointer; transition: var(--transition); font-size: 0.85rem; width: auto !important; min-height: unset !important; }
+        .pagination-btn:hover:not(:disabled) { background: var(--primary); color: white; border-color: var(--primary); }
+        .pagination-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .page-info { font-size: 0.85rem; color: var(--text-muted); }
+        .pagination-container .page-size-selector { grid-column: 2; justify-self: center; }
+        .page-size-selector { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 0.85rem; }
+        .page-size-selector select { width: 54px !important; min-width: 0; padding: 4px 5px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: #fff; color: #000; }
+        body.dark-mode .filter-control, body.dark-mode .page-size-selector select { background: #ffffff !important; color: #000000 !important; }
+
+        /* User Cell with Avatar */
+        .user-cell { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .user-avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.72rem; color: #fff; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); flex-shrink: 0; overflow: hidden; border: 2px solid rgba(255,255,255,.6); box-shadow: 0 2px 4px rgba(0,0,0,.08); }
+        .user-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .user-avatar.customer-avatar { background: linear-gradient(135deg, #0ea5e9, #0284c7); }
+        .user-avatar.staff-avatar { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); }
+        .user-avatar.walkin-avatar { background: linear-gradient(135deg, #6b7280, #4b5563); }
+        .user-details { display: flex; flex-direction: column; min-width: 0; }
+        .user-name { font-weight: 700; font-size: 0.85rem; color: var(--text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
+        .user-email { font-size: 0.7rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px; }
+
+        .badge-synced { background: rgba(46, 204, 113, 0.15); color: var(--success); padding: 4px 8px; border-radius: 4px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; display: inline-block; }
+        .badge-cached { background: rgba(107, 114, 128, 0.16); color: #4b5563; padding: 4px 8px; border-radius: 4px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; display: inline-block; }
+        .badge-source-admin { background: rgba(155, 89, 182, 0.15); color: #9b59b6; padding: 2px 6px; border-radius: 4px; font-size: 0.62rem; font-weight: 700; text-transform: uppercase; display: inline-block; margin-left: 4px; }
+        .badge-source-pos { background: rgba(52, 152, 219, 0.15); color: var(--info); padding: 2px 6px; border-radius: 4px; font-size: 0.62rem; font-weight: 700; text-transform: uppercase; display: inline-block; margin-left: 4px; }
+
+        .btn-view { background: var(--primary); color: white; border: none; padding: 6px 12px; border-radius: var(--radius-sm); font-size: 0.75rem; cursor: pointer; transition: var(--transition); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
+        .btn-view:hover { background: var(--primary-dark); }
+
+        /* Modals */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 2000; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; backdrop-filter: blur(3px); }
+        .modal-overlay.active { opacity: 1; pointer-events: auto; }
+        
+        .modal-content { background: var(--card-bg); width: 90%; max-width: 540px; border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); transform: translateY(20px); transition: transform 0.2s ease; max-height: 90vh; display: flex; flex-direction: column; }
+        .modal-overlay.active .modal-content { transform: translateY(0); }
+        
+        .modal-header { padding: 15px 20px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; }
+        .modal-header h3 { margin: 0; font-size: 1.1rem; color: var(--primary); display: flex; align-items: center; gap: 8px; }
+        .close-modal { background: none; border: none; font-size: 1.4rem; color: var(--text-muted); cursor: pointer; padding: 0; line-height: 1; }
+        .close-modal:hover { color: var(--danger); }
+        
+        .modal-body { padding: 20px; overflow-y: auto; flex: 1; font-size: 0.9rem; }
+
+        .detail-person-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--bg-color); border-radius: var(--radius-sm); border: 1px solid var(--border-color); margin-bottom: 10px; }
+        .detail-person-row .user-avatar { width: 40px; height: 40px; font-size: 0.85rem; }
+        .detail-person-row .person-info { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+        .detail-person-row .person-label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); font-weight: 700; margin-bottom: 2px; }
+        .detail-person-row .person-name { font-size: 0.92rem; font-weight: 700; color: var(--text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .detail-person-row .person-role { font-size: 0.72rem; color: var(--text-muted); margin-top: 1px; }
+
+        .receipt-section { margin-bottom: 15px; }
+        .receipt-row { display: flex; justify-content: space-between; margin-bottom: 6px; }
+        .receipt-row.total { font-weight: 800; font-size: 1.1rem; border-top: 1px solid var(--border-color); padding-top: 8px; margin-top: 8px; color: var(--primary); }
+        .receipt-row.profit { color: var(--success); font-weight: 700; }
+        .receipt-items { border: 1px solid var(--border-color); border-radius: var(--radius-sm); overflow: hidden; margin-bottom: 15px; }
+        .receipt-item { display: flex; justify-content: space-between; padding: 8px 12px; border-bottom: 1px solid var(--border-color); font-size: 0.82rem; align-items: center; gap: 10px; }
+        .receipt-item:last-child { border-bottom: none; }
+        .receipt-item .item-info { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+        .receipt-item .item-details { display: flex; flex-direction: column; min-width: 0; }
+        .receipt-item .item-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .receipt-item .item-meta { font-size: 0.7rem; color: var(--text-muted); }
+        .receipt-item .item-financials { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 3px; font-size: 0.68rem; color: var(--text-muted); }
+        .receipt-item .item-total { font-weight: 700; white-space: nowrap; }
+
+        .product-image-wrap { width: 30px; height: 30px; border-radius: var(--radius-sm); background: var(--bg-color); border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; }
+        .product-image-wrap img { width: 100%; height: 100%; object-fit: contain; }
+
+        .network-badge { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 0.58rem; font-weight: 800; color: #fff; text-transform: uppercase; letter-spacing: 0.3px; width: fit-content; }
+        .network-mtn { background: #ffcc00; color: #000; }
+        .network-airtel { background: #e21836; }
+        .network-glo { background: #00a859; }
+        .network-9mobile { background: #3b015c; }
+
+        .toast-message { position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%); background: var(--dark); color: #fff; padding: 12px 24px; border-radius: 60px; font-weight: 500; z-index: 3000; opacity: 0; transition: opacity 0.2s; pointer-events: none; max-width: 92vw; font-size: 0.85rem; text-align: center; }
+        .toast-message.show { opacity: 1; }
+        .toast-message.success { background: var(--success); }
+        .toast-message.error { background: var(--danger); }
+        .toast-message.warning { background: var(--warning); color: #201414; }
+        .toast-message.info { background: var(--info); }
+
+        .cache-status { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 12px; }
+        .cache-status.online { color: var(--success); }
+        .cache-status.offline { color: var(--danger); }
+
+        .minor-gate { max-width: 620px; margin: 60px auto; text-align: center; background: var(--card-bg); border-radius: 20px; padding: 44px 32px; box-shadow: var(--shadow); border: 1px solid var(--border-color); }
+        .minor-gate .minor-gate-icon { width: 96px; height: 96px; border-radius: 50%; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center; font-size: 2.4rem; color: #fff; }
+        .minor-gate.timed-out .minor-gate-icon { display: none; }
+        .minor-gate h2 { margin: 0 0 8px; font-size: 1.3rem; font-weight: 800; color: var(--text-color); }
+        .minor-gate p { margin: 0 0 20px; color: var(--text-muted); font-size: .9rem; line-height: 1.6; }
+        .minor-gate .minor-gate-reason { padding: 12px 16px; border-radius: 10px; background: rgba(220,38,38,.06); border-left: 4px solid #dc2626; text-align: left; font-size: .82rem; color: var(--text-color); margin-bottom: 20px; }
+
+        @media (max-width: 768px) {
+            .page-header-flex { flex-direction: column; align-items: flex-start; }
+            .page-header-flex h1 { font-size: 1.2rem; }
+            .sales-header-actions { display: grid; grid-template-columns: minmax(54px, .72fr) minmax(72px, .95fr) auto; align-items: end; width: 100%; gap: 5px; }
+            .sales-header-actions.custom-date-active { grid-template-columns: minmax(54px, .72fr) minmax(72px, .95fr) minmax(88px, 1.15fr) auto; }
+            .sales-header-actions > .data-mode-select { width: 100%; flex: initial; min-width: 0; padding: 8px 5px; font-size: .76rem; }
+            .sales-header-actions .filter-group { width: auto; min-width: 0; flex: initial; }
+            .sales-header-actions .filter-group.custom-date-group { width: auto; min-width: 0; flex: initial; }
+            .sales-header-actions .filter-group label { font-size: .57rem; letter-spacing: 0; white-space: nowrap; }
+            .sales-header-actions .filter-control { min-width: 0; padding: 8px 5px; font-size: .7rem; }
+            .sales-header-actions #refresh-btn { padding: 8px 7px; font-size: .76rem; }
+            .filters-section { padding: 12px; }
+            .filter-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .filter-toolbar > .filter-group:first-child { grid-column: 1 / -1; }
+            .filter-group.buttons { grid-column: 1 / -1; }
+            .filter-group.buttons .btn { flex: 1 1 0; }
+            .advanced-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .stats-row { grid-template-columns: repeat(2, 1fr); }
+            .data-table { min-width: 760px; }
+            .history-container { padding: 12px; }
+            .history-table-scroll { max-height: 60vh; }
+            .stat-card { padding: 12px; }
+            .stat-card .stat-info .stat-value { font-size: 0.95rem; }
+            .pagination-container { grid-template-columns: minmax(0, 1fr); align-items: start; gap: 7px; padding-top: 8px; }
+            .page-size-selector, .pagination-controls { justify-content: center; width: 100%; }
+            .pagination-container .pagination-controls { grid-column: 1; grid-row: 1; display: grid; grid-template-columns: 32px 32px minmax(0, 1fr) 32px 32px; justify-self: stretch; gap: 5px; width: 100%; }
+            .page-info { text-align: center; line-height: 1.25; overflow-wrap: anywhere; font-size: .72rem; }
+            .pagination-btn { padding: 6px; font-size: .75rem; }
+            .pagination-container .page-size-selector { grid-column: 1; grid-row: 2; justify-self: center; font-size: .78rem; }
+            .page-size-selector select { width: 48px !important; padding: 3px 4px; }
+        }
+
+        @media (max-width: 380px) {
+            .pagination-container .pagination-controls { grid-template-columns: 28px 28px minmax(0, 1fr) 28px 28px; gap: 3px; }
+            .pagination-controls .pagination-btn { min-width: 0; padding: 5px 2px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container" id="app-container">
+        <main class="main-content">
+            
+            <div id="minor-init-loading" class="minor-gate">
+                <div class="minor-gate-icon" style="background: linear-gradient(135deg, #dc2626, #7f1d1d);">
+                    <i class="fas fa-spinner fa-spin"></i>
+                </div>
+                <h2>Loading...</h2>
+                <p>Checking permissions and page status</p>
+            </div>
+
+            <div id="minor-gate" class="minor-gate" style="display: none;">
+                <div class="minor-gate-icon" id="minor-gate-icon"></div>
+                <h2 id="minor-gate-title"></h2>
+                <p id="minor-gate-message"></p>
+                <div class="minor-gate-reason" id="minor-gate-reason" style="display: none;"></div>
+                <a href="dashboard-menu.html" target="_top" class="btn btn-primary" style="display: inline-flex; color:#fff;">
+                    <i class="fas fa-arrow-left"></i> Back to Dashboard
+                </a>
+            </div>
+
+            <div class="page-wrapper" id="minor-content" style="display: none;">
+                <div class="container">
+                    <div class="page-header-flex">
+                        <h1>
+                            <i class="fas fa-receipt"></i> Sales Transactions
+                            <span class="badge-admin" id="role-badge"><i class="fas fa-user-tie"></i> Sales Manager</span>
+                        </h1>
+                        <div class="sales-header-actions">
+                            <select id="data-mode" class="data-mode-select" aria-label="Transaction data mode">
+                                <option value="live" selected>Live</option>
+                                <option value="cached">Cached</option>
+                            </select>
+                            <div class="filter-group">
+                                <label for="date-preset">Transaction date</label>
+                                <select id="date-preset" class="filter-control" aria-label="Transaction date">
+                                    <option value="today">Today</option>
+                                    <option value="yesterday">Yesterday</option>
+                                    <option value="custom">Custom date</option>
+                                </select>
+                            </div>
+                            <div class="filter-group custom-date-group" id="custom-date-group" style="display:none;">
+                                <label for="custom-date">Choose date</label>
+                                <input type="date" id="custom-date" class="filter-control" aria-label="Choose transaction date">
+                            </div>
+                            <button id="refresh-btn" class="btn btn-primary" title="Check Firestore for new transactions"><i id="sync-icon" class="fas fa-sync-alt"></i> Sync</button>
+                        </div>
+                    </div>
+
+                    <div class="cache-status" id="cache-status">Initializing...</div>
+
+                    <div class="readonly-banner" id="readonly-banner">
+                        <i class="fas fa-eye"></i>
+                        <div><strong>Read-only view.</strong> You can view transactions but cannot make changes.</div>
+                    </div>
+
+                    <div class="filters-section">
+                        <div class="filter-toolbar">
+                            <div class="filter-group">
+                                <label for="search-input">Search transactions</label>
+                                <input type="search" id="search-input" class="filter-control" placeholder="Customer, network, staff, or sale ID">
+                            </div>
+                            <div class="filter-group buttons">
+                                <button type="button" id="apply-filters" class="btn btn-primary"><i class="fas fa-search"></i> Apply</button>
+                                <button type="button" id="reset-filters" class="btn btn-secondary"><i class="fas fa-undo"></i> Reset</button>
+                            </div>
+                        </div>
+                        <details class="advanced-filters">
+                            <summary><i class="fas fa-filter" aria-hidden="true"></i> More filters</summary>
+                            <div class="advanced-filter-grid">
+                                
+                                <div class="advanced-filter-field">
+                                    <label for="filter-sale-type">Sale type</label>
+                                    <select id="filter-sale-type">
+                                        <option value="">All sale types</option>
+                                        <option value="admin">Admin sale</option>
+                                        <option value="minor">Minor sale</option>
+                                    </select>
+                                </div>
+                                <div class="advanced-filter-field"><label for="filter-seller">Seller</label><select id="filter-seller"><option value="">All sellers</option></select></div>
+                                <div class="advanced-filter-field"><label for="filter-customer">Customer</label><select id="filter-customer"><option value="">All customers</option></select></div>
+                                <div class="advanced-filter-field"><label for="filter-network">Network</label><select id="filter-network"><option value="">All networks</option></select></div>
+                                <div class="advanced-filter-field"><label for="filter-product">Product</label><select id="filter-product"><option value="">All products</option></select></div>
+                                <div class="advanced-filter-field"><label for="filter-category">Category</label><select id="filter-category"><option value="">All categories</option></select></div>
+                                <div class="advanced-filter-field"><label for="filter-label">Label</label><select id="filter-label"><option value="">All labels</option></select></div>
+
+                                <div class="advanced-filter-field" id="cached-date-range-field" style="display:none;">
+                                    <label for="cached-date-range">Cached date range</label>
+                                    <select id="cached-date-range">
+                                        <option value="all">All dates</option>
+                                        <option value="today">Today</option>
+                                        <option value="yesterday">Yesterday</option>
+                                        <option value="this-week">This week</option>
+                                        <option value="last-week">Last week</option>
+                                        <option value="this-month">This month</option>
+                                        <option value="last-month">Last month</option>
+                                        <option value="custom">Custom range</option>
+                                    </select>
+                                </div>
+                                <div class="advanced-filter-field range-filter-dates" id="cached-custom-date-range" style="display:none;">
+                                    <div><label for="cached-date-start">From</label><input id="cached-date-start" type="date"></div>
+                                    <div><label for="cached-date-end">To</label><input id="cached-date-end" type="date"></div>
+                                </div>
+                                
+                                <div class="advanced-filter-field"><label>Revenue range</label><div class="range-filter"><input id="filter-revenue-min" type="number" min="0" step="any" placeholder="Min"><input id="filter-revenue-max" type="number" min="0" step="any" placeholder="Max"></div></div>
+                                <div class="advanced-filter-field" id="profit-range-filter"><label>Profit range</label><div class="range-filter"><input id="filter-profit-min" type="number" step="any" placeholder="Min"><input id="filter-profit-max" type="number" step="any" placeholder="Max"></div></div>
+                                <div class="advanced-filter-field"><label>Discount range</label><div class="range-filter"><input id="filter-discount-min" type="number" min="0" step="any" placeholder="Min"><input id="filter-discount-max" type="number" min="0" step="any" placeholder="Max"></div></div>
+                            </div>
+                        </details>
+                    </div>
+
+                    <!-- Transaction summary -->
+                    <div class="stats-row" id="stats-row">
+                        <div class="stat-card">
+                            <div class="stat-icon sales"><i class="fas fa-chart-line"></i></div>
+                            <div class="stat-info">
+                                <div class="stat-label">Total Sales</div>
+                                <div class="stat-value" id="stat-sales-count">0</div>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon revenue"><i class="fas fa-naira-sign"></i></div>
+                            <div class="stat-info">
+                                <div class="stat-label">Minor Revenue</div>
+                                <div class="stat-value" id="stat-revenue">₦0</div>
+                            </div>
+                        </div>
+                        <div class="stat-card" id="stat-admin-revenue-card">
+                            <div class="stat-icon admin-revenue"><i class="fas fa-crown"></i></div>
+                            <div class="stat-info">
+                                <div class="stat-label">Admin Revenue</div>
+                                <div class="stat-value" id="stat-admin-revenue">₦0</div>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon discount"><i class="fas fa-tag"></i></div>
+                            <div class="stat-info">
+                                <div class="stat-label">Total Discount</div>
+                                <div class="stat-value" id="stat-discount">₦0</div>
+                            </div>
+                        </div>
+                        <div class="stat-card" id="stat-profit-card" style="display:none;">
+                            <div class="stat-icon profit"><i class="fas fa-chart-pie"></i></div>
+                            <div class="stat-info">
+                                <div class="stat-label">Total Profit</div>
+                                <div class="stat-value" id="stat-profit">₦0</div>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon items"><i class="fas fa-boxes"></i></div>
+                            <div class="stat-info">
+                                <div class="stat-label">Items Sold</div>
+                                <div class="stat-value" id="stat-items">0</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="history-container">
+                    <div class="history-table-scroll">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Sale ID</th>
+                                    <th>Customer</th>
+                                    <th>Items</th>
+                                    <th>Total</th>
+                                    <th class="cost-col" style="display:none;">Cost</th>
+                                    <th class="profit-col" style="display:none;">Profit</th>
+                                    <th>Sold By</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="transactions-body">
+                                <!-- Table rows injected here -->
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="pagination-container" id="pagination">
+                        <div class="pagination-controls">
+                            <button class="pagination-btn" id="first-page" type="button" disabled aria-label="First page"><i class="fas fa-angle-double-left"></i></button>
+                            <button class="pagination-btn" id="previous-page" type="button" disabled aria-label="Previous page"><i class="fas fa-angle-left"></i></button>
+                            <span class="page-info" id="page-label">Page 1 of 1</span>
+                            <button class="pagination-btn" id="next-page" type="button" disabled aria-label="Next page"><i class="fas fa-angle-right"></i></button>
+                            <button class="pagination-btn" id="last-page" type="button" disabled aria-label="Last page"><i class="fas fa-angle-double-right"></i></button>
+                        </div>
+                        <div class="page-size-selector">
+                            <label for="page-size">Show:</label>
+                            <select id="page-size" class="filter-control">
+                                <option value="10">10</option>
+                                <option value="20" selected>20</option>
+                                <option value="25">25</option>
+                                <option value="50">50</option>
+                            </select>
+                        </div>
+                    </div>
+                    </div>
+                </div>
+            </div>
+            <div id="toast" class="toast-message"></div>
+
+            <!-- Receipt Modal -->
+            <div class="modal-overlay" id="receipt-modal">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h3><i class="fas fa-file-invoice"></i> Sale Details</h3>
+                        <button class="close-modal" id="close-receipt-modal">&times;</button>
+                    </div>
+                    <div class="modal-body" id="receipt-body">
+                        <!-- Receipt content injected here -->
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+
+    <script src="js/common.js"></script>
+    <script src="js/db.js"></script>
+    <script src="js/header-sidebar.js"></script>
+    <script src="js/subscription-guard.js"></script>
+
+    <script>
+    (function () {
+        'use strict';
+
+        const PAGE_LINK = 'sales-transactions.html';
+        const MANAGEMENT_ROLES = ['admin', 'project manager', 'manager', 'ceo'];
+        let pageSize = 20;
+
+        let currentUser = null;
+        let currentStaff = null;
+        let effectiveRole = null;
+        let currentSection = 'general';
+        let currentSectionRoleKey = 'generalrole';
+        let isReadOnly = false;
+        let canSeeProfit = false;
+        let canSeeAll = false;
+
+        let menuConfig = null;
+        let pageStatuses = null;
+        let permissions = null;
+
+        let globalTransactions = [];
+        let filteredTransactions = [];
+        let visibleTransactions = [];
+        let userMap = {};
+        let isConnected = true;
+        let usersListener = null;
+        let pageIndex = 0;
+        let hasMoreTransactions = false;
+        let isLoadingTransactions = false;
+        let isSyncingTransactions = false;
+        let transactionLoadVersion = 0;
+        let serverSyncedTransactionIds = new Set();
+        let cachedProductMetadata = {};
+        let cachedCategoryNames = {};
+        let productMetadataLoaded = false;
+        let initialTransactionsReady = false;
+        let initialLoadingTimedOut = false;
+        let initLoadingTimer = null;
+        let pageInitialized = false;
+        let dataListenersStarted = false;
+        let dataSetupComplete = false;
+
+        const networkImages = {
+            mtn: "https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEhL5cW0gtxBm6tr7tN055e7p3I-wRY9lNP0RqftFYtXLUVaN5aB9DUrCC16gsX12WvkmwQ0v8jo9t6F6aXqEo3T2tBCAtbskp4Ij3yfFwbilkNvZV-iQ6Owv1X4AdqTeiVEyj3oO5IEI7jaAMP-bVhORhi3nBXtXTqkR8NctIB6OFUea6O0jmPV31-5tp0/s225/download.png",
+            airtel: "https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEjZUxvrRaMMUxO_wSvsAdjJp7cn6udQ48qxU1N321GR1AN4FXZeNqkpkMrZwQ7REwG6bVESxD0O8tVr5B7Ox3fIXdhHQFL9sGsS7Xr5vuFl64XqKzRCz5pWOS3NW6wWoJBLrhQDINeXqSRSAyx6lS1K4rDZ8_I-lSrvWP0Bmk7R_rb8sMTs56kcEcXcMSw/s316/images%20(2).jpeg",
+            glo: "https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEhDqFNSR67H2UNajSyzd7l2cPgMv2vTYdOcsHwbOgRjuAb273KdIGlMqV5BzC9Vs08-20Q4hrqaQZ-jAy6DUMBZTvmi8aL_tD-xwfnT9PDD-66tLQV1LPo02YTCW4_BSY34uVOv7TPS1FyXt8944gu8JxYMG3wu_33Fd61ynVH26EJqUNtMMEg32scGzMY/s200/images%20(3).jpeg",
+            '9mobile': "https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEg6Sc03VzmtP97MpQE1paIF_WZRZkPDSD5jmURVe9NLUr9wG0bvWkdZ3yzrX8jWESF2Q-JD0bpcN0jp4ql81RHe7YllXMB65S4g6r7Fnyi5AxUGXXRuV8aFNQaNn8yutm6fP352u49wQSw0NvKyO32_xt64s0z5VTlKXTrukrCn7aHNCQHqkHt2t3Tj0mY/s316/images%20(4).jpeg"
+        };
+
+        const initLoading = document.getElementById('minor-init-loading');
+        const gateEl      = document.getElementById('minor-gate');
+        const gateIcon    = document.getElementById('minor-gate-icon');
+        const gateTitle   = document.getElementById('minor-gate-title');
+        const gateMessage = document.getElementById('minor-gate-message');
+        const gateReason  = document.getElementById('minor-gate-reason');
+        const contentEl   = document.getElementById('minor-content');
+        const readonlyBanner = document.getElementById('readonly-banner');
+        
+        const searchInput = document.getElementById('search-input');
+        const dataMode = document.getElementById('data-mode');
+        const datePreset = document.getElementById('date-preset');
+        const customDate = document.getElementById('custom-date');
+        const customDateGroup = document.getElementById('custom-date-group');
+        const cachedDateRangeField = document.getElementById('cached-date-range-field');
+        const cachedDateRange = document.getElementById('cached-date-range');
+        const cachedCustomDateRange = document.getElementById('cached-custom-date-range');
+        const cachedDateStart = document.getElementById('cached-date-start');
+        const cachedDateEnd = document.getElementById('cached-date-end');
+        const applyFiltersBtn = document.getElementById('apply-filters');
+        const resetFiltersBtn = document.getElementById('reset-filters');
+        const filterSaleType = document.getElementById('filter-sale-type');
+        const filterSeller = document.getElementById('filter-seller');
+        const filterCustomer = document.getElementById('filter-customer');
+        const filterNetwork = document.getElementById('filter-network');
+        const filterProduct = document.getElementById('filter-product');
+        const filterCategory = document.getElementById('filter-category');
+        const filterLabel = document.getElementById('filter-label');
+        const filterRevenueMin = document.getElementById('filter-revenue-min');
+        const filterRevenueMax = document.getElementById('filter-revenue-max');
+        const filterProfitMin = document.getElementById('filter-profit-min');
+        const filterProfitMax = document.getElementById('filter-profit-max');
+        const filterDiscountMin = document.getElementById('filter-discount-min');
+        const filterDiscountMax = document.getElementById('filter-discount-max');
+        const profitRangeFilter = document.getElementById('profit-range-filter');
+        const tableBody = document.getElementById('transactions-body');
+        const refreshBtn = document.getElementById('refresh-btn');
+        const syncIcon = document.getElementById('sync-icon');
+        const firstPageBtn = document.getElementById('first-page');
+        const previousPageBtn = document.getElementById('previous-page');
+        const nextPageBtn = document.getElementById('next-page');
+        const lastPageBtn = document.getElementById('last-page');
+        const pageSizeSelect = document.getElementById('page-size');
+        const pageLabel = document.getElementById('page-label');
+        const pagination = document.getElementById('pagination');
+        const toast = document.getElementById('toast');
+        const cacheStatusEl = document.getElementById('cache-status');
+        const roleBadge = document.getElementById('role-badge');
+
+        const statSalesCount = document.getElementById('stat-sales-count');
+        const statRevenue = document.getElementById('stat-revenue');
+        const statAdminRevenue = document.getElementById('stat-admin-revenue');
+        const statDiscount = document.getElementById('stat-discount');
+        const statProfit = document.getElementById('stat-profit');
+        const statItems = document.getElementById('stat-items');
+        const statProfitCard = document.getElementById('stat-profit-card');
+
+        // ========== UTILS ==========
+        function showToast(message, type) {
+            type = type || 'success';
+            toast.textContent = message;
+            toast.className = `toast-message ${type} show`;
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        function formatCurrency(amount) {
+            if (isNaN(amount)) return '₦0';
+            return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: 0 }).format(amount);
+        }
+
+        function formatNumber(n) {
+            if (isNaN(n)) return '0';
+            return new Intl.NumberFormat('en-NG').format(n);
+        }
+
+        function formatDate(timestamp) {
+            if (!timestamp) return 'N/A';
+            let date;
+            if (timestamp.toDate) date = timestamp.toDate();
+            else if (typeof timestamp === 'string') date = new Date(timestamp);
+            else date = new Date(timestamp);
+            if (isNaN(date.getTime())) return 'N/A';
+            return date.toLocaleDateString() + ' ' + date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/[&<>]/g, function(m) {
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
+                return m;
+            });
+        }
+
+        function getSaleProfit(sale) {
+            if (Number.isFinite(sale.totalProfit)) return sale.totalProfit;
+            return (sale.items || []).reduce((total, item) => {
+                if (item.profit !== undefined) return total + item.profit;
+                return total + ((item.customPrice || item.price || 0) - (item.costPrice || 0)) * (item.quantity || 1);
+            }, 0);
+        }
+
+        function getSaleCost(sale) {
+            if (Number.isFinite(sale.totalCost)) return sale.totalCost;
+            return (sale.items || []).reduce((total, item) => {
+                return total + (Number(item.costPrice) || 0) * (Number(item.quantity) || 1);
+            }, 0);
+        }
+
+        function getItemProfit(item) {
+            if (Number.isFinite(item.profit)) return item.profit;
+            const sellingPrice = Number(item.customPrice ?? item.price) || 0;
+            return (sellingPrice - (Number(item.costPrice) || 0)) * (Number(item.quantity) || 1);
+        }
+
+        function getInitials(name) {
+            if (!name) return 'U';
+            const parts = name.trim().split(/\s+/);
+            if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
+            return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
+        }
+
+        function getNetworkClass(networkName) {
+            if (!networkName) return '';
+            const name = networkName.toLowerCase();
+            if (name.includes('mtn')) return 'network-mtn';
+            if (name.includes('airtel')) return 'network-airtel';
+            if (name.includes('glo')) return 'network-glo';
+            if (name.includes('9mobile') || name.includes('mobile9')) return 'network-9mobile';
+            return '';
+        }
+
+        function waitForReady(timeoutMs) {
+            timeoutMs = timeoutMs || 15000;
+            return new Promise(resolve => {
+                const start = Date.now();
+                const t = setInterval(() => {
+                    if (window.firebaseAuth && window.firebaseDb && window.DB) { clearInterval(t); resolve(true); return; }
+                    if (Date.now() - start > timeoutMs) { clearInterval(t); resolve(false); }
+                }, 100);
+            });
+        }
+
+        function applyCurrentStaff(data) {
+            currentStaff = data || {};
+            const rawRole = (currentStaff.role || '').toLowerCase();
+            const sectionRole = (currentStaff[currentSectionRoleKey] || '').toLowerCase();
+            effectiveRole = rawRole && rawRole !== 'user' ? rawRole : (sectionRole || 'user');
+        }
+
+        function clearLegacySalesTransactionsCache() {
+            try {
+                const keys = [];
+                for (let i = 0; i < localStorage.length; i++) {
+                    const key = localStorage.key(i);
+                    if (key && key.indexOf('sales_transactions_cache_') === 0) keys.push(key);
+                }
+                keys.forEach(key => localStorage.removeItem(key));
+            } catch (error) {
+                console.warn('[SalesTx] Could not clear legacy local cache:', error.message || error);
+            }
+        }
+
+        async function hydrateFirestoreAccessCache(uid) {
+            const results = await Promise.all([
+                window.DB.getUser(uid).get({ source: 'cache' }),
+                window.DB.getMenuConfig().get({ source: 'cache' }),
+                window.DB.getSetting('pageStatuses').get({ source: 'cache' })
+            ].map(promise => promise.catch(error => {
+                console.warn('[SalesTx] Access cache unavailable:', error.message || error);
+                return null;
+            })));
+
+            if (!currentStaff && results[0] && results[0].exists) {
+                currentStaff = results[0].data() || {};
+                applyCurrentStaff(currentStaff);
+            }
+            if (!menuConfig && results[1] && results[1].exists) {
+                menuConfig = expandCombinedRoles((results[1].data() || {}).config || {});
+            }
+            if (!pageStatuses && results[2] && results[2].exists) {
+                pageStatuses = (results[2].data() || {}).statuses || {};
+            }
+            return !!currentStaff && !!menuConfig && !!pageStatuses;
+        }
+
+        async function syncAccessFromServer(user) {
+            if (!navigator.onLine) return false;
+            let userMissing = false;
+            const previousScope = canSeeAll ? 'all' : 'staff';
+            const results = await Promise.all([
+                window.DB.getUser(user.uid).get({ source: 'server' })
+                    .then(doc => ({ kind: 'staff', doc }))
+                    .catch(error => ({ kind: 'staff-error', error })),
+                window.DB.getMenuConfig().get({ source: 'server' })
+                    .then(doc => ({ kind: 'menu', doc }))
+                    .catch(error => ({ kind: 'menu-error', error })),
+                window.DB.getSetting('pageStatuses').get({ source: 'server' })
+                    .then(doc => ({ kind: 'statuses', doc }))
+                    .catch(error => ({ kind: 'statuses-error', error }))
+            ]);
+
+            results.forEach(result => {
+                if (result.kind === 'staff') {
+                    if (!result.doc.exists) {
+                        userMissing = true;
+                        showGate('blocked', 'User Not Found', 'Your user record could not be found.', null);
+                        return;
+                    }
+                    currentStaff = result.doc.data() || {};
+                    applyCurrentStaff(currentStaff);
+                } else if (result.kind === 'menu') {
+                    menuConfig = result.doc.exists
+                        ? expandCombinedRoles((result.doc.data() || {}).config || {})
+                        : {};
+                } else if (result.kind === 'statuses') {
+                    pageStatuses = result.doc.exists ? (result.doc.data() || {}).statuses || {} : {};
+                } else {
+                    console.warn('[SalesTx] Background access sync failed:', result.error.message || result.error);
+                }
+            });
+
+            if (userMissing || !currentStaff || !menuConfig || !pageStatuses) {
+                if (userMissing && dataListenersStarted) stopDataListeners();
+                return false;
+            }
+            if (!enforceGate()) {
+                if (dataListenersStarted) stopDataListeners();
+                return false;
+            }
+            applyRoleUI();
+            const nextScope = canSeeAll ? 'all' : 'staff';
+            if (dataSetupComplete && previousScope !== nextScope) {
+                stopDataListeners();
+                transactionLoadVersion++;
+                isLoadingTransactions = false;
+                setSyncButtonLoading(false);
+                globalTransactions = [];
+                filteredTransactions = [];
+                userMap = {};
+                serverSyncedTransactionIds.clear();
+                pageIndex = 0;
+                hasMoreTransactions = false;
+                renderStats();
+                initialTransactionsReady = false;
+                if (pageInitialized) {
+                    initLoading.style.display = 'block';
+                    contentEl.style.display = 'none';
+                    pageInitialized = false;
+                    startInitialLoadingTimeout();
+                }
+                startDataListeners();
+                showPageWhenTransactionsReady();
+            } else if (pageInitialized) {
+                applyFilters();
+            }
+            if (dataSetupComplete && !dataListenersStarted) startDataListeners();
+            if (pageInitialized) {
+                gateEl.style.display = 'none';
+                contentEl.style.display = 'block';
+                if (!dataListenersStarted) startDataListeners();
+            }
+            return true;
+        }
+
+        function stopDataListeners() {
+            [usersListener].forEach(unsubscribe => {
+                if (unsubscribe) {
+                    try { unsubscribe(); } catch (error) {
+                        console.warn('[SalesTx] Could not stop data listener:', error);
+                    }
+                }
+            });
+            usersListener = null;
+            dataListenersStarted = false;
+        }
+
+        function startDataListeners() {
+            if (dataListenersStarted) return;
+            dataListenersStarted = true;
+            setupUsersListener();
+            loadCachedProductMetadata().catch(error =>
+                console.warn('[SalesTx] Could not load cached product metadata:', error.message || error));
+            fetchTransactions(false);
+        }
+
+        function showPageContent() {
+            if (initLoadingTimer) {
+                clearTimeout(initLoadingTimer);
+                initLoadingTimer = null;
+            }
+            initLoading.style.display = 'none';
+            initLoading.classList.remove('timed-out');
+            gateEl.style.display = 'none';
+            contentEl.style.display = 'block';
+            pageInitialized = true;
+        }
+
+        function showPageWhenTransactionsReady() {
+            if (pageInitialized || (!initialTransactionsReady && !initialLoadingTimedOut)) return;
+            applyFilters();
+            showPageContent();
+        }
+
+        function startInitialLoadingTimeout() {
+            if (initLoadingTimer) clearTimeout(initLoadingTimer);
+            initialLoadingTimedOut = false;
+            initLoading.classList.remove('timed-out');
+            initLoadingTimer = setTimeout(() => {
+                initLoadingTimer = null;
+                initialLoadingTimedOut = true;
+                initLoading.classList.add('timed-out');
+                const message = initLoading.querySelector('p');
+                if (message) message.textContent = 'Waiting for Firestore transactions...';
+                if (dataSetupComplete) showPageWhenTransactionsReady();
+            }, 2000);
+        }
+
+        function verifyGetters() {
+            if (!window.DB) return 'window.DB is null.';
+            const required = ['getUsers', 'getSaleTransactions', 'serverTimestamp'];
+            const missing = required.filter(k => typeof window.DB[k] !== 'function');
+            if (missing.length) return 'Missing DB getters: ' + missing.join(', ');
+            return null;
+        }
+
+        // ========== PERMISSIONS ==========
+        function expandCombinedRoles(cfg) {
+            const result = {};
+            Object.keys(cfg || {}).forEach(key => {
+                const value = cfg[key];
+                if (typeof key === 'string' && key.indexOf(',') !== -1) {
+                    key.split(',').map(s => s.trim()).filter(Boolean).forEach(role => { result[role] = JSON.parse(JSON.stringify(value)); });
+                } else result[key] = value;
+            });
+            return result;
+        }
+
+        function resolvePermissions() {
+            if (!menuConfig || !effectiveRole) return null;
+            const bottoms = menuConfig[effectiveRole] || [];
+            for (let i = 0; i < bottoms.length; i++) {
+                const tabs = bottoms[i].tabs || [];
+                for (let j = 0; j < tabs.length; j++) {
+                    if (tabs[j].link === PAGE_LINK) return (tabs[j].permissions && tabs[j].permissions[effectiveRole]) || null;
+                }
+            }
+            return null;
+        }
+
+        function getPageStatus(link) {
+            return (pageStatuses && pageStatuses[link]) || 'active';
+        }
+
+        function showGate(kind, title, message, reason) {
+            if (initLoadingTimer) {
+                clearTimeout(initLoadingTimer);
+                initLoadingTimer = null;
+            }
+            if (initLoading) initLoading.style.display = 'none';
+            if (contentEl) contentEl.style.display = 'none';
+            gateEl.style.display = 'block';
+            const configs = {
+                blocked:     { bg: 'linear-gradient(135deg, #ef4444, #dc2626)', icon: 'fa-ban' },
+                inactive:    { bg: 'linear-gradient(135deg, #6b7280, #4b5563)', icon: 'fa-eye-slash' },
+                maintenance: { bg: 'linear-gradient(135deg, #f59e0b, #d97706)', icon: 'fa-tools' }
+            };
+            const cfg = configs[kind] || configs.blocked;
+            gateIcon.style.background = cfg.bg;
+            gateIcon.innerHTML = '<i class="fas ' + cfg.icon + '"></i>';
+            gateTitle.textContent = title;
+            gateMessage.textContent = message;
+            if (reason) { gateReason.style.display = 'block'; gateReason.innerHTML = reason; }
+            else gateReason.style.display = 'none';
+        }
+
+        function enforceGate() {
+            const status = getPageStatus(PAGE_LINK);
+            if (status === 'blocked') { showGate('blocked', 'Page Blocked', 'This page has been blocked by an administrator.', 'Status: <strong>Blocked</strong>'); return false; }
+            if (status === 'inactive') { showGate('inactive', 'Page Inactive', 'This page is currently inactive.', 'Status: <strong>Inactive</strong>'); return false; }
+            if (status === 'maintenance') { showGate('maintenance', 'Under Maintenance', 'This page is temporarily unavailable.', 'Status: <strong>Maintenance</strong>'); return false; }
+
+            permissions = resolvePermissions();
+            if (!permissions) { showGate('blocked', 'Not in Menu', 'This page is not part of your role\'s menu.', 'Role: <strong>' + escapeHtml(effectiveRole) + '</strong>'); return false; }
+            if (!permissions.view) { showGate('blocked', 'No View Permission', 'Your role does not have view permission for this page.', 'Role: <strong>' + escapeHtml(effectiveRole) + '</strong>'); return false; }
+
+            isReadOnly = !(permissions.add || permissions.update);
+            readonlyBanner.classList.toggle('active', isReadOnly);
+
+            return true;
+        }
+
+        function applyRoleUI() {
+            if (!effectiveRole) return;
+            canSeeAll = MANAGEMENT_ROLES.includes(effectiveRole);
+            canSeeProfit = canSeeAll;
+
+            if (effectiveRole === 'ceo') {
+                roleBadge.innerHTML = '<i class="fas fa-eye"></i> CEO - Read-only';
+                roleBadge.classList.add('badge-readonly');
+            } else if (effectiveRole === 'admin') {
+                roleBadge.classList.remove('badge-readonly');
+                roleBadge.innerHTML = '<i class="fas fa-user-shield"></i> Admin';
+            } else if (effectiveRole === 'project manager') {
+                roleBadge.classList.remove('badge-readonly');
+                roleBadge.innerHTML = '<i class="fas fa-user-tie"></i> Project Manager';
+            } else if (effectiveRole === 'manager') {
+                roleBadge.classList.remove('badge-readonly');
+                roleBadge.innerHTML = '<i class="fas fa-user-cog"></i> Manager';
+            } else if (effectiveRole.includes('sales') || effectiveRole === 'cashier' || effectiveRole === 'accountant') {
+                roleBadge.classList.remove('badge-readonly');
+                roleBadge.innerHTML = '<i class="fas fa-user-tie"></i> ' + escapeHtml(effectiveRole.toUpperCase());
+            } else {
+                roleBadge.classList.remove('badge-readonly');
+                roleBadge.innerHTML = '<i class="fas fa-user"></i> ' + escapeHtml(effectiveRole);
+            }
+
+            if (canSeeProfit) {
+                document.querySelectorAll('.profit-col').forEach(el => el.style.display = 'table-cell');
+                document.querySelectorAll('.cost-col').forEach(el => el.style.display = 'table-cell');
+                statProfitCard.style.display = 'flex';
+                profitRangeFilter.style.display = '';
+            } else {
+                document.querySelectorAll('.profit-col').forEach(el => el.style.display = 'none');
+                document.querySelectorAll('.cost-col').forEach(el => el.style.display = 'none');
+                statProfitCard.style.display = 'none';
+                profitRangeFilter.style.display = 'none';
+            }
+        }
+
+        function updateConnectionStatus(connected) {
+            isConnected = connected;
+            let statusClass = '';
+            let statusMessage;
+            if (connected) {
+                statusClass = 'online';
+                statusMessage = 'Live - synced';
+            } else {
+                statusClass = 'offline';
+                statusMessage = navigator.onLine
+                    ? 'Cached data (manual sync)'
+                    : 'Offline - showing Firestore cache';
+            }
+            cacheStatusEl.textContent = statusMessage;
+            cacheStatusEl.className = 'cache-status ' + statusClass;
+        }
+
+        function setSyncButtonLoading(loading) {
+            isSyncingTransactions = loading;
+            syncIcon.className = loading ? 'fas fa-spinner fa-spin' : 'fas fa-sync-alt';
+            updatePagination();
+        }
+
+        // ========== USERS CACHE ==========
+        function setupUsersListener() {
+            if (usersListener) usersListener();
+            usersListener = window.DB.getUsers().onSnapshot({ includeMetadataChanges: true }, snapshot => {
+                userMap = {};
+                snapshot.forEach(doc => {
+                    const data = doc.data() || {};
+                    userMap[doc.id] = {
+                        name: data.fullName || data.email || 'Unknown',
+                        email: data.email || '',
+                        profilePicture: data.profilePicture || data.profileImage || null,
+                        role: data.role || 'user',
+                        customerType: data.customerType || null
+                    };
+                });
+                applyFilters();
+            }, err => console.warn('[SalesTx] users listener:', err));
+        }
+
+        async function loadCachedProductMetadata() {
+            if (productMetadataLoaded) return;
+            productMetadataLoaded = true;
+            const productQuery = typeof window.DB.getProducts === 'function'
+                ? window.DB.getProducts().get({ source: 'cache' }).catch(error => {
+                    console.warn('[SalesTx] Product cache unavailable for filters:', error.message || error);
+                    return null;
+                })
+                : Promise.resolve(null);
+            const categoryQuery = typeof window.DB.getCategories === 'function'
+                ? window.DB.getCategories().get({ source: 'cache' }).catch(error => {
+                    console.warn('[SalesTx] Category cache unavailable for filters:', error.message || error);
+                    return null;
+                })
+                : Promise.resolve(null);
+            const [productsSnapshot, categoriesSnapshot] = await Promise.all([productQuery, categoryQuery]);
+
+            if (productsSnapshot) {
+                productsSnapshot.forEach(doc => {
+                    cachedProductMetadata[doc.id] = doc.data() || {};
+                });
+            }
+            if (categoriesSnapshot) {
+                categoriesSnapshot.forEach(doc => {
+                    const category = doc.data() || {};
+                    cachedCategoryNames[doc.id] = category.name || category.title || doc.id;
+                });
+            }
+            if (pageInitialized) applyFilters();
+        }
+
+        function getUserAvatar(uid, fallbackName, type) {
+            const u = userMap[uid] || {};
+            const name = u.name || fallbackName || 'User';
+            const initials = getInitials(name);
+            const cls = type === 'customer' ? 'customer-avatar' : (type === 'walkin' ? 'walkin-avatar' : 'staff-avatar');
+
+            if (u.profilePicture) {
+                return `<div class="user-avatar ${cls}"><img src="${escapeHtml(u.profilePicture)}" alt="${escapeHtml(name)}" onerror="this.style.display='none';this.parentNode.textContent='${escapeHtml(initials)}';"></div>`;
+            }
+            return `<div class="user-avatar ${cls}">${escapeHtml(initials)}</div>`;
+        }
+
+        // ========== DAILY TRANSACTIONS ==========
+        function localDateKey(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function getSelectedDateKey() {
+            const date = new Date();
+            if (datePreset.value === 'yesterday') date.setDate(date.getDate() - 1);
+            return datePreset.value === 'custom' ? customDate.value : localDateKey(date);
+        }
+
+        function getSelectedDayBounds() {
+            const dateKey = getSelectedDateKey();
+            const parts = dateKey.split('-').map(Number);
+            const start = new Date(parts[0], parts[1] - 1, parts[2]);
+            const end = new Date(parts[0], parts[1] - 1, parts[2] + 1);
+            return { dateKey, start, end };
+        }
+
+        function getCachedDateRangeBounds() {
+            if (dataMode.value !== 'cached' || cachedDateRange.value === 'all') return null;
+
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            let start = null;
+            let end = null;
+
+            if (cachedDateRange.value === 'today') {
+                start = today;
+                end = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+            } else if (cachedDateRange.value === 'yesterday') {
+                end = today;
+                start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+            } else if (cachedDateRange.value === 'this-week') {
+                start = new Date(today);
+                start.setDate(today.getDate() - ((today.getDay() + 6) % 7));
+                end = new Date(start);
+                end.setDate(start.getDate() + 7);
+            } else if (cachedDateRange.value === 'last-week') {
+                end = new Date(today);
+                end.setDate(today.getDate() - ((today.getDay() + 6) % 7));
+                start = new Date(end);
+                start.setDate(end.getDate() - 7);
+            } else if (cachedDateRange.value === 'this-month') {
+                start = new Date(today.getFullYear(), today.getMonth(), 1);
+                end = new Date(today.getFullYear(), today.getMonth() + 1, 1);
+            } else if (cachedDateRange.value === 'last-month') {
+                start = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+                end = new Date(today.getFullYear(), today.getMonth(), 1);
+            } else if (cachedDateRange.value === 'custom') {
+                const parseDate = value => {
+                    if (!value) return null;
+                    const parts = value.split('-').map(Number);
+                    return new Date(parts[0], parts[1] - 1, parts[2]);
+                };
+                start = parseDate(cachedDateStart.value);
+                const inclusiveEnd = parseDate(cachedDateEnd.value);
+                if (inclusiveEnd) {
+                    end = new Date(inclusiveEnd);
+                    end.setDate(end.getDate() + 1);
+                }
+            }
+
+            return start || end ? { start, end } : null;
+        }
+
+        function getTransactionsCacheKey(dateKey) {
+            const scope = canSeeAll ? 'all' : currentUser.uid;
+            return `sales_tx_daily_cache_${currentUser.uid}_${scope}_${dateKey}`;
+        }
+
+        function readTransactionsCache(dateKey) {
+            try {
+                const cached = localStorage.getItem(getTransactionsCacheKey(dateKey));
+                return cached ? JSON.parse(cached) : null;
+            } catch (error) {
+                console.warn('[SalesTx] Could not read daily transaction cache:', error.message || error);
+                return null;
+            }
+        }
+
+        function readAllCachedTransactions() {
+            const scope = canSeeAll ? 'all' : currentUser.uid;
+            const prefix = `sales_tx_daily_cache_${currentUser.uid}_${scope}_`;
+            const cachedSales = new Map();
+            try {
+                for (let i = 0; i < localStorage.length; i++) {
+                    const key = localStorage.key(i);
+                    if (!key || !key.startsWith(prefix)) continue;
+                    try {
+                        const cached = JSON.parse(localStorage.getItem(key) || '{}');
+                        if (!Array.isArray(cached.sales)) continue;
+                        cached.sales.forEach(sale => {
+                            if (sale && sale.id) cachedSales.set(sale.id, sale);
+                        });
+                    } catch (error) {
+                        console.warn('[SalesTx] Skipping invalid daily cache:', error.message || error);
+                    }
+                }
+            } catch (error) {
+                console.warn('[SalesTx] Could not read all daily transaction caches:', error.message || error);
+            }
+            return Array.from(cachedSales.values())
+                .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+        }
+
+        function writeTransactionsCache(dateKey, sales, hasMore) {
+            try {
+                localStorage.setItem(getTransactionsCacheKey(dateKey), JSON.stringify({
+                    sales: sales.map(sale => {
+                        const copy = Object.assign({}, sale);
+                        if (copy.createdAt && typeof copy.createdAt.toDate === 'function') {
+                            copy.createdAt = copy.createdAt.toDate().toISOString();
+                        } else if (copy.createdAt instanceof Date) {
+                            copy.createdAt = copy.createdAt.toISOString();
+                        }
+                        return copy;
+                    }),
+                    hasMore: !!hasMore
+                }));
+            } catch (error) {
+                console.warn('[SalesTx] Could not save daily transaction cache:', error.message || error);
+            }
+        }
+
+        function buildTransactionsQuery(bounds, cursor) {
+            let query = window.DB.getSaleTransactions()
+                .where('createdAt', '>=', bounds.start)
+                .where('createdAt', '<', bounds.end);
+            if (!canSeeAll) query = query.where('soldByUid', '==', currentUser.uid);
+            query = query.orderBy('createdAt', 'desc')
+                .orderBy(firebase.firestore.FieldPath.documentId(), 'desc');
+            if (cursor) {
+                query = query.startAfter(
+                    firebase.firestore.Timestamp.fromDate(new Date(cursor.createdAt)),
+                    cursor.id
+                );
+            }
+            return query.limit(pageSize);
+        }
+
+        function salesFromSnapshot(snapshot) {
+            return snapshot.docs.map(doc => {
+                const data = doc.data() || {};
+                data.id = doc.id;
+                if (data.createdAt && typeof data.createdAt.toDate === 'function') {
+                    data.createdAt = data.createdAt.toDate().toISOString();
+                } else if (data.createdAt instanceof Date) {
+                    data.createdAt = data.createdAt.toISOString();
+                }
+                return data;
+            });
+        }
+
+        async function fetchTransactions(forceServer) {
+            const requestVersion = ++transactionLoadVersion;
+            if (dataMode.value === 'cached') {
+                isLoadingTransactions = false;
+                setSyncButtonLoading(false);
+                serverSyncedTransactionIds.clear();
+                globalTransactions = readAllCachedTransactions();
+                hasMoreTransactions = false;
+                pageIndex = 0;
+                initialTransactionsReady = true;
+                applyFilters();
+                updateConnectionStatus(false);
+                showPageWhenTransactionsReady();
+                updatePagination();
+                return;
+            }
+            const bounds = getSelectedDayBounds();
+            if (!bounds.dateKey) {
+                showToast('Choose a valid transaction date', 'warning');
+                return;
+            }
+
+            isLoadingTransactions = true;
+            if (forceServer) setSyncButtonLoading(true);
+            try {
+                let cached = readTransactionsCache(bounds.dateKey);
+                if (cached && Array.isArray(cached.sales) && !forceServer) {
+                    globalTransactions = cached.sales;
+                    serverSyncedTransactionIds.clear();
+                    hasMoreTransactions = !!cached.hasMore;
+                    globalTransactions.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+                    initialTransactionsReady = true;
+                    applyFilters();
+                    updateConnectionStatus(false);
+                    showPageWhenTransactionsReady();
+                    isLoadingTransactions = false;
+                    updatePagination();
+                    return;
+                }
+
+                const query = buildTransactionsQuery(bounds, null);
+                let snapshot;
+                let fetchedFromServer = false;
+                try {
+                    snapshot = await query.get({ source: 'server' });
+                    fetchedFromServer = true;
+                    updateConnectionStatus(true);
+                } catch (serverError) {
+                    console.warn('[SalesTx] Server query failed; trying Firestore cache:', serverError.message || serverError);
+                    snapshot = await query.get({ source: 'cache' });
+                    updateConnectionStatus(false);
+                }
+                if (requestVersion !== transactionLoadVersion) return;
+
+                const fetched = salesFromSnapshot(snapshot);
+                if (fetchedFromServer) fetched.forEach(sale => serverSyncedTransactionIds.add(sale.id));
+                const merged = new Map((cached && cached.sales || []).map(sale => [sale.id, sale]));
+                fetched.forEach(sale => merged.set(sale.id, sale));
+                globalTransactions = Array.from(merged.values())
+                    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+                hasMoreTransactions = fetched.length === pageSize;
+                writeTransactionsCache(bounds.dateKey, globalTransactions, hasMoreTransactions);
+                initialTransactionsReady = true;
+                pageIndex = 0;
+                applyFilters();
+                showPageWhenTransactionsReady();
+            } catch (error) {
+                if (requestVersion !== transactionLoadVersion) return;
+                console.error('[SalesTx] Error fetching daily transactions:', error);
+                if (!initialTransactionsReady) showToast('Failed to load transactions: ' + error.message, 'error');
+                initialTransactionsReady = true;
+                updateConnectionStatus(false);
+                applyFilters();
+                showPageWhenTransactionsReady();
+            } finally {
+                if (requestVersion === transactionLoadVersion) {
+                    isLoadingTransactions = false;
+                    if (forceServer) setSyncButtonLoading(false);
+                    updatePagination();
+                }
+            }
+        }
+
+        async function loadNextTransactionPage() {
+            if (dataMode.value === 'cached' || isLoadingTransactions || !hasMoreTransactions) return;
+            const requestVersion = ++transactionLoadVersion;
+            const bounds = getSelectedDayBounds();
+            const cursorSale = globalTransactions[globalTransactions.length - 1];
+            if (!cursorSale) return;
+            isLoadingTransactions = true;
+            nextPageBtn.disabled = true;
+            try {
+                const snapshot = await buildTransactionsQuery(bounds, cursorSale).get({ source: 'server' });
+                if (requestVersion !== transactionLoadVersion) return;
+                const fetched = salesFromSnapshot(snapshot);
+                fetched.forEach(sale => serverSyncedTransactionIds.add(sale.id));
+                const merged = new Map(globalTransactions.map(sale => [sale.id, sale]));
+                fetched.forEach(sale => merged.set(sale.id, sale));
+                globalTransactions = Array.from(merged.values())
+                    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+                hasMoreTransactions = fetched.length === pageSize;
+                writeTransactionsCache(bounds.dateKey, globalTransactions, hasMoreTransactions);
+                applyFilters();
+                if (filteredTransactions.length > (pageIndex + 1) * pageSize) pageIndex++;
+                applyFilters();
+                updateConnectionStatus(true);
+            } catch (error) {
+                console.error('[SalesTx] Could not load next transaction page:', error);
+                showToast('Could not load more transactions: ' + error.message, 'error');
+                updateConnectionStatus(false);
+            } finally {
+                if (requestVersion === transactionLoadVersion) {
+                    isLoadingTransactions = false;
+                    updatePagination();
+                }
+            }
+        }
+
+        function renderStats() {
+            const stats = filteredTransactions.reduce((totals, sale) => {
+                const isAdminSale = sale.saleSource === 'admin_sales';
+                totals.sales += 1;
+                totals.revenue += isAdminSale ? 0 : (Number(sale.total) || 0);
+                totals.adminRevenue += isAdminSale ? (Number(sale.total) || 0) : 0;
+                totals.discount += Number(sale.discount) || 0;
+                totals.items += (sale.items || []).reduce((count, item) => count + (Number(item.quantity) || 1), 0);
+                totals.profit += getSaleProfit(sale);
+                return totals;
+            }, { sales: 0, revenue: 0, adminRevenue: 0, discount: 0, items: 0, profit: 0 });
+
+            statSalesCount.textContent = formatNumber(stats.sales);
+            statRevenue.textContent = formatCurrency(stats.revenue);
+            statAdminRevenue.textContent = formatCurrency(stats.adminRevenue);
+            statDiscount.textContent = formatCurrency(stats.discount);
+            statItems.textContent = formatNumber(stats.items);
+            if (canSeeProfit) {
+                statProfit.textContent = formatCurrency(stats.profit);
+                statProfit.style.color = stats.profit >= 0 ? 'var(--success)' : 'var(--danger)';
+            }
+        }
+
+        function addFilterOption(options, value, label) {
+            if (value === undefined || value === null || String(value).trim() === '') return;
+            const key = String(value);
+            if (!options.has(key)) options.set(key, String(label || value));
+        }
+
+        function collectFieldValues(source, keys) {
+            const values = [];
+            keys.forEach(key => {
+                const value = source && source[key];
+                if (Array.isArray(value)) {
+                    value.forEach(entry => values.push(...collectFieldValues({ value: entry }, ['value'])));
+                } else if (value && typeof value === 'object') {
+                    ['id', 'name', 'label'].forEach(property => {
+                        if (value[property] !== undefined && value[property] !== null) values.push(String(value[property]));
+                    });
+                } else if (value !== undefined && value !== null && String(value).trim()) {
+                    values.push(String(value));
+                }
+            });
+            return Array.from(new Set(values));
+        }
+
+        function populateFilterSelect(select, placeholder, options) {
+            const selectedValue = select.value;
+            select.innerHTML = '';
+            const allOption = document.createElement('option');
+            allOption.value = '';
+            allOption.textContent = placeholder;
+            select.appendChild(allOption);
+            Array.from(options.entries())
+                .sort((a, b) => a[1].localeCompare(b[1]))
+                .forEach(([value, label]) => {
+                    const option = document.createElement('option');
+                    option.value = value;
+                    option.textContent = label;
+                    select.appendChild(option);
+                });
+            if (options.has(selectedValue)) select.value = selectedValue;
+        }
+
+        function populateAdvancedFilterOptions() {
+            const sellers = new Map();
+            const customers = new Map();
+            const networks = new Map();
+            const products = new Map();
+            const categories = new Map();
+            const labels = new Map();
+
+            globalTransactions.forEach(sale => {
+                const sellerValue = sale.soldByUid || sale.soldBy || 'unknown';
+                addFilterOption(sellers, sellerValue, userMap[sale.soldByUid]?.name || sale.soldBy || 'Unknown');
+                const customerValue = sale.customer?.id || sale.customer?.name || 'walkin';
+                addFilterOption(customers, customerValue, sale.customer?.name || 'Walk-in');
+
+                (sale.items || []).forEach(item => {
+                    const product = cachedProductMetadata[item.id] || {};
+                    addFilterOption(networks, item.network, item.network);
+                    addFilterOption(products, item.id || item.name, item.name || item.id);
+
+                    const categoryId = item.categoryId || (item.category && typeof item.category === 'object' && item.category.id) ||
+                        (typeof item.category === 'string' ? item.category : '') || product.categoryId || product.category || '';
+                    const categoryName = item.categoryName || (item.category && typeof item.category === 'object' && item.category.name) ||
+                        product.categoryName || cachedCategoryNames[categoryId] || categoryId;
+                    addFilterOption(categories, categoryId || categoryName, categoryName);
+                    collectFieldValues(item, ['category', 'categoryId', 'categoryName', 'productCategory'])
+                        .forEach(value => addFilterOption(categories, value, value));
+                    collectFieldValues(product, ['category', 'categoryId', 'categoryName', 'productCategory'])
+                        .forEach(value => addFilterOption(categories, value, cachedCategoryNames[value] || value));
+                    collectFieldValues(sale, ['category', 'categoryId', 'categoryName', 'productCategory'])
+                        .forEach(value => addFilterOption(categories, value, value));
+                    collectFieldValues(item, ['label', 'labels', 'tag', 'tags', 'productLabel', 'productLabels'])
+                        .forEach(value => addFilterOption(labels, value, value));
+                    collectFieldValues(product, ['label', 'labels', 'tag', 'tags', 'productLabel', 'productLabels'])
+                        .forEach(value => addFilterOption(labels, value, value));
+                    collectFieldValues(sale, ['label', 'labels', 'tag', 'tags', 'productLabel', 'productLabels'])
+                        .forEach(value => addFilterOption(labels, value, value));
+                });
+            });
+
+            populateFilterSelect(filterSeller, 'All sellers', sellers);
+            populateFilterSelect(filterCustomer, 'All customers', customers);
+            populateFilterSelect(filterNetwork, 'All networks', networks);
+            populateFilterSelect(filterProduct, 'All products', products);
+            populateFilterSelect(filterCategory, 'All categories', categories);
+            populateFilterSelect(filterLabel, 'All labels', labels);
+        }
+
+        function isInNumericRange(value, minInput, maxInput) {
+            const numericValue = Number(value) || 0;
+            const min = minInput.value === '' ? null : Number(minInput.value);
+            const max = maxInput.value === '' ? null : Number(maxInput.value);
+            return (min === null || numericValue >= min) && (max === null || numericValue <= max);
+        }
+
+        function saleMatchesAdvancedFilters(sale) {
+            const saleTypeValue = filterSaleType.value;
+            const sellerValue = filterSeller.value;
+            const customerValue = filterCustomer.value;
+            const networkValue = filterNetwork.value;
+            const productValue = filterProduct.value;
+            const categoryValue = filterCategory.value;
+            const labelValue = filterLabel.value;
+            const items = sale.items || [];
+
+            if (saleTypeValue === 'admin' && sale.saleSource !== 'admin_sales') return false;
+            if (saleTypeValue === 'minor' && sale.saleSource === 'admin_sales') return false;
+            if (sellerValue && sellerValue !== String(sale.soldByUid || sale.soldBy || 'unknown')) return false;
+            if (customerValue && customerValue !== String(sale.customer?.id || sale.customer?.name || 'walkin')) return false;
+            if (networkValue && !items.some(item => String(item.network || '') === networkValue)) return false;
+            if (productValue && !items.some(item => String(item.id || item.name || '') === productValue)) return false;
+            if (categoryValue && !items.some(item =>
+                collectFieldValues(item, ['category', 'categoryId', 'categoryName', 'productCategory'])
+                    .concat(collectFieldValues(cachedProductMetadata[item.id] || {}, ['category', 'categoryId', 'categoryName', 'productCategory']))
+                    .includes(categoryValue)
+            ) && !collectFieldValues(sale, ['category', 'categoryId', 'categoryName', 'productCategory']).includes(categoryValue)) return false;
+            if (labelValue && !items.some(item =>
+                collectFieldValues(item, ['label', 'labels', 'tag', 'tags', 'productLabel', 'productLabels'])
+                    .concat(collectFieldValues(cachedProductMetadata[item.id] || {}, ['label', 'labels', 'tag', 'tags', 'productLabel', 'productLabels']))
+                    .includes(labelValue)
+            ) && !collectFieldValues(sale, ['label', 'labels', 'tag', 'tags', 'productLabel', 'productLabels']).includes(labelValue)) return false;
+            if (!isInNumericRange(sale.total, filterRevenueMin, filterRevenueMax)) return false;
+            if (canSeeProfit && !isInNumericRange(getSaleProfit(sale), filterProfitMin, filterProfitMax)) return false;
+            if (!isInNumericRange(sale.discount, filterDiscountMin, filterDiscountMax)) return false;
+            return true;
+        }
+
+        function applyFilters(resetPage) {
+            const term = (searchInput.value || '').toLowerCase();
+            const cachedDateBounds = getCachedDateRangeBounds();
+            populateAdvancedFilterOptions();
+            filteredTransactions = globalTransactions.filter(sale => {
+                if (cachedDateBounds) {
+                    const saleDate = sale.createdAt?.toDate ? sale.createdAt.toDate() : new Date(sale.createdAt || 0);
+                    if (isNaN(saleDate.getTime()) ||
+                        (cachedDateBounds.start && saleDate < cachedDateBounds.start) ||
+                        (cachedDateBounds.end && saleDate >= cachedDateBounds.end)) return false;
+                }
+                const staffName = userMap[sale.soldByUid]?.name || sale.soldBy || '';
+                const customerName = sale.customer?.name || 'walk-in';
+                const networkStr = sale.items?.map(i => i.network).join(' ') || '';
+                const searchStr = `${customerName} ${staffName} ${networkStr} ${sale.id}`.toLowerCase();
+                if (term && !searchStr.includes(term)) return false;
+                return saleMatchesAdvancedFilters(sale);
+            });
+
+            filteredTransactions.sort((a, b) => {
+                const dateA = a.createdAt?.toDate ? a.createdAt.toDate() : new Date(a.createdAt || 0);
+                const dateB = b.createdAt?.toDate ? b.createdAt.toDate() : new Date(b.createdAt || 0);
+                return dateB - dateA;
+            });
+
+            if (resetPage) pageIndex = 0;
+            renderStats();
+            renderTable();
+        }
+
+        function getSaleSourceBadge(sale) {
+            if (sale.saleSource === 'admin_sales') {
+                return `<span class="badge-source-admin"><i class="fas fa-crown"></i> Admin</span>`;
+            }
+            return `<span class="badge-source-pos"><i class="fas fa-cash-register"></i> Minor</span>`;
+        }
+
+        function renderTable() {
+            tableBody.innerHTML = '';
+            if (filteredTransactions.length === 0) {
+                const message = initialTransactionsReady ? 'No transactions found.' : 'Waiting for Firestore transactions...';
+                tableBody.innerHTML = `<tr><td colspan="${canSeeProfit ? 10 : 8}" style="text-align:center; padding:30px; color:var(--text-muted);">${message}</td></tr>`;
+                visibleTransactions = [];
+                updatePagination();
+                return;
+            }
+
+            const start = dataMode.value === 'cached' ? 0 : pageIndex * pageSize;
+            const end = dataMode.value === 'cached' ? filteredTransactions.length : start + pageSize;
+            visibleTransactions = filteredTransactions.slice(start, end);
+            visibleTransactions.forEach(sale => {
+                const tr = document.createElement('tr');
+                const dateStr = formatDate(sale.createdAt || new Date());
+                const itemCount = sale.items ? sale.items.length : 0;
+
+                // Customer avatar
+                const customerName = sale.customer?.name || 'Walk-in';
+                let customerAvatarHtml;
+                if (sale.customer?.id && sale.customer.id !== 'walkin') {
+                    customerAvatarHtml = getUserAvatar(sale.customer.id, customerName, 'customer');
+                } else {
+                    customerAvatarHtml = `<div class="user-avatar walkin-avatar"><i class="fas fa-user" style="font-size:0.7rem;"></i></div>`;
+                }
+
+                // Staff avatar
+                const staffName = userMap[sale.soldByUid]?.name || sale.soldBy || 'Unknown';
+                const staffAvatarHtml = getUserAvatar(sale.soldByUid, staffName, 'staff');
+
+                // Profit
+                const saleProfit = canSeeProfit ? getSaleProfit(sale) : 0;
+                const profitColor = saleProfit >= 0 ? 'var(--success)' : 'var(--danger)';
+                const saleCost = canSeeProfit ? getSaleCost(sale) : 0;
+                const costHtml = canSeeProfit ? `<td class="cost-col">${formatCurrency(saleCost)}</td>` : '';
+                const profitHtml = canSeeProfit ? `<td class="profit-col" style="color:${profitColor}; font-weight:700;">${formatCurrency(saleProfit)}</td>` : '';
+
+                tr.innerHTML = `
+                    <td style="white-space:nowrap;">${dateStr}</td>
+                    <td>
+                        <span style="font-family:monospace; font-size:0.75rem;">${(sale.id || '').substring(0,8)}...</span>
+                        ${getSaleSourceBadge(sale)}
+                    </td>
+                    <td>
+                        <div class="user-cell">
+                            ${customerAvatarHtml}
+                            <div class="user-details">
+                                <span class="user-name">${escapeHtml(customerName)}</span>
+                                ${sale.customer?.type ? `<span class="user-email" style="text-transform:capitalize;">${escapeHtml(sale.customer.type)}</span>` : ''}
+                            </div>
+                        </div>
+                    </td>
+                    <td>${itemCount} item(s)</td>
+                    <td style="font-weight:700;">${formatCurrency(sale.total || 0)}</td>
+                    ${costHtml}
+                    ${profitHtml}
+                    <td>
+                        <div class="user-cell">
+                            ${staffAvatarHtml}
+                            <div class="user-details">
+                                <span class="user-name">${escapeHtml(staffName)}</span>
+                            </div>
+                        </div>
+                    </td>
+                    <td>${dataMode.value === 'cached' || !serverSyncedTransactionIds.has(sale.id)
+                        ? '<span class="badge-cached"><i class="fas fa-database"></i> Cached</span>'
+                        : '<span class="badge-synced"><i class="fas fa-check-circle"></i> Synced</span>'}</td>
+                    <td><button class="btn-view" data-id="${sale.id}"><i class="fas fa-eye"></i> View</button></td>
+                `;
+                tableBody.appendChild(tr);
+            });
+
+            document.querySelectorAll('.btn-view').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const id = e.currentTarget.dataset.id;
+                    const sale = filteredTransactions.find(s => s.id === id);
+                    if (sale) showReceipt(sale);
+                });
+            });
+            updatePagination();
+        }
+
+        function updatePagination() {
+            const pageCount = Math.max(1, Math.ceil(filteredTransactions.length / pageSize));
+            const cachedMode = dataMode.value === 'cached';
+            const paginationControls = pagination.querySelector('.pagination-controls');
+            const pageSizeSelector = pageSizeSelect.parentElement;
+            pagination.style.display = 'grid';
+            pagination.classList.toggle('cached-mode', cachedMode);
+            paginationControls.style.display = '';
+            pageSizeSelector.style.display = cachedMode ? 'none' : '';
+            [firstPageBtn, previousPageBtn, nextPageBtn, lastPageBtn].forEach(button => {
+                button.style.display = cachedMode ? 'none' : '';
+            });
+            cachedDateRangeField.style.display = cachedMode ? '' : 'none';
+            cachedCustomDateRange.style.display = cachedMode && cachedDateRange.value === 'custom' ? '' : 'none';
+            datePreset.disabled = cachedMode;
+            customDate.disabled = cachedMode;
+            refreshBtn.disabled = cachedMode || isSyncingTransactions;
+            refreshBtn.title = cachedMode
+                ? 'Switch to Live to sync transactions'
+                : 'Check Firestore for new transactions';
+            firstPageBtn.disabled = cachedMode || pageIndex === 0 || isLoadingTransactions;
+            previousPageBtn.disabled = pageIndex === 0 || isLoadingTransactions;
+            nextPageBtn.disabled = isLoadingTransactions ||
+                (pageIndex + 1 >= pageCount && !hasMoreTransactions);
+            lastPageBtn.disabled = cachedMode || isLoadingTransactions ||
+                (pageIndex + 1 >= pageCount && !hasMoreTransactions);
+            if (cachedMode) {
+                pageLabel.textContent = `${formatNumber(filteredTransactions.length)} cached transaction(s)`;
+            } else {
+                const firstVisible = filteredTransactions.length ? pageIndex * pageSize + 1 : 0;
+                const lastVisible = Math.min((pageIndex + 1) * pageSize, filteredTransactions.length);
+                const totalLabel = hasMoreTransactions
+                    ? `at least ${formatNumber(filteredTransactions.length)} loaded`
+                    : `${formatNumber(filteredTransactions.length)} total`;
+                pageLabel.textContent = `Page ${pageIndex + 1} of ${hasMoreTransactions ? '?' : pageCount} (${formatNumber(firstVisible)}-${formatNumber(lastVisible)} of ${totalLabel})`;
+            }
+        }
+
+        async function goToLastPage() {
+            if (dataMode.value === 'cached') return;
+            while (hasMoreTransactions && !isLoadingTransactions) {
+                const previousCount = globalTransactions.length;
+                await loadNextTransactionPage();
+                if (globalTransactions.length <= previousCount) break;
+            }
+            pageIndex = Math.max(0, Math.ceil(filteredTransactions.length / pageSize) - 1);
+            renderTable();
+        }
+
+        function showReceipt(sale) {
+            const modalBody = document.getElementById('receipt-body');
+
+            const staffName = userMap[sale.soldByUid]?.name || sale.soldBy || 'Unknown';
+            const staffAvatarHtml = getUserAvatar(sale.soldByUid, staffName, 'staff');
+            const staffRole = sale.staffRole || userMap[sale.soldByUid]?.role || 'staff';
+
+            const customerName = sale.customer?.name || 'Walk-in Customer';
+            let customerAvatarHtml;
+            if (sale.customer?.id && sale.customer.id !== 'walkin') {
+                customerAvatarHtml = getUserAvatar(sale.customer.id, customerName, 'customer');
+            } else {
+                customerAvatarHtml = `<div class="user-avatar walkin-avatar"><i class="fas fa-user" style="font-size:0.85rem;"></i></div>`;
+            }
+            const customerMeta = sale.customer?.type
+                ? `Type: ${sale.customer.type}${sale.customer.id && sale.customer.id !== 'walkin' ? ' - Registered' : ''}`
+                : 'Walk-in';
+
+            let itemsHtml = '';
+            const totalCost = getSaleCost(sale);
+            const totalProfit = getSaleProfit(sale);
+            if (sale.items) {
+                sale.items.forEach(item => {
+                    const net = (item.network || '').toLowerCase();
+                    const imgSrc = networkImages[net] || networkImages['mtn'];
+                    const netClass = getNetworkClass(net);
+                    const netBadge = netClass ? `<span class="network-badge ${netClass}">${escapeHtml(net)}</span>` : '';
+                    const qty = item.quantity || 1;
+                    const customPrice = item.customPrice || item.price || 0;
+                    const price = item.price || 0;
+                    const itemCost = (Number(item.costPrice) || 0) * qty;
+                    const itemProfit = getItemProfit(item);
+                    const itemDiscount = Number.isFinite(item.discountAmount)
+                        ? item.discountAmount
+                        : Math.max(0, (price - customPrice) * qty);
+                    const isDiscounted = customPrice !== price;
+                    const itemFinancials = canSeeProfit
+                        ? `<div class="item-financials"><span>Cost: ${formatCurrency(itemCost)}</span><span>Profit: ${formatCurrency(itemProfit)}</span><span>Item discount: ${formatCurrency(itemDiscount)}</span></div>`
+                        : `<div class="item-financials"><span>Item discount: ${formatCurrency(itemDiscount)}</span></div>`;
+
+                    itemsHtml += `
+                        <div class="receipt-item">
+                            <div class="item-info">
+                                <div class="product-image-wrap"><img src="${imgSrc}" alt="${net}"></div>
+                                <div class="item-details">
+                                    <div class="item-name">${netBadge} ${escapeHtml(item.name)}</div>
+                                    <div class="item-meta">${qty} x ${formatCurrency(customPrice)}${isDiscounted ? ` (was ${formatCurrency(price)})` : ''}</div>
+                                    ${itemFinancials}
+                                </div>
+                            </div>
+                            <div class="item-total">${formatCurrency(customPrice * qty)}</div>
+                        </div>
+                    `;
+                });
+            }
+
+            const profitRow = canSeeProfit
+                ? `<div class="receipt-row profit"><span>Total Profit:</span> <span>${formatCurrency(totalProfit)}</span></div>`
+                : '';
+            const costRow = canSeeProfit
+                ? `<div class="receipt-row"><span>Total Cost:</span> <span>${formatCurrency(totalCost)}</span></div>`
+                : '';
+
+            const sourceLabel = sale.saleSource === 'admin_sales' ? 'Admin Sales' : 'Minor Sale';
+
+            modalBody.innerHTML = `
+                <div class="receipt-section">
+                    <div class="receipt-row"><span>Sale ID:</span> <strong style="font-family:monospace;font-size:0.82rem;">${escapeHtml(sale.id || 'N/A')}</strong></div>
+                    <div class="receipt-row"><span>Date:</span> <span>${formatDate(sale.createdAt || new Date())}</span></div>
+                    <div class="receipt-row"><span>Source:</span> <span>${sourceLabel}</span></div>
+                </div>
+
+                <div class="detail-person-row">
+                    ${customerAvatarHtml}
+                    <div class="person-info">
+                        <div class="person-label">Customer</div>
+                        <div class="person-name">${escapeHtml(customerName)}</div>
+                        <div class="person-role">${escapeHtml(customerMeta)}</div>
+                    </div>
+                </div>
+
+                <div class="detail-person-row">
+                    ${staffAvatarHtml}
+                    <div class="person-info">
+                        <div class="person-label">Sold By</div>
+                        <div class="person-name">${escapeHtml(staffName)}</div>
+                        <div class="person-role">${escapeHtml(staffRole)}</div>
+                    </div>
+                </div>
+
+                <div style="font-weight:700; margin-bottom:8px; margin-top:15px; display:flex; align-items:center; gap:6px;">
+                    <i class="fas fa-boxes" style="color:var(--primary);"></i> Items Sold
+                </div>
+                <div class="receipt-items">${itemsHtml}</div>
+
+                <div class="receipt-section" style="background:var(--bg-color); padding:12px; border-radius:var(--radius-sm);">
+                    <div class="receipt-row"><span>Subtotal:</span> <span>${formatCurrency(sale.subtotal || 0)}</span></div>
+                    <div class="receipt-row" style="color:var(--info);"><span>Custom Discount:</span> <span>-${formatCurrency(sale.customDiscount || 0)}</span></div>
+                    <div class="receipt-row" style="color:var(--warning);"><span>Volume Discount:</span> <span>-${formatCurrency(sale.volumeDiscount || 0)}</span></div>
+                    <div class="receipt-row" style="color:var(--danger); border-top:1px dashed var(--border-color); padding-top:6px; margin-top:6px;"><span>Total Discount:</span> <span>-${formatCurrency(sale.discount || 0)}</span></div>
+                    <div class="receipt-row total"><span>Total Paid:</span> <span>${formatCurrency(sale.total || 0)}</span></div>
+                    ${costRow}
+                    ${profitRow}
+                </div>
+
+                ${sale.notes ? `<div style="margin-top:15px; font-size:0.82rem; color:var(--text-muted); background:var(--bg-color); padding:10px; border-radius:var(--radius-sm); border:1px dashed var(--border-color);"><i class="fas fa-sticky-note"></i> <strong>Notes:</strong> ${escapeHtml(sale.notes)}</div>` : ''}
+            `;
+
+            document.getElementById('receipt-modal').classList.add('active');
+        }
+
+        // ========== EVENTS ==========
+        function resetFilters() {
+            searchInput.value = '';
+            [filterSaleType, filterSeller, filterCustomer, filterNetwork, filterProduct, filterCategory, filterLabel]
+                .forEach(select => { select.value = ''; });
+            [filterRevenueMin, filterRevenueMax, filterProfitMin, filterProfitMax, filterDiscountMin, filterDiscountMax]
+                .forEach(input => { input.value = ''; });
+            cachedDateRange.value = 'all';
+            cachedDateStart.value = '';
+            cachedDateEnd.value = '';
+            datePreset.value = 'today';
+            customDate.value = localDateKey(new Date());
+            updateTransactionDateControls();
+            transactionLoadVersion++;
+            isLoadingTransactions = false;
+            serverSyncedTransactionIds.clear();
+            globalTransactions = [];
+            filteredTransactions = [];
+            pageIndex = 0;
+            hasMoreTransactions = false;
+            initialTransactionsReady = false;
+            applyFilters();
+            fetchTransactions(false);
+        }
+
+        function updateTransactionDateControls() {
+            const isCustomDate = datePreset.value === 'custom';
+            customDateGroup.style.display = isCustomDate ? '' : 'none';
+            document.querySelector('.sales-header-actions').classList.toggle('custom-date-active', isCustomDate);
+        }
+
+        function setupEvents() {
+            customDate.value = localDateKey(new Date());
+            pageSize = Number(pageSizeSelect.value) || 20;
+            updateTransactionDateControls();
+            updatePagination();
+            searchInput.addEventListener('input', () => applyFilters(true));
+            applyFiltersBtn.addEventListener('click', () => applyFilters(true));
+            resetFiltersBtn.addEventListener('click', resetFilters);
+            dataMode.addEventListener('change', () => {
+                transactionLoadVersion++;
+                isLoadingTransactions = false;
+                serverSyncedTransactionIds.clear();
+                setSyncButtonLoading(false);
+                globalTransactions = [];
+                filteredTransactions = [];
+                pageIndex = 0;
+                hasMoreTransactions = false;
+                initialTransactionsReady = false;
+                applyFilters();
+                fetchTransactions(false);
+            });
+            datePreset.addEventListener('change', () => {
+                transactionLoadVersion++;
+                isLoadingTransactions = false;
+                serverSyncedTransactionIds.clear();
+                setSyncButtonLoading(false);
+                updateTransactionDateControls();
+                globalTransactions = [];
+                filteredTransactions = [];
+                pageIndex = 0;
+                hasMoreTransactions = false;
+                initialTransactionsReady = false;
+                applyFilters();
+                fetchTransactions(false);
+            });
+            cachedDateRange.addEventListener('change', () => applyFilters(true));
+            [cachedDateStart, cachedDateEnd].forEach(input =>
+                input.addEventListener('change', () => applyFilters(true)));
+            customDate.addEventListener('change', () => {
+                if (!customDate.value) return;
+                transactionLoadVersion++;
+                isLoadingTransactions = false;
+                serverSyncedTransactionIds.clear();
+                setSyncButtonLoading(false);
+                globalTransactions = [];
+                filteredTransactions = [];
+                pageIndex = 0;
+                hasMoreTransactions = false;
+                initialTransactionsReady = false;
+                applyFilters();
+                fetchTransactions(false);
+            });
+            refreshBtn.addEventListener('click', () => fetchTransactions(true));
+            pageSizeSelect.addEventListener('change', () => {
+                pageSize = Number(pageSizeSelect.value) || 20;
+                pageIndex = 0;
+                fetchTransactions(false);
+            });
+            [filterSaleType, filterSeller, filterCustomer, filterNetwork, filterProduct, filterCategory, filterLabel]
+                .forEach(select => select.addEventListener('change', () => applyFilters(true)));
+            [filterRevenueMin, filterRevenueMax, filterProfitMin, filterProfitMax, filterDiscountMin, filterDiscountMax]
+                .forEach(input => input.addEventListener('input', () => applyFilters(true)));
+            firstPageBtn.addEventListener('click', () => {
+                pageIndex = 0;
+                renderTable();
+            });
+            previousPageBtn.addEventListener('click', () => {
+                if (pageIndex === 0) return;
+                pageIndex--;
+                renderTable();
+            });
+            nextPageBtn.addEventListener('click', () => {
+                const pageCount = Math.ceil(filteredTransactions.length / pageSize);
+                if (pageIndex + 1 < pageCount) {
+                    pageIndex++;
+                    renderTable();
+                    return;
+                }
+                loadNextTransactionPage();
+            });
+            lastPageBtn.addEventListener('click', goToLastPage);
+
+            document.getElementById('close-receipt-modal').addEventListener('click', () => {
+                document.getElementById('receipt-modal').classList.remove('active');
+            });
+            document.getElementById('receipt-modal').addEventListener('click', (e) => {
+                if (e.target.id === 'receipt-modal') {
+                    document.getElementById('receipt-modal').classList.remove('active');
+                }
+            });
+
+            window.addEventListener('online', () => {
+                updateConnectionStatus(false);
+                if (currentUser) {
+                    syncAccessFromServer(currentUser).catch(error =>
+                        console.warn('[SalesTx] Reconnect access sync failed:', error));
+                }
+            });
+            window.addEventListener('offline', () => updateConnectionStatus(false));
+            window.addEventListener('beforeunload', stopDataListeners);
+        }
+
+        // ========== INIT ==========
+        async function initApp() {
+            initLoading.style.display = 'block';
+            initLoading.classList.remove('timed-out');
+            clearLegacySalesTransactionsCache();
+            startInitialLoadingTimeout();
+            const ready = await waitForReady(15000);
+            if (!ready) { showGate('blocked', 'Firebase Not Ready', 'The application could not initialize in time.', null); return; }
+
+            const getterError = verifyGetters();
+            if (getterError) { showGate('blocked', 'DB Not Ready', getterError, null); return; }
+
+            updateConnectionStatus(navigator.onLine);
+
+            window.firebaseAuth.onAuthStateChanged(async (user) => {
+                if (!user) { window.location.href = 'login.html'; return; }
+                currentUser = user;
+
+                try {
+                    const authData = JSON.parse(localStorage.getItem('authData') || '{}');
+                    currentSection = authData.section || 'general';
+                } catch (error) { currentSection = 'general'; }
+
+                currentSectionRoleKey = currentSection.toString().replace(/\s+/g, '').replace(/[^\w]/g, '').toLowerCase() + 'role';
+
+                const hasAccessCache = await hydrateFirestoreAccessCache(user.uid);
+                if (hasAccessCache) {
+                    applyCurrentStaff(currentStaff);
+                    if (!enforceGate()) return;
+                } else {
+                    const accessReady = await syncAccessFromServer(user);
+                    if (!accessReady) {
+                        if (gateEl.style.display !== 'block') {
+                            showGate('blocked', 'Access Unavailable',
+                                'Your access settings could not be loaded. Reconnect and try again.', null);
+                        }
+                        return;
+                    }
+                }
+
+                applyRoleUI();
+                initLoading.querySelector('p').textContent = 'Loading Firestore transactions...';
+                setupEvents();
+                updateConnectionStatus(false);
+                dataSetupComplete = true;
+                startDataListeners();
+                showPageWhenTransactionsReady();
+
+                if (hasAccessCache) {
+                    syncAccessFromServer(user).catch(error =>
+                        console.warn('[SalesTx] Background access sync failed:', error));
+                }
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', initApp);
+    })();
+    </script>
+</body>
+</html>

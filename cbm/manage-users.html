@@ -1,0 +1,1515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Management</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+    .um-container { max-width: 1400px; margin: 0 auto; padding: 20px; animation: umFade .5s ease; }
+    @keyframes umFade { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+
+    .um-header { background: linear-gradient(135deg, #7f1d1d 0%, #b91c1c 100%); border-radius: 16px; padding: 24px 28px; color: #fff; margin-bottom: 22px; position: relative; overflow: hidden; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .um-header::before { content: ''; position: absolute; top: -60%; right: -10%; width: 340px; height: 340px; background: radial-gradient(circle, rgba(254,202,202,.15), transparent 70%); border-radius: 50%; pointer-events: none; }
+    .um-header .um-title { position: relative; z-index: 1; }
+    .um-header .um-title h1 { margin: 0; font-size: 1.35rem; font-weight: 800; letter-spacing: -.3px; }
+    .um-header .um-title p { margin: 4px 0 0; opacity: .78; font-size: .82rem; }
+    .um-header .um-refresh { position: relative; z-index: 1; background: rgba(255,255,255,.12); color: #fff; border: 1px solid rgba(255,255,255,.18); padding: 9px 20px; border-radius: 10px; font-weight: 700; font-size: .82rem; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: all .25s ease; font-family: inherit; }
+    .um-header .um-refresh:hover:not(:disabled) { background: rgba(255,255,255,.22); transform: translateY(-1px); }
+    .um-header .um-refresh:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .um-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 22px; }
+    .um-stat { background: var(--card-bg); border-radius: 14px; padding: 18px 20px; border: 1px solid var(--border-color); box-shadow: var(--shadow); display: flex; align-items: center; gap: 14px; transition: all .25s ease; }
+    .um-stat:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(0,0,0,.08); }
+    .um-stat .um-stat-icon { width: 46px; height: 46px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; color: #fff; flex-shrink: 0; }
+    .um-stat .um-stat-icon.blue { background: linear-gradient(135deg, #dc2626, #7f1d1d); }
+    .um-stat .um-stat-icon.green { background: linear-gradient(135deg, #2ecc71, #27ae60); }
+    .um-stat .um-stat-icon.orange { background: linear-gradient(135deg, #f39c12, #d68910); }
+    .um-stat .um-stat-icon.purple { background: linear-gradient(135deg, #9b59b6, #8e44ad); }
+    .um-stat .um-stat-info { display: flex; flex-direction: column; }
+    .um-stat .um-stat-number { font-size: 1.5rem; font-weight: 800; color: var(--text-color); line-height: 1; }
+    .um-stat .um-stat-label { font-size: .72rem; color: var(--text-muted); margin-top: 4px; text-transform: uppercase; letter-spacing: .8px; font-weight: 700; }
+
+    .um-filter-bar { background: var(--card-bg); border-radius: 14px; padding: 16px 18px; margin-bottom: 20px; border: 1px solid var(--border-color); box-shadow: var(--shadow); display: grid; grid-template-columns: 2fr 1fr 1fr auto auto; gap: 12px; align-items: end; }
+    .um-filter-bar .um-field { display: flex; flex-direction: column; min-width: 0; }
+    .um-filter-bar .um-field label { font-size: .7rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: .8px; margin-bottom: 6px; }
+    .um-filter-bar .um-field input, .um-filter-bar .um-field select { padding: 10px 14px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--input-bg); color: #000; font-size: .88rem; box-sizing: border-box; font-family: inherit; transition: all .2s ease; }
+    .um-filter-bar .um-field input:focus, .um-filter-bar .um-field select:focus { outline: none; border-color: #dc2626; box-shadow: 0 0 0 3px rgba(220,38,38,.1); }
+    .um-filter-bar .um-search-wrap { position: relative; }
+    .um-filter-bar .um-search-wrap i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: .85rem; pointer-events: none; }
+    .um-filter-bar .um-search-wrap input { padding-left: 38px; width: 100%; }
+    .um-btn-filter, .um-btn-reset { padding: 10px 20px; border: none; border-radius: 10px; font-weight: 700; font-size: .82rem; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all .25s ease; font-family: inherit; white-space: nowrap; }
+    .um-btn-filter { background: linear-gradient(135deg, #dc2626, #7f1d1d); color: #fff; box-shadow: 0 6px 18px rgba(220,38,38,.3); }
+    .um-btn-filter:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(220,38,38,.45); }
+    .um-btn-reset { background: var(--bg-color); color: var(--text-color); border: 1px solid var(--border-color); }
+    .um-btn-reset:hover { background: var(--border-color); }
+
+    .um-table-card { background: var(--card-bg); border-radius: 14px; border: 1px solid var(--border-color); box-shadow: var(--shadow); overflow: hidden; }
+    .um-table-card .um-table-header { padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; border-bottom: 1px solid var(--border-color); }
+    .um-table-card .um-table-header h3 { font-size: 1rem; font-weight: 700; margin: 0; display: flex; align-items: center; gap: 8px; color: var(--text-color); }
+    .um-table-card .um-table-header h3 i { color: #dc2626; }
+    .um-table-card .um-table-header .um-count { font-size: .78rem; color: var(--text-muted); font-weight: 600; padding: 4px 12px; background: rgba(220,38,38,.08); border-radius: 10px; }
+    .um-table-wrap { overflow-x: auto; max-height: 68vh; overflow-y: auto; }
+    .um-table { width: 100%; border-collapse: collapse; font-size: .86rem; }
+    .um-table th { background: var(--table-header-bg); text-align: left; padding: 12px 16px; font-weight: 800; font-size: .7rem; text-transform: uppercase; letter-spacing: .8px; color: var(--text-color); position: sticky; top: 0; z-index: 5; border-bottom: 2px solid var(--border-color); white-space: nowrap; }
+    .um-table td { padding: 12px 16px; border-bottom: 1px solid var(--border-color); vertical-align: middle; color: var(--text-color); }
+    .um-table tbody tr { transition: background .2s ease; }
+    .um-table tbody tr:hover { background: var(--table-hover-bg); }
+    .um-table tbody tr:last-child td { border-bottom: none; }
+
+    .um-user-cell { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .um-avatar { width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: .9rem; color: #fff; overflow: hidden; flex-shrink: 0; border: 2px solid rgba(255,255,255,.7); box-shadow: 0 3px 10px rgba(0,0,0,.08); background: linear-gradient(135deg, #dc2626, #7f1d1d); }
+    .um-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .um-avatar .um-avatar-initials { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; }
+    .um-user-details { display: flex; flex-direction: column; min-width: 0; }
+    .um-user-name { font-weight: 700; font-size: .9rem; color: var(--text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
+    .um-user-email { font-size: .75rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
+    .um-user-phone { font-size: .72rem; color: var(--text-muted); margin-top: 2px; }
+
+    .um-badge { display: inline-block; padding: 4px 10px; border-radius: 12px; font-size: .68rem; font-weight: 700; text-transform: capitalize; letter-spacing: .3px; white-space: nowrap; }
+    .um-badge.role-admin { background: rgba(231,76,60,.12); color: #e74c3c; }
+    .um-badge.role-accountant { background: rgba(52,152,219,.12); color: #3498db; }
+    .um-badge.role-sales-manager { background: rgba(220,38,38,.12); color: #dc2626; }
+    .um-badge.role-general-manager { background: rgba(155,89,182,.14); color: #9b59b6; }
+    .um-badge.role-manager { background: rgba(52,152,219,.12); color: #3498db; }
+    .um-badge.role-ceo { background: rgba(241,196,15,.14); color: #b45309; }
+    .um-badge.role-project-manager { background: rgba(26,188,156,.14); color: #1abc9c; }
+    .um-badge.role-project-viewer { background: rgba(149,165,166,.14); color: #7f8c8d; }
+    .um-badge.role-customer { background: rgba(241,196,15,.14); color: #f1c40f; }
+    .um-badge.role-user { background: rgba(149,165,166,.14); color: #7f8c8d; }
+    .um-badge.status-active { background: rgba(46,204,113,.14); color: #2ecc71; }
+    .um-badge.status-inactive { background: rgba(149,165,166,.14); color: #7f8c8d; }
+    .um-badge.status-suspended { background: rgba(231,76,60,.14); color: #e74c3c; }
+    .um-badge.section-role { background: rgba(67,56,202,.12); color: #4338ca; }
+    .um-badge.sections { background: rgba(14,165,233,.12); color: #0284c7; }
+    .um-badge.selected-section { background: rgba(16,185,129,.12); color: #059669; }
+
+    .um-actions { display: flex; gap: 6px; justify-content: center; }
+    .um-btn-icon { padding: 7px 12px; border: none; border-radius: 8px; cursor: pointer; font-size: .78rem; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; transition: all .2s ease; font-family: inherit; background: rgba(220,38,38,.1); color: #dc2626; }
+    .um-btn-icon:hover:not(:disabled) { background: #dc2626; color: #fff; transform: translateY(-1px); }
+    .um-btn-icon:disabled { opacity: 0.4; cursor: not-allowed; background: rgba(107,114,128,.1); color: var(--text-muted); transform: none; }
+
+    .um-empty { padding: 60px 20px; text-align: center; color: var(--text-muted); }
+    .um-empty i { font-size: 3rem; display: block; margin-bottom: 12px; opacity: .35; }
+    .um-empty h3 { color: var(--text-color); font-weight: 700; margin: 0 0 6px; }
+    .um-empty p { margin: 0; font-size: .88rem; }
+
+    .um-modal { display: none; position: fixed; inset: 0; background: rgba(28,2,2,.55); backdrop-filter: blur(6px); z-index: 9998; justify-content: center; align-items: center; padding: 20px; }
+    .um-modal.active { display: flex; }
+    .um-modal-content { background: var(--card-bg); border-radius: 18px; width: 100%; max-width: 620px; max-height: 92vh; overflow-y: auto; box-shadow: 0 30px 80px rgba(0,0,0,.35); animation: umModalIn .3s cubic-bezier(.34,1.56,.64,1); }
+    @keyframes umModalIn { from { opacity: 0; transform: scale(.94) translateY(16px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+    .um-modal-content::-webkit-scrollbar { width: 6px; }
+    .um-modal-content::-webkit-scrollbar-thumb { background: rgba(220,38,38,.3); border-radius: 4px; }
+
+    .um-modal-header { padding: 20px 24px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; background: var(--card-bg); z-index: 2; border-radius: 18px 18px 0 0; }
+    .um-modal-header h2 { margin: 0; font-size: 1.05rem; font-weight: 800; display: flex; align-items: center; gap: 10px; }
+    .um-modal-header h2 i { color: #dc2626; }
+    .um-modal-close { background: rgba(0,0,0,.05); border: none; width: 34px; height: 34px; border-radius: 50%; font-size: 1.1rem; cursor: pointer; color: var(--text-muted); display: flex; align-items: center; justify-content: center; transition: all .25s ease; }
+    .um-modal-close:hover { background: rgba(231,76,60,.1); color: #e74c3c; transform: rotate(90deg); }
+
+    .um-modal-body { padding: 22px 24px; }
+    .um-modal-footer { padding: 16px 24px; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; gap: 10px; position: sticky; bottom: 0; background: var(--card-bg); border-radius: 0 0 18px 18px; flex-wrap: wrap; }
+
+    .um-user-summary { display: flex; align-items: center; gap: 16px; padding: 16px; margin-bottom: 20px; background: linear-gradient(135deg, rgba(220,38,38,.05), rgba(127,29,29,.05)); border: 1px solid rgba(220,38,38,.12); border-radius: 14px; }
+    .um-avatar-lg { width: 64px; height: 64px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.3rem; color: #fff; overflow: hidden; flex-shrink: 0; background: linear-gradient(135deg, #dc2626, #7f1d1d); border: 3px solid #fff; box-shadow: 0 4px 14px rgba(220,38,38,.28); }
+    .um-avatar-lg img { width: 100%; height: 100%; object-fit: cover; }
+    .um-user-summary .um-user-summary-info { min-width: 0; }
+    .um-user-summary .um-user-summary-info h3 { margin: 0 0 4px; font-size: 1rem; font-weight: 800; color: var(--text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .um-user-summary .um-user-summary-info p { margin: 0; font-size: .8rem; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .um-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .um-form-group { margin-bottom: 14px; }
+    .um-form-group label { display: block; font-size: .72rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: .8px; margin-bottom: 6px; }
+    .um-form-group input, .um-form-group select, .um-form-group textarea { width: 100%; padding: 11px 14px; border: 1.5px solid var(--border-color); border-radius: 10px; background: var(--input-bg); color: var(--text-color); font-size: .88rem; box-sizing: border-box; font-family: inherit; transition: all .2s ease; }
+    .um-form-group input:focus, .um-form-group select:focus, .um-form-group textarea:focus { outline: none; border-color: #dc2626; box-shadow: 0 0 0 3px rgba(220,38,38,.1); }
+    .um-form-group input:disabled, .um-form-group select:disabled, .um-form-group textarea:disabled { background: var(--bg-color); color: var(--text-muted); cursor: not-allowed; opacity: .7; }
+    .um-form-group .um-readonly { padding: 11px 14px; background: var(--bg-color); border: 1.5px dashed var(--border-color); border-radius: 10px; color: var(--text-muted); font-size: .88rem; font-style: italic; }
+    .um-form-group .um-hint { font-size: .72rem; color: var(--text-muted); margin-top: 5px; font-style: italic; }
+
+    .um-sections-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; margin-top: 6px; }
+    .um-section-chip { display: flex; align-items: center; gap: 6px; padding: 7px 12px; border: 1.5px solid var(--border-color); border-radius: 8px; cursor: pointer; font-size: .78rem; transition: all .2s ease; background: var(--card-bg); user-select: none; }
+    .um-section-chip:hover { border-color: #dc2626; background: rgba(220,38,38,.04); }
+    .um-section-chip.checked { border-color: #dc2626; background: rgba(220,38,38,.08); font-weight: 700; }
+    .um-section-chip.disabled { opacity: .7; cursor: not-allowed; background: var(--bg-color); }
+    .um-section-chip input { accent-color: #dc2626; cursor: pointer; }
+
+    .um-btn { padding: 11px 22px; border: none; border-radius: 10px; font-weight: 700; font-size: .85rem; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: all .25s ease; font-family: inherit; white-space: nowrap; }
+    .um-btn-primary { background: linear-gradient(135deg, #dc2626, #7f1d1d); color: #fff; box-shadow: 0 6px 18px rgba(220,38,38,.3); }
+    .um-btn-primary:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(220,38,38,.45); }
+    .um-btn-primary:disabled { opacity: .5; cursor: not-allowed; transform: none; box-shadow: none; }
+    .um-btn-secondary { background: var(--bg-color); color: var(--text-color); border: 1px solid var(--border-color); }
+    .um-btn-secondary:hover { background: var(--border-color); }
+
+    .um-toast { position: fixed; bottom: 30px; right: 20px; padding: 14px 20px; border-radius: 12px; color: #fff; z-index: 9999; opacity: 0; transform: translateY(20px); transition: all .3s ease; max-width: 380px; box-shadow: 0 12px 40px rgba(0,0,0,.2); font-weight: 600; display: flex; align-items: center; gap: 10px; font-size: .88rem; }
+    .um-toast.show { opacity: 1; transform: translateY(0); }
+    .um-toast.success { background: linear-gradient(135deg, #2ecc71, #27ae60); }
+    .um-toast.error { background: linear-gradient(135deg, #e74c3c, #c0392b); }
+    .um-toast.warning { background: linear-gradient(135deg, #f39c12, #d68910); }
+    .um-toast.info { background: linear-gradient(135deg, #3498db, #2980b9); }
+
+    .um-gate { max-width: 620px; margin: 60px auto; text-align: center; background: var(--card-bg); border-radius: 20px; padding: 44px 32px; box-shadow: var(--shadow); border: 1px solid var(--border-color); }
+    .um-gate .um-gate-icon { width: 96px; height: 96px; border-radius: 50%; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center; font-size: 2.4rem; color: #fff; }
+    .um-gate h2 { margin: 0 0 8px; font-size: 1.3rem; font-weight: 800; color: var(--text-color); }
+    .um-gate p { margin: 0 0 20px; color: var(--text-muted); font-size: .9rem; line-height: 1.6; }
+    .um-gate .um-gate-reason { padding: 12px 16px; border-radius: 10px; background: rgba(220,38,38,.06); border-left: 4px solid #dc2626; text-align: left; font-size: .82rem; color: var(--text-color); margin-bottom: 20px; }
+
+    .um-readonly-banner { background: linear-gradient(135deg, rgba(243,156,18,.12), rgba(217,119,6,.12)); border: 1px solid rgba(243,156,18,.3); border-left: 4px solid var(--warning); color: var(--text-color); padding: 14px 18px; border-radius: 12px; margin-bottom: 20px; display: none; align-items: center; gap: 12px; font-size: .88rem; }
+    .um-readonly-banner.active { display: flex; }
+    .um-readonly-banner i { color: var(--warning); font-size: 1.3rem; flex-shrink: 0; }
+
+    @media (max-width: 1024px) {
+        .um-filter-bar { grid-template-columns: 1fr 1fr; }
+        .um-filter-bar .um-btn-filter, .um-filter-bar .um-btn-reset { width: 100%; justify-content: center; }
+    }
+    @media (max-width: 768px) {
+        .um-container { padding: 12px; }
+        .um-header { padding: 18px 20px; }
+        .um-header .um-title h1 { font-size: 1.1rem; }
+        .um-stats { grid-template-columns: 1fr 1fr; }
+        .um-filter-bar { grid-template-columns: 1fr; padding: 14px; }
+        .um-table { font-size: .78rem; }
+        .um-table th, .um-table td { padding: 10px 12px; }
+        .um-user-name { max-width: 160px; }
+        .um-user-email { max-width: 160px; }
+        .um-modal-body { padding: 18px; }
+        .um-modal-header, .um-modal-footer { padding: 16px 18px; }
+        .um-form-row { grid-template-columns: 1fr; }
+        .um-modal-footer { flex-direction: column-reverse; }
+        .um-modal-footer .um-btn { width: 100%; justify-content: center; }
+    }
+    @media (max-width: 480px) {
+        .um-stats { grid-template-columns: 1fr; }
+    }
+</style>
+</head>
+<body>
+    <div class="app-container" id="app-container">
+        <main class="main-content">
+            <div class="um-container" id="um-main-container">
+
+                <div id="um-init-loading" class="um-gate">
+                    <div class="um-gate-icon" style="background: linear-gradient(135deg, #dc2626, #7f1d1d);">
+                        <i class="fas fa-spinner fa-spin"></i>
+                    </div>
+                    <h2>Loading...</h2>
+                    <p>Checking permissions and page status</p>
+                </div>
+
+                <div id="um-gate" class="um-gate" style="display: none;">
+                    <div class="um-gate-icon" id="um-gate-icon"></div>
+                    <h2 id="um-gate-title"></h2>
+                    <p id="um-gate-message"></p>
+                    <div class="um-gate-reason" id="um-gate-reason" style="display: none;"></div>
+                    <a href="dashboard-menu.html" class="um-btn um-btn-primary" style="display: inline-flex;">
+                        <i class="fas fa-arrow-left"></i> Back to Dashboard
+                    </a>
+                </div>
+
+                <div id="um-content" style="display: none;">
+
+                    <div class="um-header">
+                        <div class="um-title">
+                            <h1><i class="fas fa-users-cog"></i> User Management</h1>
+                            <p id="um-header-subtitle">Manage users, roles, and section access</p>
+                        </div>
+                        <button id="refresh-users" class="um-refresh">
+                            <i class="fas fa-sync-alt"></i> Refresh
+                        </button>
+                    </div>
+
+                    <div class="um-readonly-banner" id="um-readonly-banner">
+                        <i class="fas fa-eye"></i>
+                        <div>
+                            <strong>Read-only mode.</strong>
+                            Your role has view permission only. You can inspect users but cannot modify them.
+                        </div>
+                    </div>
+
+                    <div class="um-stats">
+                        <div class="um-stat">
+                            <div class="um-stat-icon blue"><i class="fas fa-users"></i></div>
+                            <div class="um-stat-info">
+                                <div class="um-stat-number" id="total-users">0</div>
+                                <div class="um-stat-label">Total Users</div>
+                            </div>
+                        </div>
+                        <div class="um-stat">
+                            <div class="um-stat-icon green"><i class="fas fa-user-check"></i></div>
+                            <div class="um-stat-info">
+                                <div class="um-stat-number" id="active-users">0</div>
+                                <div class="um-stat-label">Active Users</div>
+                            </div>
+                        </div>
+                        <div class="um-stat">
+                            <div class="um-stat-icon orange"><i class="fas fa-user"></i></div>
+                            <div class="um-stat-info">
+                                <div class="um-stat-number" id="user-role-count">0</div>
+                                <div class="um-stat-label">Regular Users</div>
+                            </div>
+                        </div>
+                        <div class="um-stat">
+                            <div class="um-stat-icon purple"><i class="fas fa-user-tie"></i></div>
+                            <div class="um-stat-info">
+                                <div class="um-stat-number" id="manager-role-count">0</div>
+                                <div class="um-stat-label">Managers</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="um-filter-bar">
+                        <div class="um-field">
+                            <label for="search-users">Search</label>
+                            <div class="um-search-wrap">
+                                <i class="fas fa-search"></i>
+                                <input type="text" id="search-users" placeholder="Name, email, phone...">
+                            </div>
+                        </div>
+                        <div class="um-field">
+                            <label for="filter-role">Role</label>
+                            <select id="filter-role">
+                                <option value="all">All Roles</option>
+                            </select>
+                        </div>
+                        <div class="um-field">
+                            <label for="filter-status">Status</label>
+                            <select id="filter-status">
+                                <option value="all">All Statuses</option>
+                                <option value="active">Active</option>
+                                <option value="inactive">Inactive</option>
+                                <option value="suspended">Suspended</option>
+                            </select>
+                        </div>
+                        <button id="apply-filters" class="um-btn-filter"><i class="fas fa-filter"></i> Apply</button>
+                        <button id="reset-filters" class="um-btn-reset"><i class="fas fa-redo"></i> Reset</button>
+                    </div>
+
+                    <div class="um-table-card">
+                        <div class="um-table-header">
+                            <h3><i class="fas fa-list"></i> Users List</h3>
+                            <span class="um-count" id="users-count">Showing 0 users</span>
+                        </div>
+                        <div class="um-table-wrap">
+                            <table class="um-table">
+                                <thead>
+                                    <tr>
+                                        <th>User</th>
+                                        <th>Role</th>
+                                        <th>Section Role</th>
+                                        <th>Selected Section</th>
+                                        <th>Sections</th>
+                                        <th>Status</th>
+                                        <th>Created</th>
+                                        <th style="text-align:center;">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="users-data">
+                                    <tr>
+                                        <td colspan="8">
+                                            <div class="um-empty">
+                                                <i class="fas fa-spinner fa-spin"></i>
+                                                <p>Loading users...</p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="edit-user-modal" class="um-modal">
+        <div class="um-modal-content">
+            <div class="um-modal-header">
+                <h2><i class="fas fa-user-edit"></i> Edit User</h2>
+                <button class="um-modal-close" id="close-edit-user-modal" aria-label="Close">X</button>
+            </div>
+            <div class="um-modal-body">
+                <div class="um-user-summary">
+                    <div class="um-avatar-lg" id="edit-user-avatar">U</div>
+                    <div class="um-user-summary-info">
+                        <h3 id="edit-user-name">User Name</h3>
+                        <p id="edit-user-email">user@example.com</p>
+                    </div>
+                </div>
+
+                <form id="edit-user-form">
+                    <input type="hidden" id="edit-user-id">
+
+                    <div class="um-form-row">
+                        <div class="um-form-group">
+                            <label for="edit-fullName">Full Name *</label>
+                            <input type="text" id="edit-fullName" required>
+                        </div>
+                        <div class="um-form-group">
+                            <label for="edit-phone">Phone Number *</label>
+                            <input type="tel" id="edit-phone" required>
+                        </div>
+                    </div>
+
+                    <div class="um-form-group">
+                        <label>Email Address</label>
+                        <div class="um-readonly" id="edit-email-display">user@example.com</div>
+                    </div>
+
+                    <div class="um-form-group">
+                        <label for="edit-address">Address</label>
+                        <textarea id="edit-address" rows="3"></textarea>
+                    </div>
+
+                    <div class="um-form-row">
+                        <div class="um-form-group">
+                            <label for="edit-city">City</label>
+                            <input type="text" id="edit-city">
+                        </div>
+                        <div class="um-form-group">
+                            <label for="edit-state">State</label>
+                            <input type="text" id="edit-state">
+                        </div>
+                    </div>
+
+                    <div class="um-form-row">
+                        <div class="um-form-group">
+                            <label>Project</label>
+                            <div class="um-readonly" id="edit-project-display">-</div>
+                        </div>
+                        <div class="um-form-group">
+                            <label>Selected Section</label>
+                            <div class="um-readonly" id="edit-selected-section-display">-</div>
+                        </div>
+                    </div>
+
+                    <div class="um-form-row">
+                        <div class="um-form-group">
+                            <label for="edit-role">Role</label>
+                            <select id="edit-role" disabled></select>
+                            <div class="um-hint" id="edit-role-lock-hint"><i class="fas fa-lock"></i> Role is locked and cannot be changed.</div>
+                        </div>
+                        <div class="um-form-group">
+                            <label for="edit-section-role">Section Role</label>
+                            <select id="edit-section-role" disabled>
+                                <option value="user">User</option>
+                                <option value="sales manager">Sales Manager</option>
+                                <option value="accountant">Accountant</option>
+                                <option value="cashier">Cashier</option>
+                                <option value="manager">Manager</option>
+                            </select>
+                            <div class="um-hint">Key: <code id="edit-section-role-key">generalrole</code> - <i class="fas fa-lock"></i> Locked</div>
+                        </div>
+                    </div>
+
+                    <div class="um-form-group">
+                        <label for="edit-status">Status *</label>
+                        <select id="edit-status" required>
+                            <option value="active">Active</option>
+                            <option value="inactive">Inactive</option>
+                            <option value="suspended">Suspended</option>
+                        </select>
+                    </div>
+
+                    <div class="um-form-group">
+                        <label>Section Access</label>
+                        <div class="um-sections-grid" id="edit-sections-grid"></div>
+                        <div class="um-hint"><i class="fas fa-lock"></i> Section access is locked and cannot be changed.</div>
+                    </div>
+                </form>
+            </div>
+            <div class="um-modal-footer">
+                <button class="um-btn um-btn-secondary" id="cancel-edit-user"><i class="fas fa-times"></i> Cancel</button>
+                <button class="um-btn um-btn-primary" id="save-user-changes"><i class="fas fa-save"></i> Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="um-toast" class="um-toast"></div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+
+    <script src="js/db.js"></script>
+    <script src="js/common.js"></script>
+    <script src="js/header-sidebar.js"></script>
+    <script src="js/subscription-guard.js"></script>
+
+    <script>
+// ============================================================
+// HELPERS
+// ============================================================
+function umToast(message, type) {
+    type = type || 'info';
+    var t = document.getElementById('um-toast');
+    if (!t) {
+        t = document.createElement('div');
+        t.id = 'um-toast';
+        t.className = 'um-toast';
+        document.body.appendChild(t);
+    }
+    var icons = { success:'fa-check-circle', error:'fa-exclamation-circle', warning:'fa-exclamation-triangle', info:'fa-info-circle' };
+    t.innerHTML = '<i class="fas ' + (icons[type] || icons.info) + '"></i> ' + message;
+    t.className = 'um-toast ' + type;
+    clearTimeout(t._timeout);
+    setTimeout(function() { t.classList.add('show'); }, 10);
+    t._timeout = setTimeout(function() { t.classList.remove('show'); }, 3200);
+}
+window.showToast = window.showToast || umToast;
+
+function umInitials(name) {
+    if (!name) return 'U';
+    return name.trim().split(/\s+/).map(function(w) { return w.charAt(0); }).join('').toUpperCase().substring(0, 2);
+}
+function umEscape(s) {
+    if (s === null || s === undefined) return '';
+    return String(s).replace(/[&<>"]/g, function(m) {
+        if (m === '&') return '&amp;';
+        if (m === '<') return '&lt;';
+        if (m === '>') return '&gt;';
+        if (m === '"') return '&quot;';
+        return m;
+    });
+}
+function umFormatDate(v) {
+    if (!v) return '-';
+    try {
+        var d;
+        if (v.toDate) d = v.toDate();
+        else if (v instanceof Date) d = v;
+        else if (typeof v === 'string') d = new Date(v);
+        else if (typeof v === 'number') d = new Date(v);
+        else if (v.seconds) d = new Date(v.seconds * 1000);
+        else return '-';
+        if (isNaN(d.getTime())) return '-';
+        return d.toLocaleDateString('en-NG', { day:'numeric', month:'short', year:'numeric' });
+    } catch (e) { return '-'; }
+}
+
+// ============================================================
+// CONSTANTS
+// ============================================================
+var PAGE_LINK = 'manage-users.html';
+
+// Role Options
+var PRIVILEGED_ROLES = ['admin', 'project manager', 'project viewer', 'ceo', 'general manager'];
+var ALL_ROLE_OPTIONS = ['user', 'sales manager', 'accountant', 'cashier', 'customer', 'manager', 'project manager', 'project viewer', 'admin', 'ceo', 'general manager'];
+var ADMIN_ASSIGNABLE_ROLES = ['user', 'sales manager', 'accountant', 'cashier', 'customer', 'manager', 'ceo', 'general manager'];
+
+// ============================================================
+// UserManagement
+// ============================================================
+function UserManagement() {
+    this.users = [];
+    this.filteredUsers = [];
+    this.currentAdmin = null;
+    this.currentAdminDoc = null;
+    this.usersUnsubscribe = null;
+    this.sectionsUnsubscribe = null;
+    this.hasRenderedUsersCache = false;
+    this.menuConfig = null;
+    this.pageStatuses = null;
+    this.rawRole = null;
+    this.effectiveRole = null;
+    this.permissions = null;
+    
+    // Granular Permissions (from menu_config)
+    this.canAdd = false;
+    this.canUpdate = false;
+    this.canDelete = false;
+    this.isViewOnly = false;
+
+    this.currentSection = 'general';
+    this.sectionRoleKey = 'generalrole';
+    this.currentUserId = null;
+    this._auth = null;
+    
+    // Custom Label & Sections Map
+    this.sectionLabel = 'Section';
+    this.sectionNames = {}; // key -> name
+}
+
+UserManagement.prototype = {
+
+    // ---------------- CACHE ----------------
+    _cacheKey: function(kind) {
+        var sw = (typeof window.getSelectedSoftwareId === 'function')
+            ? (window.getSelectedSoftwareId() || '_')
+            : (localStorage.getItem('selectedSoftwareId') || '_');
+        return 'manage_users_cache_' + encodeURIComponent(sw) + '_' +
+            encodeURIComponent(this.currentSection || 'general') + '_' +
+            encodeURIComponent(this.currentAdmin ? this.currentAdmin.uid : '_') + '_' + kind;
+    },
+    _saveCache: function(kind, data) {
+        try { localStorage.setItem(this._cacheKey(kind), JSON.stringify({ savedAt: Date.now(), data: data })); }
+        catch (e) { console.warn('[UserMgmt] Could not save ' + kind + ' cache:', e.message); }
+    },
+    _readCache: function(kind) {
+        try {
+            var raw = localStorage.getItem(this._cacheKey(kind));
+            if (!raw) return null;
+            var p = JSON.parse(raw);
+            return (p && 'data' in p) ? p.data : null;
+        } catch (e) {
+            console.warn('[UserMgmt] Could not read ' + kind + ' cache:', e.message);
+            return null;
+        }
+    },
+
+    // ---------------- WAIT FOR FIREBASE ----------------
+    waitForFirebase: function(timeoutMs) {
+        timeoutMs = timeoutMs || 15000;
+        var start = Date.now();
+        return new Promise(function(resolve) {
+            var t = setInterval(function() {
+                if (window.firebaseAuth && window.firebaseDb && window.DB) {
+                    clearInterval(t); resolve(true); return;
+                }
+                if (Date.now() - start > timeoutMs) {
+                    clearInterval(t); resolve(false);
+                }
+            }, 100);
+        });
+    },
+
+    // ---------------- INIT ----------------
+    initialize: async function() {
+        var self = this;
+        var ready = await this.waitForFirebase(15000);
+        if (!ready) {
+            umToast('Firebase / DB did not initialize in time.', 'error');
+            return;
+        }
+
+        this._auth = window.firebaseAuth;
+        this._auth.onAuthStateChanged(function(user) {
+            if (!user) { window.location.href = 'login.html'; return; }
+            self.currentAdmin = user;
+            self.bootstrap();
+        });
+    },
+
+    bootstrap: async function() {
+        try {
+            document.getElementById('um-init-loading').style.display = 'block';
+            document.getElementById('um-content').style.display = 'none';
+            document.getElementById('um-gate').style.display = 'none';
+
+            this.loadSectionFromStorage();
+            await Promise.all([
+                this.loadMenuConfig(), 
+                this.loadPageStatuses(), 
+                this.loadAdminDoc(),
+                this.loadSectionConfig()
+            ]);
+            var cachedSectionNames = this._readCache('section_names');
+            if (cachedSectionNames && typeof cachedSectionNames === 'object') {
+                this.sectionNames = cachedSectionNames;
+            }
+            if ((!this.currentAdminDoc || this.menuConfig === null || this.pageStatuses === null) && navigator.onLine) {
+                await this.syncAccessFromServer(false);
+            }
+            if (!this.currentAdminDoc) {
+                this.showGate('blocked', navigator.onLine ? 'Load Error' : 'Offline Access Unavailable',
+                    navigator.onLine ? 'Could not load your user profile.' : 'Saved user data is not available. Reconnect and try again.', null);
+                return;
+            }
+            if (this.menuConfig === null || this.pageStatuses === null) {
+                this.showGate('blocked', 'Access Settings Unavailable',
+                    'Access settings could not be loaded. Check your connection and try again.', null);
+                return;
+            }
+            this.resolveEffectiveRole();
+
+            if (!this.enforceGate()) return;
+
+            this.applySectionLabelToUI();
+            this.populateRoleFilter();
+            this.setupEventListeners();
+            
+            // Load sections then users
+            this.listenToSections();
+            this.loadUsers();
+
+            document.getElementById('um-init-loading').style.display = 'none';
+            document.getElementById('um-content').style.display = 'block';
+            
+            if (this.isViewOnly) document.getElementById('um-readonly-banner').classList.add('active');
+            document.getElementById('um-header-subtitle').textContent =
+                'Managing as: ' + this.effectiveRole + ' - ' + this.sectionLabel + ': ' + this.getSectionName(this.currentSection);
+            if (navigator.onLine) this.syncAccessFromServer(true);
+        } catch (e) {
+            console.error('[UserMgmt] bootstrap error:', e);
+            document.getElementById('um-init-loading').style.display = 'none';
+            this.showGate('blocked', 'Load Error', e.message || 'Failed to load', null);
+        }
+    },
+
+    loadSectionFromStorage: function() {
+        var section = 'general';
+        try {
+            var authData = JSON.parse(localStorage.getItem('authData') || '{}');
+            section = authData.section || 'general';
+        } catch (e) {}
+        this.currentSection = section;
+        this.sectionRoleKey = (section || 'general').toString()
+            .replace(/\s+/g, '').replace(/[^\w]/g, '').toLowerCase() + 'role';
+    },
+
+    _normalizeUser: function(id, data) {
+        var u = data || {};
+        return {
+            id: id,
+            uid: u.uid || '',
+            cid: u.cid || '',
+            fullName: u.fullName || '',
+            email: u.email || '',
+            phone: u.phone || '',
+            role: u.role || '',
+            sectionRole: (u[this.sectionRoleKey] || u.sectionRole || ''),
+            sections: Array.isArray(u.sections) ? u.sections : [],
+            selectedSection: u.selectedSection || '',
+            project: u.project || '',
+            status: u.status || 'active',
+            address: u.address || '',
+            city: u.city || '',
+            state: u.state || '',
+            profilePicture: u.profilePicture || u.profileImage || null,
+            createdAt: u.createdAt || null
+        };
+    },
+
+    _restoreUsers: function(users) {
+        return users.map(function(user) {
+            var restored = Object.assign({}, user);
+            if (typeof restored.createdAt === 'string') {
+                var date = new Date(restored.createdAt);
+                restored.createdAt = isNaN(date.getTime()) ? null : date;
+            }
+            return restored;
+        });
+    },
+
+    _cacheUsers: function(users) {
+        var serialized = users.map(function(user) {
+            var saved = Object.assign({}, user);
+            if (saved.createdAt && typeof saved.createdAt.toDate === 'function') {
+                saved.createdAt = saved.createdAt.toDate().toISOString();
+            } else if (saved.createdAt instanceof Date) {
+                saved.createdAt = saved.createdAt.toISOString();
+            }
+            return saved;
+        });
+        this._saveCache('users', serialized);
+    },
+
+    loadAdminDoc: async function() {
+        var cached = this._readCache('admin_doc');
+        if (cached && typeof cached === 'object') {
+            this.currentAdminDoc = cached;
+            return;
+        }
+        try {
+            var docSnap = await window.DB.getUsers().where('uid', '==', this.currentAdmin.uid).limit(1).get({ source: 'cache' });
+            if (!docSnap.empty) {
+                this.currentAdminDoc = docSnap.docs[0].data() || {};
+            } else {
+                var doc = await window.DB.getUser(this.currentAdmin.uid).get({ source: 'cache' });
+                if (doc.exists) this.currentAdminDoc = doc.data() || {};
+            }
+            if (this.currentAdminDoc) this._saveAdminDoc(this.currentAdminDoc);
+        } catch (e) { console.warn('[UserMgmt] Cached admin doc unavailable:', e.message); }
+    },
+
+    loadSectionConfig: async function() {
+        var cached = this._readCache('section_config');
+        if (cached && cached.label) {
+            this.sectionLabel = cached.label;
+            return;
+        }
+        try {
+            var doc = await window.DB.getSections().doc('config').get({ source: 'cache' });
+            if (doc.exists) {
+                var data = doc.data();
+                if (data.label) {
+                    this.sectionLabel = data.label;
+                    this._saveCache('section_config', { label: data.label });
+                }
+            }
+        } catch (e) {
+            console.warn('[UserMgmt] Cached section label unavailable:', e.message);
+        }
+    },
+
+    listenToSections: function() {
+        var self = this;
+        if (this.sectionsUnsubscribe) { try { this.sectionsUnsubscribe(); } catch(e) {} }
+        
+        this.sectionsUnsubscribe = window.DB.getSections().onSnapshot(function(snap) {
+            var sectionNames = {};
+            snap.forEach(function(doc) {
+                if (doc.id === 'config') return;
+                var data = doc.data() || {};
+                if (data.sectionKey) {
+                    sectionNames[data.sectionKey] = data.name || data.sectionKey;
+                }
+            });
+            if (snap.metadata && snap.metadata.fromCache) {
+                self.sectionNames = Object.assign({}, sectionNames, self.sectionNames);
+            } else {
+                self.sectionNames = sectionNames;
+            }
+            self._saveCache('section_names', self.sectionNames);
+            // Re-render table when names update
+            if (self.users.length > 0) {
+                self.applyFilters();
+            }
+        });
+    },
+
+    getSectionName: function(key) {
+        if (!key) return '';
+        if (key === 'general') return 'General';
+        return this.sectionNames[key] || key;
+    },
+
+    applySectionLabelToUI: function() {
+        var label = this.sectionLabel;
+        var labelPlural = label + 's';
+
+        // 1. Table Headers
+        var ths = document.querySelectorAll('.um-table th');
+        ths.forEach(function(th) {
+            var txt = th.textContent.trim();
+            if (txt === 'Section Role') th.textContent = label + ' Role';
+            else if (txt === 'Selected Section') th.textContent = 'Selected ' + label;
+            else if (txt === 'Sections') th.textContent = labelPlural;
+        });
+
+        // 2. Modal Labels
+        var labels = document.querySelectorAll('.um-form-group label');
+        labels.forEach(function(lbl) {
+            var txt = lbl.textContent.trim();
+            if (txt.startsWith('Section Role')) {
+                lbl.innerHTML = lbl.innerHTML.replace('Section Role', label + ' Role');
+            } else if (txt === 'Selected Section') {
+                lbl.textContent = 'Selected ' + label;
+            } else if (txt === 'Section Access') {
+                lbl.textContent = label + ' Access';
+            }
+        });
+
+        // 3. Hint texts
+        var secHint = document.getElementById('edit-sections-grid');
+        if (secHint && secHint.nextElementSibling) {
+            secHint.nextElementSibling.innerHTML = '<i class="fas fa-lock"></i> ' + label + ' access is locked and cannot be changed.';
+        }
+    },
+
+    loadMenuConfig: async function() {
+        var cached = this._readCache('menu_config');
+        if (cached && typeof cached === 'object') this.menuConfig = cached;
+        try {
+            var doc = await window.DB.getMenuConfig().get({ source: 'cache' });
+            if (doc.exists) {
+                var cfg = (doc.data() || {}).config || {};
+                this.menuConfig = this._expandCombinedRoles(cfg);
+                this._saveCache('menu_config', this.menuConfig);
+            }
+        } catch (e) { console.warn('[UserMgmt] Cached menu_config unavailable:', e.message); }
+    },
+
+    _expandCombinedRoles: function(cfg) {
+        var result = {};
+        Object.keys(cfg || {}).forEach(function(key) {
+            var value = cfg[key];
+            if (typeof key === 'string' && key.indexOf(',') !== -1) {
+                key.split(',').map(function(s){return s.trim();}).filter(Boolean).forEach(function(role) {
+                    result[role] = JSON.parse(JSON.stringify(value));
+                });
+            } else {
+                result[key] = value;
+            }
+        });
+        return result;
+    },
+
+    loadPageStatuses: async function() {
+        var cached = this._readCache('page_statuses');
+        if (cached && typeof cached === 'object') this.pageStatuses = cached;
+        try {
+            var doc = await window.DB.getSetting('pageStatuses').get({ source: 'cache' });
+            if (doc.exists) {
+                var statuses = (doc.data() || {}).statuses || {};
+                this.pageStatuses = statuses;
+                this._saveCache('page_statuses', statuses);
+            }
+        } catch (e) { console.warn('[UserMgmt] Cached pageStatuses unavailable:', e.message); }
+    },
+
+    _saveAdminDoc: function(data) {
+        var cached = {};
+        Object.keys(data || {}).forEach(function(key) {
+            if (key === 'role' || key === 'sectionRole' || /role$/i.test(key)) cached[key] = data[key];
+        });
+        this._saveCache('admin_doc', cached);
+    },
+
+    syncAccessFromServer: async function(enforceChanges) {
+        if (!navigator.onLine || !window.DB) return;
+        var previousRole = this.effectiveRole;
+        var previousMenu = JSON.stringify(this.menuConfig || {});
+        var previousStatuses = JSON.stringify(this.pageStatuses || {});
+        var previousSectionLabel = this.sectionLabel;
+
+        try {
+            var userSnap = await window.DB.getUsers()
+                .where('uid', '==', this.currentAdmin.uid).limit(1).get({ source: 'server' });
+            if (!userSnap.empty) {
+                this.currentAdminDoc = userSnap.docs[0].data() || {};
+                this._saveAdminDoc(this.currentAdminDoc);
+            } else {
+                var userDoc = await window.DB.getUser(this.currentAdmin.uid).get({ source: 'server' });
+                if (userDoc.exists) {
+                    this.currentAdminDoc = userDoc.data() || {};
+                    this._saveAdminDoc(this.currentAdminDoc);
+                } else {
+                    if (enforceChanges) this.showGate('blocked', 'User Not Found', 'Your user record could not be found.', null);
+                    return;
+                }
+            }
+        } catch (error) {
+            console.warn('[UserMgmt] Background admin profile sync failed:', error.message);
+        }
+        try {
+            var menuDoc = await window.DB.getMenuConfig().get({ source: 'server' });
+            this.menuConfig = menuDoc.exists
+                ? this._expandCombinedRoles((menuDoc.data() || {}).config || {})
+                : {};
+            this._saveCache('menu_config', this.menuConfig);
+        } catch (error) {
+            console.warn('[UserMgmt] Background menu config sync failed:', error.message);
+        }
+        try {
+            var statusDoc = await window.DB.getSetting('pageStatuses').get({ source: 'server' });
+            this.pageStatuses = statusDoc.exists ? (statusDoc.data() || {}).statuses || {} : {};
+            this._saveCache('page_statuses', this.pageStatuses);
+        } catch (error) {
+            console.warn('[UserMgmt] Background page status sync failed:', error.message);
+        }
+        try {
+            var sectionDoc = await window.DB.getSections().doc('config').get({ source: 'server' });
+            if (sectionDoc.exists && (sectionDoc.data() || {}).label) {
+                this.sectionLabel = sectionDoc.data().label;
+                this._saveCache('section_config', { label: this.sectionLabel });
+            }
+        } catch (error) {
+            console.warn('[UserMgmt] Background section label sync failed:', error.message);
+        }
+
+        this.resolveEffectiveRole();
+        var accessChanged = previousRole !== this.effectiveRole ||
+            previousMenu !== JSON.stringify(this.menuConfig || {}) ||
+            previousStatuses !== JSON.stringify(this.pageStatuses || {});
+        if (!enforceChanges) return;
+        if (previousSectionLabel !== this.sectionLabel) this.applySectionLabelToUI();
+        if (!accessChanged) return;
+        if (!this.enforceGate()) return;
+
+        this.applySectionLabelToUI();
+        this.populateRoleFilter();
+        document.getElementById('um-readonly-banner').classList.toggle('active', this.isViewOnly);
+        document.getElementById('um-header-subtitle').textContent =
+            'Managing as: ' + this.effectiveRole + ' - ' + this.sectionLabel + ': ' + this.getSectionName(this.currentSection);
+        this.loadUsers();
+    },
+
+    resolveEffectiveRole: function() {
+        var rawRole = (this.currentAdminDoc && this.currentAdminDoc.role || '').toString().toLowerCase().trim();
+        this.rawRole = rawRole;
+        if (rawRole && rawRole !== 'user') {
+            this.effectiveRole = rawRole;
+            return;
+        }
+        var key = (this.currentSection || 'general').toString()
+            .replace(/\s+/g, '').replace(/[^\w]/g, '').toLowerCase() + 'role';
+        var sectionRole = (this.currentAdminDoc && this.currentAdminDoc[key] || '').toString().toLowerCase().trim();
+        this.effectiveRole = sectionRole || 'user';
+    },
+
+    resolvePermissions: function() {
+        var role = this.effectiveRole;
+        var cfg = this.menuConfig || {};
+        var bottoms = cfg[role] || [];
+        for (var i = 0; i < bottoms.length; i++) {
+            var tabs = bottoms[i].tabs || [];
+            for (var j = 0; j < tabs.length; j++) {
+                if (tabs[j].link === PAGE_LINK) {
+                    return (tabs[j].permissions && tabs[j].permissions[role]) || null;
+                }
+            }
+        }
+        return null;
+    },
+
+    enforceGate: function() {
+        var status = (this.pageStatuses && this.pageStatuses[PAGE_LINK]) || 'active';
+        if (status === 'blocked' || status === 'inactive' || status === 'maintenance') {
+            this.showGate('blocked', 'Page ' + status.charAt(0).toUpperCase() + status.slice(1),
+                'This page is currently ' + status + '.',
+                'Page: <code>' + PAGE_LINK + '</code> - Status: <strong>' + status + '</strong>');
+            return false;
+        }
+
+        var perms = this.resolvePermissions();
+        if (!perms) {
+            this.showGate('blocked', 'Not in Menu',
+                'This page is not part of your role\'s menu.',
+                'Role: <strong>' + this.effectiveRole + '</strong> - Page: <code>' + PAGE_LINK + '</code>');
+            return false;
+        }
+        if (!perms.view) {
+            this.showGate('blocked', 'No View Permission',
+                'Your role does not have view permission for this page.',
+                'Role: <strong>' + this.effectiveRole + '</strong> - Permission: <strong>view: false</strong>');
+            return false;
+        }
+
+        this.permissions = perms;
+        this.canAdd = !!perms.add;
+        this.canUpdate = !!perms.update;
+        this.canDelete = !!perms.delete;
+        this.isViewOnly = !(this.canAdd || this.canUpdate || this.canDelete);
+
+        return true;
+    },
+
+    showGate: function(kind, title, message, reason) {
+        document.getElementById('um-init-loading').style.display = 'none';
+        document.getElementById('um-content').style.display = 'none';
+        var gate = document.getElementById('um-gate');
+        gate.style.display = 'block';
+        var icon = document.getElementById('um-gate-icon');
+        var cfg = kind === 'blocked'
+            ? { bg: 'linear-gradient(135deg, #ef4444, #dc2626)', icon: 'fa-ban' }
+            : { bg: 'linear-gradient(135deg, #6b7280, #4b5563)', icon: 'fa-eye-slash' };
+        icon.style.background = cfg.bg;
+        icon.innerHTML = '<i class="fas ' + cfg.icon + '"></i>';
+        document.getElementById('um-gate-title').textContent = title;
+        document.getElementById('um-gate-message').textContent = message;
+        var r = document.getElementById('um-gate-reason');
+        if (reason) { r.style.display = 'block'; r.innerHTML = reason; }
+        else r.style.display = 'none';
+    },
+
+    // ============================================================
+    // VISIBILITY RULES
+    // ============================================================
+    canSeeUser: function(user) {
+        var role = (user.role || '').toString().toLowerCase().trim();
+
+        if (this.effectiveRole === 'admin') {
+            return role !== 'project manager';
+        }
+
+        if (this.effectiveRole === 'ceo') {
+            return ['admin', 'project manager', 'project viewer'].indexOf(role) === -1;
+        }
+
+        if (this.effectiveRole === 'general manager') {
+            return ['admin', 'project manager', 'project viewer', 'ceo'].indexOf(role) === -1;
+        }
+
+        if (this.effectiveRole === 'manager') {
+            if (role !== 'user') return false;
+            var sections = Array.isArray(user.sections) ? user.sections : [];
+            return sections.indexOf(this.currentSection) !== -1;
+        }
+
+        if (this.effectiveRole === 'project manager' || this.effectiveRole === 'project viewer') {
+            return true;
+        }
+
+        return false;
+    },
+
+    canEditUser: function(user) {
+        if (this.isViewOnly) return false;
+        if (!this.canSeeUser(user)) return false;
+
+        if (this.effectiveRole === 'project viewer') return false;
+        return true;
+    },
+
+    // ============================================================
+    // EDIT RULES
+    // ============================================================
+    editableFieldsFor: function(user) {
+        var base = {
+            fullName: false, phone: false, address: false, city: false, state: false,
+            role: false, sectionRole: false, sections: false, selectedSection: false,
+            status: false
+        };
+
+        var userRole = (user.role || '').toString().toLowerCase().trim();
+        var isSelf = (user.id === this.currentAdmin.uid) || (user.uid === this.currentAdmin.uid);
+
+        if (this.effectiveRole === 'admin') {
+            base.fullName = true;
+            base.phone = true;
+            base.address = true;
+            base.city = true;
+            base.state = true;
+            base.status = true;
+            base.role = !isSelf && userRole !== 'project viewer';
+            return base;
+        }
+
+        if (this.effectiveRole === 'ceo' || this.effectiveRole === 'general manager' || this.effectiveRole === 'manager') {
+            base.fullName = true;
+            base.phone = true;
+            base.address = true;
+            base.city = true;
+            base.state = true;
+            base.status = true;
+            return base;
+        }
+
+        if (this.effectiveRole === 'project manager') {
+            base.fullName = true;
+            base.phone = true;
+            base.address = true;
+            base.city = true;
+            base.state = true;
+            base.status = true;
+            base.role = true;
+            return base;
+        }
+
+        return base;
+    },
+
+    // ============================================================
+    // ROLE OPTIONS
+    // ============================================================
+    getAllowedRoleOptionsForCurrentUser: function() {
+        if (this.effectiveRole === 'project manager') return ALL_ROLE_OPTIONS.slice();
+        if (this.effectiveRole === 'admin') return ADMIN_ASSIGNABLE_ROLES.slice();
+        return ALL_ROLE_OPTIONS.slice();
+    },
+
+    populateRoleSelect: function(currentRoleValue) {
+        var roleSelect = document.getElementById('edit-role');
+        if (!roleSelect) return;
+        var options = this.getAllowedRoleOptionsForCurrentUser();
+
+        var finalOptions = options.slice();
+        if (currentRoleValue && finalOptions.indexOf(currentRoleValue) === -1) {
+            finalOptions.push(currentRoleValue);
+        }
+
+        roleSelect.innerHTML = '';
+        finalOptions.forEach(function(r) {
+            var opt = document.createElement('option');
+            opt.value = r;
+            opt.textContent = r;
+            roleSelect.appendChild(opt);
+        });
+        roleSelect.value = currentRoleValue || '';
+    },
+
+    // ---------------- LISTENER ----------------
+    loadUsers: function() {
+        var self = this;
+        var cachedUsers = this._readCache('users');
+        var hasCachedUsers = Array.isArray(cachedUsers);
+        if (hasCachedUsers) {
+            this.users = this._restoreUsers(cachedUsers).filter(function(user) { return self.canSeeUser(user); });
+            this.applyFilters();
+            this.updateUserStats();
+            this.hasRenderedUsersCache = true;
+        }
+        if (this.usersUnsubscribe) { try { this.usersUnsubscribe(); } catch (e) {} }
+
+        this.usersUnsubscribe = window.DB.getUsers().onSnapshot(
+            function(snapshot) {
+                var fromCache = !!(snapshot.metadata && snapshot.metadata.fromCache);
+                if (fromCache && snapshot.empty && self.hasRenderedUsersCache) return;
+                var snapshotUsers = [];
+                snapshot.forEach(function(doc) {
+                    snapshotUsers.push(self._normalizeUser(doc.id, doc.data()));
+                });
+                if (fromCache && hasCachedUsers) {
+                    var mergedUsers = new Map(self.users.map(function(user) { return [user.id, user]; }));
+                    snapshotUsers.forEach(function(user) { mergedUsers.set(user.id, user); });
+                    self.users = Array.from(mergedUsers.values());
+                } else {
+                    self.users = snapshotUsers;
+                }
+                self.users = self.users.filter(function(user) { return self.canSeeUser(user); });
+                self._cacheUsers(self.users);
+                self.applyFilters();
+                self.updateUserStats();
+                self.hasRenderedUsersCache = true;
+            },
+            function(error) {
+                console.error('[UserMgmt] listener:', error);
+                if (!self.hasRenderedUsersCache) umToast('Error loading users: ' + error.message, 'error');
+            }
+        );
+    },
+
+    populateRoleFilter: function() {
+        var sel = document.getElementById('filter-role');
+        sel.innerHTML = '<option value="all">All Roles</option>';
+        var visibleRoles;
+        if (this.effectiveRole === 'manager') {
+            visibleRoles = ['user'];
+        } else if (this.effectiveRole === 'admin') {
+            visibleRoles = ALL_ROLE_OPTIONS.filter(function(r) { return r !== 'project manager'; });
+        } else if (this.effectiveRole === 'ceo') {
+            visibleRoles = ALL_ROLE_OPTIONS.filter(function(r) {
+                return ['admin', 'project manager', 'project viewer'].indexOf(r) === -1;
+            });
+        } else if (this.effectiveRole === 'general manager') {
+            visibleRoles = ALL_ROLE_OPTIONS.filter(function(r) {
+                return ['admin', 'project manager', 'project viewer', 'ceo'].indexOf(r) === -1;
+            });
+        } else {
+            visibleRoles = ALL_ROLE_OPTIONS.slice();
+        }
+        visibleRoles.sort();
+        visibleRoles.forEach(function(r) {
+            var opt = document.createElement('option');
+            opt.value = r; opt.textContent = r;
+            sel.appendChild(opt);
+        });
+    },
+
+    applyFilters: function() {
+        var self = this;
+        var term = (document.getElementById('search-users').value || '').toLowerCase().trim();
+        var roleFilter = document.getElementById('filter-role').value;
+        var statusFilter = document.getElementById('filter-status').value;
+
+        this.filteredUsers = this.users.filter(function(u) {
+            var name = (u.fullName || '').toLowerCase();
+            var email = (u.email || '').toLowerCase();
+            var phone = (u.phone || '').toString();
+            var proj = (u.project || '').toLowerCase();
+            if (term && !(name.indexOf(term) !== -1 || email.indexOf(term) !== -1 || phone.indexOf(term) !== -1 || proj.indexOf(term) !== -1)) return false;
+            if (roleFilter !== 'all' && u.role !== roleFilter) return false;
+            if (statusFilter !== 'all' && u.status !== statusFilter) return false;
+            return true;
+        });
+        this.renderUsersTable();
+        this.updateUsersCount();
+    },
+
+    resetFilters: function() {
+        document.getElementById('search-users').value = '';
+        document.getElementById('filter-role').value = 'all';
+        document.getElementById('filter-status').value = 'all';
+        this.applyFilters();
+    },
+
+    renderUsersTable: function() {
+        var tbody = document.getElementById('users-data');
+        var self = this;
+        if (this.filteredUsers.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="8"><div class="um-empty"><i class="fas fa-users-slash"></i><h3>No Users Found</h3><p>No users match your filters or your role\'s scope.</p></div></td></tr>';
+            return;
+        }
+        tbody.innerHTML = '';
+        this.filteredUsers.forEach(function(user) { tbody.appendChild(self.createUserRow(user)); });
+    },
+
+    createUserRow: function(user) {
+        var row = document.createElement('tr');
+        var initials = umInitials(user.fullName);
+        var roleClass = (user.role || 'unknown').toLowerCase().replace(/\s+/g, '-');
+        var statusClass = (user.status || 'active').toLowerCase();
+
+        var avatarHtml = user.profilePicture
+            ? '<div class="um-avatar"><img src="' + umEscape(user.profilePicture) + '" alt="" onerror="this.style.display=\'none\';this.parentNode.textContent=\'' + umEscape(initials) + '\';"></div>'
+            : '<div class="um-avatar"><span class="um-avatar-initials">' + umEscape(initials) + '</span></div>';
+
+        var self = this;
+        
+        // Show Section Names instead of keys
+        var sectionsHtml = (user.sections && user.sections.length)
+            ? user.sections.map(function(s){
+                var name = self.getSectionName(s);
+                return '<span class="um-badge sections" title="' + umEscape(s) + '">' + umEscape(name) + '</span>';
+            }).join(' ')
+            : '<span style="color:var(--text-muted);font-style:italic;font-size:.78rem;">-</span>';
+
+        var selectedSectionHtml = user.selectedSection
+            ? '<span class="um-badge selected-section" title="' + umEscape(user.selectedSection) + '">' + umEscape(self.getSectionName(user.selectedSection)) + '</span>'
+            : '<span style="color:var(--text-muted);font-style:italic;font-size:.78rem;">-</span>';
+
+        // Apply per-row permissions
+        var canEditThisRow = this.canEditUser(user);
+        var disBtn = canEditThisRow ? '' : 'disabled title="No permission to edit"';
+
+        row.innerHTML =
+            '<td><div class="um-user-cell">' + avatarHtml +
+                '<div class="um-user-details">' +
+                    '<div class="um-user-name">' + umEscape(user.fullName || 'Unknown') + '</div>' +
+                    '<div class="um-user-email">' + umEscape(user.email || 'No email') + '</div>' +
+                    (user.phone ? '<div class="um-user-phone"><i class="fas fa-phone" style="font-size:.65rem;margin-right:3px;"></i>' + umEscape(user.phone) + '</div>' : '') +
+                '</div>' +
+            '</div></td>' +
+            '<td><span class="um-badge role-' + umEscape(roleClass) + '">' + umEscape(user.role || 'Unknown') + '</span></td>' +
+            '<td>' + (user.sectionRole ? '<span class="um-badge section-role">' + umEscape(user.sectionRole) + '</span>' : '<span style="color:var(--text-muted);font-style:italic;font-size:.78rem;">-</span>') + '</td>' +
+            '<td>' + selectedSectionHtml + '</td>' +
+            '<td>' + sectionsHtml + '</td>' +
+            '<td><span class="um-badge status-' + umEscape(statusClass) + '">' + umEscape(user.status || 'active') + '</span></td>' +
+            '<td style="font-size:.78rem;white-space:nowrap;">' + umFormatDate(user.createdAt) + '</td>' +
+            '<td style="text-align:center;">' +
+                '<button class="um-btn-icon edit-user-btn" data-id="' + umEscape(user.id) + '" ' + disBtn + '>' +
+                    '<i class="fas fa-edit"></i> View' +
+                '</button>' +
+            '</td>';
+
+        var btn = row.querySelector('.edit-user-btn');
+        if (btn && canEditThisRow) {
+            btn.addEventListener('click', function() { self.openEditUserModal(user.id); });
+        }
+        return row;
+    },
+
+    updateUserStats: function() {
+        var total = this.users.length;
+        var active = this.users.filter(function(u) { return u.status === 'active'; }).length;
+        var userRole = this.users.filter(function(u) { return u.role === 'user'; }).length;
+        var managers = this.users.filter(function(u) { return u.role === 'manager'; }).length;
+        document.getElementById('total-users').textContent = total;
+        document.getElementById('active-users').textContent = active;
+        document.getElementById('user-role-count').textContent = userRole;
+        document.getElementById('manager-role-count').textContent = managers;
+    },
+
+    updateUsersCount: function() {
+        document.getElementById('users-count').textContent =
+            'Showing ' + this.filteredUsers.length + ' of ' + this.users.length + ' users';
+    },
+
+    // ============================================================
+    // EDIT MODAL
+    // ============================================================
+    openEditUserModal: function(userId) {
+        var user = this.users.find(function(u) { return u.id === userId; });
+        if (!user) { umToast('User not found', 'error'); return; }
+
+        this.currentUserId = userId;
+        var canEdit = this.canEditUser(user);
+        var editable = this.editableFieldsFor(user);
+
+        var initials = umInitials(user.fullName);
+        var avatarEl = document.getElementById('edit-user-avatar');
+        if (user.profilePicture) avatarEl.innerHTML = '<img src="' + umEscape(user.profilePicture) + '" alt="">';
+        else avatarEl.textContent = initials;
+
+        document.getElementById('edit-user-name').textContent = user.fullName || 'Unknown';
+        document.getElementById('edit-user-email').textContent = user.email || 'No email';
+        document.getElementById('edit-user-id').value = user.id;
+
+        // Project display
+        document.getElementById('edit-project-display').textContent = user.project || '-';
+
+        // Selected Section display (read-only, always) - Use Section Name
+        document.getElementById('edit-selected-section-display').textContent = user.selectedSection ? this.getSectionName(user.selectedSection) : '-';
+
+        // Section Role label with dynamic section name and custom label
+        var srLabel = document.querySelector('label[for="edit-section-role"]');
+        if (srLabel) {
+            srLabel.innerHTML = this.sectionLabel + ' Role (' + umEscape(this.getSectionName(this.currentSection)) + ')';
+        }
+
+        var fn = document.getElementById('edit-fullName'); fn.value = user.fullName || ''; fn.disabled = !editable.fullName;
+        var ph = document.getElementById('edit-phone'); ph.value = user.phone || ''; ph.disabled = !editable.phone;
+        document.getElementById('edit-email-display').textContent = user.email || 'N/A';
+        var addr = document.getElementById('edit-address'); addr.value = user.address || ''; addr.disabled = !editable.address;
+        var city = document.getElementById('edit-city'); city.value = user.city || ''; city.disabled = !editable.city;
+        var st = document.getElementById('edit-state'); st.value = user.state || ''; st.disabled = !editable.state;
+
+        // Role - populate options based on current actor, then set editable
+        this.populateRoleSelect(user.role || 'user');
+        var role = document.getElementById('edit-role');
+        role.disabled = !editable.role;
+
+        var roleHint = document.getElementById('edit-role-lock-hint');
+        if (roleHint) roleHint.style.display = editable.role ? 'none' : '';
+
+        // Section Role - always locked
+        var sr = document.getElementById('edit-section-role');
+        sr.value = user.sectionRole || 'user';
+        sr.disabled = true;
+        document.getElementById('edit-section-role-key').textContent = this.sectionRoleKey;
+
+        // Status - editable per rules
+        var stat = document.getElementById('edit-status');
+        stat.value = user.status || 'active';
+        stat.disabled = !editable.status;
+
+        // Sections grid - always locked
+        this.renderSectionsGrid(user.sections || [], false);
+
+        // Update the hint for sections grid
+        var grid = document.getElementById('edit-sections-grid');
+        if (grid && grid.nextElementSibling) {
+            grid.nextElementSibling.innerHTML = '<i class="fas fa-lock"></i> ' + this.sectionLabel + ' access is locked and cannot be changed.';
+        }
+
+        // Save button - disabled based on both canEdit rules AND page-level update permission
+        var saveBtn = document.getElementById('save-user-changes');
+        saveBtn.style.display = 'inline-flex';
+        saveBtn.disabled = !canEdit || !this.canUpdate;
+        if (saveBtn.disabled) {
+            saveBtn.title = 'You do not have permission to edit this user.';
+        } else {
+            saveBtn.removeAttribute('title');
+        }
+
+        document.getElementById('edit-user-modal').classList.add('active');
+    },
+
+    renderSectionsGrid: function(selected, editable) {
+        var grid = document.getElementById('edit-sections-grid');
+        grid.innerHTML = '';
+        var sectionsSet = new Set(['general']);
+        (this.users || []).forEach(function(u) {
+            if (Array.isArray(u.sections)) u.sections.forEach(function(s) { sectionsSet.add(s); });
+        });
+        (selected || []).forEach(function(s) { sectionsSet.add(s); });
+        var sections = Array.from(sectionsSet).sort();
+        var self = this;
+
+        sections.forEach(function(sec) {
+            var checked = selected.indexOf(sec) !== -1;
+            var name = self.getSectionName(sec);
+            var chip = document.createElement('label');
+            chip.className = 'um-section-chip' + (checked ? ' checked' : '') + (editable ? '' : ' disabled');
+            chip.innerHTML = '<input type="checkbox" value="' + umEscape(sec) + '"' + (checked ? ' checked' : '') + (editable ? '' : ' disabled') + '><span title="' + umEscape(sec) + '">' + umEscape(name) + '</span>';
+            chip.addEventListener('click', function(e) {
+                if (!editable) return;
+                var cb = chip.querySelector('input');
+                if (e.target !== cb) cb.checked = !cb.checked;
+                chip.classList.toggle('checked', cb.checked);
+            });
+            grid.appendChild(chip);
+        });
+    },
+
+    closeModal: function() {
+        document.getElementById('edit-user-modal').classList.remove('active');
+        this.currentUserId = null;
+    },
+
+    saveUserChanges: async function() {
+        var userId = document.getElementById('edit-user-id').value;
+        var user = this.users.find(function(u) { return u.id === userId; });
+        if (!user) { umToast('User not found', 'error'); return; }
+
+        // Global check: page-level update permission
+        if (!this.canUpdate) { umToast('You do not have update permission for this page.', 'warning'); return; }
+        
+        // Local check: user-specific edit rules
+        if (!this.canEditUser(user)) {
+            umToast('You cannot save changes to this user', 'warning');
+            return;
+        }
+
+        var editable = this.editableFieldsFor(user);
+        var updates = { updatedAt: window.DB.serverTimestamp() };
+
+        if (editable.fullName) updates.fullName = document.getElementById('edit-fullName').value.trim();
+        if (editable.phone)    updates.phone = document.getElementById('edit-phone').value.trim();
+        if (editable.address)  updates.address = document.getElementById('edit-address').value.trim();
+        if (editable.city)     updates.city = document.getElementById('edit-city').value.trim();
+        if (editable.state)    updates.state = document.getElementById('edit-state').value.trim();
+        if (editable.status)   updates.status = document.getElementById('edit-status').value;
+        if (editable.role)     updates.role = document.getElementById('edit-role').value;
+
+        var keys = Object.keys(updates).filter(function(k) { return k !== 'updatedAt'; });
+        if (keys.length === 0) {
+            umToast('Nothing to save', 'info');
+            return;
+        }
+
+        var saveBtn = document.getElementById('save-user-changes');
+        var original = saveBtn.innerHTML;
+        saveBtn.disabled = true;
+        saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+
+        try {
+            var write = window.DB.getUser(userId).update(updates);
+            
+            // Offline-safe watchdog (guarantees spinner stops within 1.5s offline / 5s online)
+            var result = await new Promise(function(resolve) {
+                var watchdog = setTimeout(function() { resolve({ offline: true }); }, navigator.onLine ? 5000 : 1500);
+                Promise.resolve(write).then(function() {
+                    clearTimeout(watchdog); resolve({ offline: false });
+                }).catch(function(e) {
+                    clearTimeout(watchdog); throw e;
+                });
+            });
+
+            umToast('User updated' + (result.offline ? ' (offline - will sync)' : ''), result.offline ? 'warning' : 'success');
+            this.closeModal();
+        } catch (e) {
+            console.error('[UserMgmt] save:', e);
+            umToast('Error: ' + (e.message || e), 'error');
+        } finally {
+            saveBtn.disabled = !this.canUpdate || !this.canEditUser(user);
+            saveBtn.innerHTML = original;
+        }
+    },
+
+    setupEventListeners: function() {
+        var self = this;
+        document.getElementById('refresh-users').addEventListener('click', function() {
+            self.loadUsers();
+            umToast('Refreshed', 'success');
+        });
+        document.getElementById('apply-filters').addEventListener('click', function() { self.applyFilters(); });
+        document.getElementById('reset-filters').addEventListener('click', function() { self.resetFilters(); });
+        document.getElementById('search-users').addEventListener('input', function() { self.applyFilters(); });
+        document.getElementById('filter-role').addEventListener('change', function() { self.applyFilters(); });
+        document.getElementById('filter-status').addEventListener('change', function() { self.applyFilters(); });
+
+        document.getElementById('close-edit-user-modal').addEventListener('click', function() { self.closeModal(); });
+        document.getElementById('cancel-edit-user').addEventListener('click', function() { self.closeModal(); });
+        document.getElementById('save-user-changes').addEventListener('click', function() { self.saveUserChanges(); });
+        document.getElementById('edit-user-modal').addEventListener('click', function(e) {
+            if (e.target === this) self.closeModal();
+        });
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') self.closeModal();
+        });
+        window.addEventListener('online', function() {
+            self.syncAccessFromServer(true);
+            self.loadUsers();
+        });
+    }
+};
+
+document.addEventListener('DOMContentLoaded', function() {
+    var mgr = new UserManagement();
+    mgr.initialize();
+    window.userManagement = mgr;
+});
+
+window.addEventListener('beforeunload', function() {
+    if (window.userManagement && window.userManagement.usersUnsubscribe) {
+        window.userManagement.usersUnsubscribe();
+    }
+    if (window.userManagement && window.userManagement.sectionsUnsubscribe) {
+        window.userManagement.sectionsUnsubscribe();
+    }
+});
+</script>
+</body>
+</html>

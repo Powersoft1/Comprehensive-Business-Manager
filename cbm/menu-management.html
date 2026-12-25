@@ -1,0 +1,1904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Menu Manager · Admin</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    .menu-manager-container { padding: 20px; max-width: 1400px; margin: 0 auto; height: calc(100vh - 55px); overflow-y: auto; }
+    .menu-manager-container::-webkit-scrollbar { width: 6px; }
+    .menu-manager-container::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 3px; }
+
+    .mm-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 10px; }
+    .mm-header h1 { font-size: 24px; color: var(--text-color); display: flex; align-items: center; gap: 10px; }
+    .mm-header h1 i { color: var(--primary); }
+    .mm-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    .mm-tabs-nav { display: flex; gap: 0; margin-bottom: 20px; border-bottom: 2px solid var(--border-color); }
+    .mm-tabs-nav .tab-btn { padding: 10px 24px; border: none; background: transparent; cursor: pointer; font-weight: 600; color: var(--text-muted); transition: var(--transition); border-bottom: 3px solid transparent; margin-bottom: -2px; font-family: inherit; font-size: 0.9rem; }
+    .mm-tabs-nav .tab-btn:hover { color: var(--text-color); }
+    .mm-tabs-nav .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+    .mm-tab-content { display: none; }
+    .mm-tab-content.active { display: block; }
+
+    .mm-card { background: var(--card-bg); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); padding: 20px; margin-bottom: 20px; border: 1px solid var(--border-color); }
+
+    .mm-toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 15px; padding: 12px 16px; background: var(--card-bg); border-radius: var(--radius-md); border: 1px solid var(--border-color); align-items: center; box-shadow: var(--shadow-sm); }
+    .mm-toolbar .toolbar-spacer { flex: 1; }
+    .mm-toolbar .toolbar-label { font-size: 13px; color: var(--text-muted); display: inline-flex; align-items: center; gap: 5px; }
+
+    .mm-role-section { margin-bottom: 30px; border: 1px solid var(--border-color); border-radius: var(--radius-md); overflow: hidden; box-shadow: var(--shadow-sm); background: var(--card-bg); }
+    .mm-role-section.group-section { border-color: #4338ca; border-width: 2px; }
+
+    .mm-role-header { background: linear-gradient(135deg, #dc2626, #7f1d1d); color: #fff; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .mm-role-section.group-section .mm-role-header { background: linear-gradient(135deg, #4338ca, #312e81); }
+    .mm-role-header h4 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .mm-role-header .role-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .mm-role-header .btn-sm { padding: 5px 14px; font-size: 12px; border-radius: var(--radius-sm); border: 1px solid rgba(255, 255, 255, 0.2); cursor: pointer; background: rgba(255, 255, 255, 0.12); color: #fff; transition: var(--transition); font-family: inherit; display: inline-flex; align-items: center; gap: 5px; }
+    .mm-role-header .btn-sm:hover { background: rgba(255, 255, 255, 0.25); transform: translateY(-1px); }
+
+    .mm-roles-applied { display: inline-flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+    .mm-role-chip { background: rgba(67, 56, 202, 0.15); color: #4338ca; padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 700; }
+
+    .mm-role-body { padding: 15px 20px; background: var(--card-bg); }
+
+    .mm-bottom-item { background: var(--bg-color); border-radius: var(--radius-md); padding: 12px 15px; margin-bottom: 10px; border-left: 3px solid var(--primary); transition: var(--transition); }
+    .mm-role-section.group-section .mm-bottom-item { border-left-color: #4338ca; }
+    .mm-bottom-item:hover { box-shadow: var(--shadow-sm); }
+
+    .mm-bottom-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px; }
+    .mm-bottom-header .bottom-info { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .mm-bottom-header .bottom-info i { color: var(--primary); font-size: 18px; }
+    .mm-role-section.group-section .mm-bottom-header .bottom-info i { color: #4338ca; }
+    .mm-bottom-header .bottom-info strong { color: var(--text-color); font-size: 14px; }
+    .mm-bottom-header .bottom-info span { color: var(--text-muted); font-size: 13px; }
+
+    .mm-bottom-actions { display: flex; gap: 5px; flex-wrap: wrap; }
+    .mm-bottom-actions .btn-icon { padding: 5px 10px; border: none; border-radius: var(--radius-sm); cursor: pointer; font-size: 12px; transition: var(--transition); display: inline-flex; align-items: center; gap: 4px; font-family: inherit; }
+    .mm-bottom-actions .btn-icon:hover { transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+    .mm-bottom-actions .btn-icon.edit { background: rgba(52, 152, 219, 0.12); color: var(--info); }
+    .mm-bottom-actions .btn-icon.edit:hover { background: var(--info); color: #fff; }
+    .mm-bottom-actions .btn-icon.delete { background: rgba(231, 76, 60, 0.12); color: var(--danger); }
+    .mm-bottom-actions .btn-icon.delete:hover { background: var(--danger); color: #fff; }
+    .mm-bottom-actions .btn-icon.add-tab { background: rgba(46, 204, 113, 0.12); color: var(--success); }
+    .mm-bottom-actions .btn-icon.add-tab:hover { background: var(--success); color: #fff; }
+
+    .mm-tabs-list { margin-top: 10px; padding-left: 30px; }
+    .mm-tab-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: var(--card-bg); border-radius: var(--radius-sm); margin-bottom: 5px; border: 1px solid var(--border-color); flex-wrap: wrap; gap: 6px; transition: var(--transition); }
+    .mm-tab-item:hover { border-color: var(--primary-light); background: var(--table-hover-bg); }
+
+    .tab-info { display: flex; align-items: center; gap: 8px; font-size: 13px; flex-wrap: wrap; min-width: 0; }
+    .tab-info i { color: var(--warning); }
+    .tab-info span:nth-child(2) { color: var(--text-color); font-weight: 600; }
+    .tab-info span:nth-child(3) { color: var(--text-muted); font-size: 11px; font-family: 'Courier New', monospace; }
+
+    .perm-chips-row { display: inline-flex; gap: 3px; align-items: center; margin-left: 4px; }
+    .perm-chip { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; font-size: 9px; font-weight: 700; transition: var(--transition); }
+    .perm-chip.on { background: rgba(34, 197, 94, 0.15); color: #16a34a; }
+    .perm-chip.off { background: rgba(107, 114, 128, 0.08); color: #9ca3af; opacity: 0.5; }
+
+    /* Page-status pill — always Active */
+    .status-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 12px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
+    .status-pill.active { background: rgba(34, 197, 94, 0.15); color: #16a34a; }
+
+    .tab-actions { display: flex; gap: 4px; }
+    .tab-actions .btn-icon { padding: 3px 8px; border: none; border-radius: var(--radius-sm); cursor: pointer; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; }
+    .tab-actions .btn-icon.edit-tab { background: rgba(52, 152, 219, 0.12); color: var(--info); }
+    .tab-actions .btn-icon.edit-tab:hover { background: var(--info); color: #fff; }
+    .tab-actions .btn-icon.delete-tab { background: rgba(231, 76, 60, 0.12); color: var(--danger); }
+    .tab-actions .btn-icon.delete-tab:hover { background: var(--danger); color: #fff; }
+    .tab-actions .btn-icon.perms-tab { background: rgba(14, 165, 233, 0.12); color: #0ea5e9; }
+    .tab-actions .btn-icon.perms-tab:hover { background: #0ea5e9; color: #fff; }
+
+    .mm-nav-item { background: var(--bg-color); border-radius: var(--radius-md); padding: 10px 15px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; border-left: 3px solid var(--secondary); transition: var(--transition); }
+    .mm-role-section.group-section .mm-nav-item { border-left-color: #4338ca; }
+    .mm-nav-item:hover { box-shadow: var(--shadow-sm); }
+    .mm-nav-item .nav-info { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .mm-nav-item .nav-info i { color: var(--secondary); width: 20px; }
+    .mm-role-section.group-section .mm-nav-item .nav-info i { color: #4338ca; }
+    .mm-nav-item .nav-info .nav-text { font-weight: 600; color: var(--text-color); font-size: 13px; }
+    .mm-nav-item .nav-info .nav-href { color: var(--text-muted); font-size: 12px; font-family: 'Courier New', monospace; }
+
+    .mm-nav-sub-items { padding-left: 30px; margin-top: 6px; }
+    .mm-nav-sub-item { display: flex; justify-content: space-between; align-items: center; padding: 6px 12px; background: var(--card-bg); border-radius: var(--radius-sm); margin-bottom: 4px; border: 1px solid var(--border-color); flex-wrap: wrap; gap: 5px; }
+
+    .mm-empty { color: var(--text-muted); text-align: center; padding: 24px 20px; font-style: italic; font-size: 13px; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .mm-empty i { font-size: 2rem; opacity: 0.4; color: var(--border-color); }
+
+    .role-tag { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 700; background: rgba(220, 38, 38, 0.15); color: #dc2626; letter-spacing: 0.3px; }
+    .general-tag { background: rgba(46, 204, 113, 0.2); color: var(--success); }
+    .auto-tag { background: rgba(243, 156, 18, 0.14); color: var(--warning); display: inline-flex; align-items: center; gap: 5px; }
+
+    .mm-custom-modal { display: none; position: fixed; inset: 0; background: rgba(28, 2, 2, 0.55); z-index: 9999; justify-content: center; align-items: center; padding: 20px; backdrop-filter: blur(4px); }
+    .mm-custom-modal.active { display: flex; }
+    .mm-custom-modal-content { background: var(--card-bg); color: var(--text-color); border-radius: var(--radius-lg); padding: 28px; max-width: 650px; width: 100%; max-height: 90vh; overflow-y: auto; box-shadow: var(--shadow-md); animation: modalopen 0.3s; }
+    @keyframes modalopen { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+    .mm-custom-modal-content h2 { margin-bottom: 20px; color: var(--text-color); font-size: 1.15rem; display: flex; align-items: center; gap: 10px; }
+    .mm-custom-modal-content h2 i { color: var(--primary); }
+    .mm-custom-modal-content .form-group { margin-bottom: 15px; }
+    .mm-custom-modal-content .form-group label { display: block; font-weight: 700; margin-bottom: 6px; font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px; }
+    .mm-custom-modal-content .form-group input, .mm-custom-modal-content .form-group select, .mm-custom-modal-content .form-group textarea { width: 100%; padding: 11px 14px; border: 1.5px solid var(--border-color); border-radius: var(--radius-md); font-size: 0.9rem; background: var(--input-bg); color: #000; transition: var(--transition); box-sizing: border-box; font-family: inherit; }
+    .mm-custom-modal-content .form-group input:focus, .mm-custom-modal-content .form-group select:focus, .mm-custom-modal-content .form-group textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(220,38,38,0.12); }
+    .mm-custom-modal-content .form-group .hint { font-size: 12px; color: var(--text-muted); margin-top: 5px; font-style: italic; }
+
+    .role-checkbox-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px; margin-top: 8px; }
+    .role-checkbox { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border: 1.5px solid var(--border-color); border-radius: var(--radius-md); cursor: pointer; transition: var(--transition); font-size: 0.85rem; background: var(--card-bg); }
+    .role-checkbox:hover { border-color: var(--primary); background: rgba(220,38,38,0.04); }
+    .role-checkbox.checked { border-color: var(--primary); background: rgba(220,38,38,0.08); font-weight: 700; }
+    .role-checkbox input { accent-color: var(--primary); cursor: pointer; }
+
+    .role-custom-input-row { display: flex; gap: 8px; margin-top: 10px; }
+    .role-custom-input-row input { flex: 1; }
+    .role-custom-input-row button { padding: 10px 16px; border: none; border-radius: var(--radius-md); background: var(--primary); color: #fff; cursor: pointer; font-weight: 700; font-size: 0.82rem; font-family: inherit; display: inline-flex; align-items: center; gap: 6px; }
+    .role-custom-input-row button:hover { background: var(--primary-dark); }
+
+    .mm-modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--border-color); flex-wrap: wrap; }
+    .mm-modal-footer .btn { padding: 11px 24px; border: none; border-radius: var(--radius-md); cursor: pointer; font-weight: 700; font-size: 0.85rem; transition: var(--transition); font-family: inherit; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+    .mm-modal-footer .btn-primary { background: var(--primary); color: #fff; }
+    .mm-modal-footer .btn-primary:hover { background: var(--primary-dark); }
+    .mm-modal-footer .btn-secondary { background: var(--bg-color); color: var(--text-color); border: 1px solid var(--border-color); }
+    .mm-modal-footer .btn-secondary:hover { background: var(--border-color); }
+    .mm-modal-footer .btn-danger { background: var(--danger); color: #fff; }
+    .mm-modal-footer .btn-danger:hover { background: #c0392b; }
+    .mm-modal-footer .btn-info { background: var(--info); color: #fff; }
+    .mm-modal-footer .btn-info:hover { background: #2980b9; }
+
+    .icon-field-row { display: flex; gap: 8px; align-items: stretch; }
+    .icon-field-row input { flex: 1; }
+    .icon-field-row .btn-pick-icon { padding: 11px 18px; border: none; border-radius: var(--radius-md); background: var(--primary); color: #fff; cursor: pointer; font-weight: 700; font-size: 0.82rem; white-space: nowrap; font-family: inherit; display: inline-flex; align-items: center; gap: 6px; }
+    .icon-field-row .btn-pick-icon:hover { background: var(--primary-dark); }
+
+    .toast-float { position: fixed; bottom: 28px; right: 28px; background: var(--dark); color: #fff; padding: 12px 24px; border-radius: 40px; font-weight: 500; font-size: 0.9rem; box-shadow: var(--shadow-md); opacity: 0; transform: translateY(20px); transition: var(--transition); z-index: 9999; pointer-events: none; border-left: 4px solid var(--primary); }
+    .toast-float.show { opacity: 1; transform: translateY(0); }
+
+    .mm-global-loading { position: fixed; inset: 0; background: var(--card-bg); opacity: 0.92; display: none; flex-direction: column; justify-content: center; align-items: center; z-index: 10000; backdrop-filter: blur(4px); }
+    .mm-global-loading.active { display: flex; }
+    .mm-global-loading .spinner { width: 50px; height: 50px; border: 4px solid var(--border-color); border-top: 4px solid var(--primary); border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 15px; }
+    .mm-global-loading .loading-text { color: var(--text-color); font-weight: 600; font-size: 0.9rem; }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+    /* PAGE GATE */
+    .mm-gate { max-width: 620px; margin: 60px auto; text-align: center; background: var(--card-bg); border-radius: 20px; padding: 44px 32px; box-shadow: var(--shadow); border: 1px solid var(--border-color); }
+    .mm-gate .mm-gate-icon { width: 96px; height: 96px; border-radius: 50%; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center; font-size: 2.4rem; color: #fff; }
+    .mm-gate h2 { margin: 0 0 8px; font-size: 1.3rem; font-weight: 800; color: var(--text-color); }
+    .mm-gate p { margin: 0 0 20px; color: var(--text-muted); font-size: .9rem; line-height: 1.6; }
+    .mm-gate .mm-gate-reason { padding: 12px 16px; border-radius: 10px; background: rgba(220,38,38,.06); border-left: 4px solid #dc2626; text-align: left; font-size: .82rem; color: var(--text-color); margin-bottom: 20px; }
+
+    /* READ-ONLY BANNER */
+    .mm-readonly-banner { background: linear-gradient(135deg, rgba(243,156,18,.12), rgba(217,119,6,.12)); border: 1px solid rgba(243,156,18,.3); border-left: 4px solid var(--warning); color: var(--text-color); padding: 14px 18px; border-radius: 12px; margin-bottom: 20px; display: none; align-items: center; gap: 12px; font-size: .88rem; }
+    .mm-readonly-banner.active { display: flex; }
+    .mm-readonly-banner i { color: var(--warning); font-size: 1.3rem; flex-shrink: 0; }
+
+    @media (max-width: 768px) {
+        .menu-manager-container { padding: 10px; }
+        .mm-header { flex-direction: column; align-items: flex-start; }
+        .mm-header h1 { font-size: 20px; }
+        .mm-role-body { padding: 12px; }
+        .mm-bottom-header { flex-direction: column; align-items: flex-start; }
+        .mm-bottom-actions { width: 100%; justify-content: flex-start; }
+        .mm-tabs-list { padding-left: 10px; }
+        .mm-nav-sub-items { padding-left: 10px; }
+        .mm-tabs-nav .tab-btn { padding: 8px 14px; font-size: 13px; }
+        .mm-custom-modal-content { padding: 20px; }
+        .mm-modal-footer { flex-direction: column-reverse; }
+        .mm-modal-footer .btn { width: 100%; justify-content: center; }
+        .icon-field-row { flex-direction: column; }
+        .icon-field-row .btn-pick-icon { width: 100%; justify-content: center; }
+        .role-checkbox-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-container">
+
+  <main class="main-content" style="padding:0 !important; margin:0 !important;">
+
+    <!-- INIT LOADING -->
+    <div id="mm-init-loading" class="mm-gate">
+      <div class="mm-gate-icon" style="background: linear-gradient(135deg, #dc2626, #7f1d1d);">
+        <i class="fas fa-spinner fa-spin"></i>
+      </div>
+      <h2>Loading…</h2>
+      <p>Checking permissions</p>
+    </div>
+
+    <!-- GATE -->
+    <div id="mm-gate" class="mm-gate" style="display: none;">
+      <div class="mm-gate-icon" id="mm-gate-icon"></div>
+      <h2 id="mm-gate-title"></h2>
+      <p id="mm-gate-message"></p>
+      <div class="mm-gate-reason" id="mm-gate-reason" style="display: none;"></div>
+      <a href="dashboard-menu.html" class="btn btn-primary" style="display: inline-flex;">
+        <i class="fas fa-arrow-left"></i> Back to Dashboard
+      </a>
+    </div>
+
+    <div class="menu-manager-container" id="mm-content" style="display: none;">
+      <div class="mm-header">
+        <h1><i class="fas fa-cog"></i> Menu Manager</h1>
+        <div class="mm-actions">
+          <button class="btn btn-success" id="load-defaults-btn"><i class="fas fa-undo"></i> Load Defaults</button>
+          <button class="btn btn-primary" id="save-config-btn"><i class="fas fa-save"></i> Save Changes</button>
+          <button class="btn btn-secondary" id="reload-btn"><i class="fas fa-sync-alt"></i> Reload</button>
+        </div>
+      </div>
+
+      <div class="mm-readonly-banner" id="mm-readonly-banner">
+        <i class="fas fa-eye"></i>
+        <div>
+          <strong>Read-only mode.</strong>
+          Your role can view the menu configuration but cannot modify it. Only Project Managers can save changes.
+        </div>
+      </div>
+
+      <div class="mm-tabs-nav">
+        <button class="tab-btn active" data-tab="dashboard-tabs" onclick="switchTab('dashboard-tabs')"><i class="fas fa-th"></i> Dashboard Tabs</button>
+        <button class="tab-btn" data-tab="sidebar-nav" onclick="switchTab('sidebar-nav')"><i class="fas fa-bars"></i> Sidebar Navigation</button>
+      </div>
+
+      <div class="mm-tab-content active" id="dashboard-tabs">
+        <div class="mm-toolbar">
+          <button class="btn btn-primary mm-add-role-group" data-mode="dashboard"><i class="fas fa-layer-group"></i> Add Role Group</button>
+          <button class="btn btn-info" onclick="exportDashboardConfig()"><i class="fas fa-file-export"></i> Export</button>
+          <button class="btn btn-secondary mm-import-dashboard"><i class="fas fa-file-import"></i> Import</button>
+          <input type="file" id="import-dashboard-file" accept=".json" style="display:none" onchange="onImportDashboardFile(event)">
+          <div class="toolbar-spacer"></div>
+          <span class="toolbar-label"><i class="fas fa-info-circle"></i> Combined roles are preserved as groups</span>
+        </div>
+        <div id="configContainer"><div class="mm-empty"><i class="fas fa-spinner fa-spin"></i><p>Loading...</p></div></div>
+      </div>
+
+      <div class="mm-tab-content" id="sidebar-nav">
+        <div class="mm-toolbar">
+          <button class="btn btn-primary mm-add-role-group" data-mode="nav"><i class="fas fa-layer-group"></i> Add Role Group</button>
+          <button class="btn btn-info" onclick="exportNavConfig()"><i class="fas fa-file-export"></i> Export</button>
+          <button class="btn btn-secondary mm-import-nav"><i class="fas fa-file-import"></i> Import</button>
+          <input type="file" id="import-nav-file" accept=".json" style="display:none" onchange="onImportNavFile(event)">
+          <div class="toolbar-spacer"></div>
+        </div>
+        <div id="navContainer"><div class="mm-empty"><i class="fas fa-spinner fa-spin"></i><p>Loading...</p></div></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="mm-global-loading" id="globalLoading"><div class="spinner"></div><div class="loading-text" id="globalLoadingText">Loading...</div></div>
+<div class="toast-float" id="globalToast"></div>
+<div class="mm-custom-modal" id="customModal"><div class="mm-custom-modal-content" id="customModalContent"></div></div>
+
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+<script src="js/db.js"></script>
+<script src="js/menu-data.js"></script>
+<script src="js/icons-picker.js"></script>
+<script src="js/header-sidebar.js"></script>
+
+<script>
+(function(){
+  "use strict";
+
+  if (typeof window.MENU_DATA === 'undefined') {
+    return;
+  }
+
+  // ============================================================
+  // PAGE ACCESS — hard-coded, bypasses menu_config & page statuses
+  // ------------------------------------------------------------
+  // • project manager            → CAN MANAGE the page
+  // • project viewer / admin     → CAN VIEW the page (read-only)
+  // • everyone else              → BLOCKED
+  //
+  // menu_config permissions for menu-manager.html are IGNORED.
+  // setting('pageStatuses')['menu-manager.html'] is IGNORED — the
+  // page is ALWAYS active.
+  // ============================================================
+  const PAGE_MANAGERS = ['project manager'];
+  const PAGE_VIEWERS  = ['admin', 'project viewer'];
+
+  const PAGE_DATA     = window.MENU_DATA.PAGE_DATA;
+  const PAGE_LIST     = window.MENU_DATA.PAGE_LIST;
+  const PAGE_STATUSES = window.MENU_DATA.PAGE_STATUSES || [
+    { value: 'active',      label: 'Active',      color: '#22c55e', icon: 'fa-check-circle' },
+    { value: 'inactive',    label: 'Inactive',    color: '#6b7280', icon: 'fa-eye-slash' },
+    { value: 'maintenance', label: 'Maintenance', color: '#f59e0b', icon: 'fa-tools' },
+    { value: 'blocked',     label: 'Blocked',     color: '#ef4444', icon: 'fa-ban' }
+  ];
+  const DEFAULT_CONFIG     = window.MENU_DATA.DEFAULT_CONFIG;
+  const DEFAULT_NAVIGATION = window.MENU_DATA.DEFAULT_NAVIGATION;
+  const DEFAULT_MANAGEMENT_ROLES = window.MENU_DATA.DEFAULT_MANAGEMENT_ROLES || ['admin', 'project manager', 'manager', 'ceo', 'project viewer', 'general manager'];
+
+  const PERMISSION_TYPES = [
+    { key: 'view',   label: 'View',   icon: 'fa-eye',   color: '#0ea5e9' },
+    { key: 'add',    label: 'Add',    icon: 'fa-plus',  color: '#22c55e' },
+    { key: 'update', label: 'Update', icon: 'fa-edit',  color: '#f59e0b' },
+    { key: 'delete', label: 'Delete', icon: 'fa-trash', color: '#ef4444' }
+  ];
+
+  // ============================================================
+  // STATE
+  // ============================================================
+  let currentUser = null;
+  let currentAdminDoc = null;
+  let rawRole = null;
+  let effectiveRole = null;
+  let currentSection = 'general';
+
+  let isViewOnly = false;
+
+  let currentConfig = {};
+  let currentNav = {};
+
+  const toast = document.getElementById('globalToast');
+  const customModal = document.getElementById('customModal');
+  const customModalContent = document.getElementById('customModalContent');
+  const configContainer = document.getElementById('configContainer');
+  const navContainer = document.getElementById('navContainer');
+  const globalLoading = document.getElementById('globalLoading');
+  const globalLoadingText = document.getElementById('globalLoadingText');
+
+  const initLoading = document.getElementById('mm-init-loading');
+  const gateEl      = document.getElementById('mm-gate');
+  const gateIcon    = document.getElementById('mm-gate-icon');
+  const gateTitle   = document.getElementById('mm-gate-title');
+  const gateMessage = document.getElementById('mm-gate-message');
+  const gateReason  = document.getElementById('mm-gate-reason');
+  const contentEl   = document.getElementById('mm-content');
+  const readonlyBanner = document.getElementById('mm-readonly-banner');
+
+  // ============================================================
+  // HELPERS
+  // ============================================================
+  function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str).replace(/[&<>"]/g, function(m) {
+      if (m === '&') return '&amp;';
+      if (m === '<') return '&lt;';
+      if (m === '>') return '&gt;';
+      if (m === '"') return '&quot;';
+      return m;
+    });
+  }
+
+  function isCombinedKey(key) {
+    return typeof key === 'string' && key.indexOf(',') !== -1;
+  }
+  function parseCombinedKey(key) {
+    if (!isCombinedKey(key)) return [key];
+    return key.split(',').map(s => s.trim()).filter(Boolean);
+  }
+  function displayCombinedKey(key) {
+    const roles = parseCombinedKey(key);
+    return roles.length > 1 ? roles.join(' · ') : roles[0];
+  }
+
+  function expandCombinedKeys(obj) {
+    const result = {};
+    Object.keys(obj).forEach(key => {
+      const value = obj[key];
+      if (isCombinedKey(key)) {
+        parseCombinedKey(key).forEach(role => {
+          result[role] = JSON.parse(JSON.stringify(value));
+        });
+      } else {
+        result[key] = value;
+      }
+    });
+    return result;
+  }
+
+  function collapseToCombinedKeys(perRoleConfig, knownCombinedKeys) {
+    if (!perRoleConfig || typeof perRoleConfig !== 'object') return {};
+    const result = {};
+    const consumed = new Set();
+
+    (knownCombinedKeys || []).forEach(combinedKey => {
+      if (!isCombinedKey(combinedKey)) return;
+      const roles = parseCombinedKey(combinedKey);
+      const firstRole = roles[0];
+      if (!perRoleConfig[firstRole]) return;
+      const reference = JSON.stringify(perRoleConfig[firstRole]);
+      const allMatch = roles.every(r =>
+        perRoleConfig[r] && JSON.stringify(perRoleConfig[r]) === reference
+      );
+      if (allMatch) {
+        result[combinedKey] = JSON.parse(reference);
+        roles.forEach(r => consumed.add(r));
+      }
+    });
+
+    Object.keys(perRoleConfig).forEach(role => {
+      if (consumed.has(role)) return;
+      result[role] = perRoleConfig[role];
+    });
+
+    return result;
+  }
+
+  function collectKnownCombinedKeys() {
+    const set = new Set();
+    Object.keys(DEFAULT_CONFIG || {}).forEach(k => { if (isCombinedKey(k)) set.add(k); });
+    Object.keys(DEFAULT_NAVIGATION || {}).forEach(k => { if (isCombinedKey(k) && k !== 'general') set.add(k); });
+    return Array.from(set);
+  }
+
+  // ============================================================
+  // PAGE STATUS — bypass, always active
+  // ============================================================
+  function getPageStatusFromLink(link) {
+    // Every page status is BYPASSED and treated as 'active'
+    return 'active';
+  }
+  function getPageStatusMeta(status) {
+    return PAGE_STATUSES.find(s => s.value === status) || PAGE_STATUSES[0];
+  }
+  function renderStatusPill(status) {
+    const meta = getPageStatusMeta(status);
+    return `<span class="status-pill ${status}"><i class="fas ${meta.icon}"></i> ${meta.label}</span>`;
+  }
+  function getRolePerms(tab, role) {
+    if (tab && tab.permissions && tab.permissions[role]) return tab.permissions[role];
+    return { view: false, add: false, update: false, delete: false };
+  }
+  function renderPermissionChips(perms) {
+    return PERMISSION_TYPES.map(p => {
+      const on = perms && perms[p.key];
+      return `<span class="perm-chip ${on ? 'on' : 'off'}" title="${p.label}: ${on ? 'allowed' : 'denied'}">
+        <i class="fas ${p.icon}"></i>
+      </span>`;
+    }).join('');
+  }
+
+  // ============================================================
+  // UI HELPERS
+  // ============================================================
+  window.switchTab = function(tabId) {
+    document.querySelectorAll('.mm-tabs-nav .tab-btn').forEach(btn =>
+      btn.classList.toggle('active', btn.dataset.tab === tabId));
+    document.querySelectorAll('.mm-tab-content').forEach(c =>
+      c.classList.toggle('active', c.id === tabId));
+  };
+
+  function showGlobalLoading(show, text) {
+    show = show !== false;
+    if (show) { globalLoadingText.textContent = text || 'Loading...'; globalLoading.classList.add('active'); }
+    else globalLoading.classList.remove('active');
+  }
+
+  function showCustomModal(html) { customModalContent.innerHTML = html; customModal.classList.add('active'); }
+  function hideCustomModal() { customModal.classList.remove('active'); }
+  window.hideCustomModal = hideCustomModal;
+  customModal.addEventListener('click', e => { if (e.target === customModal) hideCustomModal(); });
+
+  function customConfirm(title, message, onConfirm) {
+    showCustomModal(`
+      <h2><i class="fas fa-question-circle"></i> ${escapeHtml(title)}</h2>
+      <p style="color:var(--text-color); white-space:pre-line; margin-bottom:20px;">${escapeHtml(message)}</p>
+      <div class="mm-modal-footer">
+        <button class="btn btn-secondary" id="__cc_cancel">Cancel</button>
+        <button class="btn btn-danger" id="__cc_confirm">Confirm</button>
+      </div>`);
+    const cancel = document.getElementById('__cc_cancel');
+    const confirm = document.getElementById('__cc_confirm');
+    if (cancel) cancel.onclick = () => hideCustomModal();
+    if (confirm) confirm.onclick = () => { hideCustomModal(); if (onConfirm) onConfirm(); };
+  }
+
+  function customChoice(title, message, opts) {
+    const buttons = opts.map((o, i) =>
+      `<button class="btn ${o.class}" data-choice-index="${i}">${o.label}</button>`
+    ).join('');
+    showCustomModal(`
+      <h2><i class="fas fa-question-circle"></i> ${escapeHtml(title)}</h2>
+      <p style="color:var(--text-color); white-space:pre-line; margin-bottom:20px;">${escapeHtml(message)}</p>
+      <div class="mm-modal-footer">${buttons}</div>`);
+    customModalContent.querySelectorAll('[data-choice-index]').forEach(btn => {
+      btn.onclick = () => {
+        const idx = parseInt(btn.getAttribute('data-choice-index'), 10);
+        const picked = opts[idx];
+        hideCustomModal();
+        if (picked && picked.onClick) picked.onClick();
+      };
+    });
+  }
+
+  function showToast(msg, duration) {
+    duration = duration || 2200;
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toast._hide);
+    toast._hide = setTimeout(() => toast.classList.remove('show'), duration);
+  }
+
+  function iconFieldHTML(inputId, value, labelText) {
+    labelText = labelText || 'Icon';
+    const v = value || 'fa-circle';
+    return `
+      <div class="form-group">
+        <label>${escapeHtml(labelText)}</label>
+        <div class="icon-field-row">
+          <input type="text" id="${inputId}" value="${escapeHtml(v)}" placeholder="fa-circle">
+          <button type="button" class="btn-pick-icon" data-icon-target="${inputId}">
+            <i class="fas fa-icons"></i> Pick Icon
+          </button>
+        </div>
+        <div class="hint">Type any Font Awesome class, or click "Pick Icon".</div>
+      </div>`;
+  }
+
+  function bindIconPickers() {
+    customModalContent.querySelectorAll('.btn-pick-icon[data-icon-target]').forEach(btn => {
+      btn.onclick = () => {
+        const id = btn.getAttribute('data-icon-target');
+        const input = document.getElementById(id);
+        if (window.IconPicker && input) {
+          window.IconPicker.open(id, { initial: input.value });
+        }
+      };
+    });
+  }
+
+  function getPageSelectorHTML(selectedLink) {
+    let options = `<option value="__custom__">-- Custom Page --</option>`;
+    PAGE_LIST.forEach(link => {
+      const page = PAGE_DATA[link];
+      const selected = link === selectedLink ? 'selected' : '';
+      options += `<option value="${link}" ${selected}>${page.name} (${link})</option>`;
+    });
+    return options;
+  }
+
+  function getPageSelectorHTMLForNav(selectedHref) {
+    let options = `<option value="__custom__">-- Custom Page --</option>`;
+    PAGE_LIST.forEach(link => {
+      const page = PAGE_DATA[link];
+      const selected = link === selectedHref ? 'selected' : '';
+      options += `<option value="${link}" ${selected}>${page.name} (${link})</option>`;
+    });
+    [
+      { value: '#', label: '#' },
+      { value: 'admin-menu.html', label: 'Admin Menu' },
+      { value: 'profile.html', label: 'Profile' },
+      { value: 'login.html', label: 'Login' },
+      { value: 'dashboard.html', label: 'Dashboard' }
+    ].forEach(link => {
+      const selected = link.value === selectedHref ? 'selected' : '';
+      options += `<option value="${link.value}" ${selected}>${link.label}</option>`;
+    });
+    return options;
+  }
+
+  function onPageSelectChange() {
+    const select = document.getElementById('tabPageSelect');
+    if (!select) return;
+    const v = select.value;
+    const nameInput = document.getElementById('tabName');
+    const linkInput = document.getElementById('tabLink');
+    const titleInput = document.getElementById('tabTitle');
+    const iconInput = document.getElementById('tabIcon') || document.getElementById('editTabIcon');
+    if (v === '__custom__') {
+      if (nameInput) { nameInput.value = ''; nameInput.readOnly = false; }
+      if (linkInput) { linkInput.value = ''; linkInput.readOnly = false; }
+      if (titleInput) { titleInput.value = ''; titleInput.readOnly = false; }
+    } else if (v && PAGE_DATA[v]) {
+      const page = PAGE_DATA[v];
+      if (nameInput) { nameInput.value = page.name; nameInput.readOnly = true; }
+      if (iconInput) { iconInput.value = page.icon; }
+      if (linkInput) { linkInput.value = v; linkInput.readOnly = true; }
+      if (titleInput) { titleInput.value = page.title || ''; titleInput.readOnly = true; }
+    }
+  }
+  window.onPageSelectChange = onPageSelectChange;
+
+  function onNavPageSelectChange() {
+    const select = document.getElementById('navPageSelect');
+    if (!select) return;
+    const v = select.value;
+    const textInput = document.getElementById('navItemText');
+    const hrefInput = document.getElementById('navItemHref');
+    const iconInput = document.getElementById('navItemIcon') || document.getElementById('editNavItemIcon');
+    if (v === '__custom__') {
+      if (textInput) { textInput.value = ''; textInput.readOnly = false; }
+      if (hrefInput) { hrefInput.value = '#'; hrefInput.readOnly = false; }
+    } else if (v && PAGE_DATA[v]) {
+      const page = PAGE_DATA[v];
+      if (textInput) { textInput.value = page.name; textInput.readOnly = true; }
+      if (iconInput) { iconInput.value = page.icon; }
+      if (hrefInput) { hrefInput.value = v; hrefInput.readOnly = true; }
+    } else if (v) {
+      if (textInput) { textInput.value = v.split('.')[0].replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase()); textInput.readOnly = false; }
+      if (hrefInput) { hrefInput.value = v; hrefInput.readOnly = true; }
+    }
+  }
+  window.onNavPageSelectChange = onNavPageSelectChange;
+
+  // ============================================================
+  // ROLE RESOLUTION — same rule as dashboard / manage-users
+  // ============================================================
+  function resolveEffectiveRole(userDocData, section) {
+    const raw = (userDocData && userDocData.role || '').toString().toLowerCase().trim();
+    if (raw && raw !== 'user') {
+      return { rawRole: raw, effectiveRole: raw };
+    }
+    const secKey = (section || 'general').toString()
+      .replace(/\s+/g, '').replace(/[^\w]/g, '').toLowerCase() + 'role';
+    const sectionRole = (userDocData && userDocData[secKey] || '').toString().toLowerCase().trim();
+    return { rawRole: raw || 'user', effectiveRole: sectionRole || 'user' };
+  }
+
+  // ============================================================
+  // PAGE GATE — role-only, bypasses menu_config + pageStatuses
+  // ============================================================
+  function showGate(kind, title, message, reason) {
+    if (initLoading) initLoading.style.display = 'none';
+    if (contentEl) contentEl.style.display = 'none';
+    gateEl.style.display = 'block';
+
+    const configs = {
+      blocked: { bg: 'linear-gradient(135deg, #ef4444, #dc2626)', icon: 'fa-ban' }
+    };
+    const cfg = configs[kind] || configs.blocked;
+    gateIcon.style.background = cfg.bg;
+    gateIcon.innerHTML = '<i class="fas ' + cfg.icon + '"></i>';
+    gateTitle.textContent = title;
+    gateMessage.textContent = message;
+    if (reason) { gateReason.style.display = 'block'; gateReason.innerHTML = reason; }
+    else gateReason.style.display = 'none';
+  }
+
+  function enforceGate() {
+    // PAGE STATUS IS BYPASSED — always active.
+
+    if (PAGE_MANAGERS.indexOf(effectiveRole) !== -1) {
+      isViewOnly = false;
+      return true;
+    }
+    if (PAGE_VIEWERS.indexOf(effectiveRole) !== -1) {
+      isViewOnly = true;
+      return true;
+    }
+    showGate('blocked', 'Access Denied',
+      'Only Project Managers, Admins, and Project Viewers can access this page.',
+      'Role: <strong>' + escapeHtml(effectiveRole) + '</strong>');
+    return false;
+  }
+
+  // ============================================================
+  // LOAD CONFIGS
+  // ============================================================
+  async function loadDashboardConfig() {
+    try {
+      const doc = await window.DB.getMenuConfig().get();
+      let raw = {};
+      if (doc.exists) raw = (doc.data() || {}).config || {};
+      currentConfig = collapseToCombinedKeys(raw, collectKnownCombinedKeys());
+      renderConfig();
+    } catch (err) {
+      console.error('Error loading dashboard config:', err);
+      currentConfig = {};
+      renderConfig();
+    }
+  }
+
+  async function loadNavigation() {
+    try {
+      const doc = await window.DB.getNavConfig().get();
+      let raw = {};
+      if (doc.exists) raw = (doc.data() || {}).config || {};
+      currentNav = collapseToCombinedKeys(raw, collectKnownCombinedKeys());
+      renderNavigation();
+    } catch (err) {
+      console.error('Error loading navigation:', err);
+      currentNav = {};
+      renderNavigation();
+    }
+  }
+
+  async function loadAllConfigs() {
+    showGlobalLoading(true, 'Loading all configurations...');
+    await loadDashboardConfig();
+    await loadNavigation();
+    showGlobalLoading(false);
+    showToast('All configurations loaded');
+  }
+
+  // ============================================================
+  // RENDER DASHBOARD
+  // ============================================================
+  function renderConfig() {
+    const keys = Object.keys(currentConfig);
+    if (keys.length === 0) {
+      configContainer.innerHTML = `<div class="mm-card"><div class="mm-empty">
+        <i class="fas fa-folder-open" style="font-size:3rem; display:block; margin-bottom:10px;"></i>
+        <p>No roles configured. Click "Add Role Group" or "Load Defaults".</p></div></div>`;
+      return;
+    }
+
+    let html = '';
+    keys.forEach(key => {
+      const bottoms = currentConfig[key] || [];
+      const combined = isCombinedKey(key);
+      const roles = parseCombinedKey(key);
+      const displayLabel = combined ? roles.join(' · ') : key;
+      const isDefault = Object.prototype.hasOwnProperty.call(DEFAULT_CONFIG, key);
+      const previewRole = combined ? roles[0] : key;
+
+      const roleChips = combined
+        ? roles.map(r => `<span class="mm-role-chip">${escapeHtml(r)}</span>`).join('')
+        : '';
+
+      html += `
+        <div class="mm-role-section${combined ? ' group-section' : ''}" data-role-key="${escapeHtml(key)}">
+          <div class="mm-role-header">
+            <h4>
+              <i class="fas ${combined ? 'fa-layer-group' : 'fa-user-tag'}"></i>
+              ${combined ? 'Combined Roles: ' : ''}${escapeHtml(displayLabel)}
+              ${isDefault ? '' : '<span class="role-tag" style="margin-left:8px;background:rgba(241,196,15,0.2);color:#f39c12;">CUSTOM</span>'}
+            </h4>
+            <div class="role-actions">
+              <button class="btn-sm" data-role-action="add-bottom" data-role-key="${escapeHtml(key)}"><i class="fas fa-plus"></i> Add Bottom</button>
+              <button class="btn-sm" data-role-action="edit-role" data-role-key="${escapeHtml(key)}" data-mode="dashboard"><i class="fas fa-edit"></i> Edit Roles</button>
+              <button class="btn-sm" data-role-action="delete-role" data-role-key="${escapeHtml(key)}" data-mode="dashboard" style="background:rgba(255,0,0,0.2);"><i class="fas fa-trash"></i> Delete</button>
+            </div>
+          </div>
+          ${combined ? `<div style="padding: 10px 20px; background: rgba(67,56,202,0.06); border-bottom: 1px solid var(--border-color);">
+            <span style="font-size:11px; color:var(--text-muted); font-weight:700; margin-right:8px;">APPLIES TO:</span>
+            <div class="mm-roles-applied" style="display:inline-flex;">${roleChips}</div>
+          </div>` : ''}
+          <div class="mm-role-body">`;
+
+      if (bottoms.length === 0) {
+        html += `<div class="mm-empty">No bottoms configured. Click "Add Bottom".</div>`;
+      } else {
+        bottoms.forEach(bottom => {
+          const tabs = bottom.tabs || [];
+          html += `
+            <div class="mm-bottom-item" data-bottom-id="${escapeHtml(bottom.id)}">
+              <div class="mm-bottom-header">
+                <div class="bottom-info">
+                  <i class="fas ${escapeHtml(bottom.icon)}"></i>
+                  <strong>${escapeHtml(bottom.label)}</strong>
+                  <span>(${escapeHtml(bottom.id)})</span>
+                  <span class="role-tag">${tabs.length} tabs</span>
+                </div>
+                <div class="mm-bottom-actions">
+                  <button class="btn-icon add-tab" data-action="add-tab" data-role-key="${escapeHtml(key)}" data-bottom-id="${escapeHtml(bottom.id)}" title="Add Tab"><i class="fas fa-plus"></i></button>
+                  <button class="btn-icon edit" data-action="edit-bottom" data-role-key="${escapeHtml(key)}" data-bottom-id="${escapeHtml(bottom.id)}" title="Edit Bottom"><i class="fas fa-edit"></i></button>
+                  <button class="btn-icon delete" data-action="delete-bottom" data-role-key="${escapeHtml(key)}" data-bottom-id="${escapeHtml(bottom.id)}" title="Delete Bottom"><i class="fas fa-trash"></i></button>
+                </div>
+              </div>
+              <div class="mm-tabs-list">`;
+
+          if (tabs.length === 0) {
+            html += `<div class="mm-empty" style="padding:10px; font-size:12px;">No tabs. Click "+" to add.</div>`;
+          } else {
+            tabs.slice().sort((a, b) => (a.order || 0) - (b.order || 0)).forEach((tab, tIdx) => {
+              const status = getPageStatusFromLink(tab.link);
+              const perms = getRolePerms(tab, previewRole);
+              html += `
+                <div class="mm-tab-item">
+                  <div class="tab-info">
+                    <i class="fas ${escapeHtml(tab.icon)}"></i>
+                    <span>${escapeHtml(tab.name)}</span>
+                    <span>${escapeHtml(tab.link)}</span>
+                    ${renderStatusPill(status)}
+                    <span class="perm-chips-row" title="Permissions for ${escapeHtml(previewRole)}">${renderPermissionChips(perms)}</span>
+                  </div>
+                  <div class="tab-actions">
+                    <button class="btn-icon perms-tab" data-action="open-perms" data-role-key="${escapeHtml(key)}" data-bottom-id="${escapeHtml(bottom.id)}" data-tab-index="${tIdx}" title="Permissions"><i class="fas fa-key"></i></button>
+                    <button class="btn-icon edit-tab" data-action="edit-tab" data-role-key="${escapeHtml(key)}" data-bottom-id="${escapeHtml(bottom.id)}" data-tab-index="${tIdx}" title="Edit"><i class="fas fa-edit"></i></button>
+                    <button class="btn-icon delete-tab" data-action="delete-tab" data-role-key="${escapeHtml(key)}" data-bottom-id="${escapeHtml(bottom.id)}" data-tab-index="${tIdx}" title="Delete"><i class="fas fa-trash"></i></button>
+                  </div>
+                </div>`;
+            });
+          }
+          html += `</div></div>`;
+        });
+      }
+      html += `</div></div>`;
+    });
+
+    configContainer.innerHTML = html;
+    bindDashboardActionButtons();
+  }
+
+  function bindDashboardActionButtons() {
+    configContainer.querySelectorAll('[data-role-action]').forEach(btn => {
+      const action = btn.getAttribute('data-role-action');
+      const key = btn.getAttribute('data-role-key');
+      const mode = btn.getAttribute('data-mode');
+      btn.onclick = () => {
+        if (isViewOnly) { showToast('Read-only: only Project Manager can modify'); return; }
+        if (action === 'add-bottom') addBottomForRole(key);
+        else if (action === 'edit-role') openEditRoleGroupModal(mode, key);
+        else if (action === 'delete-role') deleteRoleKey(mode, key);
+      };
+    });
+
+    configContainer.querySelectorAll('[data-action]').forEach(btn => {
+      const action = btn.getAttribute('data-action');
+      const key = btn.getAttribute('data-role-key');
+      const bottomId = btn.getAttribute('data-bottom-id');
+      const tabIdx = parseInt(btn.getAttribute('data-tab-index'), 10);
+      btn.onclick = () => {
+        if (isViewOnly) { showToast('Read-only: only Project Manager can modify'); return; }
+        if (action === 'add-tab')        addTabTo(key, bottomId);
+        else if (action === 'edit-bottom')   editBottomFor(key, bottomId);
+        else if (action === 'delete-bottom') deleteBottomFor(key, bottomId);
+        else if (action === 'open-perms')    openTabPermissions(key, bottomId, tabIdx);
+        else if (action === 'edit-tab')      editTabIn(key, bottomId, tabIdx);
+        else if (action === 'delete-tab')    deleteTabFrom(key, bottomId, tabIdx);
+      };
+    });
+  }
+
+  // ============================================================
+  // RENDER NAVIGATION
+  // ============================================================
+  function renderNavigation() {
+    const hasGeneral = currentNav['general'] && currentNav['general'].length > 0;
+    const keys = Object.keys(currentNav).filter(k => k !== 'general');
+    let html = '';
+
+    if (hasGeneral) {
+      html += `
+        <div class="mm-card" style="border: 2px solid var(--success, #2ecc71);">
+          <div class="mm-role-header" style="background:var(--success,#2ecc71);">
+            <h4><i class="fas fa-globe"></i> General Navigation <span class="role-tag general-tag" style="background:rgba(255,255,255,0.25);color:white;">Applies to all roles</span></h4>
+            <div class="role-actions">
+              <button class="btn-sm" data-nav-action="add-group" data-role-key="general"><i class="fas fa-plus"></i> Add Group</button>
+            </div>
+          </div>
+          <div class="mm-role-body">`;
+      currentNav['general'].forEach(group => {
+        const items = group.items || [];
+        html += `
+          <div class="mm-nav-item">
+            <div class="nav-info">
+              <i class="fas fa-folder"></i>
+              <span class="nav-text">${escapeHtml(group.label)}</span>
+              <span class="nav-href">(${escapeHtml(group.id)})</span>
+              <span class="role-tag">${items.length} items</span>
+            </div>
+            <div class="mm-bottom-actions">
+              <button class="btn-icon add-tab" data-nav-action="add-item" data-role-key="general" data-group-id="${escapeHtml(group.id)}"><i class="fas fa-plus"></i></button>
+              <button class="btn-icon edit" data-nav-action="edit-group" data-role-key="general" data-group-id="${escapeHtml(group.id)}"><i class="fas fa-edit"></i></button>
+              <button class="btn-icon delete" data-nav-action="delete-group" data-role-key="general" data-group-id="${escapeHtml(group.id)}"><i class="fas fa-trash"></i></button>
+            </div>
+          </div>
+          <div class="mm-nav-sub-items">`;
+        if (items.length === 0) {
+          html += `<div class="mm-empty" style="padding:8px; font-size:12px;">No items.</div>`;
+        } else {
+          items.forEach((item, iIdx) => {
+            html += `
+              <div class="mm-nav-sub-item">
+                <div class="tab-info">
+                  <i class="fas ${escapeHtml(item.icon || 'fa-circle')}"></i>
+                  <span>${escapeHtml(item.text || 'Untitled')}</span>
+                  <span>${escapeHtml(item.href || '#')}</span>
+                </div>
+                <div class="tab-actions">
+                  <button class="btn-icon edit-tab" data-nav-action="edit-item" data-role-key="general" data-group-id="${escapeHtml(group.id)}" data-item-index="${iIdx}"><i class="fas fa-edit"></i></button>
+                  <button class="btn-icon delete-tab" data-nav-action="delete-item" data-role-key="general" data-group-id="${escapeHtml(group.id)}" data-item-index="${iIdx}"><i class="fas fa-trash"></i></button>
+                </div>
+              </div>`;
+          });
+        }
+        html += `</div>`;
+      });
+      html += `</div></div>`;
+    }
+
+    if (keys.length === 0 && !hasGeneral) {
+      navContainer.innerHTML = `<div class="mm-card"><div class="mm-empty">
+        <i class="fas fa-bars" style="font-size:3rem; display:block; margin-bottom:10px;"></i>
+        <p>No navigation configured. Click "Add Role Group" or "Load Defaults".</p></div></div>`;
+      return;
+    }
+
+    if (keys.length > 0) {
+      html += `<div style="margin-top: 20px;"><h3 style="color: var(--text-color); margin-bottom: 15px;"><i class="fas fa-user-tag"></i> Role-Specific Navigation</h3></div>`;
+
+      keys.forEach(key => {
+        const groups = currentNav[key] || [];
+        const combined = isCombinedKey(key);
+        const roles = parseCombinedKey(key);
+        const displayLabel = combined ? roles.join(' · ') : key;
+        const isDefault = Object.prototype.hasOwnProperty.call(DEFAULT_NAVIGATION, key);
+
+        const roleChips = combined
+          ? roles.map(r => `<span class="mm-role-chip">${escapeHtml(r)}</span>`).join('')
+          : '';
+
+        html += `
+          <div class="mm-role-section${combined ? ' group-section' : ''}" data-role-key="${escapeHtml(key)}">
+            <div class="mm-role-header">
+              <h4>
+                <i class="fas ${combined ? 'fa-layer-group' : 'fa-user-tag'}"></i>
+                ${combined ? 'Combined Roles: ' : ''}${escapeHtml(displayLabel)}
+                ${isDefault ? '' : '<span class="role-tag" style="margin-left:8px;background:rgba(241,196,15,0.2);color:#f39c12;">CUSTOM</span>'}
+              </h4>
+              <div class="role-actions">
+                <button class="btn-sm" data-nav-action="add-group" data-role-key="${escapeHtml(key)}"><i class="fas fa-plus"></i> Add Group</button>
+                <button class="btn-sm" data-nav-action="edit-role" data-role-key="${escapeHtml(key)}" data-mode="nav"><i class="fas fa-edit"></i> Edit Roles</button>
+                <button class="btn-sm" data-nav-action="delete-role" data-role-key="${escapeHtml(key)}" data-mode="nav" style="background:rgba(255,0,0,0.2);"><i class="fas fa-trash"></i> Delete</button>
+              </div>
+            </div>
+            ${combined ? `<div style="padding: 10px 20px; background: rgba(67,56,202,0.06); border-bottom: 1px solid var(--border-color);">
+              <span style="font-size:11px; color:var(--text-muted); font-weight:700; margin-right:8px;">APPLIES TO:</span>
+              <div class="mm-roles-applied" style="display:inline-flex;">${roleChips}</div>
+            </div>` : ''}
+            <div class="mm-role-body">`;
+        if (groups.length === 0) {
+          html += `<div class="mm-empty">No navigation groups.</div>`;
+        } else {
+          groups.forEach(group => {
+            const items = group.items || [];
+            html += `
+              <div class="mm-nav-item">
+                <div class="nav-info">
+                  <i class="fas fa-folder"></i>
+                  <span class="nav-text">${escapeHtml(group.label)}</span>
+                  <span class="nav-href">(${escapeHtml(group.id)})</span>
+                  <span class="role-tag">${items.length} items</span>
+                </div>
+                <div class="mm-bottom-actions">
+                  <button class="btn-icon add-tab" data-nav-action="add-item" data-role-key="${escapeHtml(key)}" data-group-id="${escapeHtml(group.id)}"><i class="fas fa-plus"></i></button>
+                  <button class="btn-icon edit" data-nav-action="edit-group" data-role-key="${escapeHtml(key)}" data-group-id="${escapeHtml(group.id)}"><i class="fas fa-edit"></i></button>
+                  <button class="btn-icon delete" data-nav-action="delete-group" data-role-key="${escapeHtml(key)}" data-group-id="${escapeHtml(group.id)}"><i class="fas fa-trash"></i></button>
+                </div>
+              </div>
+              <div class="mm-nav-sub-items">`;
+            if (items.length === 0) {
+              html += `<div class="mm-empty" style="padding:8px; font-size:12px;">No items.</div>`;
+            } else {
+              items.forEach((item, iIdx) => {
+                html += `
+                  <div class="mm-nav-sub-item">
+                    <div class="tab-info">
+                      <i class="fas ${escapeHtml(item.icon || 'fa-circle')}"></i>
+                      <span>${escapeHtml(item.text || 'Untitled')}</span>
+                      <span>${escapeHtml(item.href || '#')}</span>
+                    </div>
+                    <div class="tab-actions">
+                      <button class="btn-icon edit-tab" data-nav-action="edit-item" data-role-key="${escapeHtml(key)}" data-group-id="${escapeHtml(group.id)}" data-item-index="${iIdx}"><i class="fas fa-edit"></i></button>
+                      <button class="btn-icon delete-tab" data-nav-action="delete-item" data-role-key="${escapeHtml(key)}" data-group-id="${escapeHtml(group.id)}" data-item-index="${iIdx}"><i class="fas fa-trash"></i></button>
+                    </div>
+                  </div>`;
+              });
+            }
+            html += `</div>`;
+          });
+        }
+        html += `</div></div>`;
+      });
+    }
+
+    html += `
+      <div class="mm-card" style="background: rgba(241,196,15,0.05); border: 1px solid rgba(241,196,15,0.2);">
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <i class="fas fa-info-circle" style="color: var(--warning, #f39c12); font-size: 1.2rem;"></i>
+          <span style="font-size: 13px; color: var(--text-color);"><strong>Auto-generated</strong> (applied to all roles):</span>
+          <span class="role-tag auto-tag"><i class="fas fa-bolt"></i> Quick Actions</span>
+          <span class="role-tag auto-tag"><i class="fas fa-user"></i> Account (with Logout)</span>
+        </div>
+      </div>`;
+
+    navContainer.innerHTML = html;
+    bindNavActionButtons();
+  }
+
+  function bindNavActionButtons() {
+    navContainer.querySelectorAll('[data-nav-action]').forEach(btn => {
+      const action = btn.getAttribute('data-nav-action');
+      const key = btn.getAttribute('data-role-key');
+      const mode = btn.getAttribute('data-mode');
+      const groupId = btn.getAttribute('data-group-id');
+      const itemIdx = parseInt(btn.getAttribute('data-item-index'), 10);
+      btn.onclick = () => {
+        if (isViewOnly) { showToast('Read-only: only Project Manager can modify'); return; }
+        if (action === 'add-group')        addNavGroupFor(key);
+        else if (action === 'edit-group')    editNavGroupIn(key, groupId);
+        else if (action === 'delete-group')  deleteNavGroupFrom(key, groupId);
+        else if (action === 'add-item')      addNavItemTo(key, groupId);
+        else if (action === 'edit-item')     editNavItemIn(key, groupId, itemIdx);
+        else if (action === 'delete-item')   deleteNavItemFrom(key, groupId, itemIdx);
+        else if (action === 'edit-role')     openEditRoleGroupModal(mode, key);
+        else if (action === 'delete-role')   deleteRoleKey(mode, key);
+      };
+    });
+  }
+
+  // ============================================================
+  // ROLE GROUP MODAL — Add / Edit
+  // ============================================================
+  function collectAllKnownRoles() {
+    const set = new Set();
+    DEFAULT_MANAGEMENT_ROLES.forEach(r => set.add(r));
+    ['sales manager', 'customer'].forEach(r => set.add(r));
+    Object.keys(currentConfig).forEach(k => {
+      if (isCombinedKey(k)) parseCombinedKey(k).forEach(r => set.add(r));
+      else set.add(k);
+    });
+    Object.keys(currentNav).forEach(k => {
+      if (k !== 'general') {
+        if (isCombinedKey(k)) parseCombinedKey(k).forEach(r => set.add(r));
+        else set.add(k);
+      }
+    });
+    return Array.from(set).sort();
+  }
+
+  function openAddRoleGroupModal(mode) {
+    if (isViewOnly) { showToast('Read-only: only Project Manager can modify'); return; }
+    const allRoles = collectAllKnownRoles();
+    const checkboxes = allRoles.map(r => `
+      <label class="role-checkbox" data-role="${escapeHtml(r)}">
+        <input type="checkbox" value="${escapeHtml(r)}">
+        <span>${escapeHtml(r)}</span>
+      </label>`).join('');
+
+    showCustomModal(`
+      <h2><i class="fas fa-layer-group"></i> Add Role Group</h2>
+      <p style="color:var(--text-muted); font-size:13px; margin-bottom:12px;">
+        Select multiple roles to apply the SAME rule (bottoms + tabs + permissions) to all of them.
+      </p>
+      <div class="form-group">
+        <label>Select Roles *</label>
+        <div class="role-checkbox-grid" id="roleGroupCheckboxes">${checkboxes}</div>
+      </div>
+      <div class="form-group">
+        <label>Add Custom Role (optional)</label>
+        <div class="role-custom-input-row">
+          <input type="text" id="customRoleName" placeholder="e.g. regional manager">
+          <button type="button" id="__add_custom_role"><i class="fas fa-plus"></i> Add</button>
+        </div>
+      </div>
+      <div class="mm-modal-footer">
+        <button class="btn btn-secondary" id="__add_role_cancel">Cancel</button>
+        <button class="btn btn-primary" id="__add_role_confirm"><i class="fas fa-check"></i> Create</button>
+      </div>
+    `);
+
+    customModalContent.querySelectorAll('#roleGroupCheckboxes .role-checkbox').forEach(label => {
+      const cb = label.querySelector('input');
+      label.addEventListener('click', (e) => {
+        if (e.target !== cb) cb.checked = !cb.checked;
+        label.classList.toggle('checked', cb.checked);
+      });
+    });
+
+    const addRoleBtn = document.getElementById('__add_custom_role');
+    if (addRoleBtn) {
+      addRoleBtn.onclick = () => {
+        const input = document.getElementById('customRoleName');
+        const name = (input.value || '').trim().toLowerCase();
+        if (!name) return;
+        const grid = document.getElementById('roleGroupCheckboxes');
+        if (!grid) return;
+        if (grid.querySelector(`input[value="${name.replace(/"/g, '\\"')}"]`)) { showToast('Role already in list', 'error'); return; }
+        const label = document.createElement('label');
+        label.className = 'role-checkbox checked';
+        label.innerHTML = `<input type="checkbox" value="${escapeHtml(name)}" checked><span>${escapeHtml(name)}</span>`;
+        label.addEventListener('click', (e) => {
+          const cb = label.querySelector('input');
+          if (e.target !== cb) cb.checked = !cb.checked;
+          label.classList.toggle('checked', cb.checked);
+        });
+        grid.appendChild(label);
+        input.value = '';
+      };
+    }
+
+    const cancelBtn = document.getElementById('__add_role_cancel');
+    if (cancelBtn) cancelBtn.onclick = () => hideCustomModal();
+
+    const createBtn = document.getElementById('__add_role_confirm');
+    if (createBtn) {
+      createBtn.onclick = () => {
+        const checked = Array.from(
+          customModalContent.querySelectorAll('#roleGroupCheckboxes input[type="checkbox"]:checked')
+        ).map(cb => cb.value);
+        if (checked.length === 0) { showToast('Select at least one role', 'error'); return; }
+        const key = checked.join(', ');
+        const target = mode === 'dashboard' ? currentConfig : currentNav;
+        if (target[key]) { showToast('This role group already exists', 'error'); return; }
+        const conflicts = checked.filter(r => target[r] !== undefined);
+        if (conflicts.length > 0) {
+          showToast(`Roles already configured individually: ${conflicts.join(', ')}`, 'warning', 4000);
+          return;
+        }
+        target[key] = [];
+        hideCustomModal();
+        if (mode === 'dashboard') renderConfig(); else renderNavigation();
+        showToast(`Role group created: ${checked.join(' · ')}`, 'success');
+      };
+    }
+  }
+
+  function openEditRoleGroupModal(mode, key) {
+    if (isViewOnly) { showToast('Read-only: only Project Manager can modify'); return; }
+    const target = mode === 'dashboard' ? currentConfig : currentNav;
+    if (!target[key]) return;
+    const currentRoles = parseCombinedKey(key);
+    const allRoles = collectAllKnownRoles();
+    currentRoles.forEach(r => { if (!allRoles.includes(r)) allRoles.push(r); });
+    allRoles.sort();
+
+    const checkboxes = allRoles.map(r => {
+      const checked = currentRoles.includes(r);
+      return `<label class="role-checkbox ${checked ? 'checked' : ''}">
+        <input type="checkbox" value="${escapeHtml(r)}" ${checked ? 'checked' : ''}>
+        <span>${escapeHtml(r)}</span>
+      </label>`;
+    }).join('');
+
+    showCustomModal(`
+      <h2><i class="fas fa-edit"></i> Edit Role Group</h2>
+      <p style="color:var(--text-muted); font-size:13px; margin-bottom:12px;">Add or remove roles. The rule applies to all selected.</p>
+      <div class="form-group">
+        <label>Roles</label>
+        <div class="role-checkbox-grid" id="roleGroupCheckboxes">${checkboxes}</div>
+      </div>
+      <div class="mm-modal-footer">
+        <button class="btn btn-secondary" id="__edit_role_cancel">Cancel</button>
+        <button class="btn btn-primary" id="__edit_role_confirm"><i class="fas fa-save"></i> Save</button>
+      </div>
+    `);
+
+    customModalContent.querySelectorAll('#roleGroupCheckboxes .role-checkbox').forEach(label => {
+      const cb = label.querySelector('input');
+      label.addEventListener('click', (e) => {
+        if (e.target !== cb) cb.checked = !cb.checked;
+        label.classList.toggle('checked', cb.checked);
+      });
+    });
+
+    const cancelBtn = document.getElementById('__edit_role_cancel');
+    if (cancelBtn) cancelBtn.onclick = () => hideCustomModal();
+
+    const confirmBtn = document.getElementById('__edit_role_confirm');
+    if (confirmBtn) {
+      confirmBtn.onclick = () => {
+        const checked = Array.from(
+          customModalContent.querySelectorAll('#roleGroupCheckboxes input[type="checkbox"]:checked')
+        ).map(cb => cb.value);
+        if (checked.length === 0) { showToast('Select at least one role', 'error'); return; }
+        const newKey = checked.join(', ');
+        if (newKey === key) { hideCustomModal(); return; }
+        if (target[newKey]) { showToast('Another section uses this exact combination', 'error'); return; }
+        target[newKey] = target[key];
+        delete target[key];
+        hideCustomModal();
+        if (mode === 'dashboard') renderConfig(); else renderNavigation();
+        showToast('Role group updated', 'success');
+      };
+    }
+  }
+
+  function deleteRoleKey(mode, key) {
+    if (isViewOnly) { showToast('Read-only'); return; }
+    customConfirm('Delete Role Section', `Delete section for "${displayCombinedKey(key)}" and ALL its contents?`, () => {
+      if (mode === 'dashboard') { delete currentConfig[key]; renderConfig(); }
+      else { delete currentNav[key]; renderNavigation(); }
+      showToast('Section deleted', 'success');
+    });
+  }
+
+  // ============================================================
+  // BOTTOM CRUD
+  // ============================================================
+  function addBottomForRole(key) {
+    if (isViewOnly) return;
+    showCustomModal(`
+      <h2><i class="fas fa-plus-circle"></i> Add Bottom</h2>
+      <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">Adding to: <strong>${escapeHtml(displayCombinedKey(key))}</strong></p>
+      <div class="form-group"><label>Bottom ID *</label><input type="text" id="bottomId" placeholder="e.g., bottom_reports"><div class="hint">Unique identifier</div></div>
+      <div class="form-group"><label>Bottom Label *</label><input type="text" id="bottomLabel" placeholder="e.g., Reports"></div>
+      ${iconFieldHTML('bottomIcon', 'fa-circle')}
+      <div class="mm-modal-footer">
+        <button class="btn btn-secondary" id="__bm_cancel">Cancel</button>
+        <button class="btn btn-primary" id="__bm_confirm">Add Bottom</button>
+      </div>`);
+    bindIconPickers();
+    setTimeout(() => { const el = document.getElementById('bottomId'); if (el) el.focus(); }, 100);
+
+    const cancelBtn = document.getElementById('__bm_cancel');
+    if (cancelBtn) cancelBtn.onclick = () => hideCustomModal();
+
+    const confirmBtn = document.getElementById('__bm_confirm');
+    if (confirmBtn) {
+      confirmBtn.onclick = () => {
+        const id = document.getElementById('bottomId').value.trim();
+        const label = document.getElementById('bottomLabel').value.trim();
+        const icon = document.getElementById('bottomIcon').value.trim() || 'fa-circle';
+        if (!id) { showToast('Bottom ID required', 'error'); return; }
+        if (!label) { showToast('Label required', 'error'); return; }
+        if (!currentConfig[key]) currentConfig[key] = [];
+        if (currentConfig[key].find(b => b.id === id)) { showToast('ID already exists', 'error'); return; }
+        currentConfig[key].push({ id, icon, label, tabs: [] });
+        hideCustomModal();
+        renderConfig();
+        showToast(`Bottom "${label}" added`, 'success');
+      };
+    }
+  }
+
+  function editBottomFor(key, bottomId) {
+    if (isViewOnly) return;
+    const bottom = (currentConfig[key] || []).find(b => b.id === bottomId);
+    if (!bottom) return;
+    showCustomModal(`
+      <h2><i class="fas fa-edit"></i> Edit Bottom</h2>
+      <div class="form-group"><label>ID (read-only)</label><input type="text" value="${escapeHtml(bottom.id)}" readonly></div>
+      <div class="form-group"><label>Label</label><input type="text" id="editBottomLabel" value="${escapeHtml(bottom.label)}"></div>
+      ${iconFieldHTML('editBottomIcon', bottom.icon)}
+      <div class="mm-modal-footer">
+        <button class="btn btn-secondary" id="__ebm_cancel">Cancel</button>
+        <button class="btn btn-primary" id="__ebm_confirm">Save</button>
+      </div>`);
+    bindIconPickers();
+    setTimeout(() => { const el = document.getElementById('editBottomLabel'); if (el) { el.focus(); el.select(); } }, 100);
+
+    const cancelBtn = document.getElementById('__ebm_cancel');
+    if (cancelBtn) cancelBtn.onclick = () => hideCustomModal();
+
+    const confirmBtn = document.getElementById('__ebm_confirm');
+    if (confirmBtn) {
+      confirmBtn.onclick = () => {
+        bottom.label = document.getElementById('editBottomLabel').value.trim() || bottom.label;
+        bottom.icon = document.getElementById('editBottomIcon').value.trim() || bottom.icon;
+        hideCustomModal();
+        renderConfig();
+        showToast('Bottom updated', 'success');
+      };
+    }
+  }
+
+  function deleteBottomFor(key, bottomId) {
+    if (isViewOnly) return;
+    customConfirm('Delete Bottom', `Delete bottom "${bottomId}"?`, () => {
+      currentConfig[key] = (currentConfig[key] || []).filter(b => b.id !== bottomId);
+      renderConfig();
+      showToast('Bottom deleted', 'success');
+    });
+  }
+
+  // ============================================================
+  // TAB CRUD
+  // ============================================================
+  function addTabTo(key, bottomId) {
+    if (isViewOnly) return;
+    const bottom = (currentConfig[key] || []).find(b => b.id === bottomId);
+    if (!bottom) return;
+    showCustomModal(`
+      <h2><i class="fas fa-plus-circle"></i> Add Tab</h2>
+      <div class="form-group"><label>Select Page</label><select id="tabPageSelect">${getPageSelectorHTML('')}</select></div>
+      <div id="customPageFields">
+        <div class="form-group"><label>Tab Name *</label><input type="text" id="tabName" placeholder="e.g., Summary"></div>
+        ${iconFieldHTML('tabIcon', 'fa-file', 'Tab Icon')}
+        <div class="form-group"><label>Link (page URL) *</label><input type="text" id="tabLink" placeholder="reports-summary.html"></div>
+        <div class="form-group"><label>Title (optional)</label><input type="text" id="tabTitle" placeholder="Summary Reports"></div>
+      </div>
+      <div class="form-group"><label>Order</label><input type="number" id="tabOrder" value="${(bottom.tabs || []).length + 1}"></div>
+      <div class="mm-modal-footer">
+        <button class="btn btn-secondary" id="__at_cancel">Cancel</button>
+        <button class="btn btn-primary" id="__at_confirm">Add Tab</button>
+      </div>`);
+    bindIconPickers();
+
+    const sel = document.getElementById('tabPageSelect');
+    if (sel) sel.onchange = onPageSelectChange;
+    setTimeout(() => onPageSelectChange(), 100);
+
+    const cancelBtn = document.getElementById('__at_cancel');
+    if (cancelBtn) cancelBtn.onclick = () => hideCustomModal();
+
+    const confirmBtn = document.getElementById('__at_confirm');
+    if (confirmBtn) {
+      confirmBtn.onclick = () => {
+        const name = document.getElementById('tabName').value.trim();
+        const link = document.getElementById('tabLink').value.trim();
+        const icon = document.getElementById('tabIcon').value.trim() || 'fa-file';
+        const title = document.getElementById('tabTitle').value.trim() || '';
+        const order = parseInt(document.getElementById('tabOrder').value) || ((bottom.tabs || []).length + 1);
+        if (!name) { showToast('Name required', 'error'); return; }
+        if (!link) { showToast('Link required', 'error'); return; }
+        if (!bottom.tabs) bottom.tabs = [];
+
+        const roles = isCombinedKey(key) ? parseCombinedKey(key) : [key];
+        const perms = {};
+        roles.forEach(r => { perms[r] = { view: true, add: true, update: true, delete: true }; });
+
+        bottom.tabs.push({ name, icon, link, title, order, permissions: perms });
+        hideCustomModal();
+        renderConfig();
+        showToast(`Tab "${name}" added`, 'success');
+      };
+    }
+  }
+
+  function editTabIn(key, bottomId, tabIndex) {
+    if (isViewOnly) return;
+    const bottom = (currentConfig[key] || []).find(b => b.id === bottomId);
+    if (!bottom || !bottom.tabs || tabIndex >= bottom.tabs.length) return;
+    const tab = bottom.tabs[tabIndex];
+    showCustomModal(`
+      <h2><i class="fas fa-edit"></i> Edit Tab</h2>
+      <div class="form-group"><label>Select Page</label><select id="tabPageSelect">${getPageSelectorHTML(tab.link)}</select></div>
+      <div id="customPageFields">
+        <div class="form-group"><label>Tab Name *</label><input type="text" id="editTabName" value="${escapeHtml(tab.name)}"></div>
+        ${iconFieldHTML('editTabIcon', tab.icon, 'Tab Icon')}
+        <div class="form-group"><label>Link (page URL) *</label><input type="text" id="editTabLink" value="${escapeHtml(tab.link)}"></div>
+        <div class="form-group"><label>Title</label><input type="text" id="editTabTitle" value="${escapeHtml(tab.title || '')}"></div>
+      </div>
+      <div class="form-group"><label>Order</label><input type="number" id="editTabOrder" value="${tab.order || 1}"></div>
+      <div class="mm-modal-footer">
+        <button class="btn btn-secondary" id="__et_cancel">Cancel</button>
+        <button class="btn btn-primary" id="__et_confirm">Save</button>
+      </div>`);
+    bindIconPickers();
+
+    const sel = document.getElementById('tabPageSelect');
+    if (sel) sel.onchange = onPageSelectChange;
+    setTimeout(() => onPageSelectChange(), 100);
+
+    const cancelBtn = document.getElementById('__et_cancel');
+    if (cancelBtn) cancelBtn.onclick = () => hideCustomModal();
+
+    const confirmBtn = document.getElementById('__et_confirm');
+    if (confirmBtn) {
+      confirmBtn.onclick = () => {
+        const name = document.getElementById('editTabName').value.trim();
+        const link = document.getElementById('editTabLink').value.trim();
+        const icon = document.getElementById('editTabIcon').value.trim() || 'fa-file';
+        const title = document.getElementById('editTabTitle').value.trim() || '';
+        const order = parseInt(document.getElementById('editTabOrder').value) || tab.order || 1;
+        if (!name) { showToast('Name required', 'error'); return; }
+        if (!link) { showToast('Link required', 'error'); return; }
+        tab.name = name; tab.icon = icon; tab.link = link; tab.title = title; tab.order = order;
+        hideCustomModal();
+        renderConfig();
+        showToast('Tab updated', 'success');
+      };
+    }
+  }
+
+  function deleteTabFrom(key, bottomId, tabIndex) {
+    if (isViewOnly) return;
+    const bottom = (currentConfig[key] || []).find(b => b.id === bottomId);
+    if (!bottom || !bottom.tabs || tabIndex >= bottom.tabs.length) return;
+    const tabName = bottom.tabs[tabIndex].name;
+    customConfirm('Delete Tab', `Delete tab "${tabName}"?`, () => {
+      bottom.tabs.splice(tabIndex, 1);
+      renderConfig();
+      showToast('Tab deleted', 'success');
+    });
+  }
+
+  // ============================================================
+  // PERMISSIONS
+  // ============================================================
+  function openTabPermissions(key, bottomId, tabIndex) {
+    if (isViewOnly) return;
+    const bottoms = currentConfig[key] || [];
+    const bottom = bottoms.find(b => b.id === bottomId);
+    if (!bottom || !bottom.tabs || tabIndex >= bottom.tabs.length) return;
+    const tab = bottom.tabs[tabIndex];
+    const roles = isCombinedKey(key) ? parseCombinedKey(key) : [key];
+    if (!tab.permissions) tab.permissions = {};
+
+    const roleOptions = roles.map(r => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`).join('');
+
+    showCustomModal(`
+      <h2><i class="fas fa-key"></i> Page Permissions</h2>
+      <p style="color:var(--text-muted); font-size:13px; margin-bottom:10px;">
+        <strong>${escapeHtml(tab.name)}</strong>
+        <span style="font-family:monospace; font-size:11px;">(${escapeHtml(tab.link)})</span>
+      </p>
+      <div class="form-group">
+        <label>Select Role</label>
+        <select id="permRoleSelect">
+          ${roleOptions}
+        </select>
+        <div class="hint">Each role has its own permissions on this page.</div>
+      </div>
+      <div class="form-group">
+        <label>Allowed Actions</label>
+        <div class="role-checkbox-grid" id="permCheckboxes"></div>
+      </div>
+      <div class="mm-modal-footer">
+        <button class="btn btn-secondary" id="__perm_cancel">Cancel</button>
+        <button class="btn btn-primary" id="__perm_confirm"><i class="fas fa-save"></i> Save</button>
+      </div>
+    `);
+
+    const roleSelect = document.getElementById('permRoleSelect');
+    const renderPermCheckboxes = () => {
+      const role = roleSelect.value;
+      const perms = tab.permissions[role] || { view: false, add: false, update: false, delete: false };
+      const grid = document.getElementById('permCheckboxes');
+      if (!grid) return;
+      grid.innerHTML = PERMISSION_TYPES.map(p => `
+        <label class="role-checkbox ${perms[p.key] ? 'checked' : ''}">
+          <input type="checkbox" name="permChoice" value="${p.key}" ${perms[p.key] ? 'checked' : ''}>
+          <span><i class="fas ${p.icon}" style="color:${p.color};"></i> ${p.label}</span>
+        </label>
+      `).join('');
+      grid.querySelectorAll('.role-checkbox').forEach(label => {
+        const cb = label.querySelector('input');
+        label.addEventListener('click', (e) => {
+          if (e.target !== cb) cb.checked = !cb.checked;
+          label.classList.toggle('checked', cb.checked);
+        });
+      });
+    };
+    if (roleSelect) roleSelect.onchange = renderPermCheckboxes;
+    renderPermCheckboxes();
+
+    const cancelBtn = document.getElementById('__perm_cancel');
+    if (cancelBtn) cancelBtn.onclick = () => hideCustomModal();
+
+    const confirmBtn = document.getElementById('__perm_confirm');
+    if (confirmBtn) {
+      confirmBtn.onclick = () => {
+        const role = roleSelect.value;
+        const newPerms = { view: false, add: false, update: false, delete: false };
+        customModalContent.querySelectorAll('#permCheckboxes input[type="checkbox"]:checked').forEach(cb => {
+          newPerms[cb.value] = true;
+        });
+        if (!tab.permissions) tab.permissions = {};
+        tab.permissions[role] = newPerms;
+        hideCustomModal();
+        renderConfig();
+        showToast(`Permissions saved for "${role}"`, 'success');
+      };
+    }
+  }
+
+  // ============================================================
+  // NAV GROUP / ITEM CRUD
+  // ============================================================
+  function addNavGroupFor(key) {
+    if (isViewOnly) return;
+    showCustomModal(`
+      <h2><i class="fas fa-plus-circle"></i> Add Navigation Group</h2>
+      <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 12px;">Adding to: <strong>${escapeHtml(displayCombinedKey(key))}</strong></p>
+      <div class="form-group"><label>Group ID *</label><input type="text" id="navGroupId" placeholder="e.g., administration"></div>
+      <div class="form-group"><label>Group Label *</label><input type="text" id="navGroupLabel" placeholder="e.g., Administration"></div>
+      <div class="mm-modal-footer">
+        <button class="btn btn-secondary" id="__ang_cancel">Cancel</button>
+        <button class="btn btn-primary" id="__ang_confirm">Add Group</button>
+      </div>`);
+    setTimeout(() => { const el = document.getElementById('navGroupId'); if (el) el.focus(); }, 100);
+
+    const cancelBtn = document.getElementById('__ang_cancel');
+    if (cancelBtn) cancelBtn.onclick = () => hideCustomModal();
+
+    const confirmBtn = document.getElementById('__ang_confirm');
+    if (confirmBtn) {
+      confirmBtn.onclick = () => {
+        const id = document.getElementById('navGroupId').value.trim();
+        const label = document.getElementById('navGroupLabel').value.trim();
+        if (!id) { showToast('ID required', 'error'); return; }
+        if (!label) { showToast('Label required', 'error'); return; }
+        if (!currentNav[key]) currentNav[key] = [];
+        if (currentNav[key].find(g => g.id === id)) { showToast('ID already exists', 'error'); return; }
+        currentNav[key].push({ id, label, items: [] });
+        hideCustomModal();
+        renderNavigation();
+        showToast(`Group "${label}" added`, 'success');
+      };
+    }
+  }
+
+  function editNavGroupIn(key, groupId) {
+    if (isViewOnly) return;
+    const group = (currentNav[key] || []).find(g => g.id === groupId);
+    if (!group) return;
+    showCustomModal(`
+      <h2><i class="fas fa-edit"></i> Edit Group</h2>
+      <div class="form-group"><label>ID (read-only)</label><input type="text" value="${escapeHtml(group.id)}" readonly></div>
+      <div class="form-group"><label>Label</label><input type="text" id="editNavGroupLabel" value="${escapeHtml(group.label)}"></div>
+      <div class="mm-modal-footer">
+        <button class="btn btn-secondary" id="__eng_cancel">Cancel</button>
+        <button class="btn btn-primary" id="__eng_confirm">Save</button>
+      </div>`);
+    setTimeout(() => { const el = document.getElementById('editNavGroupLabel'); if (el) { el.focus(); el.select(); } }, 100);
+
+    const cancelBtn = document.getElementById('__eng_cancel');
+    if (cancelBtn) cancelBtn.onclick = () => hideCustomModal();
+
+    const confirmBtn = document.getElementById('__eng_confirm');
+    if (confirmBtn) {
+      confirmBtn.onclick = () => {
+        group.label = document.getElementById('editNavGroupLabel').value.trim() || group.label;
+        hideCustomModal();
+        renderNavigation();
+        showToast('Group updated', 'success');
+      };
+    }
+  }
+
+  function deleteNavGroupFrom(key, groupId) {
+    if (isViewOnly) return;
+    customConfirm('Delete Group', `Delete group "${groupId}" and all its items?`, () => {
+      currentNav[key] = (currentNav[key] || []).filter(g => g.id !== groupId);
+      renderNavigation();
+      showToast('Group deleted', 'success');
+    });
+  }
+
+  function addNavItemTo(key, groupId) {
+    if (isViewOnly) return;
+    const group = (currentNav[key] || []).find(g => g.id === groupId);
+    if (!group) return;
+    showCustomModal(`
+      <h2><i class="fas fa-plus-circle"></i> Add Navigation Item</h2>
+      <div class="form-group"><label>Select Page</label><select id="navPageSelect">${getPageSelectorHTMLForNav('')}</select></div>
+      <div id="customNavFields">
+        <div class="form-group"><label>Text *</label><input type="text" id="navItemText" placeholder="e.g., Dashboard"></div>
+        ${iconFieldHTML('navItemIcon', 'fa-circle', 'Nav Icon')}
+        <div class="form-group"><label>Href *</label><input type="text" id="navItemHref" value="#" placeholder="admin-menu.html, #"></div>
+      </div>
+      <div class="mm-modal-footer">
+        <button class="btn btn-secondary" id="__ani_cancel">Cancel</button>
+        <button class="btn btn-primary" id="__ani_confirm">Add Item</button>
+      </div>`);
+    bindIconPickers();
+
+    const sel = document.getElementById('navPageSelect');
+    if (sel) sel.onchange = onNavPageSelectChange;
+    setTimeout(() => onNavPageSelectChange(), 100);
+
+    const cancelBtn = document.getElementById('__ani_cancel');
+    if (cancelBtn) cancelBtn.onclick = () => hideCustomModal();
+
+    const confirmBtn = document.getElementById('__ani_confirm');
+    if (confirmBtn) {
+      confirmBtn.onclick = () => {
+        const text = document.getElementById('navItemText').value.trim();
+        const href = document.getElementById('navItemHref').value.trim();
+        const icon = document.getElementById('navItemIcon').value.trim() || 'fa-circle';
+        if (!text) { showToast('Text required', 'error'); return; }
+        if (!href) { showToast('Href required', 'error'); return; }
+        if (!group.items) group.items = [];
+        group.items.push({ icon, text, href });
+        hideCustomModal();
+        renderNavigation();
+        showToast(`Item "${text}" added`, 'success');
+      };
+    }
+  }
+
+  function editNavItemIn(key, groupId, itemIndex) {
+    if (isViewOnly) return;
+    const group = (currentNav[key] || []).find(g => g.id === groupId);
+    if (!group || !group.items || itemIndex >= group.items.length) return;
+    const item = group.items[itemIndex];
+    showCustomModal(`
+      <h2><i class="fas fa-edit"></i> Edit Navigation Item</h2>
+      <div class="form-group"><label>Select Page</label><select id="navPageSelect">${getPageSelectorHTMLForNav(item.href)}</select></div>
+      <div id="customNavFields">
+        <div class="form-group"><label>Text *</label><input type="text" id="editNavItemText" value="${escapeHtml(item.text)}"></div>
+        ${iconFieldHTML('editNavItemIcon', item.icon || 'fa-circle', 'Nav Icon')}
+        <div class="form-group"><label>Href *</label><input type="text" id="editNavItemHref" value="${escapeHtml(item.href)}"></div>
+      </div>
+      <div class="mm-modal-footer">
+        <button class="btn btn-secondary" id="__eni_cancel">Cancel</button>
+        <button class="btn btn-primary" id="__eni_confirm">Save</button>
+      </div>`);
+    bindIconPickers();
+
+    const sel = document.getElementById('navPageSelect');
+    if (sel) sel.onchange = onNavPageSelectChange;
+    setTimeout(() => onNavPageSelectChange(), 100);
+
+    const cancelBtn = document.getElementById('__eni_cancel');
+    if (cancelBtn) cancelBtn.onclick = () => hideCustomModal();
+
+    const confirmBtn = document.getElementById('__eni_confirm');
+    if (confirmBtn) {
+      confirmBtn.onclick = () => {
+        const text = document.getElementById('editNavItemText').value.trim();
+        const href = document.getElementById('editNavItemHref').value.trim();
+        const icon = document.getElementById('editNavItemIcon').value.trim() || 'fa-circle';
+        if (!text) { showToast('Text required', 'error'); return; }
+        if (!href) { showToast('Href required', 'error'); return; }
+        item.text = text; item.icon = icon; item.href = href;
+        hideCustomModal();
+        renderNavigation();
+        showToast('Item updated', 'success');
+      };
+    }
+  }
+
+  function deleteNavItemFrom(key, groupId, itemIndex) {
+    if (isViewOnly) return;
+    const group = (currentNav[key] || []).find(g => g.id === groupId);
+    if (!group || !group.items || itemIndex >= group.items.length) return;
+    const itemText = group.items[itemIndex].text;
+    customConfirm('Delete Item', `Delete "${itemText}"?`, () => {
+      group.items.splice(itemIndex, 1);
+      renderNavigation();
+      showToast('Item deleted', 'success');
+    });
+  }
+
+  // ============================================================
+  // EXPORT / IMPORT
+  // ============================================================
+  function downloadJSON(text, filename) {
+    const blob = new Blob([text], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  window.exportDashboardConfig = function() {
+    const data = JSON.stringify({
+      version: 4,
+      type: 'menu_config',
+      exportedAt: new Date().toISOString(),
+      config: currentConfig,
+      expanded: expandCombinedKeys(currentConfig)
+    }, null, 2);
+    downloadJSON(data, 'menu-config-' + new Date().toISOString().slice(0, 10) + '.json');
+    showToast('Dashboard exported');
+  };
+
+  window.onImportDashboardFile = function(ev) {
+    const file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const parsed = JSON.parse(e.target.result);
+        const incoming = parsed.config || parsed;
+        if (typeof incoming !== 'object' || Array.isArray(incoming)) throw new Error('Invalid format');
+        customChoice('Import Dashboard Configuration',
+          'Merge — keep existing, add/overwrite incoming.\nOverwrite — replace ALL current dashboard config.',
+          [
+            { value: 'merge',     label: 'Merge',     class: 'btn-info',      onClick: () => doImportDashboard(incoming, false) },
+            { value: 'overwrite', label: 'Overwrite', class: 'btn-danger',    onClick: () => doImportDashboard(incoming, true) },
+            { value: 'cancel',    label: 'Cancel',    class: 'btn-secondary', onClick: () => {} }
+          ]);
+      } catch (err) { showToast('Invalid JSON: ' + err.message, 'error'); }
+    };
+    reader.readAsText(file);
+    ev.target.value = '';
+  };
+
+  function doImportDashboard(incoming, overwrite) {
+    currentConfig = overwrite ? incoming : Object.assign({}, currentConfig, incoming);
+    renderConfig();
+    showToast('Imported — click Save to persist', 'success');
+  }
+
+  window.exportNavConfig = function() {
+    const data = JSON.stringify({
+      version: 4,
+      type: 'navigation_config',
+      exportedAt: new Date().toISOString(),
+      config: currentNav,
+      expanded: expandCombinedKeys(currentNav)
+    }, null, 2);
+    downloadJSON(data, 'navigation-config-' + new Date().toISOString().slice(0, 10) + '.json');
+    showToast('Navigation exported');
+  };
+
+  window.onImportNavFile = function(ev) {
+    const file = ev.target.files && ev.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const parsed = JSON.parse(e.target.result);
+        const incoming = parsed.config || parsed;
+        if (typeof incoming !== 'object' || Array.isArray(incoming)) throw new Error('Invalid format');
+        customChoice('Import Navigation Configuration',
+          'Merge — keep existing, add/overwrite incoming.\nOverwrite — replace ALL current navigation.',
+          [
+            { value: 'merge',     label: 'Merge',     class: 'btn-info',      onClick: () => doImportNav(incoming, false) },
+            { value: 'overwrite', label: 'Overwrite', class: 'btn-danger',    onClick: () => doImportNav(incoming, true) },
+            { value: 'cancel',    label: 'Cancel',    class: 'btn-secondary', onClick: () => {} }
+          ]);
+      } catch (err) { showToast('Invalid JSON: ' + err.message, 'error'); }
+    };
+    reader.readAsText(file);
+    ev.target.value = '';
+  };
+
+  function doImportNav(incoming, overwrite) {
+    currentNav = overwrite ? incoming : Object.assign({}, currentNav, incoming);
+    renderNavigation();
+    showToast('Imported — click Save to persist', 'success');
+  }
+
+  // ============================================================
+  // SAVE
+  // ------------------------------------------------------------
+  // Combined role keys stay grouped:
+  // 1) expand in-memory combined keys → per-role for Firestore
+  // 2) after write, re-read and re-collapse so UI stays grouped
+  // ============================================================
+  async function saveConfig() {
+    if (isViewOnly) { showToast('Only Project Manager can save', 'warning'); return; }
+    try {
+      showGlobalLoading(true, 'Saving configuration...');
+      const expandedDashboard = expandCombinedKeys(currentConfig);
+      const expandedNav       = expandCombinedKeys(currentNav);
+
+      await window.DB.getMenuConfig().set({
+        config: expandedDashboard,
+        updatedAt: new Date().toISOString(),
+        updatedBy: currentUser ? currentUser.uid : 'system'
+      });
+      await window.DB.getNavConfig().set({
+        config: expandedNav,
+        updatedAt: new Date().toISOString(),
+        updatedBy: currentUser ? currentUser.uid : 'system'
+      });
+
+      // re-read + re-collapse so groups stay grouped
+      const menuDoc = await window.DB.getMenuConfig().get();
+      if (menuDoc.exists) {
+        const raw = (menuDoc.data() || {}).config || {};
+        currentConfig = collapseToCombinedKeys(raw, collectKnownCombinedKeys());
+      }
+      const navDoc = await window.DB.getNavConfig().get();
+      if (navDoc.exists) {
+        const raw = (navDoc.data() || {}).config || {};
+        currentNav = collapseToCombinedKeys(raw, collectKnownCombinedKeys());
+      }
+      renderConfig();
+      renderNavigation();
+
+      showGlobalLoading(false);
+      showToast('All configurations saved successfully!', 'success');
+    } catch (err) {
+      console.error('Save error:', err);
+      showGlobalLoading(false);
+      showToast('Error saving: ' + err.message, 'error');
+    }
+  }
+
+  // ============================================================
+  // LOAD DEFAULTS
+  // ============================================================
+  async function loadDefaults() {
+    if (isViewOnly) { showToast('Only Project Manager can load defaults', 'warning'); return; }
+    customConfirm('Load Default Configuration',
+      'This will replace ALL current configuration with the default menu structure and navigation.\n\nCombined role keys will stay grouped in the UI.\n\nContinue?',
+      async () => {
+        try {
+          showGlobalLoading(true, 'Loading default configuration...');
+
+          const combinedDashboard = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+          const combinedNav       = JSON.parse(JSON.stringify(DEFAULT_NAVIGATION));
+          const expandedDashboard = expandCombinedKeys(combinedDashboard);
+          const expandedNav       = expandCombinedKeys(combinedNav);
+
+          await window.DB.getMenuConfig().set({
+            config: expandedDashboard,
+            updatedAt: new Date().toISOString(),
+            updatedBy: currentUser ? currentUser.uid : 'system'
+          });
+          await window.DB.getNavConfig().set({
+            config: expandedNav,
+            updatedAt: new Date().toISOString(),
+            updatedBy: currentUser ? currentUser.uid : 'system'
+          });
+
+          // KEEP combined in memory
+          currentConfig = combinedDashboard;
+          currentNav    = combinedNav;
+
+          renderConfig();
+          renderNavigation();
+          showGlobalLoading(false);
+          showToast('Default configuration loaded and saved!', 'success');
+        } catch (err) {
+          console.error('Error loading defaults:', err);
+          showGlobalLoading(false);
+          showToast('Error loading defaults: ' + err.message, 'error');
+        }
+      });
+  }
+
+  // ============================================================
+  // INIT
+  // ============================================================
+  async function init() {
+    var start = Date.now();
+    while (!(window.firebaseAuth && window.firebaseDb && window.DB) && Date.now() - start < 15000) {
+      await new Promise(r => setTimeout(r, 100));
+    }
+    if (!window.firebaseAuth || !window.DB) {
+      showGate('blocked', 'Firebase Not Ready', 'The application could not initialize in time.', null);
+      return;
+    }
+
+    window.firebaseAuth.onAuthStateChanged(async user => {
+      if (!user) { window.location.href = 'login.html'; return; }
+      currentUser = user;
+
+      try {
+        const authData = JSON.parse(localStorage.getItem('authData') || '{}');
+        currentSection = authData.section || 'general';
+      } catch (e) { currentSection = 'general'; }
+
+      try {
+        const doc = await window.DB.getUser(user.uid).get();
+        if (doc.exists) currentAdminDoc = doc.data() || {};
+      } catch (e) {
+        console.warn('[MenuManager] admin doc load failed:', e);
+      }
+
+      const roleInfo = resolveEffectiveRole(currentAdminDoc, currentSection);
+      rawRole = roleInfo.rawRole;
+      effectiveRole = roleInfo.effectiveRole;
+      console.log('[MenuManager] rawRole=' + rawRole + ' effectiveRole=' + effectiveRole + ' section=' + currentSection);
+
+      // Gate — role-only, no menu_config, no page statuses
+      if (!enforceGate()) return;
+
+      // Show content
+      initLoading.style.display = 'none';
+      gateEl.style.display = 'none';
+      contentEl.style.display = 'block';
+
+      if (isViewOnly) readonlyBanner.classList.add('active');
+
+      // Hide mutating UI in read-only mode
+      if (isViewOnly) {
+        const hide = (sel) => document.querySelectorAll(sel).forEach(el => el.style.display = 'none');
+        hide('#load-defaults-btn');
+        hide('#save-config-btn');
+        hide('.mm-add-role-group');
+        hide('.mm-import-dashboard');
+        hide('.mm-import-nav');
+      }
+
+      // Bind header buttons
+      const saveBtn = document.getElementById('save-config-btn');
+      if (saveBtn) saveBtn.onclick = saveConfig;
+      const defaultsBtn = document.getElementById('load-defaults-btn');
+      if (defaultsBtn) defaultsBtn.onclick = loadDefaults;
+      const reloadBtn = document.getElementById('reload-btn');
+      if (reloadBtn) reloadBtn.onclick = loadAllConfigs;
+
+      // Bind "Add Role Group" buttons (both tabs)
+      document.querySelectorAll('.mm-add-role-group').forEach(btn => {
+        btn.onclick = () => openAddRoleGroupModal(btn.getAttribute('data-mode'));
+      });
+
+      // Bind import triggers
+      document.querySelectorAll('.mm-import-dashboard').forEach(btn => {
+        btn.onclick = () => document.getElementById('import-dashboard-file').click();
+      });
+      document.querySelectorAll('.mm-import-nav').forEach(btn => {
+        btn.onclick = () => document.getElementById('import-nav-file').click();
+      });
+
+      await loadAllConfigs();
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    setTimeout(init, 300);
+  });
+
+})();
+</script>
+</body>
+</html>

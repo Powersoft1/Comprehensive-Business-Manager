@@ -1,0 +1,501 @@
+<script>
+(function () {
+"use strict";
+
+// ========================================================
+// CCV OFFLINE CONTROLLER V11
+// Original V10 controller + predefined offline pages
+// ========================================================
+
+const CONFIG = {
+  STATE_KEY: "ccv_offline_download_v12_state",
+  WORKER_URL: "/sw.js",
+  WORKER_SCOPE: "/",
+  MAX_RETRIES: 4,
+  REQUEST_TIMEOUT: 60000,
+  RETRY_DELAY: 3000,
+  DOWNLOAD_DELAY: 500
+};
+
+// ========================================================
+// EXTRA OFFLINE PAGES
+// ========================================================
+
+const EXTRA_OFFLINE_PAGES = [
+  "/",
+  "/p/admin-sales.html",
+  "/p/allocate-stock.html",
+  "/p/allocation-history.html",
+  "/p/attendance.html",
+  "/p/balance-sheet.html",
+  "/p/confirm-allocations.html",
+  "/p/confirm-stock.html",
+  "/p/create-user.html",
+  "/p/daily-returns.html",
+  "/p/daily-sales.html",
+  "/p/dashboard-menu.html",
+  "/p/activities-checkout.html",
+  "/p/finance-activities.html",
+  "/p/finance-transactions.html",
+  "/p/finance.html",
+  "/p/firestore-data-manager.html",
+  "/p/login-history.html",
+  "/p/login.html",
+  "/p/manage-sections.html",
+  "/p/manage-suppliers.html",
+  "/p/minor-balance.html",
+  "/p/pricing-discounts.html",
+  "/p/product-management.html",
+  "/p/profile.html",
+  "/p/reports.html",
+  "/p/sales-transactions.html",
+  "/p/sales.html",
+  "/p/stock-history.html",
+  "/p/stock-management.html",
+  "/p/transfer-database1.html",
+  "/p/transfer-history.html",
+  "/p/transfer-users.html",
+  "/p/users-settings.html",
+  "/p/general-setting.html",
+  "/p/index.html",
+  "/p/manage-notifications.html",
+  "/p/manage-users.html",
+  "/p/menu-management.html"
+];
+
+let running = false;
+
+// ========================================================
+// UTILITIES
+// ========================================================
+
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+function normalizePage(value) {
+  if (typeof value !== "string") return null;
+
+  value = value.trim();
+  if (!value) return null;
+
+  try {
+    const url = new URL(value, location.origin + "/p/");
+
+    if (url.origin !== location.origin) return null;
+
+    // Allow the homepage and Blogger static HTML pages.
+    const isHomePage = url.pathname === "/";
+    const isStaticPage =
+      url.pathname.startsWith("/p/") &&
+      url.pathname.toLowerCase().endsWith(".html");
+
+    if (!isHomePage && !isStaticPage) return null;
+
+    url.search = "";
+    url.hash = "";
+
+    return url.origin + url.pathname;
+  } catch (error) {
+    return null;
+  }
+}
+
+// ========================================================
+// COLLECT ALL APPLICATION PAGES
+// ========================================================
+
+function collectPages() {
+  const found = new Set();
+
+  function addPage(value) {
+    const page = normalizePage(value);
+    if (page) found.add(page);
+  }
+
+  // Add the complete manually supplied page list first.
+  EXTRA_OFFLINE_PAGES.forEach(addPage);
+
+  function scan(value, depth) {
+    if (value == null || depth > 30) return;
+
+    if (typeof value === "string") {
+      if (/\.html(?:[?#].*)?$/i.test(value.trim())) {
+        addPage(value);
+      }
+      return;
+    }
+
+    if (Array.isArray(value)) {
+      value.forEach(item => scan(item, depth + 1));
+      return;
+    }
+
+    if (typeof value === "object") {
+      Object.keys(value).forEach(key => {
+        addPage(key);
+        scan(value[key], depth + 1);
+      });
+    }
+  }
+
+  const menu = window.MENU_DATA;
+  if (menu) scan(menu, 0);
+
+  // Also inspect separately exposed menu/configuration objects.
+  [
+    window.PAGE_DATA,
+    window.PAGE_LIST,
+    window.DEFAULT_CONFIG,
+    window.DEFAULT_NAVIGATION
+  ].forEach(item => scan(item, 0));
+
+  // Find links and iframe sources in the current page.
+  document.querySelectorAll("a[href], iframe[src]").forEach(element => {
+    addPage(
+      element.getAttribute("href") ||
+      element.getAttribute("src")
+    );
+  });
+
+  // Include the currently visited page and homepage.
+  addPage(location.href);
+  addPage("/");
+
+  const pages = Array.from(found);
+
+  console.log(
+    "CCV DISCOVERED PAGES:",
+    pages.length,
+    pages
+  );
+
+  return pages;
+}
+
+// ========================================================
+// LOAD DOWNLOAD STATE
+// ========================================================
+
+function loadState() {
+  try {
+    const saved = localStorage.getItem(CONFIG.STATE_KEY);
+
+    if (saved) {
+      const state = JSON.parse(saved);
+
+      if (
+        state &&
+        Array.isArray(state.completed) &&
+        Array.isArray(state.failed)
+      ) {
+        return state;
+      }
+    }
+  } catch (error) {
+    console.warn("CCV state read error:", error);
+  }
+
+  return {
+    completed: [],
+    failed: [],
+    updated: 0
+  };
+}
+
+// ========================================================
+// SAVE DOWNLOAD STATE
+// ========================================================
+
+function saveState(state) {
+  state.updated = Date.now();
+
+  try {
+    localStorage.setItem(
+      CONFIG.STATE_KEY,
+      JSON.stringify(state)
+    );
+  } catch (error) {
+    console.warn("CCV state save error:", error);
+  }
+}
+
+// ========================================================
+// REGISTER WORKER
+// ========================================================
+
+async function getWorker() {
+  if (!("serviceWorker" in navigator)) {
+    throw new Error("Service workers are not supported");
+  }
+
+  const registration = await navigator.serviceWorker.register(
+    CONFIG.WORKER_URL,
+    {
+      scope: CONFIG.WORKER_SCOPE,
+      updateViaCache: "none"
+    }
+  );
+
+  await registration.update().catch(() => {});
+  await navigator.serviceWorker.ready;
+
+  const worker =
+    navigator.serviceWorker.controller ||
+    registration.active;
+
+  if (!worker) {
+    throw new Error("Service worker is not active");
+  }
+
+  return worker;
+}
+
+// ========================================================
+// SEND ONE PAGE TO SERVICE WORKER
+// ========================================================
+
+function cachePage(worker, pageURL) {
+  return new Promise((resolve, reject) => {
+    const channel = new MessageChannel();
+
+    const timeout = setTimeout(() => {
+      channel.port1.close();
+      reject(new Error("Download timed out"));
+    }, CONFIG.REQUEST_TIMEOUT);
+
+    channel.port1.onmessage = function (event) {
+      clearTimeout(timeout);
+      channel.port1.close();
+
+      const result = event.data || {};
+
+      if (
+        result.ok === true &&
+        result.verified === true
+      ) {
+        resolve(result);
+      } else {
+        reject(
+          new Error(result.error || "Cache verification failed")
+        );
+      }
+    };
+
+    try {
+      worker.postMessage({
+        type: "CACHE_PAGE",
+        url: pageURL
+      }, [
+        channel.port2
+      ]);
+    } catch (error) {
+      clearTimeout(timeout);
+      channel.port1.close();
+      reject(error);
+    }
+  });
+}
+
+// ========================================================
+// DOWNLOAD WITH RETRIES
+// ========================================================
+
+async function downloadPage(worker, pageURL) {
+  let lastError = null;
+
+  for (
+    let attempt = 1;
+    attempt <= CONFIG.MAX_RETRIES;
+    attempt++
+  ) {
+    try {
+      const result = await cachePage(worker, pageURL);
+
+      console.log(
+        "CCV PAGE SAVED AND VERIFIED:",
+        result.url
+      );
+
+      return {
+        ok: true,
+        url: pageURL
+      };
+    } catch (error) {
+      lastError = error;
+
+      console.warn(
+        "CCV DOWNLOAD ATTEMPT",
+        attempt,
+        "FAILED:",
+        pageURL,
+        error.message
+      );
+
+      if (attempt < CONFIG.MAX_RETRIES) {
+        await sleep(CONFIG.RETRY_DELAY * attempt);
+      }
+    }
+  }
+
+  return {
+    ok: false,
+    url: pageURL,
+    error: lastError
+      ? lastError.message
+      : "Download failed"
+  };
+}
+
+// ========================================================
+// MAIN DOWNLOAD PROCESS
+// ========================================================
+
+async function startDownload() {
+  if (running) return;
+  if (!navigator.onLine) return;
+
+  // The explicit page list can download even if MENU_DATA
+  // has not loaded yet. Menu discovery is simply additional.
+  running = true;
+
+  try {
+    const pages = collectPages();
+
+    if (!pages.length) {
+      console.warn("CCV: No pages discovered.");
+      return;
+    }
+
+    const worker = await getWorker();
+    const state = loadState();
+    const completed = new Set(state.completed);
+
+    // Only process pages that have not completed.
+    const pending = pages.filter(page => !completed.has(page));
+
+    console.log(
+      "CCV DOWNLOAD QUEUE:",
+      pending.length,
+      "remaining out of",
+      pages.length
+    );
+
+    if (!pending.length) {
+      console.log("CCV: All discovered pages are downloaded.");
+      return;
+    }
+
+    const failed = [];
+
+    // Sequential processing improves Android reliability.
+    for (const page of pending) {
+      if (!navigator.onLine) {
+        console.warn(
+          "CCV: Internet connection lost. Download will resume later."
+        );
+        break;
+      }
+
+      const result = await downloadPage(worker, page);
+
+      if (result.ok) {
+        completed.add(page);
+      } else {
+        failed.push({
+          url: page,
+          error: result.error
+        });
+      }
+
+      // Persist after every individual page.
+      state.completed = Array.from(completed);
+      state.failed = failed;
+      saveState(state);
+
+      await sleep(CONFIG.DOWNLOAD_DELAY);
+    }
+
+    console.log(
+      "CCV DOWNLOAD SESSION COMPLETE",
+      {
+        discovered: pages.length,
+        completed: completed.size,
+        failed: failed.length,
+        remaining: pages.length - completed.size
+      }
+    );
+  } catch (error) {
+    console.error("CCV DOWNLOAD SYSTEM ERROR:", error);
+  } finally {
+    running = false;
+  }
+}
+
+// ========================================================
+// AUTOMATIC INITIALIZATION
+// ========================================================
+
+let initialized = false;
+
+function initialize() {
+  if (initialized) return;
+
+  initialized = true;
+
+  console.log("CCV OFFLINE V11 INITIALIZED");
+
+  // Start downloading automatically.
+  if (navigator.onLine) {
+    startDownload();
+    setTimeout(startDownload, 5000);
+    setTimeout(startDownload, 15000);
+  }
+
+  // Resume when internet returns.
+  window.addEventListener("online", function () {
+    startDownload();
+  });
+
+  // Resume when user returns to CCV.
+  document.addEventListener("visibilitychange", function () {
+    if (
+      document.visibilityState === "visible" &&
+      navigator.onLine
+    ) {
+      startDownload();
+    }
+  });
+
+  window.addEventListener("pageshow", function () {
+    if (navigator.onLine) {
+      startDownload();
+    }
+  });
+
+  // Resume after service worker changes.
+  navigator.serviceWorker.addEventListener(
+    "controllerchange",
+    function () {
+      if (navigator.onLine) {
+        startDownload();
+      }
+    }
+  );
+}
+
+// ========================================================
+// START
+// ========================================================
+
+if (document.readyState === "loading") {
+  document.addEventListener(
+    "DOMContentLoaded",
+    initialize
+  );
+} else {
+  initialize();
+}
+
+})();
+</script>

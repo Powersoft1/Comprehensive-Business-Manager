@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Firestore Data Manager</title>
+
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+
+  <style>
+    /* ===== Page additions (uses project CSS vars) ===== */
+    .fdm-wrap { padding: 14px; max-width: 1600px; margin: 0 auto; }
+    .fdm-grid {
+      display: grid;
+      grid-template-columns: minmax(260px, 0.9fr) minmax(280px, 1fr) minmax(360px, 1.3fr);
+      gap: 12px;
+    }
+    @media (max-width: 1200px) { .fdm-grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 800px)  { .fdm-grid { grid-template-columns: 1fr; } }
+
+    .fdm-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      padding: 12px;
+      display: flex; flex-direction: column;
+      min-height: 420px;
+      max-height: 84vh;
+    }
+    .fdm-card h3 {
+      margin: 0 0 8px; font-size: 0.95rem;
+      display: flex; align-items: center; gap: 8px;
+      color: var(--text-color); flex-shrink: 0;
+    }
+    .fdm-card h3 .badge { margin-left: auto; }
+    .fdm-scroll {
+      flex: 1; overflow: auto;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      background: var(--surface-2);
+      padding: 6px;
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    /* --- tree --- */
+    .fdm-tree { font-family: 'Consolas','Menlo',monospace; }
+    .fdm-node {
+      display: flex; align-items: center; gap: 4px;
+      padding: 2px 4px; border-radius: 4px;
+      cursor: pointer; user-select: none; white-space: nowrap;
+    }
+    .fdm-node:hover { background: var(--hover-bg); }
+    .fdm-node.selected {
+      background: var(--sidebar-active-bg);
+      outline: 1px solid var(--primary);
+    }
+    .fdm-node .twist {
+      width: 14px; height: 14px; display: inline-flex;
+      align-items: center; justify-content: center;
+      color: var(--text-muted); font-size: 10px; flex-shrink: 0;
+    }
+    .fdm-node .twist.spacer { visibility: hidden; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .fdm-node .twist.loading i { animation: spin 0.8s linear infinite; }
+    .fdm-node .tag {
+      font-size: 9px; font-weight: 700; letter-spacing: 0.5px;
+      padding: 1px 5px; border-radius: 3px; text-transform: uppercase;
+      flex-shrink: 0;
+    }
+    .tag.col { background: #fee2e2; color: #991b1b; }
+    .tag.doc { background: #dbeafe; color: #1e40af; }
+    .dark-mode .tag.col { background: #7f1d1d; color: #fecaca; }
+    .dark-mode .tag.doc { background: #1e3a8a; color: #dbeafe; }
+    .fdm-children { padding-left: 14px; border-left: 1px dashed var(--border-color); margin-left: 6px; }
+
+    /* --- docs list --- */
+    .fdm-doc-row {
+      display: flex; align-items: center; gap: 8px;
+      padding: 5px 8px; border-radius: 4px; cursor: pointer;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .fdm-doc-row:hover { background: var(--hover-bg); }
+    .fdm-doc-row.selected {
+      background: var(--sidebar-active-bg);
+      outline: 1px solid var(--primary);
+    }
+    .fdm-doc-row .did {
+      font-family: 'Consolas', monospace; font-weight: 600;
+      color: var(--text-color); flex: 1;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+
+    /* --- editor / detail --- */
+    .fdm-path {
+      font-family: 'Consolas', monospace; font-size: 12px;
+      background: var(--surface-2); border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm); padding: 6px 8px;
+      color: var(--text-color); word-break: break-all; flex-shrink: 0;
+    }
+    .fdm-path .seg { color: var(--primary); font-weight: 600; }
+    .fdm-path .sep { color: var(--text-muted); margin: 0 1px; }
+    .fdm-path.invalid { border-color: var(--danger); box-shadow: 0 0 0 3px rgba(239,68,68,0.15); }
+    .fdm-path.valid   { border-color: var(--success); box-shadow: 0 0 0 3px rgba(34,197,94,0.15); }
+    .fdm-hint { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+    .fdm-hint.err { color: var(--danger); }
+
+    .fdm-editor {
+      width: 100%; flex: 1;
+      min-height: 160px; max-height: 32vh;
+      font-family: 'Consolas', monospace; font-size: 12px;
+      padding: 8px; border: 1px solid var(--border-color);
+      border-radius: var(--radius-sm);
+      background: var(--input-bg); color: #000;
+      resize: vertical;
+    }
+    .dark-mode .fdm-editor { background: #fff; color: #000; }
+
+    .fdm-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .fdm-row .btn { flex: 1 1 auto; min-width: 100px; }
+
+    .fdm-label { font-size: 11px; font-weight: 700; color: var(--text-color);
+                 margin: 8px 0 4px; display: block; text-transform: uppercase;
+                 letter-spacing: 0.3px; }
+    .fdm-input, .fdm-select {
+      width: 100%; padding: 7px 9px;
+      border: 1px solid var(--border-color); border-radius: var(--radius-sm);
+      background: var(--input-bg); color: #000;
+      font-family: inherit; font-size: 13px;
+    }
+    .dark-mode .fdm-input, .dark-mode .fdm-select { background: #fff; color: #000; }
+    .fdm-input:focus, .fdm-select:focus { outline: none; border-color: var(--primary); }
+
+    .fdm-progress {
+      height: 8px; background: var(--border-color); border-radius: 4px;
+      overflow: hidden; margin-top: 6px; display: none;
+    }
+    .fdm-progress.show { display: block; }
+    .fdm-progress > div {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+      transition: width 0.2s ease;
+    }
+    .fdm-status { font-size: 11px; color: var(--text-muted); margin-top: 4px;
+                  min-height: 12px; word-break: break-all; }
+
+    .fdm-tabs { display: flex; gap: 4px; margin-bottom: 6px; flex-wrap: wrap; }
+    .fdm-tab {
+      padding: 4px 10px; font-size: 11px; cursor: pointer;
+      border-radius: var(--radius-sm); border: 1px solid var(--border-color);
+      background: var(--surface-2); color: var(--text-color);
+      font-weight: 600;
+    }
+    .fdm-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .fdm-empty {
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; flex: 1; color: var(--text-muted);
+      font-size: 13px; text-align: center; padding: 20px;
+    }
+    .fdm-empty i { font-size: 2rem; margin-bottom: 8px; opacity: 0.5; }
+  </style>
+</head>
+<body class="app-container">
+
+  <script src="js/common.js"></script>
+  <script src="js/configs.js"></script>
+  <script src="js/db.js"></script>
+
+  <div class="main-content fdm-wrap">
+    <div class="page-header" style="margin-bottom:12px;">
+      <h1 style="font-size:1.2rem;margin:0;color:var(--text-color);">
+        <i class="fas fa-database" style="color:var(--primary);"></i>
+        Firestore Data Manager
+      </h1>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <span class="badge badge-info" id="fdm-project-badge">…</span>
+        <button class="btn btn-secondary btn-sm" id="fdm-refresh-root" title="Reload root collections">
+          <i class="fas fa-sync-alt"></i> Reload
+        </button>
+      </div>
+    </div>
+
+    <div class="fdm-grid">
+
+      <!-- ================= COLUMN 1: TREE ================= -->
+      <div class="fdm-card">
+        <h3>
+          <i class="fas fa-sitemap"></i> Tree
+          <span class="badge badge-secondary" id="fdm-node-count">0 nodes</span>
+        </h3>
+        <div class="fdm-scroll fdm-tree" id="fdm-tree">
+          <div class="fdm-hint">Loading…</div>
+        </div>
+        <div class="fdm-label">Selected path</div>
+        <div class="fdm-path" id="fdm-selected-path">— nothing selected —</div>
+      </div>
+
+      <!-- ================= COLUMN 2: DOCS IN COLLECTION ================= -->
+      <div class="fdm-card">
+        <h3>
+          <i class="fas fa-list"></i> Documents
+          <span class="badge badge-secondary" id="fdm-doc-count">—</span>
+        </h3>
+        <div class="fdm-scroll" id="fdm-docs-panel">
+          <div class="fdm-empty">
+            <i class="fas fa-hand-pointer"></i>
+            Click a collection in the tree to list its documents.
+          </div>
+        </div>
+
+        <div class="fdm-label">Quick import into this collection</div>
+        <div class="fdm-row">
+          <input type="file" class="fdm-input" id="fdm-col-import-file" accept=".json" style="flex:2 1 auto;" />
+          <button class="btn btn-success btn-sm" id="fdm-col-import-btn" disabled>
+            <i class="fas fa-upload"></i> Import
+          </button>
+        </div>
+        <div class="fdm-progress" id="fdm-col-import-progress"><div></div></div>
+        <div class="fdm-status" id="fdm-col-import-status"></div>
+
+        <div class="fdm-row">
+          <button class="btn btn-primary btn-sm" id="fdm-col-export-btn" disabled>
+            <i class="fas fa-download"></i> Export collection JSON
+          </button>
+        </div>
+      </div>
+
+      <!-- ================= COLUMN 3: DOC DETAIL / EDITOR ================= -->
+      <div class="fdm-card">
+        <h3>
+          <i class="fas fa-file-alt"></i> Document / Detail
+        </h3>
+        <div class="fdm-path" id="fdm-doc-path">— no document selected —</div>
+
+        <div class="fdm-tabs" id="fdm-detail-tabs" style="display:none;">
+          <div class="fdm-tab active" data-tab="data">Data</div>
+          <div class="fdm-tab" data-tab="subcols">Subcollections</div>
+        </div>
+
+        <!-- tab: data -->
+        <div id="fdm-tab-data" style="display:flex;flex-direction:column;flex:1;min-height:0;">
+          <div class="fdm-empty" id="fdm-detail-empty">
+            <i class="fas fa-file-code"></i>
+            Click a document to view & edit its data.
+          </div>
+
+          <div id="fdm-detail-editor-wrap" style="display:none;flex-direction:column;flex:1;min-height:0;">
+            <label class="fdm-label">Document data (JSON)</label>
+            <textarea class="fdm-editor" id="fdm-doc-editor" spellcheck="false"></textarea>
+            <div class="fdm-row">
+              <button class="btn btn-success btn-sm" id="fdm-doc-save">
+                <i class="fas fa-save"></i> Save
+              </button>
+              <button class="btn btn-warning btn-sm" id="fdm-doc-save-merge">
+                <i class="fas fa-code-merge"></i> Save (merge)
+              </button>
+              <button class="btn btn-secondary btn-sm" id="fdm-doc-reset">
+                <i class="fas fa-undo"></i> Reset
+              </button>
+              <button class="btn btn-danger btn-sm" id="fdm-doc-delete">
+                <i class="fas fa-trash"></i> Delete
+              </button>
+              <button class="btn btn-info btn-sm" id="fdm-doc-export">
+                <i class="fas fa-download"></i> Export
+              </button>
+            </div>
+            <div class="fdm-status" id="fdm-doc-status"></div>
+          </div>
+        </div>
+
+        <!-- tab: subcollections -->
+        <div id="fdm-tab-subcols" style="display:none;flex:1;min-height:0;overflow:auto;">
+          <div id="fdm-subcols-tree" class="fdm-tree" style="border:1px solid var(--border-color);border-radius:var(--radius-md);background:var(--surface-2);padding:6px;min-height:120px;">
+            <div class="fdm-hint">Known subcollections have not been checked.</div>
+          </div>
+          <div class="fdm-hint">Subcollections are discovered from DB_PATHS; undeclared names cannot be enumerated by the browser SDK.</div>
+          <div class="fdm-row">
+            <input type="file" class="fdm-input" id="fdm-doc-import-file" accept=".json" style="flex:2 1 auto;" />
+            <button class="btn btn-success btn-sm" id="fdm-doc-import-btn" disabled>
+              <i class="fas fa-upload"></i> Import into this doc
+            </button>
+          </div>
+          <div class="fdm-progress" id="fdm-doc-import-progress"><div></div></div>
+          <div class="fdm-status" id="fdm-doc-import-status"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    // ============================================================
+    // ROOT COLLECTIONS (client SDK cannot enumerate roots)
+    // Edit this list to match your schema.
+    // ============================================================
+    var ROOT_COLLECTIONS = [
+      'softwares',
+      'users',
+      'login_history',
+      'notices',
+      'activationCodes',
+      'system',
+      'settings',
+      'system_config',
+      'attendance'
+    ];
+    var EXTRA_SUBCOLLECTION_NAMES = ['database1', 'notes'];
+
+    // ============================================================
+    // BOOT
+    // ============================================================
+    function waitForDb(timeoutMs) {
+      timeoutMs = timeoutMs || 15000;
+      return new Promise(function (resolve, reject) {
+        var t0 = Date.now();
+        var iv = setInterval(function () {
+          if (window.firebaseDb && window.firebase && window.firebase.firestore) {
+            clearInterval(iv); resolve(window.firebaseDb);
+          } else if (Date.now() - t0 > timeoutMs) {
+            clearInterval(iv); reject(new Error('Firebase DB not ready'));
+          }
+        }, 100);
+      });
+    }
+
+    // ============================================================
+    // PATH VALIDATION
+    // ============================================================
+    function validatePath(path) {
+      var raw = String(path == null ? '' : path).trim();
+      if (raw === '' || raw === '/') {
+        return { ok: true, normalized: '', kind: 'root', segments: [], error: null };
+      }
+      var stripped = raw.replace(/^\/+|\/+$/g, '');
+      if (stripped === '') {
+        return { ok: true, normalized: '', kind: 'root', segments: [], error: null };
+      }
+      var segs = stripped.split('/');
+      for (var i = 0; i < segs.length; i++) {
+        var s = segs[i];
+        if (s.length === 0) return { ok: false, error: 'Empty segment at position ' + (i + 1) };
+        if (s.length > 1500) return { ok: false, error: 'Segment ' + (i + 1) + ' is too long' };
+        if (s === '.' || s === '..') return { ok: false, error: 'Segment ' + (i + 1) + ' cannot be "." or ".."' };
+        if (/^__.*__$/.test(s)) return { ok: false, error: 'Segment ' + (i + 1) + ' is reserved' };
+        if (s.trim() !== s) return { ok: false, error: 'Segment ' + (i + 1) + ' has whitespace' };
+      }
+      var kind = segs.length % 2 === 1 ? 'collection' : 'document';
+      return { ok: true, normalized: stripped, kind: kind, segments: segs, error: null };
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, function (c) {
+        return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+      });
+    }
+
+    function renderPath(el, path) {
+      var v = validatePath(path);
+      if (!v.ok) {
+        el.classList.add('invalid'); el.classList.remove('valid');
+        el.textContent = '\u26A0 ' + path;
+        return v;
+      }
+      el.classList.remove('invalid');
+      el.classList.add('valid');
+      if (v.normalized === '') {
+        el.innerHTML = '<span class="seg">root</span>';
+        return v;
+      }
+      var html = v.segments.map(function (s, i) {
+        var seg = '<span class="seg">' + escapeHtml(s) + '</span>';
+        return i === 0 ? seg : '<span class="sep">/</span>' + seg;
+      }).join('');
+      var cls = v.kind === 'collection' ? 'badge-primary' : 'badge-info';
+      el.innerHTML = html + ' <span class="badge ' + cls + '">' + v.kind + '</span>';
+      return v;
+    }
+
+    // ============================================================
+    // DOM REFS
+    // ============================================================
+    var treeEl         = document.getElementById('fdm-tree');
+    var nodeCountEl    = document.getElementById('fdm-node-count');
+    var selectedPathEl = document.getElementById('fdm-selected-path');
+    var docsPanel      = document.getElementById('fdm-docs-panel');
+    var docCountEl     = document.getElementById('fdm-doc-count');
+    var docPathEl      = document.getElementById('fdm-doc-path');
+    var detailTabs     = document.getElementById('fdm-detail-tabs');
+    var tabData        = document.getElementById('fdm-tab-data');
+    var tabSubcols     = document.getElementById('fdm-tab-subcols');
+    var subcolsTreeEl  = document.getElementById('fdm-subcols-tree');
+    var detailEmpty    = document.getElementById('fdm-detail-empty');
+    var editorWrap     = document.getElementById('fdm-detail-editor-wrap');
+    var editorEl       = document.getElementById('fdm-doc-editor');
+    var docStatusEl    = document.getElementById('fdm-doc-status');
+    var btnSave        = document.getElementById('fdm-doc-save');
+    var btnSaveMerge   = document.getElementById('fdm-doc-save-merge');
+    var btnReset       = document.getElementById('fdm-doc-reset');
+    var btnDelete      = document.getElementById('fdm-doc-delete');
+    var btnDocExport   = document.getElementById('fdm-doc-export');
+    var btnColExport   = document.getElementById('fdm-col-export-btn');
+    var colImportFile  = document.getElementById('fdm-col-import-file');
+    var btnColImport   = document.getElementById('fdm-col-import-btn');
+    var colImportProg  = document.getElementById('fdm-col-import-progress');
+    var colImportBar   = colImportProg.firstElementChild;
+    var colImportStat  = document.getElementById('fdm-col-import-status');
+    var docImportFile  = document.getElementById('fdm-doc-import-file');
+    var btnDocImport   = document.getElementById('fdm-doc-import-btn');
+    var docImportProg  = document.getElementById('fdm-doc-import-progress');
+    var docImportBar   = docImportProg.firstElementChild;
+    var docImportStat  = document.getElementById('fdm-doc-import-status');
+    var btnRefreshRoot = document.getElementById('fdm-refresh-root');
+    var projectBadgeEl = document.getElementById('fdm-project-badge');
+
+    // ============================================================
+    // STATE
+    // ============================================================
+    var selected      = null;   // { path, kind }
+    var selectedDoc   = null;   // { path, ref }   — full detail shown
+    var currentColPath = null;  // collection whose docs are being listed
+    var currentDocs    = [];    // cached doc list [{ id, path, ref, data }]
+    var docsLast       = null;  // pagination cursor
+    var docsLoading    = false;
+    var docOriginalJson = '';   // last-loaded doc data for reset
+
+    // ============================================================
+    // FIRESTORE TYPE SERIALIZE / DESERIALIZE
+    // ============================================================
+    function serializeValue(v) {
+      if (v === null || v === undefined) return v;
+      if (typeof v === 'object' && typeof v.toDate === 'function' && typeof v.seconds === 'number') {
+        return { __type: 'timestamp', seconds: v.seconds, nanoseconds: v.nanoseconds };
+      }
+      if (typeof v === 'object' && typeof v.latitude === 'number' && typeof v.longitude === 'number') {
+        return { __type: 'geopoint', latitude: v.latitude, longitude: v.longitude };
+      }
+      if (typeof v === 'object' && typeof v.path === 'string' && v.firestore && typeof v.firestore.doc === 'function') {
+        return { __type: 'reference', path: v.path };
+      }
+      if (Array.isArray(v)) return v.map(serializeValue);
+      if (typeof v === 'object') {
+        var out = {};
+        for (var k in v) if (Object.prototype.hasOwnProperty.call(v, k)) out[k] = serializeValue(v[k]);
+        return out;
+      }
+      return v;
+    }
+
+    function deserializeValue(v) {
+      if (Array.isArray(v)) return v.map(deserializeValue);
+      if (v && typeof v === 'object') {
+        if (v.__type === 'timestamp') return new firebase.firestore.Timestamp(v.seconds, v.nanoseconds);
+        if (v.__type === 'geopoint')  return new firebase.firestore.GeoPoint(v.latitude, v.longitude);
+        if (v.__type === 'reference') return window.firebaseDb.doc(v.path);
+        var out = {};
+        for (var k in v) if (Object.prototype.hasOwnProperty.call(v, k)) out[k] = deserializeValue(v[k]);
+        return out;
+      }
+      return v;
+    }
+
+    // ============================================================
+    // TREE
+    // ============================================================
+    function makeNode(opts) {
+      var parent = opts.parent, path = opts.path, kind = opts.kind,
+          label = opts.label, hasChildrenHint = opts.hasChildrenHint;
+
+      var wrap = document.createElement('div');
+
+      var row = document.createElement('div');
+      row.className = 'fdm-node';
+      row.dataset.path = path;
+      row.dataset.kind = kind;
+
+      var twist = document.createElement('span');
+      twist.className = 'twist';
+      if (hasChildrenHint === false) twist.classList.add('spacer');
+      else twist.innerHTML = '<i class="fas fa-chevron-right"></i>';
+      row.appendChild(twist);
+
+      var tag = document.createElement('span');
+      tag.className = 'tag ' + (kind === 'collection' ? 'col' : 'doc');
+      tag.textContent = kind === 'collection' ? 'COL' : 'DOC';
+      row.appendChild(tag);
+
+      var name = document.createElement('span');
+      name.className = 'name';
+      name.textContent = label;
+      row.appendChild(name);
+
+      wrap.appendChild(row);
+
+      var childBox = document.createElement('div');
+      childBox.className = 'fdm-children';
+      childBox.style.display = 'none';
+      wrap.appendChild(childBox);
+
+      parent.appendChild(wrap);
+      if (treeEl.contains(row)) updateNodeCount();
+
+      row.addEventListener('click', function (e) {
+        e.stopPropagation();
+        selectNode(path, kind, row);
+      });
+
+      if (hasChildrenHint !== false) {
+        var loaded = false, expanded = false;
+        twist.addEventListener('click', async function (e) {
+          e.stopPropagation();
+          if (!loaded) {
+            twist.classList.add('loading');
+            twist.innerHTML = '<i class="fas fa-spinner"></i>';
+            try { await loadChildren(path, kind, childBox); loaded = true; }
+            catch (err) {
+              childBox.innerHTML = '<div class="fdm-hint err">' + escapeHtml(err.message) + '</div>';
+              childBox.style.display = 'block';
+            } finally {
+              twist.classList.remove('loading');
+            }
+          }
+          expanded = !expanded;
+          childBox.style.display = expanded ? 'block' : 'none';
+          twist.innerHTML = '<i class="fas fa-chevron-' + (expanded ? 'down' : 'right') + '"></i>';
+        });
+      }
+    }
+
+    function updateNodeCount() {
+      if (nodeCountEl) {
+        nodeCountEl.textContent = treeEl.querySelectorAll('.fdm-node').length + ' nodes';
+      }
+    }
+
+    function uniqueNames(names) {
+      return names.filter(function (name, index) {
+        return name && names.indexOf(name) === index;
+      });
+    }
+
+    function getPathDefinitions() {
+      return window.DB_PATHS && window.DB_PATHS.paths ? window.DB_PATHS.paths : {};
+    }
+
+    function getSubcollectionCandidates(path) {
+      var definitions = getPathDefinitions();
+      var segments = path.split('/');
+      var docId = segments[segments.length - 1];
+      var names = [];
+
+      if (segments.length === 2 && segments[0] === 'softwares') {
+        Object.keys(definitions).forEach(function (key) {
+          var definition = definitions[key];
+          if (definition.type === 'collection' && definition.name !== 'softwares') {
+            names.push(definition.name);
+          }
+        });
+        return uniqueNames(names.concat(EXTRA_SUBCOLLECTION_NAMES));
+      }
+
+      if (segments.length === 4 && segments[0] === 'softwares' && segments[2] === 'sections') {
+        return ['database1'];
+      }
+
+      Object.keys(definitions).forEach(function (key) {
+        var definition = definitions[key];
+        if (definition.type !== 'subcol' || !definition.name) return;
+        var parent = definitions[definition.parent];
+        if (parent && parent.fixedId === docId) names.push(definition.name);
+      });
+
+      return uniqueNames(names.length ? names : EXTRA_SUBCOLLECTION_NAMES);
+    }
+
+    async function findSubcollections(path) {
+      var fs = window.firebaseDb;
+      var collections = [];
+      var candidates = getSubcollectionCandidates(path);
+      for (var i = 0; i < candidates.length; i++) {
+        var id = candidates[i];
+        var snap = await fs.collection(path + '/' + id).limit(1).get();
+        if (!snap.empty) collections.push({ id: id, path: path + '/' + id });
+      }
+      return collections;
+    }
+
+    async function appendTreeDocsPage(path, container, lastDoc) {
+      var q = window.firebaseDb.collection(path).orderBy('__name__').limit(200);
+      if (lastDoc) q = q.startAfter(lastDoc);
+      var snap = await q.get();
+
+      snap.docs.forEach(function (doc) {
+        makeNode({ parent: container, path: doc.ref.path, kind: 'doc', label: doc.id, hasChildrenHint: true });
+      });
+
+      if (snap.size === 200) {
+        var more = document.createElement('div');
+        more.className = 'fdm-hint';
+        var button = document.createElement('button');
+        button.className = 'btn btn-secondary btn-sm';
+        button.innerHTML = '<i class="fas fa-plus"></i> Load more documents';
+        button.addEventListener('click', async function (event) {
+          event.stopPropagation();
+          button.disabled = true;
+          try {
+            await appendTreeDocsPage(path, container, snap.docs[snap.docs.length - 1]);
+            more.remove();
+          } catch (err) {
+            button.disabled = false;
+            more.appendChild(document.createTextNode(' ' + err.message));
+          }
+        });
+        more.appendChild(button);
+        container.appendChild(more);
+      }
+
+      return snap;
+    }
+
+    async function loadChildren(path, kind, container) {
+      var fs = window.firebaseDb;
+      container.innerHTML = '';
+
+      if (kind === 'doc') {
+        var cols = await findSubcollections(path);
+        if (cols.length === 0) {
+          container.innerHTML = '<div class="fdm-hint">(no readable collections found among known subcollection names)</div>';
+          return;
+        }
+        cols.sort(function (a, b) { return a.id.localeCompare(b.id); });
+        cols.forEach(function (c) {
+          makeNode({ parent: container, path: c.path, kind: 'collection', label: c.id, hasChildrenHint: true });
+        });
+      } else {
+        var snap = await appendTreeDocsPage(path, container, null);
+        if (snap.empty) {
+          container.innerHTML = '<div class="fdm-hint">(empty collection)</div>';
+          return;
+        }
+      }
+    }
+
+    async function buildRoot() {
+      treeEl.innerHTML = '<div class="fdm-hint">Loading…</div>';
+      updateNodeCount();
+      try {
+        var fs = window.firebaseDb;
+        // Probe each root collection with a 1-doc limit — hides ones that don't exist or aren't readable
+        var visible = [];
+        for (var i = 0; i < ROOT_COLLECTIONS.length; i++) {
+          try {
+            var probe = await fs.collection(ROOT_COLLECTIONS[i]).limit(1).get();
+            // Collection exists (even empty collections can't be probed; assume visible)
+            visible.push(ROOT_COLLECTIONS[i]);
+          } catch (e) {
+            console.warn('[FDM] skip unreadable collection:', ROOT_COLLECTIONS[i], e.message);
+          }
+        }
+        treeEl.innerHTML = '';
+        visible.sort().forEach(function (id) {
+          makeNode({ parent: treeEl, path: id, kind: 'collection', label: id, hasChildrenHint: true });
+        });
+        if (visible.length === 0) {
+          treeEl.innerHTML = '<div class="fdm-hint err">No readable root collections.</div>';
+        }
+      } catch (err) {
+        treeEl.innerHTML = '<div class="fdm-hint err">' + escapeHtml(err.message) + '</div>';
+      }
+    }
+
+    // ============================================================
+    // SELECTION — collection → docs list, doc → detail editor
+    // ============================================================
+    function selectNode(path, kind, row) {
+      var prev = document.querySelectorAll('.fdm-node.selected');
+      for (var i = 0; i < prev.length; i++) prev[i].classList.remove('selected');
+      if (row) row.classList.add('selected');
+      selected = { path: path, kind: kind };
+      renderPath(selectedPathEl, path);
+
+      if (kind === 'collection') {
+        loadDocsIntoPanel(path);
+        clearDocDetail();
+        btnColExport.disabled = false;
+        btnColImport.disabled = !colImportFile.files[0];
+      } else {
+        openDocDetail(path);
+        btnColExport.disabled = true;
+        btnColImport.disabled = true;
+      }
+    }
+
+    // ============================================================
+    // DOCS PANEL (paginated — no 200 cap)
+    // ============================================================
+    async function loadDocsIntoPanel(colPath) {
+      currentColPath = colPath;
+      currentDocs = [];
+      docsLast = null;
+      docsLoading = true;
+      docCountEl.textContent = '\u2026';
+      docsPanel.innerHTML = '<div class="fdm-hint"><i class="fas fa-spinner fa-spin"></i> Loading documents\u2026</div>';
+
+      try {
+        await appendDocsPage();
+      } catch (err) {
+        docsPanel.innerHTML = '<div class="fdm-hint err">' + escapeHtml(err.message) + '</div>';
+        docCountEl.textContent = '0';
+        docsLoading = false;
+      }
+    }
+
+    async function appendDocsPage() {
+      var fs = window.firebaseDb;
+      var q = fs.collection(currentColPath).orderBy('__name__').limit(200);
+      if (docsLast) q = q.startAfter(docsLast);
+      var snap = await q.get();
+
+      if (currentDocs.length === 0) docsPanel.innerHTML = '';
+
+      snap.docs.forEach(function (d) {
+        currentDocs.push({ id: d.id, path: d.ref.path, ref: d.ref, data: d.data() });
+        var row = document.createElement('div');
+        row.className = 'fdm-doc-row';
+        row.dataset.path = d.ref.path;
+        row.innerHTML = '<i class="fas fa-file" style="color:var(--primary);"></i>' +
+                        '<span class="did">' + escapeHtml(d.id) + '</span>';
+        row.addEventListener('click', function () {
+          document.querySelectorAll('.fdm-doc-row.selected').forEach(function (n) { n.classList.remove('selected'); });
+          row.classList.add('selected');
+          openDocDetail(d.ref.path);
+        });
+        docsPanel.appendChild(row);
+      });
+
+      docsLast = snap.docs[snap.docs.length - 1] || null;
+      docCountEl.textContent = currentDocs.length;
+
+      if (snap.size === 200) {
+        var more = document.createElement('div');
+        more.className = 'fdm-hint';
+        more.innerHTML = '<button class="btn btn-secondary btn-sm" id="fdm-load-more-docs">' +
+                         '<i class="fas fa-plus"></i> Load more</button>';
+        docsPanel.appendChild(more);
+        setTimeout(function () {
+          var b = document.getElementById('fdm-load-more-docs');
+          if (b) b.addEventListener('click', async function () {
+            b.disabled = true;
+            b.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Loading…';
+            more.remove();
+            await appendDocsPage();
+          });
+        }, 0);
+      } else if (currentDocs.length === 0) {
+        docsPanel.innerHTML = '<div class="fdm-empty"><i class="fas fa-inbox"></i>Collection is empty.</div>';
+      }
+
+      docsLoading = false;
+    }
+
+    // ============================================================
+    // DOC DETAIL
+    // ============================================================
+    async function openDocDetail(docPath) {
+      var fs = window.firebaseDb;
+      selectedDoc = { path: docPath };
+      docPathEl.innerHTML = '';
+      renderPath(docPathEl, docPath);
+
+      detailTabs.style.display = 'flex';
+      detailEmpty.style.display = 'none';
+      editorWrap.style.display = 'flex';
+      editorEl.value = 'Loading…';
+      docStatusEl.textContent = '';
+
+      try {
+        var snap = await fs.doc(docPath).get();
+        if (!snap.exists) {
+          editorEl.value = '// Document does not exist';
+          return;
+        }
+        var json = JSON.stringify(serializeValue(snap.data()), null, 2);
+        docOriginalJson = json;
+        editorEl.value = json;
+
+        btnDocImport.disabled = !docImportFile.files[0];
+        try {
+          var subs = await findSubcollections(docPath);
+          renderSubcolsTree(docPath, subs);
+        } catch (subcollectionError) {
+          subcolsTreeEl.innerHTML = '<div class="fdm-hint err">' + escapeHtml(subcollectionError.message) + '</div>';
+          docStatusEl.textContent = 'Could not check known subcollections: ' + subcollectionError.message;
+        }
+      } catch (err) {
+        editorEl.value = '// Error loading: ' + err.message;
+        docStatusEl.textContent = '\u274C ' + err.message;
+      }
+    }
+
+    function clearDocDetail() {
+      selectedDoc = null;
+      docPathEl.textContent = '\u2014 no document selected \u2014';
+      docPathEl.classList.remove('valid', 'invalid');
+      detailTabs.style.display = 'none';
+      editorWrap.style.display = 'none';
+      detailEmpty.style.display = 'flex';
+      subcolsTreeEl.innerHTML = '<div class="fdm-hint">Known subcollections have not been checked.</div>';
+      docStatusEl.textContent = '';
+      btnDocImport.disabled = true;
+    }
+
+    function renderSubcolsTree(docPath, cols) {
+      subcolsTreeEl.innerHTML = '';
+      if (!cols || cols.length === 0) {
+        subcolsTreeEl.innerHTML = '<div class="fdm-hint">No readable known subcollections found.</div>';
+        return;
+      }
+      cols.sort(function (a, b) { return a.id.localeCompare(b.id); });
+      cols.forEach(function (c) {
+        makeNode({ parent: subcolsTreeEl, path: c.path, kind: 'collection', label: c.id, hasChildrenHint: true });
+      });
+    }
+
+    // ============================================================
+    // SAVE / DELETE
+    // ============================================================
+    async function saveDoc(merge) {
+      if (!selectedDoc) return;
+      var raw = editorEl.value;
+      var parsed;
+      try { parsed = JSON.parse(raw); }
+      catch (e) { showToast('Invalid JSON: ' + e.message, 'error'); return; }
+
+      var data = deserializeValue(parsed);
+
+      try {
+        var ref = window.firebaseDb.doc(selectedDoc.path);
+        if (merge) await ref.set(data, { merge: true });
+        else       await ref.set(data);
+        docOriginalJson = raw;
+        docStatusEl.textContent = '\u2705 Saved (' + (merge ? 'merge' : 'overwrite') + ') at ' + new Date().toLocaleTimeString();
+        showToast('Saved', 'success');
+        // refresh cached row data if present
+        var idx = currentDocs.findIndex(function (d) { return d.path === selectedDoc.path; });
+        if (idx !== -1) {
+          var s = await ref.get();
+          if (s.exists) currentDocs[idx].data = s.data();
+        }
+      } catch (err) {
+        docStatusEl.textContent = '\u274C ' + err.message;
+        showToast('Save failed: ' + err.message, 'error');
+      }
+    }
+
+    async function deleteDoc() {
+      if (!selectedDoc) return;
+      var ok = await confirmAction(
+        'Delete document "' + selectedDoc.path + '"?\n\nNote: Firestore does NOT delete subcollections automatically. ' +
+        'Use the "Subcollections" tab to delete them too, or they become orphaned.',
+        { title: 'Delete document', okText: 'Delete', danger: true }
+      );
+      if (!ok) return;
+      try {
+        await window.firebaseDb.doc(selectedDoc.path).delete();
+        showToast('Document deleted', 'success');
+        docStatusEl.textContent = '\u2705 Deleted.';
+        var idx = currentDocs.findIndex(function (d) { return d.path === selectedDoc.path; });
+        if (idx !== -1) currentDocs.splice(idx, 1);
+        var row = document.querySelector('.fdm-doc-row[data-path="' + selectedDoc.path.replace(/(["\\])/g, '\\$1') + '"]');
+        if (row) row.remove();
+        docCountEl.textContent = currentDocs.length;
+        clearDocDetail();
+      } catch (err) {
+        showToast('Delete failed: ' + err.message, 'error');
+      }
+    }
+
+    // ============================================================
+    // EXPORT
+    // ============================================================
+    async function collectDocsRecursive(startPath, startKind, onProgress) {
+      var fs = window.firebaseDb;
+      var results = [];
+
+      async function emitDoc(docPath) {
+        var snap = await fs.doc(docPath).get();
+        if (snap.exists) {
+          results.push({ path: docPath, data: serializeValue(snap.data()) });
+          if (onProgress) onProgress(results.length, docPath);
+        }
+        var subs = await findSubcollections(docPath);
+        for (var i = 0; i < subs.length; i++) await emitCollection(subs[i].path);
+      }
+
+      async function emitCollection(colPath) {
+        var last = null;
+        while (true) {
+          var q = fs.collection(colPath).orderBy('__name__').limit(300);
+          if (last) q = q.startAfter(last);
+          var page = await q.get();
+          if (page.empty) break;
+          for (var i = 0; i < page.docs.length; i++) await emitDoc(page.docs[i].ref.path);
+          last = page.docs[page.docs.length - 1];
+          if (page.size < 300) break;
+        }
+      }
+
+      if (startKind === 'collection') await emitCollection(startPath);
+      else                            await emitDoc(startPath);
+
+      return results;
+    }
+
+    function downloadJson(filename, obj) {
+      var blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 500);
+    }
+
+    async function exportCollection(colPath) {
+      if (!colPath) return;
+      var ok = await confirmAction(
+        'Export collection "' + colPath + '" and documents in known subcollections? The browser SDK cannot discover arbitrary subcollection names.',
+        { title: 'Export collection', okText: 'Export' }
+      );
+      if (!ok) return;
+
+      btnColExport.disabled = true;
+      try {
+        showToast('Reading collection…', 'info');
+        var records = await collectDocsRecursive(colPath, 'collection', function (n, p) {
+          docCountEl.textContent = 'export: ' + n;
+        });
+        var stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+        var safe = colPath.replace(/\//g, '_');
+        downloadJson('firestore_' + safe + '_' + stamp + '.json', {
+          exportedAt: new Date().toISOString(),
+          root: colPath,
+          records: records
+        });
+        showToast('Exported ' + records.length + ' docs from known subcollections', 'success');
+        docCountEl.textContent = currentDocs.length;
+      } catch (err) {
+        showToast('Export failed: ' + err.message, 'error');
+      } finally {
+        btnColExport.disabled = false;
+      }
+    }
+
+    async function exportSingleDoc() {
+      if (!selectedDoc) return;
+      try {
+        var records = await collectDocsRecursive(selectedDoc.path, 'document');
+        var stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+        var safe = selectedDoc.path.replace(/\//g, '_');
+        downloadJson('firestore_doc_' + safe + '_' + stamp + '.json', {
+          exportedAt: new Date().toISOString(),
+          root: selectedDoc.path,
+          records: records
+        });
+        showToast('Exported ' + records.length + ' docs from known subcollections', 'success');
+      } catch (err) {
+        showToast('Export failed: ' + err.message, 'error');
+      }
+    }
+
+    // ============================================================
+    // IMPORT
+    // ============================================================
+    async function readJsonFile(file) {
+      var text = await file.text();
+      return JSON.parse(text);
+    }
+
+    // Accepts:
+    //   { records: [{path, data}, ...] }           — our export format
+    //   [{path, data}, ...]                        — array of records
+    //   { users: {...}, posts: {...} }             — nested tree (best-effort)
+    function normalizeImport(json) {
+      if (Array.isArray(json)) return json;
+      if (json && Array.isArray(json.records)) return json.records;
+      // nested tree fallback: walk top-level collections
+      if (json && typeof json === 'object') {
+        var out = [];
+        (function walk(obj, prefix) {
+          Object.keys(obj).forEach(function (k) {
+            var v = obj[k];
+            var path = prefix ? prefix + '/' + k : k;
+            if (v && typeof v === 'object' && !v.__type) {
+              // if it looks like a doc with data wrapper { data: {...} }, treat as doc
+              if (v.data && typeof v.data === 'object') {
+                out.push({ path: path, data: v.data });
+              } else {
+                walk(v, path);
+              }
+            }
+          });
+        })(json, '');
+        return out;
+      }
+      return [];
+    }
+
+    async function importRecords(records, basePath) {
+      var fs = window.firebaseDb;
+      var batch = fs.batch();
+      var opsInBatch = 0;
+      var total = 0;
+
+      for (var i = 0; i < records.length; i++) {
+        var rec = records[i];
+        if (!rec || typeof rec.path !== 'string') continue;
+
+        var original = rec.path.replace(/^\/+|\/+$/g, '');
+        var finalPath = basePath ? (basePath + '/' + original) : original;
+
+        var fp = validatePath(finalPath);
+        if (!fp.ok) throw new Error('Record ' + (i + 1) + ': invalid path — ' + fp.error);
+        if (fp.kind !== 'document') throw new Error('Record ' + (i + 1) + ': "' + finalPath + '" is not a doc path');
+
+        var data = deserializeValue(rec.data || {});
+        batch.set(fs.doc(finalPath), data, { merge: true });
+        opsInBatch++; total++;
+
+        if (opsInBatch >= 400) {
+          await batch.commit();
+          batch = fs.batch();
+          opsInBatch = 0;
+        }
+      }
+      if (opsInBatch > 0) await batch.commit();
+      return total;
+    }
+
+    async function doCollectionImport(file) {
+      if (!currentColPath) return;
+      var ok = await confirmAction(
+        'Import "' + file.name + '" into collection "' + currentColPath + '"?\n\n' +
+        'Each record path will be prefixed with "' + currentColPath + '/". Existing docs merged.',
+        { title: 'Import into collection', okText: 'Import', danger: true }
+      );
+      if (!ok) return;
+
+      btnColImport.disabled = true;
+      colImportProg.classList.add('show');
+      colImportBar.style.width = '10%';
+      colImportStat.textContent = 'Reading file…';
+      try {
+        var json = await readJsonFile(file);
+        var records = normalizeImport(json);
+        if (records.length === 0) throw new Error('No records found in file.');
+        colImportStat.textContent = 'Importing ' + records.length + ' records…';
+        var n = await importRecords(records, currentColPath);
+        colImportBar.style.width = '100%';
+        colImportStat.textContent = '\u2705 Imported ' + n + ' records.';
+        showToast('Imported ' + n + ' docs', 'success');
+        await loadDocsIntoPanel(currentColPath);
+      } catch (err) {
+        colImportStat.textContent = '\u274C ' + err.message;
+        showToast('Import failed: ' + err.message, 'error');
+      } finally {
+        btnColImport.disabled = false;
+        colImportFile.value = '';
+      }
+    }
+
+    async function doDocImport(file) {
+      if (!selectedDoc) return;
+      var ok = await confirmAction(
+        'Import "' + file.name + '" into doc "' + selectedDoc.path + '"?\n\n' +
+        'Records will be re-parented under this doc as subcollections.',
+        { title: 'Import into doc', okText: 'Import', danger: true }
+      );
+      if (!ok) return;
+
+      btnDocImport.disabled = true;
+      docImportProg.classList.add('show');
+      docImportBar.style.width = '10%';
+      docImportStat.textContent = 'Reading…';
+      try {
+        var json = await readJsonFile(file);
+        var records = normalizeImport(json);
+        if (records.length === 0) throw new Error('No records found.');
+        // strip the doc's own record if present (avoid duplicating the doc itself)
+        records = records.filter(function (r) { return r.path !== selectedDoc.path; });
+        var n = await importRecords(records, selectedDoc.path);
+        docImportBar.style.width = '100%';
+        docImportStat.textContent = '\u2705 Imported ' + n + ' records.';
+        showToast('Imported ' + n + ' records', 'success');
+        await openDocDetail(selectedDoc.path);
+      } catch (err) {
+        docImportStat.textContent = '\u274C ' + err.message;
+        showToast('Import failed: ' + err.message, 'error');
+      } finally {
+        btnDocImport.disabled = false;
+        docImportFile.value = '';
+      }
+    }
+
+    // ============================================================
+    // TAB SWITCHING
+    // ============================================================
+    detailTabs.addEventListener('click', function (e) {
+      var tab = e.target.closest('.fdm-tab');
+      if (!tab) return;
+      var which = tab.dataset.tab;
+      Array.prototype.forEach.call(detailTabs.querySelectorAll('.fdm-tab'), function (t) {
+        t.classList.toggle('active', t === tab);
+      });
+      tabData.style.display    = which === 'data'    ? 'flex' : 'none';
+      tabSubcols.style.display = which === 'subcols' ? 'flex' : 'none';
+    });
+
+    // ============================================================
+    // WIRING
+    // ============================================================
+    function wire() {
+      btnRefreshRoot.addEventListener('click', buildRoot);
+
+      btnSave.addEventListener('click', function () { saveDoc(false); });
+      btnSaveMerge.addEventListener('click', function () { saveDoc(true); });
+      btnReset.addEventListener('click', function () {
+        editorEl.value = docOriginalJson;
+        docStatusEl.textContent = 'Reset to last loaded.';
+      });
+      btnDelete.addEventListener('click', deleteDoc);
+      btnDocExport.addEventListener('click', exportSingleDoc);
+      btnColExport.addEventListener('click', function () { exportCollection(currentColPath); });
+
+      colImportFile.addEventListener('change', function () {
+        btnColImport.disabled = !colImportFile.files[0];
+      });
+      btnColImport.addEventListener('click', function () {
+        if (colImportFile.files[0]) doCollectionImport(colImportFile.files[0]);
+      });
+
+      docImportFile.addEventListener('change', function () {
+        btnDocImport.disabled = !docImportFile.files[0];
+      });
+      btnDocImport.addEventListener('click', function () {
+        if (docImportFile.files[0]) doDocImport(docImportFile.files[0]);
+      });
+    }
+
+    // ============================================================
+    // INIT
+    // ============================================================
+    document.addEventListener('DOMContentLoaded', async function () {
+      try {
+        var sw  = (typeof window.getSelectedSoftwareId === 'function') ? window.getSelectedSoftwareId() : null;
+        var prj = (typeof window.getSelectedProject  === 'function') ? window.getSelectedProject()  : null;
+        if (projectBadgeEl) projectBadgeEl.textContent = (sw || '\u2014') + ' / ' + (prj || '\u2014');
+      } catch (e) {}
+
+      try {
+        await waitForDb(15000);
+      } catch (e) {
+        treeEl.innerHTML = '<div class="fdm-hint err">Firebase DB failed: ' + escapeHtml(e.message) + '</div>';
+        return;
+      }
+
+      await buildRoot();
+      wire();
+      clearDocDetail();
+    });
+
+  })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,2056 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Business Activities Checkout</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .page-wrapper { max-width:1100px; margin:20px auto; padding:0 20px; width:100%; box-sizing:border-box; }
+        .page-header-flex { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px; }
+        .page-header-flex h1 { margin:0; color:var(--primary); font-size:1.4rem; display:flex; gap:10px; align-items:center; }
+        .role-badge { border-radius:20px; padding:5px 12px; font-size:.72rem; color:var(--primary); background:rgba(220,38,38,.12); text-transform:capitalize; }
+        .readonly-banner,.date-panel,.step-card { background:var(--card-bg); border:1px solid var(--border-color); border-radius:12px; box-shadow:var(--shadow-sm); }
+        .readonly-banner { display:none; padding:12px 16px; margin-bottom:16px; }
+        .date-panel { padding:16px; display:flex; align-items:end; flex-wrap:wrap; gap:10px; margin-bottom:16px; }
+        .date-panel label { display:block; font-size:.75rem; font-weight:700; margin-bottom:5px; }
+        input[type=date] { padding:9px; border:1px solid var(--border-color); border-radius:7px; color:var(--text-color); background:var(--input-bg); }
+        .date-panel button,.step-action { border:0; border-radius:7px; padding:9px 14px; cursor:pointer; font-weight:700; background:var(--primary); color:#fff; display:inline-flex; align-items:center; gap:7px; text-decoration:none; }
+        .cache-status { flex-basis:100%; color:var(--text-muted); font-size:.75rem; }
+        .cache-status.online { color:#15803d; }
+        .cache-status.offline { color:#b45309; }
+        button:disabled { opacity:.55; cursor:not-allowed; }
+        .step-card { margin-bottom:14px; overflow:hidden; }
+        .step-heading { padding:14px 16px; background:var(--bg-color); display:flex; align-items:center; gap:12px; border-bottom:1px solid var(--border-color); }
+        .step-number { width:32px; height:32px; border-radius:50%; display:grid; place-items:center; background:var(--primary); color:white; font-weight:800; flex:none; }
+        .step-bullet { width:32px; height:32px; display:grid; place-items:center; color:var(--primary); font-size:1.6rem; font-weight:900; flex:none; }
+        .step-heading h2 { font-size:.98rem; margin:0; }
+        .step-body { padding:16px; }
+        .finance-step { border:1px solid var(--border-color); border-radius:10px; padding:14px; }
+        .finance-step + .finance-step { margin-top:12px; }
+        .finance-step-heading { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+        .finance-step-heading h3 { margin:0; font-size:.9rem; }
+        .step-status { margin-bottom:12px; padding:10px 12px; border-radius:8px; background:var(--bg-color); }
+        .step-status.success { color:#166534; background:rgba(34,197,94,.12); }
+        .step-status.warning { color:#92400e; background:rgba(245,158,11,.14); }
+        .step-status.error { color:#991b1b; background:rgba(239,68,68,.12); }
+        .step-list { list-style:none; margin:0 0 12px; padding:0; }
+        .step-list li { padding:9px 0; border-bottom:1px solid var(--border-color); font-size:.84rem; }
+        .step-list li:last-child { border-bottom:0; }
+        .amount-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:10px; margin:12px 0; }
+        .amount-box { padding:12px; background:var(--bg-color); border-radius:8px; }
+        .amount-box span { display:block; color:var(--text-muted); font-size:.7rem; }
+        .amount-box strong { display:block; margin-top:5px; overflow-wrap:anywhere; }
+        .step-action.success { background:#15803d; }
+        .step-action:disabled { opacity:.55; }
+        .checkout-confirm-modal { position:fixed; inset:0; z-index:7000; display:none; align-items:center; justify-content:center; padding:16px; background:rgba(15,23,42,.58); }
+        .checkout-confirm-modal.open { display:flex; }
+        .checkout-confirm-dialog { width:100%; max-width:440px; padding:20px; background:var(--card-bg); color:var(--text-color); border:1px solid var(--border-color); border-radius:14px; box-shadow:var(--shadow-lg); }
+        .checkout-confirm-dialog h2 { margin:0 0 10px; font-size:1.05rem; }
+        .checkout-confirm-dialog p { margin:0; color:var(--text-muted); line-height:1.5; }
+        .checkout-confirm-actions { display:flex; justify-content:flex-end; gap:9px; margin-top:20px; }
+        .checkout-confirm-actions button { border:0; border-radius:7px; padding:9px 14px; cursor:pointer; font-weight:700; }
+        .checkout-confirm-cancel { background:var(--bg-color); color:var(--text-color); }
+        .checkout-confirm-accept { background:var(--primary); color:#fff; }
+        .finance-init,.finance-gate { max-width:620px; margin:60px auto; text-align:center; padding:32px; background:var(--card-bg); border:1px solid var(--border-color); border-radius:16px; }
+        .finance-toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); display:none; z-index:5000; padding:12px 20px; border-radius:24px; color:white; background:#334155; max-width:90vw; }
+        .finance-toast.show { display:block; } .finance-toast.success { background:#15803d; } .finance-toast.error { background:#b91c1c; }
+        @media(max-width:600px) { .page-wrapper { padding:0 12px; } .step-body { padding:12px; } }
+    </style>
+</head>
+<body>
+<div class="app-container"><main class="main-content">
+    <div id="finance-init-loading" class="finance-init"><i class="fas fa-spinner fa-spin"></i><h2>Loading business activities checkout...</h2></div>
+    <div id="finance-gate" class="finance-gate" style="display:none;"><i id="finance-gate-icon" class="fas fa-ban"></i><h2 id="finance-gate-title"></h2><p id="finance-gate-message"></p></div>
+    <div class="page-wrapper" id="finance-content" style="display:none;">
+        <header class="page-header-flex"><h1><i class="fas fa-list-check"></i> Business Activities Checkout <span class="role-badge" id="finance-role-badge"></span></h1></header>
+        <div class="readonly-banner" id="finance-readonly-banner"><i class="fas fa-eye"></i> Read-only business activities access. Checkout actions are disabled.</div>
+        <div class="date-panel"><div><label for="checkout-date">Business date</label><input id="checkout-date" type="date"></div><button id="refresh-checks"><i class="fas fa-rotate"></i> Refresh checks</button><div class="cache-status" id="finance-cache-status" role="status" aria-live="polite">Opening saved checkout...</div></div>
+        <div class="step-status warning" id="prior-checkup-gate" role="status">Loading saved daily checkup history...</div>
+        <div id="checkout-steps" style="display:none;">
+        <section class="step-card"><div class="step-heading"><span class="step-bullet" aria-hidden="true">&bull;</span><h2>Sales managers' day-end status</h2></div><div class="step-body"><div class="step-status" id="day-end-status">Checking...</div><ul class="step-list" id="day-end-list"></ul><button class="step-action" id="next-day-end" disabled>Next: Check balance sheet <i class="fas fa-arrow-right"></i></button></div></section>
+        <section class="step-card"><div class="step-heading"><span class="step-bullet" aria-hidden="true">&bull;</span><h2>Balance sheet saved</h2></div><div class="step-body"><div class="step-status" id="balance-sheet-status">Checking...</div><button class="step-action" id="next-balance-sheet" disabled>Next: Finance <i class="fas fa-arrow-right"></i></button></div></section>
+        <section class="step-card"><div class="step-heading"><span class="step-bullet" aria-hidden="true">&bull;</span><h2>Finance</h2></div><div class="step-body"><div class="finance-step">
+            <div class="finance-step-heading"><span class="step-number">1</span><h3>Post Yesterday Balance</h3></div>
+            <div class="step-status" id="finance-post-status">Checking the Yesterday Balance value...</div>
+            <div class="amount-grid" id="yesterday-balance-summary"></div>
+            <button class="step-action" id="post-yesterday-balance" disabled><i class="fas fa-plus-circle"></i> Add Yesterday Balance to cash balance</button>
+        </div><div class="finance-step">
+            <div class="finance-step-heading"><span class="step-number">2</span><h3>Post Revenue to Cash Balance</h3></div>
+            <div class="step-status" id="revenue-post-status">Checking generated sales report...</div>
+            <div class="amount-grid" id="sales-revenue-summary"></div>
+            <button class="step-action" id="post-sales-revenue" disabled><i class="fas fa-plus-circle"></i> Add Revenue to cash balance</button>
+        </div><div class="finance-step">
+            <div class="finance-step-heading"><span class="step-number">3</span><h3>Post Profit to Profit Balance</h3></div>
+            <div class="step-status" id="profit-post-status">Checking generated sales report...</div>
+            <div class="amount-grid" id="sales-profit-summary"></div>
+            <button class="step-action" id="post-sales-profit" disabled><i class="fas fa-plus-circle"></i> Add Profit to profit balance</button>
+        </div><div class="finance-step">
+            <div class="finance-step-heading"><span class="step-number">4</span><h3>Deduct Orders from Cash Balance</h3></div>
+            <div class="step-status" id="orders-post-status">Checking saved Balance Sheet order values...</div>
+            <div class="amount-grid" id="orders-cash-out-summary"></div>
+            <button class="step-action" id="post-orders-cash-out" disabled><i class="fas fa-minus-circle"></i> Deduct orders from cash balance</button>
+        </div><div class="finance-step">
+            <div class="finance-step-heading"><span class="step-number">5</span><h3>Add Custom IN to Cash Balance</h3></div>
+            <div class="step-status" id="custom-in-post-status">Checking saved Balance Sheet custom rows...</div>
+            <div class="amount-grid" id="custom-in-summary"></div>
+            <button class="step-action" id="post-custom-in" disabled><i class="fas fa-plus-circle"></i> Add custom IN to cash balance</button>
+        </div><div class="finance-step">
+            <div class="finance-step-heading"><span class="step-number">6</span><h3>Deduct Custom OUT from Cash Balance</h3></div>
+            <div class="step-status" id="custom-out-post-status">Checking saved Balance Sheet custom rows...</div>
+            <div class="amount-grid" id="custom-out-summary"></div>
+            <button class="step-action" id="post-custom-out" disabled><i class="fas fa-minus-circle"></i> Deduct custom OUT from cash balance</button>
+        </div><div class="finance-step">
+            <div class="finance-step-heading"><span class="step-number">7</span><h3>Post Custom Expenses</h3></div>
+            <div class="step-status" id="custom-expenses-post-status">Checking saved Balance Sheet custom rows...</div>
+            <div class="amount-grid" id="custom-expenses-summary"></div>
+            <button class="step-action" id="post-custom-expenses" disabled><i class="fas fa-receipt"></i> Add to expenses balance</button>
+        </div></div></section>
+        <section class="step-card"><div class="step-heading"><h2>Daily checkup record</h2></div><div class="step-body"><div class="step-status" id="checkup-record-status">Checking daily checkup record...</div><button class="step-action" id="save-checkup" disabled><i class="fas fa-floppy-disk"></i> Save daily checkup</button></div></section>
+        </div>
+    </div>
+    <div class="checkout-confirm-modal" id="checkout-confirm-modal" aria-hidden="true">
+        <section class="checkout-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="checkout-confirm-title" aria-describedby="checkout-confirm-message">
+            <h2 id="checkout-confirm-title"></h2>
+            <p id="checkout-confirm-message"></p>
+            <div class="checkout-confirm-actions">
+                <button class="checkout-confirm-cancel" id="checkout-confirm-cancel" type="button">Cancel</button>
+                <button class="checkout-confirm-accept" id="checkout-confirm-accept" type="button">Confirm</button>
+            </div>
+        </section>
+    </div>
+    <div id="finance-toast" class="finance-toast"></div>
+</main></div>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+<script src="js/common.js"></script><script src="js/db.js"></script><script src="js/menu-data.js"></script><script src="js/header-sidebar.js"></script><script src="js/subscription-guard.js"></script><script src="js/finance-common.js"></script>
+<script>
+(function () {
+    'use strict';
+    let app = window.FinanceApp;
+    const state = { session: null, date: '', checksPass: false, unlockedStep: 1, dayEndOk: false, balanceSaved: false, yesterdayBalance: null, yesterdayBalanceReady: false, financePosted: false, salesRevenue: null, salesProfit: null, salesSummaryReady: false, salesSummaryError: null, revenuePosted: false, profitPosted: false, orderValues: null, orderValuesTotal: null, orderValuesReady: false, orderValuesError: null, ordersPosted: false, customRowsTotals: null, customRowsReady: false, customRowsError: null, customInPosted: false, customOutPosted: false, customExpensesPosted: false, zeroSkippedSteps: {}, unendedSalesManagers: [], openedSalesManagerCount: 0, savedCheckup: null, savingCheckup: false, postingFinance: false, postingRevenue: false, postingProfit: false, postingOrders: false, postingCustomIn: false, postingCustomOut: false, postingCustomExpenses: false, checkupRecords: {}, checkupHistoryReady: false };
+    let dataListeners = [];
+    let listenedDate = null;
+    let refreshTimer = null;
+    let refreshInProgress = false;
+    let refreshQueued = false;
+    let confirmationResolver = null;
+    let confirmationReturnFocus = null;
+
+    function waitForFinanceApp() {
+        return new Promise(function (resolve) {
+            const startedAt = Date.now();
+            function check() {
+                if (window.FinanceApp && typeof window.FinanceApp.init === 'function') {
+                    app = window.FinanceApp;
+                    resolve(true);
+                } else if (Date.now() - startedAt >= 15000) {
+                    resolve(false);
+                } else {
+                    setTimeout(check, 50);
+                }
+            }
+            check();
+        });
+    }
+
+    function showFinanceAppError() {
+        document.getElementById('finance-init-loading').style.display = 'none';
+        document.getElementById('finance-gate').style.display = 'block';
+        document.getElementById('finance-gate-title').textContent = 'Finance library unavailable';
+        document.getElementById('finance-gate-message').textContent =
+            'The Finance Common script did not load. Check that the Blogger gadget is enabled and loads on this page, then refresh.';
+    }
+
+    function setStatus(id, text, kind) {
+        const element = document.getElementById(id);
+        element.className = 'step-status ' + (kind || '');
+        element.textContent = text;
+    }
+
+    function setAmountGrid(id, entries) {
+        document.getElementById(id).innerHTML = entries.map(function (entry) {
+            return '<div class="amount-box"><span>' + app.escapeHtml(entry.label) + '</span><strong>' + app.formatCurrency(entry.amount) + '</strong></div>';
+        }).join('');
+    }
+
+    function cacheKey(kind) {
+        let softwareId = '_';
+        let section = 'general';
+        try {
+            const authData = JSON.parse(localStorage.getItem('authData') || '{}');
+            softwareId = authData.softwareId || localStorage.getItem('selectedSoftwareId') || '_';
+            section = authData.section || localStorage.getItem('selectedSection') || section;
+        } catch (error) {
+            console.warn('[FinanceCheckout] Could not read cache context:', error);
+        }
+        return 'finance_checkout_cache_' + encodeURIComponent(softwareId) + '_' +
+            encodeURIComponent(section) + '_' + kind;
+    }
+
+    function saveLocalCache(kind, data) {
+        try {
+            localStorage.setItem(cacheKey(kind), JSON.stringify({ savedAt: Date.now(), data: data }));
+        } catch (error) {
+            console.warn('[FinanceCheckout] Could not save ' + kind + ' cache:', error);
+        }
+    }
+
+    function saveZeroSkippedSteps(date) {
+        saveLocalCache('finance_zero_skips_' + date, state.zeroSkippedSteps);
+    }
+
+    function completeZeroStep(date, postedKey, label) {
+        if (state.date !== date) return;
+        state[postedKey] = true;
+        state.unlockedStep = Math.max(state.unlockedStep, 3);
+        state.zeroSkippedSteps[postedKey] = true;
+        saveZeroSkippedSteps(date);
+        restoreZeroSkippedSteps();
+        app.showToast(label + ' is 0. No finance transaction was created; you can continue.', 'info');
+    }
+
+    async function skipZeroStep(date, config) {
+        if (state[config.postingKey]) return;
+        state[config.postingKey] = true;
+        updateActions();
+        try {
+            await verifyFinancePostingState(date);
+            if (state.date !== date || state[config.postedKey]) return;
+            if (!config.isReady() || config.getAmount() !== 0) {
+                throw new Error('The step value changed. Refresh checkout and review the updated amount.');
+            }
+            if (!config.prerequisite()) throw new Error(config.prerequisiteError);
+            completeZeroStep(date, config.postedKey, config.label);
+        } catch (error) {
+            console.error('[FinanceCheckout] Zero-amount step skip failed:', error);
+            setStatus(config.statusId, 'Could not continue without a transaction: ' + error.message, 'error');
+            app.showToast('Could not continue this zero-amount step: ' + error.message, 'error');
+        } finally {
+            state[config.postingKey] = false;
+            updateActions();
+        }
+    }
+
+    function readLocalCache(kind) {
+        try {
+            const raw = localStorage.getItem(cacheKey(kind));
+            if (!raw) return null;
+            const parsed = JSON.parse(raw);
+            return parsed && Object.prototype.hasOwnProperty.call(parsed, 'data') ? parsed.data : null;
+        } catch (error) {
+            console.warn('[FinanceCheckout] Could not read ' + kind + ' cache:', error);
+            return null;
+        }
+    }
+
+    function setCacheStatus(kind, text) {
+        const element = document.getElementById('finance-cache-status');
+        element.className = 'cache-status ' + (kind || '');
+        element.textContent = text;
+    }
+
+    function showCustomConfirmation(title, message, confirmLabel) {
+        if (confirmationResolver) return Promise.resolve(false);
+        const modal = document.getElementById('checkout-confirm-modal');
+        document.getElementById('checkout-confirm-title').textContent = title;
+        document.getElementById('checkout-confirm-message').textContent = message;
+        document.getElementById('checkout-confirm-accept').textContent = confirmLabel;
+        confirmationReturnFocus = document.activeElement;
+        modal.classList.add('open');
+        modal.setAttribute('aria-hidden', 'false');
+        document.getElementById('checkout-confirm-accept').focus();
+        return new Promise(function (resolve) {
+            confirmationResolver = resolve;
+        });
+    }
+
+    function closeCustomConfirmation(confirmed) {
+        if (!confirmationResolver) return;
+        const resolve = confirmationResolver;
+        confirmationResolver = null;
+        const modal = document.getElementById('checkout-confirm-modal');
+        modal.classList.remove('open');
+        modal.setAttribute('aria-hidden', 'true');
+        if (confirmationReturnFocus && typeof confirmationReturnFocus.focus === 'function') {
+            confirmationReturnFocus.focus();
+        }
+        confirmationReturnFocus = null;
+        resolve(confirmed);
+    }
+
+    function actor() {
+        return { uid: state.session.user.uid, name: state.session.userData.fullName, email: state.session.user.email };
+    }
+
+    function normalizeRole(value) {
+        return String(value || '').toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+
+    function parseBalanceAmount(value) {
+        if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+        const normalized = String(value == null ? '' : value).replace(/[^0-9.-]/g, '');
+        if (!normalized) return null;
+        const amount = Number(normalized);
+        return Number.isFinite(amount) ? amount : null;
+    }
+
+    function getRefreshSnapshot(reference) {
+        if (!navigator.onLine) return reference.get({ source: 'cache' });
+        return reference.get({ source: 'server' }).then(function (snapshot) {
+            setCacheStatus('online', 'Live checkout checks refreshed');
+            return snapshot;
+        }).catch(function (error) {
+            if (error.code !== 'unavailable' && error.code !== 'deadline-exceeded') throw error;
+            console.warn('[FinanceCheckout] Server refresh unavailable; using cached data:', error);
+            setCacheStatus('offline', 'Live refresh unavailable - showing saved data');
+            return reference.get({ source: 'cache' });
+        });
+    }
+
+    function getDailyReturnSubmittedAtQuery(date) {
+        const start = new Date(date + 'T00:00:00');
+        const end = new Date(start);
+        end.setDate(end.getDate() + 1);
+        return window.DB.getDailyReturns()
+            .where('submittedAt', '>=', start)
+            .where('submittedAt', '<', end);
+    }
+
+    async function getDailyReturnsForDate(date) {
+        const snapshots = await Promise.all([
+            getRefreshSnapshot(window.DB.getDailyReturns().where('date', '==', date)),
+            getRefreshSnapshot(getDailyReturnSubmittedAtQuery(date))
+        ]);
+        const recordsById = Object.create(null);
+        snapshots.forEach(function (snapshot) {
+            snapshot.forEach(function (doc) {
+                recordsById[doc.id] = Object.assign({ id: doc.id }, doc.data() || {});
+            });
+        });
+        return Object.keys(recordsById).map(function (id) { return recordsById[id]; })
+            .filter(function (record) {
+                return !record.date || String(record.date).slice(0, 10) === date;
+            });
+    }
+
+    function parseBalanceSheetOrderValues(defaultRows) {
+        const fields = [
+            { key: 'mtnOrder', label: 'MTN Order' },
+            { key: 'airtelOrder', label: 'Airtel Order' },
+            { key: 'gloOrder', label: 'Glo Order' },
+            { key: 'nineMobileOrder', label: '9mobile Order' }
+        ];
+        const values = {};
+        const invalidFields = [];
+        fields.forEach(function (field) {
+            const amount = parseBalanceAmount(defaultRows && defaultRows[field.key]);
+            if (amount === null || amount < 0) invalidFields.push(field.label);
+            else values[field.key] = amount;
+        });
+        if (invalidFields.length) {
+            return {
+                ready: false,
+                error: 'The saved Balance Sheet is missing valid non-negative values for: ' + invalidFields.join(', ') + '.'
+            };
+        }
+        return {
+            ready: true,
+            values: values,
+            total: fields.reduce(function (sum, field) { return sum + values[field.key]; }, 0)
+        };
+    }
+
+    function parseBalanceSheetCustomRows(customRows) {
+        const totals = { in: 0, out: 0, expenses: 0, inCount: 0, outCount: 0, expensesCount: 0 };
+        if (customRows == null) return { ready: true, totals: totals };
+        if (!Array.isArray(customRows)) {
+            return { ready: false, error: 'The saved Balance Sheet custom rows are invalid.' };
+        }
+        const invalidRows = [];
+        customRows.forEach(function (row, index) {
+            const type = String(row && row.type || '').trim().toUpperCase();
+            const amount = parseBalanceAmount(row && row.amount);
+            if (['IN', 'OUT', 'EXPENSES'].indexOf(type) === -1 || amount === null || amount < 0) {
+                invalidRows.push(row && row.details ? row.details : 'row ' + (index + 1));
+                return;
+            }
+            if (type === 'IN') {
+                totals.in += amount;
+                totals.inCount += 1;
+            } else if (type === 'OUT') {
+                totals.out += amount;
+                totals.outCount += 1;
+            } else {
+                totals.expenses += amount;
+                totals.expensesCount += 1;
+            }
+        });
+        if (invalidRows.length) {
+            return {
+                ready: false,
+                error: 'The saved Balance Sheet has custom rows with invalid types or amounts. Amounts must be non-negative: ' +
+                    invalidRows.join(', ') + '.'
+            };
+        }
+        return { ready: true, totals: totals };
+    }
+
+    function renderFinanceStatus() {
+        const summary = document.getElementById('yesterday-balance-summary');
+        if (state.yesterdayBalanceReady) {
+            setAmountGrid('yesterday-balance-summary', [
+                { label: 'Yesterday Balance', amount: state.yesterdayBalance }
+            ]);
+        } else {
+            summary.innerHTML = '<div class="amount-box"><span>Yesterday Balance</span><strong>—</strong></div>';
+        }
+
+        if (!state.balanceSaved) {
+            setStatus('finance-post-status', 'Save the selected day’s balance sheet before posting its Yesterday Balance.', 'warning');
+        } else if (!state.yesterdayBalanceReady) {
+            setStatus('finance-post-status', 'The saved balance sheet does not contain a valid Yesterday Balance value.', 'error');
+        } else if (state.financePosted) {
+            setStatus('finance-post-status', state.zeroSkippedSteps.financePosted
+                ? 'Yesterday Balance is 0. Step completed without creating a transaction.'
+                : 'Yesterday Balance has already been added to the Finance transaction for ' + state.date + '.', 'success');
+        } else if (!state.checksPass) {
+            setStatus('finance-post-status', 'Complete the day-end and balance sheet checks before continuing.', 'warning');
+        } else if (state.yesterdayBalance === 0) {
+            setStatus('finance-post-status', 'Yesterday Balance is 0. Continue without creating a transaction.', 'success');
+        } else {
+            setStatus('finance-post-status', 'Ready to add the saved Yesterday Balance value to the cash balance for ' + state.date + '.', 'success');
+        }
+
+        const revenueSummary = document.getElementById('sales-revenue-summary');
+        const profitSummary = document.getElementById('sales-profit-summary');
+        const ordersSummary = document.getElementById('orders-cash-out-summary');
+        const customInSummary = document.getElementById('custom-in-summary');
+        const customOutSummary = document.getElementById('custom-out-summary');
+        const customExpensesSummary = document.getElementById('custom-expenses-summary');
+        if (state.salesSummaryReady) {
+            setAmountGrid('sales-revenue-summary', [
+                { label: 'Daily report revenue less profit', amount: state.salesRevenue }
+            ]);
+            setAmountGrid('sales-profit-summary', [
+                { label: 'Daily report profit', amount: state.salesProfit }
+            ]);
+        } else {
+            revenueSummary.innerHTML = '<div class="amount-box"><span>Daily report revenue less profit</span><strong>—</strong></div>';
+            profitSummary.innerHTML = '<div class="amount-box"><span>Daily report profit</span><strong>—</strong></div>';
+        }
+        if (state.orderValuesReady) {
+            setAmountGrid('orders-cash-out-summary', [
+                { label: 'MTN Order', amount: state.orderValues.mtnOrder },
+                { label: 'Airtel Order', amount: state.orderValues.airtelOrder },
+                { label: 'Glo Order', amount: state.orderValues.gloOrder },
+                { label: '9mobile Order', amount: state.orderValues.nineMobileOrder },
+                { label: 'Total cash out', amount: state.orderValuesTotal }
+            ]);
+        } else {
+            ordersSummary.innerHTML = '<div class="amount-box"><span>Total order cash out</span><strong>—</strong></div>';
+        }
+        if (state.customRowsReady) {
+            setAmountGrid('custom-in-summary', [
+                { label: 'Total custom IN (' + state.customRowsTotals.inCount + ' rows)', amount: state.customRowsTotals.in }
+            ]);
+            setAmountGrid('custom-out-summary', [
+                { label: 'Total custom OUT (' + state.customRowsTotals.outCount + ' rows)', amount: state.customRowsTotals.out }
+            ]);
+            setAmountGrid('custom-expenses-summary', [
+                { label: 'Total custom Expenses (' + state.customRowsTotals.expensesCount + ' rows)', amount: state.customRowsTotals.expenses }
+            ]);
+        } else {
+            customInSummary.innerHTML = '<div class="amount-box"><span>Total custom IN</span><strong>—</strong></div>';
+            customOutSummary.innerHTML = '<div class="amount-box"><span>Total custom OUT</span><strong>—</strong></div>';
+            customExpensesSummary.innerHTML = '<div class="amount-box"><span>Total custom Expenses</span><strong>—</strong></div>';
+        }
+
+        if (state.revenuePosted) {
+            setStatus('revenue-post-status', state.zeroSkippedSteps.revenuePosted
+                ? 'Revenue is 0. Step completed without creating a transaction.'
+                : 'Revenue has already been added to the cash balance for ' + state.date + '.', 'success');
+        } else if (state.salesSummaryError) {
+            setStatus('revenue-post-status', state.salesSummaryError, 'warning');
+        } else if (!state.salesSummaryReady) {
+            setStatus('revenue-post-status', 'Loading generated sales report...', 'warning');
+        } else if (!state.checksPass) {
+            setStatus('revenue-post-status', 'Resolve the day-end and balance sheet checks before continuing.', 'warning');
+        } else if (!state.financePosted) {
+            setStatus('revenue-post-status', 'Complete Finance step 1 before posting daily report revenue.', 'warning');
+        } else if (state.salesRevenue === 0) {
+            setStatus('revenue-post-status', 'Revenue is 0. Continue without creating a transaction.', 'success');
+        } else {
+            setStatus('revenue-post-status', 'Ready to add daily report revenue less profit to the cash balance.', 'success');
+        }
+
+        if (state.profitPosted) {
+            setStatus('profit-post-status', state.zeroSkippedSteps.profitPosted
+                ? 'Profit is 0. Step completed without creating a transaction.'
+                : 'Profit has already been added to the profit balance for ' + state.date + '.', 'success');
+        } else if (state.salesSummaryError) {
+            setStatus('profit-post-status', state.salesSummaryError, 'warning');
+        } else if (!state.salesSummaryReady) {
+            setStatus('profit-post-status', 'Loading generated sales report...', 'warning');
+        } else if (!state.checksPass) {
+            setStatus('profit-post-status', 'Resolve the day-end and balance sheet checks before continuing.', 'warning');
+        } else if (!state.financePosted) {
+            setStatus('profit-post-status', 'Complete Finance step 1 before posting daily report profit.', 'warning');
+        } else if (!state.revenuePosted) {
+            setStatus('profit-post-status', 'Complete Finance step 2 before posting daily report profit.', 'warning');
+        } else if (state.salesProfit === 0) {
+            setStatus('profit-post-status', 'Profit is 0. Continue without creating a transaction.', 'success');
+        } else {
+            setStatus('profit-post-status', 'Ready to add daily report profit to the profit balance.', 'success');
+        }
+
+        if (state.ordersPosted) {
+            setStatus('orders-post-status', state.zeroSkippedSteps.ordersPosted
+                ? 'Network orders total 0. Step completed without creating a transaction.'
+                : 'Balance Sheet network orders have already been deducted from the cash balance for ' + state.date + '.', 'success');
+        } else if (!state.balanceSaved) {
+            setStatus('orders-post-status', 'Save the selected day’s balance sheet before deducting its network orders.', 'warning');
+        } else if (state.orderValuesError) {
+            setStatus('orders-post-status', state.orderValuesError, 'warning');
+        } else if (!state.orderValuesReady) {
+            setStatus('orders-post-status', 'Checking saved Balance Sheet order values...', 'warning');
+        } else if (!state.checksPass) {
+            setStatus('orders-post-status', 'Resolve the day-end and balance sheet checks before continuing.', 'warning');
+        } else if (!state.profitPosted) {
+            setStatus('orders-post-status', 'Complete Finance step 3 before deducting the network orders.', 'warning');
+        } else if (state.orderValuesTotal === 0) {
+            setStatus('orders-post-status', 'Network orders total 0. Continue without creating a transaction.', 'success');
+        } else {
+            setStatus('orders-post-status', 'Ready to deduct the four saved network order values from the cash balance.', 'success');
+        }
+
+        if (state.customInPosted) {
+            setStatus('custom-in-post-status', state.zeroSkippedSteps.customInPosted
+                ? 'Custom IN total is 0. Step completed without creating a transaction.'
+                : 'Custom IN rows have already been added to the cash balance for ' + state.date + '.', 'success');
+        } else if (!state.balanceSaved) {
+            setStatus('custom-in-post-status', 'Save the selected day’s balance sheet before posting custom rows.', 'warning');
+        } else if (state.customRowsError) {
+            setStatus('custom-in-post-status', state.customRowsError, 'warning');
+        } else if (!state.customRowsReady) {
+            setStatus('custom-in-post-status', 'Checking saved Balance Sheet custom rows...', 'warning');
+        } else if (!state.checksPass) {
+            setStatus('custom-in-post-status', 'Resolve the day-end and balance sheet checks before continuing.', 'warning');
+        } else if (!state.ordersPosted) {
+            setStatus('custom-in-post-status', 'Complete Finance step 4 before adding custom IN rows.', 'warning');
+        } else if (state.customRowsTotals.in === 0) {
+            setStatus('custom-in-post-status', 'Custom IN total is 0. Continue without creating a transaction.', 'success');
+        } else {
+            setStatus('custom-in-post-status', 'Ready to add all custom IN rows to the cash balance.', 'success');
+        }
+
+        if (state.customOutPosted) {
+            setStatus('custom-out-post-status', state.zeroSkippedSteps.customOutPosted
+                ? 'Custom OUT total is 0. Step completed without creating a transaction.'
+                : 'Custom OUT rows have already been deducted from the cash balance for ' + state.date + '.', 'success');
+        } else if (!state.balanceSaved) {
+            setStatus('custom-out-post-status', 'Save the selected day’s balance sheet before posting custom rows.', 'warning');
+        } else if (state.customRowsError) {
+            setStatus('custom-out-post-status', state.customRowsError, 'warning');
+        } else if (!state.customRowsReady) {
+            setStatus('custom-out-post-status', 'Checking saved Balance Sheet custom rows...', 'warning');
+        } else if (!state.checksPass) {
+            setStatus('custom-out-post-status', 'Resolve the day-end and balance sheet checks before continuing.', 'warning');
+        } else if (!state.customInPosted) {
+            setStatus('custom-out-post-status', 'Complete Finance step 5 before deducting custom OUT rows.', 'warning');
+        } else if (state.customRowsTotals.out === 0) {
+            setStatus('custom-out-post-status', 'Custom OUT total is 0. Continue without creating a transaction.', 'success');
+        } else {
+            setStatus('custom-out-post-status', 'Ready to deduct all custom OUT rows from the cash balance.', 'success');
+        }
+
+        if (state.customExpensesPosted) {
+            setStatus('custom-expenses-post-status', state.zeroSkippedSteps.customExpensesPosted
+                ? 'Custom expenses total is 0. Step completed without creating a transaction.'
+                : 'Custom expenses have already been added to the expenses balance for ' + state.date + '.', 'success');
+        } else if (!state.balanceSaved) {
+            setStatus('custom-expenses-post-status', 'Save the selected day’s balance sheet before posting custom expenses.', 'warning');
+        } else if (state.customRowsError) {
+            setStatus('custom-expenses-post-status', state.customRowsError, 'warning');
+        } else if (!state.customRowsReady) {
+            setStatus('custom-expenses-post-status', 'Checking saved Balance Sheet custom rows...', 'warning');
+        } else if (!state.checksPass) {
+            setStatus('custom-expenses-post-status', 'Resolve the day-end and balance sheet checks before continuing.', 'warning');
+        } else if (!state.customOutPosted) {
+            setStatus('custom-expenses-post-status', 'Complete Finance step 6 before posting custom Expenses.', 'warning');
+        } else if (state.customRowsTotals.expenses === 0) {
+            setStatus('custom-expenses-post-status', 'Custom expenses total is 0. Continue without creating a transaction.', 'success');
+        } else {
+            setStatus('custom-expenses-post-status', 'Ready to add custom Expenses to the expenses balance without changing cash or profit.', 'success');
+        }
+        updateActions();
+    }
+
+    function renderPrerequisites() {
+        if (state.unendedSalesManagers.length) {
+            setStatus('day-end-status', state.unendedSalesManagers.length +
+                ' sales manager(s) with approved opening attendance have not ended the day.', 'warning');
+            document.getElementById('day-end-list').innerHTML = state.unendedSalesManagers.map(function (name) {
+                return '<li>' + app.escapeHtml(name) + ' | Awaiting daily balance submission</li>';
+            }).join('');
+        } else {
+            setStatus('day-end-status', state.openedSalesManagerCount
+                ? 'All sales managers who opened attendance have ended the day.'
+                : 'No sales managers with approved opening attendance are pending day-end.', 'success');
+            document.getElementById('day-end-list').innerHTML = '';
+        }
+
+        if (state.balanceSaved) setStatus('balance-sheet-status', 'Balance sheet for ' + state.date + ' is saved.', 'success');
+        else setStatus('balance-sheet-status', 'Balance sheet for ' + state.date + ' has not been saved.', 'warning');
+        state.dayEndOk = state.unendedSalesManagers.length === 0;
+        state.checksPass = state.dayEndOk && state.balanceSaved;
+    }
+
+    function applySavedCheckup(record) {
+        state.unendedSalesManagers = Array.isArray(record.unendedSalesManagers) ? record.unendedSalesManagers : [];
+        state.openedSalesManagerCount = Number(record.openedSalesManagerCount) || 0;
+        state.balanceSaved = record.balanceSaved === true;
+        if (record.zeroSkippedSteps && typeof record.zeroSkippedSteps === 'object' &&
+            !Array.isArray(record.zeroSkippedSteps)) {
+            state.zeroSkippedSteps = record.zeroSkippedSteps;
+            saveZeroSkippedSteps(record.date || state.date);
+        }
+        state.savedCheckup = record;
+        if (record.date) state.checkupRecords[record.date] = record;
+        renderPrerequisites();
+        saveLocalCache('checkup_' + record.date, record);
+        saveLocalCache('checkups', state.checkupRecords);
+    }
+
+    function getCheckupHistoryKey() {
+        const context = window.DB._context ? window.DB._context() : {};
+        return 'finance-checkups-synced-' + (context.softwareId || 'default') + '-' + (context.section || 'general');
+    }
+
+    function hasSyncedCheckupHistory() {
+        try {
+            return localStorage.getItem(getCheckupHistoryKey()) === 'true';
+        } catch (error) {
+            console.error('[FinanceCheckout] Could not read checkup sync state:', error);
+            return false;
+        }
+    }
+
+    function loadLocalCheckoutCache() {
+        const checkups = readLocalCache('checkups');
+        if (checkups && typeof checkups === 'object') state.checkupRecords = checkups;
+        state.checkupHistoryReady = hasSyncedCheckupHistory();
+    }
+
+    function renderCachedDate(date) {
+        const checks = readLocalCache('checks_' + date);
+        const financePost = readLocalCache('finance_post_' + date);
+        const savedCheckup = readLocalCache('checkup_' + date) || state.checkupRecords[date] || null;
+        state.yesterdayBalance = null;
+        state.yesterdayBalanceReady = false;
+        state.salesRevenue = null;
+        state.salesProfit = null;
+        state.salesSummaryReady = false;
+        state.salesSummaryError = null;
+        state.orderValues = null;
+        state.orderValuesTotal = null;
+        state.orderValuesReady = false;
+        state.orderValuesError = null;
+        state.customRowsTotals = null;
+        state.customRowsReady = false;
+        state.customRowsError = null;
+        state.financePosted = !!(financePost && (financePost.yesterdayBalance !== undefined
+            ? financePost.yesterdayBalance
+            : financePost.exists));
+        const zeroSkippedSteps = readLocalCache('finance_zero_skips_' + date);
+        state.zeroSkippedSteps = zeroSkippedSteps && typeof zeroSkippedSteps === 'object' &&
+            !Array.isArray(zeroSkippedSteps) ? zeroSkippedSteps : {};
+        state.revenuePosted = !!(financePost && financePost.revenue);
+        state.profitPosted = !!(financePost && financePost.profit);
+        state.ordersPosted = !!(financePost && financePost.orders);
+        state.customInPosted = !!(financePost && financePost.customIn);
+        state.customOutPosted = !!(financePost && financePost.customOut);
+        state.customExpensesPosted = !!(financePost && financePost.customExpenses);
+        if (checks) {
+            state.unendedSalesManagers = Array.isArray(checks.unendedSalesManagers) ? checks.unendedSalesManagers : [];
+            state.openedSalesManagerCount = Number(checks.openedSalesManagerCount) || 0;
+            state.balanceSaved = checks.balanceSaved === true;
+            state.yesterdayBalance = parseBalanceAmount(checks.yesterdayBalance);
+            state.yesterdayBalanceReady = checks.yesterdayBalanceReady === true && state.yesterdayBalance !== null;
+            if (checks.orderValues) {
+                const orderValues = parseBalanceSheetOrderValues(checks.orderValues);
+                state.orderValues = orderValues.values || null;
+                state.orderValuesTotal = orderValues.total == null ? null : orderValues.total;
+                state.orderValuesReady = orderValues.ready;
+                state.orderValuesError = orderValues.error || null;
+            } else if (checks.orderValuesError) {
+                state.orderValuesError = checks.orderValuesError;
+            }
+            if (checks.customRowsReady && checks.customRowsTotals) {
+                const cachedTotals = checks.customRowsTotals;
+                const customIn = parseBalanceAmount(cachedTotals.in);
+                const customOut = parseBalanceAmount(cachedTotals.out);
+                const customExpenses = parseBalanceAmount(cachedTotals.expenses);
+                const inCount = Number(cachedTotals.inCount);
+                const outCount = Number(cachedTotals.outCount);
+                const expensesCount = Number(cachedTotals.expensesCount);
+                if (customIn !== null && customOut !== null && customExpenses !== null &&
+                    customIn >= 0 && customOut >= 0 && customExpenses >= 0 &&
+                    Number.isInteger(inCount) && inCount >= 0 &&
+                    Number.isInteger(outCount) && outCount >= 0 &&
+                    Number.isInteger(expensesCount) && expensesCount >= 0) {
+                    state.customRowsTotals = {
+                        in: customIn,
+                        out: customOut,
+                        expenses: customExpenses,
+                        inCount: inCount,
+                        outCount: outCount,
+                        expensesCount: expensesCount
+                    };
+                    state.customRowsReady = true;
+                } else {
+                    state.customRowsError = 'Cached Balance Sheet custom row totals are invalid. Refresh to reload them.';
+                }
+            } else if (checks.customRowsError) {
+                state.customRowsError = checks.customRowsError;
+            }
+            renderPrerequisites();
+        } else if (!savedCheckup) {
+            state.unendedSalesManagers = [];
+            state.openedSalesManagerCount = 0;
+            state.balanceSaved = false;
+            state.dayEndOk = false;
+            state.checksPass = false;
+            setStatus('day-end-status', 'Checking sales managers day-end status...');
+            setStatus('balance-sheet-status', 'Checking saved balance sheet...');
+        }
+        if (savedCheckup) applySavedCheckup(savedCheckup);
+        renderPrerequisites();
+        renderFinanceStatus();
+        setCacheStatus(checks || savedCheckup || financePost ? 'offline' : '',
+            checks || savedCheckup || financePost
+                ? (navigator.onLine ? 'Saved data - syncing' : 'Offline - showing saved data')
+                : 'Loading saved checkout...');
+        updateCheckupSaveState();
+    }
+
+    function nextCalendarDate(date) {
+        const value = new Date(date + 'T00:00:00.000Z');
+        value.setUTCDate(value.getUTCDate() + 1);
+        return value.toISOString().slice(0, 10);
+    }
+
+    function getMissingPriorCheckup(date) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+        let currentDate = date.slice(0, 7) + '-01';
+        while (currentDate < date) {
+            if (!state.checkupRecords[currentDate]) return currentDate;
+            currentDate = nextCalendarDate(currentDate);
+        }
+        return null;
+    }
+
+    function updateCheckoutVisibility() {
+        const steps = document.getElementById('checkout-steps');
+        const gate = document.getElementById('prior-checkup-gate');
+        if (!state.checkupHistoryReady) {
+            steps.style.display = 'none';
+            gate.style.display = 'block';
+            gate.textContent = 'Loading saved daily checkup history...';
+            return;
+        }
+        const missingDate = getMissingPriorCheckup(state.date);
+        if (missingDate) {
+            steps.style.display = 'none';
+            gate.style.display = 'block';
+            gate.textContent = 'Save the daily checkup for ' + missingDate +
+                ' before continuing. Select that date above to review and save it.';
+            return;
+        }
+        steps.style.display = 'block';
+        gate.style.display = 'none';
+        gate.textContent = '';
+    }
+
+    function updateCheckupSaveState() {
+        updateCheckoutVisibility();
+        const button = document.getElementById('save-checkup');
+        const statusId = 'checkup-record-status';
+        if (state.savingCheckup) {
+            setStatus(statusId, 'Saving daily checkup...');
+            button.disabled = true;
+            button.setAttribute('aria-busy', 'true');
+            button.innerHTML = '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Saving daily checkup...';
+            return;
+        }
+        button.removeAttribute('aria-busy');
+        if (state.savedCheckup) {
+            const record = state.savedCheckup;
+            const savedAt = record.savedAt && record.savedAt.toDate
+                ? record.savedAt.toDate().toLocaleString('en-NG')
+                : '';
+            setStatus(statusId, 'Daily checkup saved' + (savedAt ? ' on ' + savedAt : '') +
+                (record.actorName ? ' by ' + record.actorName : '') + '.', 'success');
+            button.disabled = true;
+            button.innerHTML = '<i class="fas fa-check"></i> Checkup saved';
+            return;
+        }
+
+        button.innerHTML = '<i class="fas fa-floppy-disk"></i> Save daily checkup';
+        if (!state.checkupHistoryReady) {
+            setStatus(statusId, 'Loading saved checkup history; saving is temporarily unavailable.', 'warning');
+            button.disabled = true;
+            return;
+        }
+        const missingDate = getMissingPriorCheckup(state.date);
+        if (missingDate) {
+            setStatus(statusId, 'Cannot save this checkup yet. Save the missing past date first: ' + missingDate + '.', 'warning');
+            button.disabled = true;
+            return;
+        }
+        if (!state.financePosted || !state.revenuePosted || !state.profitPosted || !state.ordersPosted ||
+            !state.customInPosted || !state.customOutPosted || !state.customExpensesPosted) {
+            setStatus(statusId, 'Complete Finance steps 1 through 7 before saving this daily checkup.', 'warning');
+            button.disabled = true;
+            return;
+        }
+        if (!state.checksPass) {
+            setStatus(statusId, "Resolve the day-end and balance sheet checks before saving this day's checkup.", 'warning');
+            button.disabled = true;
+            return;
+        }
+        if (!state.session || !state.session.canEdit) {
+            setStatus(statusId, 'This day is not saved yet. Your access is read-only.', 'warning');
+            button.disabled = true;
+            return;
+        }
+        setStatus(statusId, 'All checkout checks passed. Save the checkup record for ' + state.date + '.', 'success');
+        button.disabled = false;
+    }
+
+    async function checkPrerequisites(date) {
+        setStatus('day-end-status', 'Checking approved opening attendance and end-of-day records...');
+        setStatus('balance-sheet-status', 'Checking saved balance sheet...');
+        state.checksPass = false;
+        state.dayEndOk = false;
+        state.balanceSaved = false;
+        state.yesterdayBalance = null;
+        state.yesterdayBalanceReady = false;
+        state.orderValues = null;
+        state.orderValuesTotal = null;
+        state.orderValuesReady = false;
+        state.orderValuesError = null;
+        state.customRowsTotals = null;
+        state.customRowsReady = false;
+        state.customRowsError = null;
+        const [attendanceSnapshot, usersSnapshot, dailyReturns, balanceSnapshot] = await Promise.all([
+            getRefreshSnapshot(window.DB.getAttendance().where('date', '==', date)),
+            getRefreshSnapshot(window.DB.getUsers()),
+            getDailyReturnsForDate(date),
+            getRefreshSnapshot(window.DB.getBalanceSheetDoc(date))
+        ]);
+
+        const authData = JSON.parse(localStorage.getItem('authData') || '{}');
+        const section = authData.section || localStorage.getItem('selectedSection') || 'general';
+        const roleKey = section.replace(/\s+/g, '').replace(/[^\w]/g, '').toLowerCase() + 'role';
+        const salesManagers = {};
+        const salesManagersByEmail = {};
+        usersSnapshot.forEach(function (doc) {
+            const user = doc.data() || {};
+            if (normalizeRole(user.role) === 'sales manager' || normalizeRole(user[roleKey]) === 'sales manager') {
+                salesManagers[doc.id] = user.fullName || user.email || doc.id;
+                if (user.email) salesManagersByEmail[String(user.email).trim().toLowerCase()] = doc.id;
+            }
+        });
+        function salesManagerId(userId, email) {
+            if (salesManagers[userId]) return userId;
+            const emailKey = String(email || '').trim().toLowerCase();
+            return salesManagersByEmail[emailKey] || '';
+        }
+        const openedBy = {};
+        attendanceSnapshot.forEach(function (doc) {
+            const attendance = doc.data() || {};
+            const userId = salesManagerId(
+                attendance.userId || doc.id.replace(/_\d{4}-\d{2}-\d{2}$/, ''),
+                attendance.userEmail
+            );
+            if (attendance.openingStatus === 'attended' && userId) openedBy[userId] = true;
+        });
+        const endedBy = {};
+        dailyReturns.forEach(function (record) {
+            const userId = salesManagerId(record.userId ||
+                record.id.replace(/_\d{4}-\d{2}-\d{2}$/, ''), record.userEmail);
+            if (userId) endedBy[userId] = true;
+        });
+        const notEnded = Object.keys(openedBy).filter(function (uid) { return !endedBy[uid]; });
+        state.unendedSalesManagers = notEnded.map(function (uid) { return salesManagers[uid]; });
+        state.openedSalesManagerCount = Object.keys(openedBy).length;
+        state.balanceSaved = balanceSnapshot.exists;
+        if (balanceSnapshot.exists) {
+            const balanceSheet = balanceSnapshot.data() || {};
+            const defaultRows = balanceSheet.defaultRows || {};
+            state.yesterdayBalance = parseBalanceAmount(defaultRows.yesterdayBalance);
+            state.yesterdayBalanceReady = state.yesterdayBalance !== null;
+            const orderValues = parseBalanceSheetOrderValues(defaultRows);
+            state.orderValuesReady = orderValues.ready;
+            state.orderValues = orderValues.values || null;
+            state.orderValuesTotal = orderValues.total == null ? null : orderValues.total;
+            state.orderValuesError = orderValues.error || null;
+            const customRows = parseBalanceSheetCustomRows(balanceSheet.customRows);
+            state.customRowsReady = customRows.ready;
+            state.customRowsTotals = customRows.totals || null;
+            state.customRowsError = customRows.error || null;
+        } else {
+            state.orderValuesError = 'The selected day’s Balance Sheet has not been saved.';
+            state.customRowsError = 'The selected day’s Balance Sheet has not been saved.';
+        }
+        renderPrerequisites();
+        renderFinanceStatus();
+        saveLocalCache('checks_' + date, {
+            unendedSalesManagers: state.unendedSalesManagers,
+            openedSalesManagerCount: state.openedSalesManagerCount,
+            balanceSaved: state.balanceSaved,
+            yesterdayBalance: state.yesterdayBalance,
+            yesterdayBalanceReady: state.yesterdayBalanceReady,
+            orderValues: state.orderValues,
+            orderValuesTotal: state.orderValuesTotal,
+            orderValuesReady: state.orderValuesReady,
+            orderValuesError: state.orderValuesError,
+            customRowsTotals: state.customRowsTotals,
+            customRowsReady: state.customRowsReady,
+            customRowsError: state.customRowsError
+        });
+    }
+
+    async function loadFinancePosting(date) {
+        const transactionIds = {
+            yesterdayBalance: app.financeCheckoutId(date, 'yesterday-balance'),
+            revenue: app.financeCheckoutId(date, 'sales-revenue'),
+            profit: app.financeCheckoutId(date, 'sales-profit'),
+            orders: app.financeCheckoutId(date, 'balance-sheet-orders'),
+            customIn: app.financeCheckoutId(date, 'balance-sheet-custom-in'),
+            customOut: app.financeCheckoutId(date, 'balance-sheet-custom-out'),
+            customExpenses: app.financeCheckoutId(date, 'balance-sheet-custom-expenses')
+        };
+        const snapshots = await Promise.all([
+            app.getOfflineFirstDocument(window.DB.getFinanceTransaction(transactionIds.yesterdayBalance)),
+            app.getOfflineFirstDocument(window.DB.getFinanceTransaction(transactionIds.revenue)),
+            app.getOfflineFirstDocument(window.DB.getFinanceTransaction(transactionIds.profit)),
+            app.getOfflineFirstDocument(window.DB.getFinanceTransaction(transactionIds.orders)),
+            app.getOfflineFirstDocument(window.DB.getFinanceTransaction(transactionIds.customIn)),
+            app.getOfflineFirstDocument(window.DB.getFinanceTransaction(transactionIds.customOut)),
+            app.getOfflineFirstDocument(window.DB.getFinanceTransaction(transactionIds.customExpenses))
+        ]);
+        state.financePosted = snapshots[0].exists;
+        state.revenuePosted = snapshots[1].exists;
+        state.profitPosted = snapshots[2].exists;
+        state.ordersPosted = snapshots[3].exists;
+        state.customInPosted = snapshots[4].exists;
+        state.customOutPosted = snapshots[5].exists;
+        state.customExpensesPosted = snapshots[6].exists;
+        saveLocalCache('finance_post_' + date, {
+            yesterdayBalance: state.financePosted,
+            revenue: state.revenuePosted,
+            profit: state.profitPosted,
+            orders: state.ordersPosted,
+            customIn: state.customInPosted,
+            customOut: state.customOutPosted,
+            customExpenses: state.customExpensesPosted
+        });
+        renderFinanceStatus();
+    }
+
+    async function loadSalesSummary(date) {
+        state.salesSummaryReady = false;
+        state.salesSummaryError = null;
+        state.salesRevenue = null;
+        state.salesProfit = null;
+        try {
+            const snapshot = await app.getOfflineFirstDocument(window.DB.getDailyReport(date));
+            const report = snapshot.exists ? snapshot.data() || {} : null;
+            const summary = report && report.sales && report.sales.summary;
+            if (!summary) {
+                state.salesSummaryError = 'Generated sales report is not available for ' + date + '.';
+            } else {
+                const revenue = parseBalanceAmount(summary.revenue);
+                const profit = parseBalanceAmount(summary.profit);
+                if (revenue === null || profit === null) {
+                    state.salesSummaryError = 'The generated sales report is missing a valid revenue or profit value.';
+                } else {
+                    state.salesRevenue = revenue - profit;
+                    state.salesProfit = profit;
+                    state.salesSummaryReady = true;
+                }
+            }
+        } catch (error) {
+            console.error('[FinanceCheckout] Daily sales summary load failed:', error);
+            state.salesSummaryError = 'Could not load the generated sales report: ' + error.message;
+        }
+        renderFinanceStatus();
+    }
+
+    function restoreZeroSkippedSteps() {
+        let changed = false;
+        function restore(key, ready, amount, prerequisite) {
+            if (ready && amount !== 0 && state.zeroSkippedSteps[key]) {
+                delete state.zeroSkippedSteps[key];
+                changed = true;
+            }
+            if (!state[key] && ready && amount === 0 && prerequisite) {
+                state[key] = true;
+                state.zeroSkippedSteps[key] = true;
+                changed = true;
+                if (key === 'financePosted') state.unlockedStep = Math.max(state.unlockedStep, 3);
+            }
+        }
+
+        restore('financePosted', state.yesterdayBalanceReady, state.yesterdayBalance, state.checksPass);
+        restore('revenuePosted', state.salesSummaryReady, state.salesRevenue, state.financePosted);
+        restore('profitPosted', state.salesSummaryReady, state.salesProfit, state.financePosted && state.revenuePosted);
+        restore('ordersPosted', state.orderValuesReady, state.orderValuesTotal, state.profitPosted);
+        restore('customInPosted', state.customRowsReady,
+            state.customRowsTotals && state.customRowsTotals.in, state.ordersPosted);
+        restore('customOutPosted', state.customRowsReady,
+            state.customRowsTotals && state.customRowsTotals.out, state.customInPosted);
+        restore('customExpensesPosted', state.customRowsReady,
+            state.customRowsTotals && state.customRowsTotals.expenses, state.customOutPosted);
+        if (changed) saveZeroSkippedSteps(state.date);
+        renderFinanceStatus();
+        updateActions();
+        updateCheckupSaveState();
+    }
+
+    function updateActions() {
+        const financeButton = document.getElementById('post-yesterday-balance');
+        const revenueButton = document.getElementById('post-sales-revenue');
+        const profitButton = document.getElementById('post-sales-profit');
+        const ordersButton = document.getElementById('post-orders-cash-out');
+        const customInButton = document.getElementById('post-custom-in');
+        const customOutButton = document.getElementById('post-custom-out');
+        const customExpensesButton = document.getElementById('post-custom-expenses');
+        const zeroYesterdayBalance = state.yesterdayBalanceReady && state.yesterdayBalance === 0;
+        const zeroRevenue = state.salesSummaryReady && state.salesRevenue === 0;
+        const zeroProfit = state.salesSummaryReady && state.salesProfit === 0;
+        const zeroOrders = state.orderValuesReady && state.orderValuesTotal === 0;
+        const zeroCustomIn = state.customRowsReady && state.customRowsTotals.in === 0;
+        const zeroCustomOut = state.customRowsReady && state.customRowsTotals.out === 0;
+        const zeroCustomExpenses = state.customRowsReady && state.customRowsTotals.expenses === 0;
+        document.getElementById('next-day-end').disabled = !state.dayEndOk || state.unlockedStep < 1;
+        document.getElementById('next-balance-sheet').disabled = !state.balanceSaved || state.unlockedStep < 2;
+        financeButton.disabled = state.postingFinance || !state.session || !state.session.canEdit ||
+            !state.checksPass || !state.yesterdayBalanceReady || state.financePosted ||
+            (state.unlockedStep < 3 && !zeroYesterdayBalance);
+        financeButton.innerHTML = state.postingFinance
+            ? '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Adding Yesterday Balance...'
+            : state.financePosted
+                ? '<i class="fas fa-check"></i> ' + (state.zeroSkippedSteps.financePosted
+                    ? 'Skipped (zero amount)'
+                    : 'Yesterday Balance already added')
+                : state.yesterdayBalanceReady && state.yesterdayBalance === 0
+                    ? '<i class="fas fa-forward"></i> Continue without transaction'
+                    : '<i class="fas fa-plus-circle"></i> Add Yesterday Balance to cash balance';
+        if (state.postingFinance) financeButton.setAttribute('aria-busy', 'true');
+        else financeButton.removeAttribute('aria-busy');
+
+        revenueButton.disabled = state.postingRevenue || !state.session || !state.session.canEdit ||
+            !state.checksPass || !state.financePosted || !state.salesSummaryReady ||
+            state.revenuePosted || (state.unlockedStep < 3 && !zeroRevenue);
+        revenueButton.innerHTML = state.postingRevenue
+            ? '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Adding Revenue...'
+            : state.revenuePosted
+                ? '<i class="fas fa-check"></i> ' + (state.zeroSkippedSteps.revenuePosted
+                    ? 'Skipped (zero amount)'
+                    : 'Revenue already added')
+                : state.salesSummaryReady && state.salesRevenue === 0
+                    ? '<i class="fas fa-forward"></i> Continue without transaction'
+                    : '<i class="fas fa-plus-circle"></i> Add Revenue to cash balance';
+        if (state.postingRevenue) revenueButton.setAttribute('aria-busy', 'true');
+        else revenueButton.removeAttribute('aria-busy');
+
+        profitButton.disabled = state.postingProfit || !state.session || !state.session.canEdit ||
+            !state.checksPass || !state.financePosted || !state.revenuePosted || !state.salesSummaryReady ||
+            state.profitPosted || (state.unlockedStep < 3 && !zeroProfit);
+        profitButton.innerHTML = state.postingProfit
+            ? '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Adding Profit...'
+            : state.profitPosted
+                ? '<i class="fas fa-check"></i> ' + (state.zeroSkippedSteps.profitPosted
+                    ? 'Skipped (zero amount)'
+                    : 'Profit already added')
+                : state.salesSummaryReady && state.salesProfit === 0
+                    ? '<i class="fas fa-forward"></i> Continue without transaction'
+                    : '<i class="fas fa-plus-circle"></i> Add Profit to profit balance';
+        if (state.postingProfit) profitButton.setAttribute('aria-busy', 'true');
+        else profitButton.removeAttribute('aria-busy');
+
+        ordersButton.disabled = state.postingOrders || !state.session || !state.session.canEdit ||
+            !state.checksPass || !state.profitPosted || !state.orderValuesReady ||
+            state.ordersPosted || (state.unlockedStep < 3 && !zeroOrders);
+        ordersButton.innerHTML = state.postingOrders
+            ? '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Deducting Orders...'
+            : state.ordersPosted
+                ? '<i class="fas fa-check"></i> ' + (state.zeroSkippedSteps.ordersPosted
+                    ? 'Skipped (zero amount)'
+                    : 'Orders already deducted')
+                : state.orderValuesReady && state.orderValuesTotal === 0
+                    ? '<i class="fas fa-forward"></i> Continue without transaction'
+                    : '<i class="fas fa-minus-circle"></i> Deduct orders from cash balance';
+        if (state.postingOrders) ordersButton.setAttribute('aria-busy', 'true');
+        else ordersButton.removeAttribute('aria-busy');
+
+        customInButton.disabled = state.postingCustomIn || !state.session || !state.session.canEdit ||
+            !state.checksPass || !state.ordersPosted || !state.customRowsReady ||
+            state.customInPosted || (state.unlockedStep < 3 && !zeroCustomIn);
+        customInButton.innerHTML = state.postingCustomIn
+            ? '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Adding Custom IN...'
+            : state.customInPosted
+                ? '<i class="fas fa-check"></i> ' + (state.zeroSkippedSteps.customInPosted
+                    ? 'Skipped (zero amount)'
+                    : 'Custom IN already added')
+                : state.customRowsReady && state.customRowsTotals.in === 0
+                    ? '<i class="fas fa-forward"></i> Continue without transaction'
+                    : '<i class="fas fa-plus-circle"></i> Add custom IN to cash balance';
+        if (state.postingCustomIn) customInButton.setAttribute('aria-busy', 'true');
+        else customInButton.removeAttribute('aria-busy');
+
+        customOutButton.disabled = state.postingCustomOut || !state.session || !state.session.canEdit ||
+            !state.checksPass || !state.customInPosted || !state.customRowsReady ||
+            state.customOutPosted || (state.unlockedStep < 3 && !zeroCustomOut);
+        customOutButton.innerHTML = state.postingCustomOut
+            ? '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Deducting Custom OUT...'
+            : state.customOutPosted
+                ? '<i class="fas fa-check"></i> ' + (state.zeroSkippedSteps.customOutPosted
+                    ? 'Skipped (zero amount)'
+                    : 'Custom OUT already deducted')
+                : state.customRowsReady && state.customRowsTotals.out === 0
+                    ? '<i class="fas fa-forward"></i> Continue without transaction'
+                    : '<i class="fas fa-minus-circle"></i> Deduct custom OUT from cash balance';
+        if (state.postingCustomOut) customOutButton.setAttribute('aria-busy', 'true');
+        else customOutButton.removeAttribute('aria-busy');
+
+        customExpensesButton.disabled = state.postingCustomExpenses || !state.session || !state.session.canEdit ||
+            !state.checksPass || !state.customOutPosted || !state.customRowsReady ||
+            state.customExpensesPosted || (state.unlockedStep < 3 && !zeroCustomExpenses);
+        customExpensesButton.innerHTML = state.postingCustomExpenses
+            ? '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Posting Expenses...'
+            : state.customExpensesPosted
+                ? '<i class="fas fa-check"></i> ' + (state.zeroSkippedSteps.customExpensesPosted
+                    ? 'Skipped (zero amount)'
+                    : 'Expenses already posted')
+                : state.customRowsReady && state.customRowsTotals.expenses === 0
+                    ? '<i class="fas fa-forward"></i> Continue without transaction'
+                    : '<i class="fas fa-receipt"></i> Add to expenses balance';
+        if (state.postingCustomExpenses) customExpensesButton.setAttribute('aria-busy', 'true');
+        else customExpensesButton.removeAttribute('aria-busy');
+    }
+
+    async function verifyFinancePostingState(date) {
+        await checkPrerequisites(date);
+        await loadFinancePosting(date);
+        await loadSalesSummary(date);
+        restoreZeroSkippedSteps();
+        if (!state.checksPass) {
+            throw new Error('Checkout requirements are no longer satisfied. Resolve the day-end or balance sheet warning and refresh.');
+        }
+        if (!state.yesterdayBalanceReady) {
+            throw new Error('The saved balance sheet does not contain a valid Yesterday Balance value.');
+        }
+    }
+
+    async function saveDailyCheckup() {
+        const button = document.getElementById('save-checkup');
+        if (button.disabled || !state.session || !state.session.canEdit) return;
+        const date = state.date;
+        if (!state.checkupHistoryReady || !state.checksPass ||
+            !state.financePosted || !state.revenuePosted || !state.profitPosted ||
+            !state.ordersPosted || !state.customInPosted || !state.customOutPosted ||
+            !state.customExpensesPosted || getMissingPriorCheckup(date)) {
+            updateCheckupSaveState();
+            return;
+        }
+        const confirmed = await showCustomConfirmation(
+            'Save daily checkup?',
+            'Save the completed daily checkup for ' + date + '?',
+            'Save checkup'
+        );
+        if (!confirmed || state.date !== date || state.savedCheckup ||
+            !state.checkupHistoryReady || !state.checksPass ||
+            !state.financePosted || !state.revenuePosted || !state.profitPosted ||
+            !state.ordersPosted || !state.customInPosted || !state.customOutPosted ||
+            !state.customExpensesPosted || getMissingPriorCheckup(date)) {
+            updateCheckupSaveState();
+            return;
+        }
+
+        const now = window.DB.serverTimestamp();
+        const record = {
+            date: date,
+            unendedSalesManagers: state.unendedSalesManagers,
+            openedSalesManagerCount: state.openedSalesManagerCount,
+            dayEndOk: state.dayEndOk,
+            balanceSaved: state.balanceSaved,
+            financePosted: state.financePosted,
+            revenuePosted: state.revenuePosted,
+            profitPosted: state.profitPosted,
+            ordersPosted: state.ordersPosted,
+            customInPosted: state.customInPosted,
+            customOutPosted: state.customOutPosted,
+            customExpensesPosted: state.customExpensesPosted,
+            zeroSkippedSteps: state.zeroSkippedSteps,
+            yesterdayBalance: state.yesterdayBalance,
+            checksPass: state.checksPass,
+            savedAt: now,
+            checkedAt: now,
+            actorUid: state.session.user.uid,
+            actorName: state.session.userData.fullName || state.session.user.email || 'Unknown'
+        };
+        state.savingCheckup = true;
+        button.disabled = true;
+        updateCheckupSaveState();
+        try {
+            const checkupRef = window.DB.getFinanceCheckup(date);
+            let result;
+            if (navigator.onLine) {
+                try {
+                    result = await window.DB._firestore.runTransaction(async function (transaction) {
+                        const existing = await transaction.get(checkupRef);
+                        if (existing.exists) return { exists: true, record: existing.data() || {} };
+                        transaction.set(checkupRef, record);
+                        return { exists: false, record: record };
+                    });
+                } catch (error) {
+                    if (error.code !== 'unavailable') throw error;
+                }
+            }
+
+            if (!result) {
+                const cached = await checkupRef.get({ source: 'cache' });
+                if (cached.exists) {
+                    result = { exists: true, record: cached.data() || {} };
+                } else {
+                    const batch = window.DB._firestore.batch();
+                    batch.set(checkupRef, record);
+                    batch.commit().catch(function (error) {
+                        console.error('[FinanceCheckout] Daily checkup failed to sync:', error);
+                        app.showToast('The daily checkup could not sync: ' + error.message, 'error');
+                    });
+                    result = { exists: false, record: record, queuedOffline: true };
+                }
+            }
+
+            state.checkupRecords[date] = result.record;
+            saveLocalCache('checkups', state.checkupRecords);
+            state.savingCheckup = false;
+            if (state.date === date) state.savedCheckup = result.record;
+            updateCheckupSaveState();
+            if (result.exists) app.showToast('A checkup was already saved for ' + date + '.', 'info');
+            else app.showToast(result.queuedOffline
+                ? 'Daily checkup saved offline and will sync when connection returns.'
+                : 'Daily checkup saved for ' + date + '.', 'success');
+        } catch (error) {
+            state.savingCheckup = false;
+            console.error('[FinanceCheckout] Daily checkup save failed:', error);
+            if (state.date === date) {
+                updateCheckupSaveState();
+                setStatus('checkup-record-status', 'Could not save this checkup: ' + error.message, 'error');
+            } else updateCheckupSaveState();
+            app.showToast('Could not save daily checkup: ' + error.message, 'error');
+        }
+    }
+
+    async function postYesterdayBalance() {
+        if (state.postingFinance || !state.session || !state.session.canEdit ||
+            !state.checksPass || !state.yesterdayBalanceReady ||
+            (state.unlockedStep < 3 && state.yesterdayBalance !== 0)) return;
+        const date = state.date;
+        if (state.yesterdayBalance === 0) {
+            await skipZeroStep(date, {
+                postingKey: 'postingFinance',
+                postedKey: 'financePosted',
+                statusId: 'finance-post-status',
+                label: 'Yesterday Balance',
+                isReady: function () { return state.yesterdayBalanceReady; },
+                getAmount: function () { return state.yesterdayBalance; },
+                prerequisite: function () { return state.checksPass; },
+                prerequisiteError: 'Complete the day-end and balance sheet checks before continuing.'
+            });
+            return;
+        }
+        const confirmed = await showCustomConfirmation(
+            'Post Yesterday Balance?',
+            'Add ' + app.formatCurrency(state.yesterdayBalance) +
+                ' from the saved balance sheet for ' + date + ' to the cash balance?',
+            'Post balance'
+        );
+        if (!confirmed || state.date !== date || state.postingFinance ||
+            !state.session || !state.session.canEdit || !state.checksPass ||
+            !state.yesterdayBalanceReady || state.financePosted || state.unlockedStep < 3) return;
+        state.postingFinance = true;
+        updateActions();
+        try {
+            await verifyFinancePostingState(date);
+            if (state.financePosted) {
+                app.showToast('Yesterday Balance was already added for ' + date + '.', 'info');
+                return;
+            }
+
+            const balance = state.yesterdayBalance;
+            const cashIn = Math.max(balance, 0);
+            const cashOut = Math.max(-balance, 0);
+            const result = await app.applyChange({
+                date: date,
+                transactionId: app.financeCheckoutId(date, 'yesterday-balance'),
+                type: balance < 0 ? 'cash_out' : 'cash_in',
+                amount: Math.abs(balance),
+                amountField: 'cashBalance',
+                cashIn: cashIn,
+                cashOut: cashOut,
+                description: 'Yesterday Balance from the saved balance sheet for ' + date,
+                deltas: { cashBalance: balance },
+                actor: actor(),
+                details: { source: 'balance_sheet_yesterday_balance' }
+            });
+            if (state.date === date) {
+                state.financePosted = true;
+                state.unlockedStep = Math.max(state.unlockedStep, 4);
+                saveLocalCache('finance_post_' + date, {
+                    yesterdayBalance: true,
+                    revenue: state.revenuePosted,
+                    profit: state.profitPosted,
+                    orders: state.ordersPosted,
+                    customIn: state.customInPosted,
+                    customOut: state.customOutPosted,
+                    customExpenses: state.customExpensesPosted
+                });
+                restoreZeroSkippedSteps();
+            }
+            app.showToast(result.queuedOffline
+                ? 'Yesterday Balance saved offline and will sync when connection returns.'
+                : result.alreadyApplied
+                    ? 'Yesterday Balance was already added for ' + date + '.'
+                    : 'Yesterday Balance added to the cash balance for ' + date + '.',
+                result.queuedOffline ? 'warning' : 'success');
+        } catch (error) {
+            console.error('[FinanceCheckout] Yesterday Balance posting failed:', error);
+            setStatus('finance-post-status', 'Could not add Yesterday Balance: ' + error.message, 'error');
+            app.showToast('Could not add Yesterday Balance: ' + error.message, 'error');
+        } finally {
+            state.postingFinance = false;
+            updateActions();
+        }
+    }
+
+    async function postSalesRevenue() {
+        if (state.postingRevenue || !state.session || !state.session.canEdit ||
+            !state.checksPass || !state.financePosted || !state.salesSummaryReady ||
+            (state.unlockedStep < 3 && state.salesRevenue !== 0)) return;
+        const date = state.date;
+        if (state.salesRevenue === 0) {
+            await skipZeroStep(date, {
+                postingKey: 'postingRevenue',
+                postedKey: 'revenuePosted',
+                statusId: 'revenue-post-status',
+                label: 'Revenue',
+                isReady: function () { return state.salesSummaryReady; },
+                getAmount: function () { return state.salesRevenue; },
+                prerequisite: function () { return state.financePosted; },
+                prerequisiteError: 'Complete Finance step 1 before continuing.'
+            });
+            return;
+        }
+        state.postingRevenue = true;
+        updateActions();
+        try {
+            await verifyFinancePostingState(date);
+            await loadSalesSummary(date);
+            if (state.date !== date) return;
+            if (state.revenuePosted) {
+                app.showToast('Revenue was already added for ' + date + '.', 'info');
+                return;
+            }
+            if (!state.salesSummaryReady) {
+                throw new Error(state.salesSummaryError || 'The generated sales report is not ready.');
+            }
+
+            const amount = state.salesRevenue;
+            const confirmed = await showCustomConfirmation(
+                'Post Revenue to Cash Balance?',
+                'Add ' + app.formatCurrency(amount) +
+                    ' (daily report revenue less profit) to the cash balance for ' + date + '?',
+                'Post revenue'
+            );
+            if (!confirmed || state.date !== date || !state.session || !state.session.canEdit) return;
+
+            await verifyFinancePostingState(date);
+            await loadSalesSummary(date);
+            if (state.date !== date) return;
+            if (state.revenuePosted) {
+                app.showToast('Revenue was already added for ' + date + '.', 'info');
+                return;
+            }
+            if (!state.salesSummaryReady || state.salesRevenue !== amount) {
+                throw new Error('The generated sales report changed while confirming. Review the updated amount and try again.');
+            }
+            if (!state.financePosted) {
+                throw new Error('Post Yesterday Balance before posting the daily report revenue.');
+            }
+
+            const cashIn = Math.max(amount, 0);
+            const cashOut = Math.max(-amount, 0);
+            const result = await app.applyChange({
+                date: date,
+                transactionId: app.financeCheckoutId(date, 'sales-revenue'),
+                type: amount < 0 ? 'cash_out' : 'cash_in',
+                amount: Math.abs(amount),
+                amountField: 'cashBalance',
+                cashIn: cashIn,
+                cashOut: cashOut,
+                description: 'Daily report revenue less profit for ' + date,
+                deltas: { cashBalance: amount },
+                actor: actor(),
+                details: {
+                    source: 'daily_report_sales_revenue_less_profit',
+                    salesReportRevenue: state.salesRevenue + state.salesProfit,
+                    salesReportProfit: state.salesProfit
+                }
+            });
+            if (state.date === date) {
+                state.revenuePosted = true;
+                saveLocalCache('finance_post_' + date, {
+                    yesterdayBalance: state.financePosted,
+                    revenue: true,
+                    profit: state.profitPosted,
+                    orders: state.ordersPosted,
+                    customIn: state.customInPosted,
+                    customOut: state.customOutPosted,
+                    customExpenses: state.customExpensesPosted
+                });
+                restoreZeroSkippedSteps();
+            }
+            app.showToast(result.queuedOffline
+                ? 'Daily report revenue saved offline and will sync when connection returns.'
+                : result.alreadyApplied
+                    ? 'Revenue was already added for ' + date + '.'
+                    : 'Daily report revenue added to the cash balance for ' + date + '.',
+                result.queuedOffline ? 'warning' : 'success');
+        } catch (error) {
+            console.error('[FinanceCheckout] Daily report revenue posting failed:', error);
+            setStatus('revenue-post-status', 'Could not add daily report revenue: ' + error.message, 'error');
+            app.showToast('Could not add daily report revenue: ' + error.message, 'error');
+        } finally {
+            state.postingRevenue = false;
+            updateActions();
+        }
+    }
+
+    async function postSalesProfit() {
+        if (state.postingProfit || !state.session || !state.session.canEdit ||
+            !state.checksPass || !state.financePosted || !state.revenuePosted ||
+            !state.salesSummaryReady || (state.unlockedStep < 3 && state.salesProfit !== 0)) return;
+        const date = state.date;
+        if (state.salesProfit === 0) {
+            await skipZeroStep(date, {
+                postingKey: 'postingProfit',
+                postedKey: 'profitPosted',
+                statusId: 'profit-post-status',
+                label: 'Profit',
+                isReady: function () { return state.salesSummaryReady; },
+                getAmount: function () { return state.salesProfit; },
+                prerequisite: function () { return state.financePosted && state.revenuePosted; },
+                prerequisiteError: 'Complete Finance steps 1 and 2 before continuing.'
+            });
+            return;
+        }
+        state.postingProfit = true;
+        updateActions();
+        try {
+            await verifyFinancePostingState(date);
+            await loadSalesSummary(date);
+            if (state.date !== date) return;
+            if (state.profitPosted) {
+                app.showToast('Profit was already added for ' + date + '.', 'info');
+                return;
+            }
+            if (!state.revenuePosted) {
+                throw new Error('Post daily report revenue before posting profit.');
+            }
+            if (!state.salesSummaryReady) {
+                throw new Error(state.salesSummaryError || 'The generated sales report is not ready.');
+            }
+
+            const amount = state.salesProfit;
+            const confirmed = await showCustomConfirmation(
+                'Post Profit to Profit Balance?',
+                'Add ' + app.formatCurrency(amount) +
+                    ' from the generated sales report to the profit balance for ' + date + '?',
+                'Post profit'
+            );
+            if (!confirmed || state.date !== date || !state.session || !state.session.canEdit) return;
+
+            await verifyFinancePostingState(date);
+            await loadSalesSummary(date);
+            if (state.date !== date) return;
+            if (state.profitPosted) {
+                app.showToast('Profit was already added for ' + date + '.', 'info');
+                return;
+            }
+            if (!state.revenuePosted) {
+                throw new Error('Post daily report revenue before posting profit.');
+            }
+            if (!state.financePosted) {
+                throw new Error('Post Yesterday Balance before posting daily report profit.');
+            }
+            if (!state.salesSummaryReady || state.salesProfit !== amount) {
+                throw new Error('The generated sales report changed while confirming. Review the updated amount and try again.');
+            }
+
+            const result = await app.applyChange({
+                date: date,
+                transactionId: app.financeCheckoutId(date, 'sales-profit'),
+                type: 'profit',
+                amount: amount,
+                amountField: 'profitBalance',
+                description: 'Daily report profit for ' + date,
+                deltas: { profitBalance: amount },
+                actor: actor(),
+                details: { source: 'daily_report_sales_profit', salesReportProfit: amount }
+            });
+            if (state.date === date) {
+                state.profitPosted = true;
+                saveLocalCache('finance_post_' + date, {
+                    yesterdayBalance: state.financePosted,
+                    revenue: state.revenuePosted,
+                    profit: true,
+                    orders: state.ordersPosted,
+                    customIn: state.customInPosted,
+                    customOut: state.customOutPosted,
+                    customExpenses: state.customExpensesPosted
+                });
+                restoreZeroSkippedSteps();
+            }
+            app.showToast(result.queuedOffline
+                ? 'Daily report profit saved offline and will sync when connection returns.'
+                : result.alreadyApplied
+                    ? 'Profit was already added for ' + date + '.'
+                    : 'Daily report profit added to the profit balance for ' + date + '.',
+                result.queuedOffline ? 'warning' : 'success');
+        } catch (error) {
+            console.error('[FinanceCheckout] Daily report profit posting failed:', error);
+            setStatus('profit-post-status', 'Could not add daily report profit: ' + error.message, 'error');
+            app.showToast('Could not add daily report profit: ' + error.message, 'error');
+        } finally {
+            state.postingProfit = false;
+            updateActions();
+        }
+    }
+
+    async function postOrdersCashOut() {
+        if (state.postingOrders || !state.session || !state.session.canEdit ||
+            !state.checksPass || !state.profitPosted || !state.orderValuesReady ||
+            (state.unlockedStep < 3 && state.orderValuesTotal !== 0)) return;
+        const date = state.date;
+        if (state.orderValuesTotal === 0) {
+            await skipZeroStep(date, {
+                postingKey: 'postingOrders',
+                postedKey: 'ordersPosted',
+                statusId: 'orders-post-status',
+                label: 'Network orders',
+                isReady: function () { return state.orderValuesReady; },
+                getAmount: function () { return state.orderValuesTotal; },
+                prerequisite: function () { return state.profitPosted; },
+                prerequisiteError: 'Complete Finance step 3 before continuing.'
+            });
+            return;
+        }
+        state.postingOrders = true;
+        updateActions();
+        try {
+            await verifyFinancePostingState(date);
+            if (state.date !== date) return;
+            if (state.ordersPosted) {
+                app.showToast('Balance Sheet orders were already deducted for ' + date + '.', 'info');
+                return;
+            }
+            if (!state.orderValuesReady) {
+                throw new Error(state.orderValuesError || 'The saved Balance Sheet order values are unavailable.');
+            }
+            if (!state.profitPosted) {
+                throw new Error('Post daily report profit before deducting the network orders.');
+            }
+
+            const amount = state.orderValuesTotal;
+            const orderValues = Object.assign({}, state.orderValues);
+            const confirmed = await showCustomConfirmation(
+                'Deduct Balance Sheet Orders?',
+                'Deduct the four saved network order values totaling ' +
+                    app.formatCurrency(amount) + ' from the cash balance for ' + date + '?',
+                'Deduct orders'
+            );
+            if (!confirmed || state.date !== date || !state.session || !state.session.canEdit) return;
+
+            await verifyFinancePostingState(date);
+            if (state.date !== date) return;
+            if (state.ordersPosted) {
+                app.showToast('Balance Sheet orders were already deducted for ' + date + '.', 'info');
+                return;
+            }
+            if (!state.orderValuesReady || state.orderValuesTotal !== amount ||
+                JSON.stringify(state.orderValues) !== JSON.stringify(orderValues)) {
+                throw new Error('The saved Balance Sheet order values changed while confirming. Review the updated total and try again.');
+            }
+            if (!state.profitPosted) {
+                throw new Error('Post daily report profit before deducting the network orders.');
+            }
+
+            const result = await app.applyChange({
+                date: date,
+                transactionId: app.financeCheckoutId(date, 'balance-sheet-orders'),
+                type: 'cash_out',
+                amount: amount,
+                amountField: 'cashBalance',
+                cashOut: amount,
+                description: 'Network orders from the saved Balance Sheet for ' + date,
+                deltas: { cashBalance: -amount },
+                actor: actor(),
+                details: {
+                    source: 'balance_sheet_network_orders',
+                    mtnOrder: orderValues.mtnOrder,
+                    airtelOrder: orderValues.airtelOrder,
+                    gloOrder: orderValues.gloOrder,
+                    nineMobileOrder: orderValues.nineMobileOrder
+                }
+            });
+            if (state.date === date) {
+                state.ordersPosted = true;
+                saveLocalCache('finance_post_' + date, {
+                    yesterdayBalance: state.financePosted,
+                    revenue: state.revenuePosted,
+                    profit: state.profitPosted,
+                    orders: true,
+                    customIn: state.customInPosted,
+                    customOut: state.customOutPosted,
+                    customExpenses: state.customExpensesPosted
+                });
+                restoreZeroSkippedSteps();
+            }
+            app.showToast(result.queuedOffline
+                ? 'Balance Sheet order deduction saved offline and will sync when connection returns.'
+                : result.alreadyApplied
+                    ? 'Balance Sheet orders were already deducted for ' + date + '.'
+                    : 'Balance Sheet orders deducted from the cash balance for ' + date + '.',
+                result.queuedOffline ? 'warning' : 'success');
+        } catch (error) {
+            console.error('[FinanceCheckout] Balance Sheet orders posting failed:', error);
+            setStatus('orders-post-status', 'Could not deduct Balance Sheet orders: ' + error.message, 'error');
+            app.showToast('Could not deduct Balance Sheet orders: ' + error.message, 'error');
+        } finally {
+            state.postingOrders = false;
+            updateActions();
+        }
+    }
+
+    async function postCustomRowsFinance(config) {
+        if (state[config.postingKey] || !state.session || !state.session.canEdit ||
+            !state.checksPass || !state[config.prerequisiteKey] ||
+            !state.customRowsReady ||
+            (state.unlockedStep < 3 && state.customRowsTotals[config.totalKey] !== 0)) return;
+        const date = state.date;
+        if (state.customRowsTotals[config.totalKey] === 0) {
+            await skipZeroStep(date, {
+                postingKey: config.postingKey,
+                postedKey: config.postedKey,
+                statusId: config.statusId,
+                label: config.zeroLabel,
+                isReady: function () { return state.customRowsReady; },
+                getAmount: function () { return state.customRowsTotals[config.totalKey]; },
+                prerequisite: function () { return state[config.prerequisiteKey]; },
+                prerequisiteError: config.prerequisiteError
+            });
+            return;
+        }
+        state[config.postingKey] = true;
+        updateActions();
+        try {
+            await verifyFinancePostingState(date);
+            if (state.date !== date) return;
+            if (state[config.postedKey]) {
+                app.showToast(config.alreadyMessage + ' for ' + date + '.', 'info');
+                return;
+            }
+            if (!state.customRowsReady) {
+                throw new Error(state.customRowsError || 'Saved Balance Sheet custom rows are unavailable.');
+            }
+            if (!state[config.prerequisiteKey]) {
+                throw new Error(config.prerequisiteError);
+            }
+
+            const amount = state.customRowsTotals[config.totalKey];
+            const totals = Object.assign({}, state.customRowsTotals);
+            const confirmed = await showCustomConfirmation(
+                config.confirmTitle,
+                config.confirmMessage + app.formatCurrency(amount) + ' for ' + date + '?',
+                config.confirmLabel
+            );
+            if (!confirmed || state.date !== date || !state.session || !state.session.canEdit) return;
+
+            await verifyFinancePostingState(date);
+            if (state.date !== date) return;
+            if (state[config.postedKey]) {
+                app.showToast(config.alreadyMessage + ' for ' + date + '.', 'info');
+                return;
+            }
+            if (!state.customRowsReady ||
+                JSON.stringify(state.customRowsTotals) !== JSON.stringify(totals)) {
+                throw new Error('The saved Balance Sheet custom rows changed while confirming. Review the updated total and try again.');
+            }
+            if (!state[config.prerequisiteKey]) {
+                throw new Error(config.prerequisiteError);
+            }
+
+            const options = {
+                date: date,
+                transactionId: app.financeCheckoutId(date, config.transactionStep),
+                type: config.transactionType,
+                amount: amount,
+                description: config.description + date,
+                actor: actor(),
+                details: {
+                    source: config.source,
+                    customRowsTotal: amount,
+                    customRowsCount: totals[config.countKey]
+                }
+            };
+            if (config.totalKey === 'in') {
+                options.amountField = 'cashBalance';
+                options.cashIn = amount;
+                options.deltas = { cashBalance: amount };
+            } else if (config.totalKey === 'out') {
+                options.amountField = 'cashBalance';
+                options.cashOut = amount;
+                options.deltas = { cashBalance: -amount };
+            } else {
+                options.amountField = 'expenses';
+                options.cashIn = 0;
+                options.cashOut = 0;
+                options.deltas = { expenses: amount };
+            }
+
+            const result = await app.applyChange(options);
+            if (state.date === date) {
+                state[config.postedKey] = true;
+                saveLocalCache('finance_post_' + date, {
+                    yesterdayBalance: state.financePosted,
+                    revenue: state.revenuePosted,
+                    profit: state.profitPosted,
+                    orders: state.ordersPosted,
+                    customIn: state.customInPosted,
+                    customOut: state.customOutPosted,
+                    customExpenses: state.customExpensesPosted
+                });
+                restoreZeroSkippedSteps();
+            }
+            app.showToast(result.queuedOffline
+                ? config.offlineMessage
+                : result.alreadyApplied
+                    ? config.alreadyMessage + ' for ' + date + '.'
+                    : config.successMessage + ' for ' + date + '.',
+                result.queuedOffline ? 'warning' : 'success');
+        } catch (error) {
+            console.error('[FinanceCheckout] ' + config.errorLabel + ' posting failed:', error);
+            setStatus(config.statusId, 'Could not post ' + config.errorLabel + ': ' + error.message, 'error');
+            app.showToast('Could not post ' + config.errorLabel + ': ' + error.message, 'error');
+        } finally {
+            state[config.postingKey] = false;
+            updateActions();
+        }
+    }
+
+    function postCustomIn() {
+        return postCustomRowsFinance({
+            postingKey: 'postingCustomIn',
+            postedKey: 'customInPosted',
+            prerequisiteKey: 'ordersPosted',
+            prerequisiteError: 'Complete Finance step 4 before adding custom IN rows.',
+            totalKey: 'in',
+            countKey: 'inCount',
+            transactionStep: 'balance-sheet-custom-in',
+            transactionType: 'cash_in',
+            confirmTitle: 'Add Custom IN to Cash Balance?',
+            confirmMessage: 'Add the saved custom IN rows totaling ',
+            confirmLabel: 'Add custom IN',
+            description: 'Custom IN rows from the saved Balance Sheet for ',
+            source: 'balance_sheet_custom_in',
+            statusId: 'custom-in-post-status',
+            zeroLabel: 'Custom IN',
+            errorLabel: 'custom IN rows',
+            alreadyMessage: 'Custom IN rows were already added',
+            offlineMessage: 'Custom IN rows saved offline and will sync when connection returns.',
+            successMessage: 'Custom IN rows added to the cash balance'
+        });
+    }
+
+    function postCustomOut() {
+        return postCustomRowsFinance({
+            postingKey: 'postingCustomOut',
+            postedKey: 'customOutPosted',
+            prerequisiteKey: 'customInPosted',
+            prerequisiteError: 'Complete Finance step 5 before deducting custom OUT rows.',
+            totalKey: 'out',
+            countKey: 'outCount',
+            transactionStep: 'balance-sheet-custom-out',
+            transactionType: 'cash_out',
+            confirmTitle: 'Deduct Custom OUT from Cash Balance?',
+            confirmMessage: 'Deduct the saved custom OUT rows totaling ',
+            confirmLabel: 'Deduct custom OUT',
+            description: 'Custom OUT rows from the saved Balance Sheet for ',
+            source: 'balance_sheet_custom_out',
+            statusId: 'custom-out-post-status',
+            zeroLabel: 'Custom OUT',
+            errorLabel: 'custom OUT rows',
+            alreadyMessage: 'Custom OUT rows were already deducted',
+            offlineMessage: 'Custom OUT deduction saved offline and will sync when connection returns.',
+            successMessage: 'Custom OUT rows deducted from the cash balance'
+        });
+    }
+
+    function postCustomExpenses() {
+        return postCustomRowsFinance({
+            postingKey: 'postingCustomExpenses',
+            postedKey: 'customExpensesPosted',
+            prerequisiteKey: 'customOutPosted',
+            prerequisiteError: 'Complete Finance step 6 before posting custom Expenses.',
+            totalKey: 'expenses',
+            countKey: 'expensesCount',
+            transactionStep: 'balance-sheet-custom-expenses',
+            transactionType: 'expenses',
+            confirmTitle: 'Post Custom Expenses?',
+            confirmMessage: 'Add the saved custom Expenses totaling ',
+            confirmLabel: 'Post Expenses',
+            description: 'Custom Expenses rows from the saved Balance Sheet for ',
+            source: 'balance_sheet_custom_expenses',
+            statusId: 'custom-expenses-post-status',
+            zeroLabel: 'Custom expenses',
+            errorLabel: 'custom Expenses',
+            alreadyMessage: 'Custom Expenses were already posted',
+            offlineMessage: 'Custom Expenses saved offline and will sync when connection returns.',
+            successMessage: 'Custom Expenses added to the expenses balance'
+        });
+    }
+
+    function stopRealtimeListeners() {
+        dataListeners.forEach(function (unsubscribe) { unsubscribe(); });
+        dataListeners = [];
+        listenedDate = null;
+        if (refreshTimer) {
+            clearTimeout(refreshTimer);
+            refreshTimer = null;
+        }
+    }
+
+    function startRealtimeListeners(date) {
+        stopRealtimeListeners();
+        listenedDate = date;
+        const sources = [
+            { name: 'attendance', ref: window.DB.getAttendance().where('date', '==', date) },
+            { name: 'users', ref: window.DB.getUsers() },
+            { name: 'daily returns', ref: window.DB.getDailyReturns().where('date', '==', date) },
+            { name: 'daily returns by submission time', ref: getDailyReturnSubmittedAtQuery(date) },
+            { name: 'balance sheet', ref: window.DB.getBalanceSheetDoc(date) },
+            { name: 'daily sales report', ref: window.DB.getDailyReport(date) },
+            { name: 'yesterday balance transaction', ref: window.DB.getFinanceTransaction(app.financeCheckoutId(date, 'yesterday-balance')) },
+            { name: 'sales revenue transaction', ref: window.DB.getFinanceTransaction(app.financeCheckoutId(date, 'sales-revenue')) },
+            { name: 'sales profit transaction', ref: window.DB.getFinanceTransaction(app.financeCheckoutId(date, 'sales-profit')) },
+            { name: 'balance sheet orders transaction', ref: window.DB.getFinanceTransaction(app.financeCheckoutId(date, 'balance-sheet-orders')) },
+            { name: 'custom IN transaction', ref: window.DB.getFinanceTransaction(app.financeCheckoutId(date, 'balance-sheet-custom-in')) },
+            { name: 'custom OUT transaction', ref: window.DB.getFinanceTransaction(app.financeCheckoutId(date, 'balance-sheet-custom-out')) },
+            { name: 'custom expenses transaction', ref: window.DB.getFinanceTransaction(app.financeCheckoutId(date, 'balance-sheet-custom-expenses')) }
+        ];
+        sources.forEach(function (source) {
+            dataListeners.push(source.ref.onSnapshot(function () {
+                if (state.date !== date) return;
+                if (refreshTimer) clearTimeout(refreshTimer);
+                refreshTimer = setTimeout(function () { refresh(); }, 120);
+            }, function (error) {
+                console.error('[FinanceCheckout] Live ' + source.name + ' listener failed:', error);
+                app.showToast('Live ' + source.name + ' updates failed: ' + error.message, 'error');
+            }));
+        });
+        dataListeners.push(window.DB.getFinanceCheckups().onSnapshot(
+            { includeMetadataChanges: true },
+            function (snapshot) {
+                const records = {};
+                snapshot.forEach(function (doc) { records[doc.id] = doc.data() || {}; });
+                state.checkupRecords = snapshot.metadata.fromCache
+                    ? Object.assign({}, state.checkupRecords, records)
+                    : records;
+                state.checkupHistoryReady = !snapshot.metadata.fromCache || hasSyncedCheckupHistory();
+                if (state.checkupHistoryReady) {
+                    try {
+                        localStorage.setItem(getCheckupHistoryKey(), 'true');
+                    } catch (error) {
+                        console.error('[FinanceCheckout] Could not store checkup sync state:', error);
+                    }
+                } else if (!navigator.onLine) {
+                    state.checkupHistoryReady = hasSyncedCheckupHistory();
+                }
+                if (!snapshot.metadata.fromCache) saveLocalCache('checkups', state.checkupRecords);
+                updateCheckoutVisibility();
+                if (state.date !== date) return;
+                if (refreshTimer) clearTimeout(refreshTimer);
+                refreshTimer = setTimeout(function () { refresh(); }, 120);
+            },
+            function (error) {
+                state.checkupHistoryReady = false;
+                console.error('[FinanceCheckout] Live checkup history listener failed:', error);
+                app.showToast('Daily checkup history is unavailable: ' + error.message, 'error');
+                updateCheckoutVisibility();
+                updateCheckupSaveState();
+            }
+        ));
+    }
+
+    async function refresh() {
+        if (refreshInProgress) {
+            refreshQueued = true;
+            document.getElementById('save-checkup').disabled = true;
+            return;
+        }
+        const date = document.getElementById('checkout-date').value;
+        if (!date) return app.showToast('Select a business date.', 'error');
+        const dateChanged = state.date !== date;
+        state.date = date;
+        if (listenedDate !== date) startRealtimeListeners(date);
+        if (dateChanged) state.unlockedStep = 1;
+        state.financePosted = false;
+        state.revenuePosted = false;
+        state.profitPosted = false;
+        state.ordersPosted = false;
+        state.customInPosted = false;
+        state.customOutPosted = false;
+        state.customExpensesPosted = false;
+        state.yesterdayBalance = null;
+        state.yesterdayBalanceReady = false;
+        state.salesRevenue = null;
+        state.salesProfit = null;
+        state.salesSummaryReady = false;
+        state.salesSummaryError = null;
+        state.orderValues = null;
+        state.orderValuesTotal = null;
+        state.orderValuesReady = false;
+        state.orderValuesError = null;
+        state.customRowsTotals = null;
+        state.customRowsReady = false;
+        state.customRowsError = null;
+        document.getElementById('save-checkup').disabled = true;
+        state.savedCheckup = null;
+        renderCachedDate(date);
+        refreshInProgress = true;
+        try {
+            const checkupSnapshot = await app.getOfflineFirstDocument(window.DB.getFinanceCheckup(date));
+            if (checkupSnapshot.exists) {
+                applySavedCheckup(checkupSnapshot.data() || {});
+            } else if (checkupSnapshot.metadata && checkupSnapshot.metadata.fromCache &&
+                (state.checkupRecords[date] || readLocalCache('checkup_' + date))) {
+                applySavedCheckup(state.checkupRecords[date] || readLocalCache('checkup_' + date));
+            } else {
+                state.savedCheckup = null;
+            }
+            await checkPrerequisites(date);
+            await loadFinancePosting(date);
+            await loadSalesSummary(date);
+            restoreZeroSkippedSteps();
+            updateCheckupSaveState();
+        } catch (error) {
+            console.error('[FinanceCheckout] Check failed:', error);
+            state.checksPass = false;
+            ['day-end-status', 'balance-sheet-status', 'finance-post-status',
+                'revenue-post-status', 'profit-post-status', 'orders-post-status',
+                'custom-in-post-status', 'custom-out-post-status', 'custom-expenses-post-status'].forEach(function (id) {
+                setStatus(id, 'Check failed: ' + error.message, 'error');
+            });
+            state.dayEndOk = false;
+            state.balanceSaved = false;
+            state.yesterdayBalance = null;
+            state.yesterdayBalanceReady = false;
+            updateActions();
+            updateCheckupSaveState();
+            app.showToast('Could not verify the checkout requirements: ' + error.message, 'error');
+        } finally {
+            refreshInProgress = false;
+            if (refreshQueued) {
+                refreshQueued = false;
+                setTimeout(refresh, 0);
+            }
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', async function () {
+        if (!await waitForFinanceApp()) {
+            showFinanceAppError();
+            return;
+        }
+        state.date = app.getToday();
+        loadLocalCheckoutCache();
+        state.session = await app.init('activities-checkout.html', {
+            pageName: 'business activities checkout',
+            offlineFirst: true,
+            onAccessRefresh: function (session) {
+                state.session = session;
+                if (!session) state.checksPass = false;
+                updateActions();
+                updateCheckupSaveState();
+            }
+        });
+        if (!state.session) return;
+        document.getElementById('checkout-date').value = state.date;
+        renderCachedDate(state.date);
+        document.getElementById('refresh-checks').addEventListener('click', refresh);
+        document.getElementById('checkout-date').addEventListener('change', refresh);
+        document.getElementById('save-checkup').addEventListener('click', saveDailyCheckup);
+        document.getElementById('post-yesterday-balance').addEventListener('click', postYesterdayBalance);
+        document.getElementById('post-sales-revenue').addEventListener('click', postSalesRevenue);
+        document.getElementById('post-sales-profit').addEventListener('click', postSalesProfit);
+        document.getElementById('post-orders-cash-out').addEventListener('click', postOrdersCashOut);
+        document.getElementById('post-custom-in').addEventListener('click', postCustomIn);
+        document.getElementById('post-custom-out').addEventListener('click', postCustomOut);
+        document.getElementById('post-custom-expenses').addEventListener('click', postCustomExpenses);
+        document.getElementById('checkout-confirm-cancel').addEventListener('click', function () {
+            closeCustomConfirmation(false);
+        });
+        document.getElementById('checkout-confirm-accept').addEventListener('click', function () {
+            closeCustomConfirmation(true);
+        });
+        document.getElementById('checkout-confirm-modal').addEventListener('click', function (event) {
+            if (event.target === this) closeCustomConfirmation(false);
+        });
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && confirmationResolver) closeCustomConfirmation(false);
+        });
+        document.getElementById('next-day-end').addEventListener('click', function () {
+            if (!state.dayEndOk || state.unlockedStep < 1) return;
+            state.unlockedStep = Math.max(state.unlockedStep, 2);
+            updateActions();
+            document.getElementById('balance-sheet-status').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+        document.getElementById('next-balance-sheet').addEventListener('click', function () {
+            if (!state.balanceSaved || state.unlockedStep < 2) return;
+            state.unlockedStep = Math.max(state.unlockedStep, 3);
+            updateActions();
+            document.getElementById('yesterday-balance-summary').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+        await refresh();
+    });
+
+    window.addEventListener('online', function () {
+        setCacheStatus('offline', 'Connection restored - syncing saved checkout...');
+        if (state.session) refresh();
+    });
+
+    window.addEventListener('offline', function () {
+        setCacheStatus('offline', 'Offline - showing saved data');
+    });
+
+    window.addEventListener('beforeunload', stopRealtimeListeners);
+})();
+</script>
+</body>
+</html>

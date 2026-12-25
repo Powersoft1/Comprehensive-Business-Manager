@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Registration</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+    .cu-container { max-width: 900px; margin: 0 auto; padding: 20px; animation: cuFade .5s ease; }
+    @keyframes cuFade { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+
+    .cu-header {
+        background: linear-gradient(135deg, #7f1d1d 0%, #b91c1c 100%);
+        border-radius: 16px; padding: 24px 28px; color: #fff;
+        margin-bottom: 22px; position: relative; overflow: hidden;
+        display: flex; justify-content: space-between; align-items: center;
+        gap: 16px; flex-wrap: wrap;
+    }
+    .cu-header::before {
+        content: ''; position: absolute; top: -60%; right: -10%;
+        width: 340px; height: 340px;
+        background: radial-gradient(circle, rgba(254,202,202,.15), transparent 70%);
+        border-radius: 50%; pointer-events: none;
+    }
+    .cu-header .cu-title { position: relative; z-index: 1; }
+    .cu-header .cu-title h1 { margin: 0; font-size: 1.35rem; font-weight: 800; letter-spacing: -.3px; }
+    .cu-header .cu-title p { margin: 4px 0 0; opacity: .78; font-size: .82rem; }
+
+    .cu-card {
+        background: var(--card-bg); border-radius: 16px;
+        border: 1px solid var(--border-color); box-shadow: var(--shadow);
+        padding: 26px 28px; margin-bottom: 20px;
+    }
+    .cu-card .cu-card-title {
+        font-size: 1.05rem; font-weight: 800; margin: 0 0 20px;
+        display: flex; align-items: center; gap: 10px; color: var(--text-color);
+    }
+    .cu-card .cu-card-title i { color: #dc2626; }
+
+    .cu-avatar-row {
+        display: flex; align-items: center; gap: 20px;
+        padding: 18px; margin-bottom: 22px;
+        background: linear-gradient(135deg, rgba(220,38,38,.05), rgba(127,29,29,.05));
+        border: 1px dashed rgba(220,38,38,.2);
+        border-radius: 14px;
+        flex-wrap: wrap;
+    }
+    .cu-avatar-preview {
+        width: 84px; height: 84px; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        font-weight: 800; font-size: 1.6rem; color: #fff;
+        overflow: hidden; flex-shrink: 0;
+        background: linear-gradient(135deg, #dc2626, #7f1d1d);
+        border: 3px solid #fff;
+        box-shadow: 0 6px 20px rgba(220,38,38,.25);
+    }
+    .cu-avatar-preview img { width: 100%; height: 100%; object-fit: cover; }
+    .cu-avatar-controls { flex: 1; min-width: 200px; }
+    .cu-avatar-controls h4 { margin: 0 0 4px; font-size: .9rem; font-weight: 800; color: var(--text-color); }
+    .cu-avatar-controls p { margin: 0 0 10px; font-size: .75rem; color: var(--text-muted); }
+    .cu-avatar-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+    .cu-btn-upload, .cu-btn-clear {
+        padding: 8px 16px; border-radius: 8px; cursor: pointer;
+        font-weight: 700; font-size: .78rem;
+        display: inline-flex; align-items: center; gap: 6px;
+        transition: all .2s ease; font-family: inherit;
+    }
+    .cu-btn-upload { background: linear-gradient(135deg, #dc2626, #7f1d1d); color: #fff; border: none; }
+    .cu-btn-upload:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(220,38,38,.35); }
+    .cu-btn-clear { background: rgba(231,76,60,.1); color: #e74c3c; border: 1px solid rgba(231,76,60,.2); }
+    .cu-btn-clear:hover:not(:disabled) { background: rgba(231,76,60,.18); }
+    .cu-btn-upload:disabled, .cu-btn-clear:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    .cu-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .cu-form-row[hidden] { display: none; }
+    .cu-form-group { margin-bottom: 14px; }
+    .cu-form-group label {
+        display: block; font-size: .72rem; font-weight: 800;
+        color: var(--text-muted); text-transform: uppercase;
+        letter-spacing: .8px; margin-bottom: 6px;
+    }
+    .cu-form-group label .cu-req { color: #ef4444; }
+    .cu-form-group input,
+    .cu-form-group select,
+    .cu-form-group textarea {
+        width: 100%; padding: 11px 14px;
+        border: 1.5px solid var(--border-color); border-radius: 10px;
+        background: var(--input-bg); color: var(--text-color);
+        font-size: .9rem; box-sizing: border-box; font-family: inherit;
+        transition: all .2s ease;
+    }
+    .cu-form-group input:focus,
+    .cu-form-group select:focus,
+    .cu-form-group textarea:focus {
+        outline: none; border-color: #dc2626;
+        box-shadow: 0 0 0 3px rgba(220,38,38,.1);
+    }
+    .cu-form-group input:disabled,
+    .cu-form-group select:disabled,
+    .cu-form-group textarea:disabled {
+        background: var(--bg-color); color: var(--text-muted);
+        cursor: not-allowed; opacity: 0.75;
+    }
+    .cu-form-group .cu-readonly {
+        padding: 11px 14px; background: var(--bg-color);
+        border: 1.5px dashed var(--border-color); border-radius: 10px;
+        color: var(--text-color); font-weight: 600;
+        font-size: .9rem; display: flex; align-items: center; gap: 8px;
+    }
+    .cu-form-group .cu-readonly i { color: #dc2626; }
+    .cu-email-check-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+    .cu-email-check-status { min-height: 18px; margin-top: 6px; font-size: .78rem; color: var(--text-muted); }
+
+    .cu-form-actions {
+        display: flex; justify-content: flex-end; gap: 10px;
+        margin-top: 22px; padding-top: 20px;
+        border-top: 1px solid var(--border-color);
+        flex-wrap: wrap;
+    }
+    .cu-btn {
+        padding: 12px 24px; border: none; border-radius: 10px;
+        font-weight: 700; font-size: .88rem; cursor: pointer;
+        display: inline-flex; align-items: center; gap: 8px;
+        transition: all .25s ease; font-family: inherit; white-space: nowrap;
+    }
+    .cu-btn-primary { background: linear-gradient(135deg, #dc2626, #7f1d1d); color: #fff; box-shadow: 0 6px 18px rgba(220,38,38,.3); }
+    .cu-btn-primary:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(220,38,38,.45); }
+    .cu-btn-primary:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+    .cu-btn-secondary { background: var(--bg-color); color: var(--text-color); border: 1px solid var(--border-color); }
+    .cu-btn-secondary:hover:not(:disabled) { background: var(--border-color); }
+
+    .cu-gate {
+        max-width: 620px; margin: 60px auto; text-align: center;
+        background: var(--card-bg); border-radius: 20px;
+        padding: 44px 32px; box-shadow: var(--shadow);
+        border: 1px solid var(--border-color);
+    }
+    .cu-gate .cu-gate-icon {
+        width: 96px; height: 96px; border-radius: 50%;
+        margin: 0 auto 20px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 2.4rem; color: #fff;
+    }
+    .cu-gate h2 { margin: 0 0 8px; font-size: 1.3rem; font-weight: 800; color: var(--text-color); }
+    .cu-gate p { margin: 0 0 20px; color: var(--text-muted); font-size: .9rem; line-height: 1.6; }
+    .cu-gate .cu-gate-reason {
+        padding: 12px 16px; border-radius: 10px;
+        background: rgba(220,38,38,.06);
+        border-left: 4px solid #dc2626;
+        text-align: left; font-size: .82rem;
+        color: var(--text-color);
+        margin-bottom: 20px;
+    }
+
+    .cu-modal {
+        display: none; position: fixed; inset: 0;
+        background: rgba(28,2,2,.55); backdrop-filter: blur(6px);
+        z-index: 9998; justify-content: center; align-items: center; padding: 20px;
+    }
+    .cu-modal.active { display: flex; }
+    .cu-modal-content {
+        background: var(--card-bg); border-radius: 18px;
+        width: 100%; max-width: 480px; max-height: 92vh;
+        overflow-y: auto; box-shadow: 0 30px 80px rgba(0,0,0,.35);
+        animation: cuModalIn .3s cubic-bezier(.34,1.56,.64,1);
+    }
+    @keyframes cuModalIn { from { opacity: 0; transform: scale(.94) translateY(16px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+    .cu-modal-header {
+        padding: 20px 24px; border-bottom: 1px solid var(--border-color);
+        display: flex; justify-content: space-between; align-items: center;
+    }
+    .cu-modal-header h2 { margin: 0; font-size: 1.05rem; font-weight: 800; display: flex; align-items: center; gap: 10px; }
+    .cu-modal-header h2 i { color: #dc2626; }
+    .cu-modal-close {
+        background: rgba(0,0,0,.05); border: none;
+        width: 34px; height: 34px; border-radius: 50%;
+        font-size: 1.1rem; cursor: pointer; color: var(--text-muted);
+        display: flex; align-items: center; justify-content: center;
+        transition: all .25s ease;
+    }
+    .cu-modal-close:hover { background: rgba(231,76,60,.1); color: #e74c3c; transform: rotate(90deg); }
+    .cu-modal-body { padding: 22px 24px; }
+    .cu-modal-body p { margin: 0 0 14px; color: var(--text-muted); font-size: .88rem; line-height: 1.6; }
+    .cu-modal-footer { padding: 16px 24px; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; gap: 10px; }
+
+    .cu-toast {
+        position: fixed; bottom: 30px; right: 20px;
+        padding: 14px 20px; border-radius: 12px; color: #fff;
+        z-index: 9999; opacity: 0; transform: translateY(20px);
+        transition: all .3s ease; max-width: 380px;
+        box-shadow: 0 12px 40px rgba(0,0,0,.2);
+        font-weight: 600; display: flex; align-items: center; gap: 10px;
+        font-size: .88rem;
+    }
+    .cu-toast.show { opacity: 1; transform: translateY(0); }
+    .cu-toast.success { background: linear-gradient(135deg, #2ecc71, #27ae60); }
+    .cu-toast.error { background: linear-gradient(135deg, #e74c3c, #c0392b); }
+    .cu-toast.warning { background: linear-gradient(135deg, #f39c12, #d68910); color: #201414; }
+    .cu-toast.info { background: linear-gradient(135deg, #3498db, #2980b9); }
+
+    .cu-readonly-banner {
+        background: linear-gradient(135deg, rgba(243,156,18,.12), rgba(217,119,6,.12));
+        border: 1px solid rgba(243,156,18,.3);
+        border-left: 4px solid var(--warning);
+        color: var(--text-color);
+        padding: 14px 18px;
+        border-radius: 12px;
+        margin-bottom: 20px;
+        display: none;
+        align-items: center;
+        gap: 12px;
+        font-size: .88rem;
+    }
+    .cu-readonly-banner.active { display: flex; }
+    .cu-readonly-banner i { color: var(--warning); font-size: 1.3rem; flex-shrink: 0; }
+
+    @media (max-width: 768px) {
+        .cu-container { padding: 12px; }
+        .cu-header { padding: 18px 20px; }
+        .cu-header .cu-title h1 { font-size: 1.1rem; }
+        .cu-card { padding: 20px; }
+        .cu-form-row { grid-template-columns: 1fr; }
+        .cu-email-check-row { grid-template-columns: 1fr; }
+        .cu-avatar-row { flex-direction: column; text-align: center; }
+        .cu-avatar-buttons { justify-content: center; }
+        .cu-form-actions { flex-direction: column-reverse; }
+        .cu-form-actions .cu-btn { width: 100%; justify-content: center; }
+        .cu-modal-footer { flex-direction: column-reverse; }
+        .cu-modal-footer .cu-btn { width: 100%; justify-content: center; }
+    }
+</style>
+</head>
+<body>
+    <div class="app-container" id="app-container">
+        <main class="main-content">
+            <div class="cu-container" id="cu-main-container">
+
+                <div id="cu-init-loading" class="cu-gate">
+                    <div class="cu-gate-icon" style="background: linear-gradient(135deg, #dc2626, #7f1d1d);">
+                        <i class="fas fa-spinner fa-spin"></i>
+                    </div>
+                    <h2>Loading…</h2>
+                    <p>Checking permissions and page status</p>
+                </div>
+
+                <div id="cu-gate" class="cu-gate" style="display: none;">
+                    <div class="cu-gate-icon" id="cu-gate-icon"></div>
+                    <h2 id="cu-gate-title"></h2>
+                    <p id="cu-gate-message"></p>
+                    <div class="cu-gate-reason" id="cu-gate-reason" style="display: none;"></div>
+                    <a href="dashboard-menu.html" class="cu-btn cu-btn-primary" style="display: inline-flex; color:#fff;">
+                        <i class="fas fa-arrow-left"></i> Back to Dashboard
+                    </a>
+                </div>
+
+                <div id="cu-content" style="display: none;">
+
+                    <div class="cu-header">
+                        <div class="cu-title">
+                            <h1><i class="fas fa-user-plus"></i> User Registration</h1>
+                            <p>Create a new user account for the current project</p>
+                        </div>
+                    </div>
+
+                    <div class="cu-readonly-banner" id="cu-readonly-banner">
+                        <i class="fas fa-eye"></i>
+                        <div>
+                            <strong>Read-only mode.</strong>
+                            Your role has view permission only. You can inspect this page but cannot create or edit users.
+                        </div>
+                    </div>
+
+                    <div class="cu-card">
+                        <h2 class="cu-card-title"><i class="fas fa-user-circle"></i> User Information</h2>
+
+                        <div class="cu-avatar-row">
+                            <div class="cu-avatar-preview" id="cu-avatar-preview">U</div>
+                            <div class="cu-avatar-controls">
+                                <h4>Profile Picture <span style="font-weight: 400; opacity: .6; font-size: .72rem;">(optional)</span></h4>
+                                <p>PNG, JPG, or GIF up to 500 KB. If omitted, the user's initials will be shown.</p>
+                                <div class="cu-avatar-buttons">
+                                    <button type="button" class="cu-btn-upload" id="cu-upload-btn">
+                                        <i class="fas fa-camera"></i> Upload Photo
+                                    </button>
+                                    <button type="button" class="cu-btn-clear" id="cu-clear-btn" style="display: none;">
+                                        <i class="fas fa-times"></i> Remove
+                                    </button>
+                                </div>
+                                <input type="file" id="cu-avatar-input" accept="image/*" hidden>
+                            </div>
+                        </div>
+
+                        <form id="registration-form">
+                            <div class="cu-form-row">
+                                <div class="cu-form-group">
+                                    <label for="fullName">Full Name <span class="cu-req">*</span></label>
+                                    <input type="text" id="fullName" required placeholder="Enter full name">
+                                </div>
+                                <div class="cu-form-group">
+                                    <label for="phone">Phone Number <span class="cu-req">*</span></label>
+                                    <input type="tel" id="phone" required placeholder="Enter phone number">
+                                </div>
+                            </div>
+
+                            <div class="cu-form-group">
+                                <label for="email">Email Address <span class="cu-req">*</span></label>
+                                <div class="cu-email-check-row">
+                                    <input type="email" id="email" required placeholder="user@example.com">
+                                    <button type="button" class="cu-btn cu-btn-secondary" id="check-email-btn">
+                                        <i class="fas fa-magnifying-glass"></i> Check Email
+                                    </button>
+                                </div>
+                                <div class="cu-email-check-status" id="email-check-status" aria-live="polite"></div>
+                            </div>
+
+                            <div class="cu-form-row" id="password-fields">
+                                <div class="cu-form-group">
+                                    <label for="password">Password <span class="cu-req">*</span></label>
+                                    <input type="password" id="password" required placeholder="Minimum 6 characters">
+                                </div>
+                                <div class="cu-form-group">
+                                    <label for="confirmPassword">Confirm Password <span class="cu-req">*</span></label>
+                                    <input type="password" id="confirmPassword" required placeholder="Repeat password">
+                                </div>
+                            </div>
+
+                            <div class="cu-form-group">
+                                <label for="address">Address</label>
+                                <textarea id="address" rows="3" placeholder="Enter address (optional)"></textarea>
+                            </div>
+
+                            <div class="cu-form-row">
+                                <div class="cu-form-group">
+                                    <label for="city">City</label>
+                                    <input type="text" id="city" placeholder="City">
+                                </div>
+                                <div class="cu-form-group">
+                                    <label for="state">State</label>
+                                    <input type="text" id="state" placeholder="State">
+                                </div>
+                            </div>
+
+                            <!-- Hidden role fields (always 'user' on creation) -->
+                            <input type="hidden" id="hidden-role" value="user">
+                            <input type="hidden" id="hidden-section-role" value="user">
+
+                            <div class="cu-form-row">
+                                <div class="cu-form-group">
+                                    <label>Project <span class="cu-req">*</span></label>
+                                    <div class="cu-readonly" id="project-display">
+                                        <i class="fas fa-diagram-project"></i> Loading project...
+                                    </div>
+                                    <input type="hidden" id="project" value="">
+                                </div>
+                                <div class="cu-form-group">
+                                    <label>Section <span class="cu-req">*</span></label>
+                                    <div class="cu-readonly" id="section-display">
+                                        <i class="fas fa-layer-group"></i> Loading section...
+                                    </div>
+                                    <input type="hidden" id="section" value="">
+                                </div>
+                            </div>
+
+                            <div class="cu-form-group">
+                                <label for="status">Status <span class="cu-req">*</span></label>
+                                <select id="status" required>
+                                    <option value="active" selected>Active</option>
+                                    <option value="inactive">Inactive</option>
+                                    <option value="suspended">Suspended</option>
+                                </select>
+                            </div>
+
+                            <div class="cu-form-actions">
+                                <button type="button" class="cu-btn cu-btn-secondary" id="reset-btn">
+                                    <i class="fas fa-redo"></i> Reset Form
+                                </button>
+                                <button type="button" class="cu-btn cu-btn-primary" id="register-user-btn">
+                                    <i class="fas fa-user-plus"></i> Register User
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="confirmation-modal" class="cu-modal">
+        <div class="cu-modal-content">
+            <div class="cu-modal-header">
+                <h2><i class="fas fa-shield-alt"></i> Admin Verification</h2>
+                <button class="cu-modal-close" id="close-confirmation-modal">&times;</button>
+            </div>
+            <div class="cu-modal-body">
+                <p id="confirmation-message">Please enter your password to continue:</p>
+                <div class="cu-form-group">
+                    <label for="admin-password">Admin Password <span class="cu-req">*</span></label>
+                    <input type="password" id="admin-password" required placeholder="Enter your password">
+                </div>
+            </div>
+            <div class="cu-modal-footer">
+                <button class="cu-btn cu-btn-secondary" id="cancel-confirmation-btn">
+                    <i class="fas fa-times"></i> Cancel
+                </button>
+                <button class="cu-btn cu-btn-primary" id="confirm-registration-btn">
+                    <i class="fas fa-check"></i> Confirm
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="cu-toast" class="cu-toast"></div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+
+    <script src="js/db.js"></script>
+    <script src="js/common.js"></script>
+    <script src="js/header-sidebar.js"></script>
+
+    <script>
+    // ============================================================
+    // Helpers
+    // ============================================================
+    function cuToast(message, type) {
+        type = type || 'info';
+        var t = document.getElementById('cu-toast');
+        if (!t) {
+            t = document.createElement('div');
+            t.id = 'cu-toast';
+            t.className = 'cu-toast';
+            document.body.appendChild(t);
+        }
+        var icons = { success:'fa-check-circle', error:'fa-exclamation-circle', warning:'fa-exclamation-triangle', info:'fa-info-circle' };
+        t.innerHTML = '<i class="fas ' + (icons[type] || icons.info) + '"></i> ' + message;
+        t.className = 'cu-toast ' + type;
+        clearTimeout(t._timeout);
+        setTimeout(function() { t.classList.add('show'); }, 10);
+        t._timeout = setTimeout(function() { t.classList.remove('show'); }, 3200);
+    }
+    window.showToast = window.showToast || cuToast;
+
+    function cuInitials(name) {
+        if (!name) return 'U';
+        return name.trim().split(/\s+/).map(function(w) { return w.charAt(0); })
+            .join('').toUpperCase().substring(0, 2);
+    }
+
+    var LoadingManager = {
+        show: function(element, text) {
+            if (!element) return;
+            text = text || 'Loading...';
+            element.dataset.originalHTML = element.innerHTML;
+            element.dataset.originalDisabled = element.disabled;
+            element.innerHTML = '<i class="fas fa-spinner fa-spin"></i> ' + text;
+            element.disabled = true;
+        },
+        hide: function(element) {
+            if (element && element.dataset.originalHTML) {
+                element.innerHTML = element.dataset.originalHTML;
+                element.disabled = element.dataset.originalDisabled === 'true';
+                delete element.dataset.originalHTML;
+                delete element.dataset.originalDisabled;
+            }
+        }
+    };
+
+    // ============================================================
+    // User Registration Manager
+    // ============================================================
+    function UserRegistrationManager() {
+        this.currentAdmin = null;
+        this.currentAdminDoc = null;
+        this.currentProject = null;
+        this.currentSection = null;
+        this.profilePictureData = null;
+        this._auth = null;
+
+        this.menuConfig = null;
+        this.pageStatuses = null;
+        this.rawRole = null;
+        this.effectiveRole = null;
+        
+        // Granular Permissions
+        this.canAdd = false;
+        this.canUpdate = false;
+        this.canDelete = false;
+        this.isViewOnly = false;
+
+        this.sectionRoleKey = 'generalrole';
+        this.userCountCache = null;
+
+        // Custom Label & Section Names
+        this.sectionLabel = 'Section';
+        this.sectionNames = {};
+        this.checkedEmail = '';
+        this.existingAuthProfile = null;
+        this.emailCheckRequestId = 0;
+    }
+
+    UserRegistrationManager.prototype = {
+
+        waitForFirebase: function(timeoutMs) {
+            timeoutMs = timeoutMs || 10000;
+            var start = Date.now();
+            return new Promise(function(resolve) {
+                var t = setInterval(function() {
+                    if (window.firebaseAuth && window.firebaseDb && window.DB) {
+                        clearInterval(t); resolve(true); return;
+                    }
+                    if (Date.now() - start > timeoutMs) {
+                        clearInterval(t); resolve(false);
+                    }
+                }, 100);
+            });
+        },
+
+        _cacheKey: function(kind) {
+            var sw  = (typeof window.getSelectedSoftwareId === 'function')
+                ? (window.getSelectedSoftwareId() || '_') : '_';
+            return 'create_user_cache_' + sw + '_' + kind;
+        },
+        _saveCache: function(kind, data) {
+            try { localStorage.setItem(this._cacheKey(kind), JSON.stringify({ savedAt: Date.now(), data: data })); } catch (e) {}
+        },
+        _readCache: function(kind) {
+            try {
+                var raw = localStorage.getItem(this._cacheKey(kind));
+                if (!raw) return null;
+                var p = JSON.parse(raw);
+                return (p && 'data' in p) ? p.data : null;
+            } catch (e) { return null; }
+        },
+
+        loadMenuConfig: async function() {
+            var cached = this._readCache('menu_config');
+            if (cached && typeof cached === 'object') this.menuConfig = cached;
+
+            try {
+                var doc = await window.DB.getMenuConfig().get();
+                if (doc.exists) {
+                    var cfg = (doc.data() || {}).config || {};
+                    this.menuConfig = this._expandCombinedRoles(cfg);
+                    this._saveCache('menu_config', this.menuConfig);
+                } else if (!this.menuConfig) {
+                    this.menuConfig = {};
+                }
+            } catch (e) {
+                console.warn('[CreateUser] menu_config load failed:', e);
+            }
+        },
+
+        _expandCombinedRoles: function(cfg) {
+            var result = {};
+            Object.keys(cfg || {}).forEach(function(key) {
+                var value = cfg[key];
+                if (typeof key === 'string' && key.indexOf(',') !== -1) {
+                    key.split(',').map(function(s){return s.trim();}).filter(Boolean).forEach(function(role) {
+                        result[role] = JSON.parse(JSON.stringify(value));
+                    });
+                } else {
+                    result[key] = value;
+                }
+            });
+            return result;
+        },
+
+        loadPageStatuses: async function() {
+            var cached = this._readCache('page_statuses');
+            if (cached && typeof cached === 'object') this.pageStatuses = cached;
+
+            try {
+                var doc = await window.DB.getSetting('pageStatuses').get();
+                if (doc.exists) {
+                    var statuses = (doc.data() || {}).statuses || {};
+                    this.pageStatuses = statuses;
+                    this._saveCache('page_statuses', statuses);
+                } else if (!this.pageStatuses) {
+                    this.pageStatuses = {};
+                }
+            } catch (e) {
+                console.warn('[CreateUser] pageStatuses load failed:', e);
+            }
+        },
+
+        loadSectionConfig: async function() {
+            try {
+                var doc = await window.DB.getSections().doc('config').get();
+                if (doc.exists) {
+                    var data = doc.data();
+                    if (data.label) {
+                        this.sectionLabel = data.label;
+                    }
+                }
+            } catch (e) {
+                console.warn('[CreateUser] Failed to load section label:', e);
+            }
+        },
+
+        loadSections: async function() {
+            try {
+                var snap = await window.DB.getSections().get();
+                snap.forEach(function(doc) {
+                    if (doc.id === 'config') return;
+                    var data = doc.data() || {};
+                    if (data.sectionKey) {
+                        this.sectionNames[data.sectionKey] = data.name || data.sectionKey;
+                    }
+                }.bind(this));
+            } catch (e) {
+                console.warn('[CreateUser] Failed to load sections:', e);
+            }
+        },
+
+        getSectionName: function(key) {
+            if (!key) return '';
+            if (key === 'general') return 'General';
+            return this.sectionNames[key] || key;
+        },
+
+        applySectionLabelToUI: function() {
+            var label = this.sectionLabel;
+            var labelPlural = label + 's';
+
+            // 1. Form Labels
+            var labels = document.querySelectorAll('.cu-form-group label');
+            labels.forEach(function(lbl) {
+                var txt = lbl.textContent.trim();
+                if (txt === 'Section *') {
+                    lbl.innerHTML = label + ' <span class="cu-req">*</span>';
+                }
+            });
+
+            // 2. Section display placeholders
+            var secDisplay = document.getElementById('section-display');
+            if (secDisplay && secDisplay.innerHTML.includes('Loading section')) {
+                secDisplay.innerHTML = '<i class="fas fa-layer-group"></i> Loading ' + label.toLowerCase() + '...';
+            }
+        },
+
+        loadCurrentRole: async function() {
+            if (!this.currentAdmin) return;
+
+            var cached = this._readCache('current_role');
+            if (cached && typeof cached === 'object') {
+                this.rawRole = cached.rawRole || null;
+                this.effectiveRole = cached.effectiveRole || null;
+            }
+
+            try {
+                let docSnap = await window.DB.getUsers().where('uid', '==', this.currentAdmin.uid).limit(1).get();
+                if (!docSnap.empty) {
+                    this.currentAdminDoc = docSnap.docs[0].data() || {};
+                } else {
+                    var doc = await window.DB.getUser(this.currentAdmin.uid).get();
+                    if (doc.exists) this.currentAdminDoc = doc.data() || {};
+                }
+                
+                if (this.currentAdminDoc) {
+                    var rawRole = (this.currentAdminDoc.role || '').toString().toLowerCase().trim();
+                    this.rawRole = rawRole;
+
+                    if (rawRole && rawRole !== 'user') {
+                        this.effectiveRole = rawRole;
+                    } else {
+                        var section = this.currentSection || 'general';
+                        var key = (section || 'general').toString()
+                            .replace(/\s+/g, '')
+                            .replace(/[^\w]/g, '')
+                            .toLowerCase() + 'role';
+
+                        var sectionRole = (this.currentAdminDoc[key] || '').toString().toLowerCase().trim();
+                        this.effectiveRole = sectionRole || 'user';
+                    }
+
+                    this._saveCache('current_role', {
+                        rawRole: this.rawRole,
+                        effectiveRole: this.effectiveRole
+                    });
+                }
+            } catch (e) {
+                console.warn('[CreateUser] currentRole load failed:', e);
+                if (!this.effectiveRole) this.effectiveRole = this.rawRole || 'user';
+            }
+        },
+
+        resolvePermissions: function() {
+            var pageLink = 'create-user.html';
+            var role = this.effectiveRole;
+            var cfg = this.menuConfig || {};
+            var bottoms = cfg[role] || [];
+            for (var i = 0; i < bottoms.length; i++) {
+                var tabs = bottoms[i].tabs || [];
+                for (var j = 0; j < tabs.length; j++) {
+                    if (tabs[j].link === pageLink) {
+                        return (tabs[j].permissions && tabs[j].permissions[role]) || null;
+                    }
+                }
+            }
+            return null;
+        },
+
+        resolvePageStatus: function() {
+            var statuses = this.pageStatuses || {};
+            return statuses['create-user.html'] || 'active';
+        },
+
+        enforceGate: function() {
+            var pageLink = 'create-user.html';
+            var status = this.resolvePageStatus();
+
+            var perms = this.resolvePermissions();
+            if (!perms) {
+                this.showGate('blocked', 'Page Not Available',
+                    'This page is not part of your role\'s menu. Contact an administrator if you believe you should have access.',
+                    'Page "<code>' + pageLink + '</code>" is not assigned to role <strong>' + (this.effectiveRole || 'unknown') + '</strong> in menu configuration.');
+                return false;
+            }
+
+            if (status === 'blocked') {
+                this.showGate('blocked', 'Page Blocked', 'This page has been blocked by an administrator.',
+                    'Status: <strong>Blocked</strong> · Page: <code>' + pageLink + '</code>');
+                return false;
+            }
+            if (status === 'inactive') {
+                this.showGate('inactive', 'Page Inactive', 'This page is currently inactive.',
+                    'Status: <strong>Inactive</strong> · Page: <code>' + pageLink + '</code>');
+                return false;
+            }
+            if (status === 'maintenance') {
+                this.showGate('maintenance', 'Under Maintenance',
+                    'This page is temporarily unavailable while it is being maintained. Please try again later.',
+                    'Status: <strong>Maintenance</strong> · Page: <code>' + pageLink + '</code>');
+                return false;
+            }
+
+            if (!perms.view) {
+                this.showGate('blocked', 'No View Permission',
+                    'Your role does not have view permission for this page.',
+                    'Role: <strong>' + this.effectiveRole + '</strong> · Permission: <strong>view: false</strong>');
+                return false;
+            }
+
+            this.canAdd = !!perms.add;
+            this.canUpdate = !!perms.update;
+            this.canDelete = !!perms.delete;
+            this.isViewOnly = !(this.canAdd || this.canUpdate || this.canDelete);
+
+            return true;
+        },
+
+        showGate: function(kind, title, message, reason) {
+            document.getElementById('cu-init-loading').style.display = 'none';
+            document.getElementById('cu-content').style.display = 'none';
+            var gate = document.getElementById('cu-gate');
+            gate.style.display = 'block';
+
+            var icon = document.getElementById('cu-gate-icon');
+            var configs = {
+                blocked: { bg: 'linear-gradient(135deg, #ef4444, #dc2626)', icon: 'fa-ban' },
+                inactive: { bg: 'linear-gradient(135deg, #6b7280, #4b5563)', icon: 'fa-eye-slash' },
+                maintenance: { bg: 'linear-gradient(135deg, #f59e0b, #d97706)', icon: 'fa-tools' }
+            };
+            var cfg = configs[kind] || configs.blocked;
+            icon.style.background = cfg.bg;
+            icon.innerHTML = '<i class="fas ' + cfg.icon + '"></i>';
+            document.getElementById('cu-gate-title').textContent = title;
+            document.getElementById('cu-gate-message').textContent = message;
+            var reasonEl = document.getElementById('cu-gate-reason');
+            if (reason) { reasonEl.style.display = 'block'; reasonEl.innerHTML = reason; }
+            else reasonEl.style.display = 'none';
+        },
+
+        showContent: function() {
+            document.getElementById('cu-init-loading').style.display = 'none';
+            document.getElementById('cu-gate').style.display = 'none';
+            document.getElementById('cu-content').style.display = 'block';
+
+            if (this.isViewOnly || !this.canAdd) {
+                document.getElementById('cu-readonly-banner').classList.add('active');
+                this.lockFormForViewOnly();
+            }
+        },
+
+        lockFormForViewOnly: function() {
+            var form = document.getElementById('registration-form');
+            if (!form) return;
+            form.querySelectorAll('input, select, textarea, button').forEach(function(el) { el.disabled = true; });
+            var regBtn = document.getElementById('register-user-btn');
+            var resetBtn = document.getElementById('reset-btn');
+            if (regBtn) regBtn.disabled = true;
+            if (resetBtn) resetBtn.disabled = true;
+            var upBtn = document.getElementById('cu-upload-btn');
+            var clBtn = document.getElementById('cu-clear-btn');
+            if (upBtn) upBtn.disabled = true;
+            if (clBtn) clBtn.disabled = true;
+        },
+
+        initialize: async function() {
+            try {
+                var ready = await this.waitForFirebase(10000);
+                if (!ready) {
+                    cuToast('Firebase is not ready. Please open Login page first.', 'error');
+                    setTimeout(function() { window.location.href = 'login.html'; }, 2500);
+                    return;
+                }
+
+                this._auth = window.firebaseAuth;
+                await this.checkAdminAuth();
+                if (!this.currentAdmin) return;
+
+                this.loadSectionFromStorage();
+
+                await Promise.all([
+                    this.loadMenuConfig(),
+                    this.loadPageStatuses(),
+                    this.loadSectionConfig(),
+                    this.loadSections(),
+                    this.loadCurrentRole()
+                ]);
+
+                if (!this.enforceGate()) return;
+
+                this.applySectionLabelToUI();
+                this.loadContext();
+                this.setupEventListeners();
+                this.setupAvatarUploader();
+                this.showContent();
+
+                cuToast('User registration ready', 'success');
+            } catch (error) {
+                console.error('Initialization error:', error);
+                cuToast('Failed to initialize: ' + (error.message || error), 'error');
+            }
+        },
+
+        checkAdminAuth: function() {
+            var self = this;
+            return new Promise(function(resolve) {
+                self._auth.onAuthStateChanged(function(user) {
+                    if (!user) {
+                        cuToast('Please login to access this page', 'error');
+                        setTimeout(function() { window.location.href = 'login.html'; }, 2000);
+                        resolve(false);
+                        return;
+                    }
+                    self.currentAdmin = user;
+                    resolve(true);
+                });
+            });
+        },
+
+        loadSectionFromStorage: function() {
+            var section = 'general';
+            try {
+                var authData = JSON.parse(localStorage.getItem('authData') || '{}');
+                section = authData.section || 'general';
+            } catch (e) {}
+            this.currentSection = section;
+            this.sectionRoleKey = (section || 'general').toString()
+                .replace(/\s+/g, '')
+                .replace(/[^\w]/g, '')
+                .toLowerCase() + 'role';
+        },
+
+        loadContext: function() {
+            var project = null;
+            if (typeof window.getSelectedProject === 'function') {
+                project = window.getSelectedProject();
+            } else {
+                project = localStorage.getItem('selectedProject') || null;
+            }
+            this.currentProject = project;
+
+            var projectDisplayEl = document.getElementById('project-display');
+            var projectInputEl   = document.getElementById('project');
+            var sectionDisplayEl = document.getElementById('section-display');
+            var sectionInputEl   = document.getElementById('section');
+
+            if (projectDisplayEl && projectInputEl) {
+                if (!project) {
+                    projectDisplayEl.innerHTML = '<i class="fas fa-exclamation-triangle" style="color:#e74c3c;"></i> No project selected';
+                    projectInputEl.value = '';
+                } else {
+                    var label = project;
+                    if (typeof window.getProjectDisplayName === 'function') {
+                        try { label = window.getProjectDisplayName(project) || project; } catch(e) {}
+                    }
+                    projectDisplayEl.innerHTML = '<i class="fas fa-diagram-project"></i> ' + label;
+                    projectInputEl.value = project;
+                }
+            }
+
+            if (sectionDisplayEl && sectionInputEl) {
+                var sectionName = this.getSectionName(this.currentSection || 'general');
+                sectionDisplayEl.innerHTML = '<i class="fas fa-layer-group"></i> ' + sectionName;
+                sectionInputEl.value = this.currentSection || 'general';
+            }
+        },
+
+        setupAvatarUploader: function() {
+            var self = this;
+            var input = document.getElementById('cu-avatar-input');
+            var btn = document.getElementById('cu-upload-btn');
+            var clearBtn = document.getElementById('cu-clear-btn');
+            var preview = document.getElementById('cu-avatar-preview');
+            if (!input || !btn || !preview) return;
+            if (this.isViewOnly || !this.canAdd) return;
+
+            btn.addEventListener('click', function() { input.click(); });
+            input.addEventListener('change', function(e) {
+                var file = e.target.files && e.target.files[0];
+                if (!file) return;
+                if (!file.type.startsWith('image/')) { cuToast('Please select an image file', 'error'); input.value = ''; return; }
+                if (file.size > 500 * 1024) { cuToast('Image too large. Max 500 KB.', 'error'); input.value = ''; return; }
+                var reader = new FileReader();
+                reader.onload = function(ev) {
+                    self.profilePictureData = ev.target.result;
+                    preview.innerHTML = '';
+                    var img = document.createElement('img');
+                    img.src = self.profilePictureData;
+                    img.alt = 'preview';
+                    preview.appendChild(img);
+                    if (clearBtn) clearBtn.style.display = 'inline-flex';
+                };
+                reader.onerror = function() { cuToast('Could not read the image.', 'error'); };
+                reader.readAsDataURL(file);
+            });
+
+            if (clearBtn) {
+                clearBtn.addEventListener('click', function() {
+                    self.profilePictureData = null;
+                    input.value = '';
+                    self.refreshAvatarPreviewWithFormName();
+                    clearBtn.style.display = 'none';
+                });
+            }
+
+            var nameInput = document.getElementById('fullName');
+            if (nameInput) {
+                nameInput.addEventListener('input', function() {
+                    if (!self.profilePictureData) self.refreshAvatarPreviewWithFormName();
+                });
+            }
+        },
+
+        refreshAvatarPreviewWithFormName: function() {
+            var preview = document.getElementById('cu-avatar-preview');
+            if (!preview) return;
+            var name = (document.getElementById('fullName') || {}).value || '';
+            preview.textContent = cuInitials(name);
+        },
+
+        setupEventListeners: function() {
+            var self = this;
+            if (this.isViewOnly || !this.canAdd) return;
+
+            document.getElementById('check-email-btn').addEventListener('click', function() {
+                self.checkEmail();
+            });
+            document.getElementById('email').addEventListener('input', function() {
+                self.invalidateEmailCheck();
+            });
+
+            document.getElementById('register-user-btn').addEventListener('click', function() {
+                if (!self.validateForm()) return;
+                document.getElementById('confirmation-message').textContent =
+                    'Please enter your password to register the user:';
+                document.getElementById('confirmation-modal').classList.add('active');
+            });
+
+            document.getElementById('reset-btn').addEventListener('click', function() { self.resetForm(); });
+            document.getElementById('close-confirmation-modal').addEventListener('click', self.closeConfirmModal.bind(self));
+            document.getElementById('cancel-confirmation-btn').addEventListener('click', self.closeConfirmModal.bind(self));
+            document.getElementById('confirm-registration-btn').addEventListener('click', self.confirmAction.bind(self));
+            document.getElementById('admin-password').addEventListener('keyup', function(e) {
+                if (e.key === 'Enter') self.confirmAction();
+            });
+
+            document.querySelectorAll('.cu-modal').forEach(function(m) {
+                m.addEventListener('click', function(e) {
+                    if (e.target === m) {
+                        m.classList.remove('active');
+                        document.getElementById('admin-password').value = '';
+                    }
+                });
+            });
+        },
+
+        invalidateEmailCheck: function() {
+            this.emailCheckRequestId++;
+            this.checkedEmail = '';
+            this.existingAuthProfile = null;
+            document.getElementById('register-user-btn').disabled = false;
+            var passwordFields = document.getElementById('password-fields');
+            passwordFields.hidden = false;
+            document.getElementById('password').required = true;
+            document.getElementById('confirmPassword').required = true;
+            document.getElementById('email-check-status').textContent = '';
+        },
+
+        checkEmail: async function() {
+            var email = document.getElementById('email').value.trim().toLowerCase();
+            var status = document.getElementById('email-check-status');
+            var checkButton = document.getElementById('check-email-btn');
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                document.getElementById('register-user-btn').disabled = true;
+                status.textContent = 'Enter a valid email address first.';
+                status.style.color = 'var(--danger)';
+                return;
+            }
+
+            var requestId = ++this.emailCheckRequestId;
+            this.checkedEmail = '';
+            this.existingAuthProfile = null;
+            document.getElementById('register-user-btn').disabled = true;
+            LoadingManager.show(checkButton, 'Checking...');
+            status.textContent = '';
+            try {
+                var signInMethods = [];
+                var authCheckError = null;
+                try {
+                    signInMethods = await this._auth.fetchSignInMethodsForEmail(email);
+                } catch (error) {
+                    authCheckError = error;
+                }
+
+                var userQuery = await window.DB.getUsers().where('email', '==', email).limit(1).get();
+                if (requestId !== this.emailCheckRequestId) return;
+
+                if (!userQuery.empty) {
+                    var profileDoc = userQuery.docs[0];
+                    var profile = profileDoc.data() || {};
+                    var uid = String(profile.uid || profileDoc.id || '').trim();
+                    if (!uid) throw new Error('The existing profile has no UID. Contact an administrator.');
+                    this.existingAuthProfile = { uid: uid, data: profile };
+                    this.checkedEmail = email;
+                    document.getElementById('password-fields').hidden = true;
+                    document.getElementById('password').required = false;
+                    document.getElementById('confirmPassword').required = false;
+                    document.getElementById('password').value = '';
+                    document.getElementById('confirmPassword').value = '';
+                    status.textContent = 'A user profile already exists for this email. Registration is blocked to prevent a duplicate.';
+                    status.style.color = 'var(--danger)';
+                    return;
+                }
+
+                if (signInMethods.length) {
+                    status.textContent = 'This email exists in Firebase Auth, but no matching user profile was found. The browser cannot retrieve an Auth UID by email. Create or repair the profile from a trusted admin backend first.';
+                    status.style.color = 'var(--danger)';
+                    return;
+                }
+                if (authCheckError) throw authCheckError;
+
+                this.checkedEmail = email;
+                document.getElementById('password-fields').hidden = false;
+                document.getElementById('password').required = true;
+                document.getElementById('confirmPassword').required = true;
+                document.getElementById('register-user-btn').disabled = false;
+                status.textContent = 'No existing account found. Enter a password to create the Auth account normally.';
+                status.style.color = 'var(--success)';
+            } catch (error) {
+                if (requestId === this.emailCheckRequestId) {
+                    status.textContent = 'Could not verify this email: ' + (error.message || error);
+                    status.style.color = 'var(--danger)';
+                }
+            } finally {
+                LoadingManager.hide(checkButton);
+                document.getElementById('register-user-btn').disabled = !!this.existingAuthProfile ||
+                    this.checkedEmail !== document.getElementById('email').value.trim().toLowerCase();
+            }
+        },
+
+        closeConfirmModal: function() {
+            document.getElementById('confirmation-modal').classList.remove('active');
+            document.getElementById('admin-password').value = '';
+        },
+
+        validateForm: function() {
+            var fullName = document.getElementById('fullName').value.trim();
+            var phone    = document.getElementById('phone').value.trim();
+            var email    = document.getElementById('email').value.trim().toLowerCase();
+            var password = document.getElementById('password').value;
+            var confirmPassword = document.getElementById('confirmPassword').value;
+            var project  = document.getElementById('project').value;
+            var section  = document.getElementById('section').value;
+            var status   = document.getElementById('status').value;
+
+            if (this.existingAuthProfile) {
+                cuToast('A user profile already exists for this email.', 'error');
+                return false;
+            }
+            if (this.checkedEmail !== email.toLowerCase()) {
+                cuToast('Check the email address before registering.', 'warning');
+                return false;
+            }
+
+            if (!fullName || !phone || !email || !project || !section || !status ||
+                !password || !confirmPassword) {
+                cuToast('Please fill in all required fields', 'error'); return false;
+            }
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { cuToast('Invalid email address', 'error'); return false; }
+            if (!/^[\+]?[0-9]{10,15}$/.test(phone.replace(/\s/g, ''))) { cuToast('Invalid phone number', 'error'); return false; }
+            if (password !== confirmPassword) { cuToast('Passwords do not match', 'error'); return false; }
+            if (password.length < 6) { cuToast('Password must be at least 6 characters', 'error'); return false; }
+            return true;
+        },
+
+        confirmAction: function() {
+            var self = this;
+            var password = document.getElementById('admin-password').value.trim();
+            if (!password) { cuToast('Please enter your password', 'error'); return; }
+
+            var confirmBtn = document.getElementById('confirm-registration-btn');
+            LoadingManager.show(confirmBtn, 'Verifying...');
+
+            var credential = firebase.auth.EmailAuthProvider.credential(this.currentAdmin.email, password);
+            this.currentAdmin.reauthenticateWithCredential(credential)
+                .then(function() {
+                    self.closeConfirmModal();
+                    self.handleRegistration();
+                })
+                .catch(function(err) {
+                    console.error('Auth error:', err);
+                    cuToast('Incorrect password. Please try again.', 'error');
+                })
+                .finally(function() { LoadingManager.hide(confirmBtn); });
+        },
+
+        generateCid: async function() {
+            var now = new Date();
+            var datePart = now.getFullYear().toString()
+                + String(now.getMonth() + 1).padStart(2, '0')
+                + String(now.getDate()).padStart(2, '0');
+
+            var total = this.userCountCache;
+            try {
+                var snap = await window.DB.getUsers().get();
+                total = snap.size;
+            } catch (e) {
+                console.warn('[CreateUser] count query failed, using cache:', e);
+            }
+            if (typeof total !== 'number' || isNaN(total)) {
+                try {
+                    var cachedCount = parseInt(localStorage.getItem('create_user_count_cache') || '0', 10);
+                    total = isNaN(cachedCount) ? 0 : cachedCount;
+                } catch (e) { total = 0; }
+            }
+
+            var increment = total + 1;
+            this.userCountCache = increment;
+            try { localStorage.setItem('create_user_count_cache', String(increment)); } catch (e) {}
+
+            return 'user-' + datePart + '-' + increment;
+        },
+
+        handleRegistration: async function() {
+            var self = this;
+            if (this.isViewOnly || !this.canAdd) {
+                cuToast('Read-only — cannot create users', 'warning');
+                return;
+            }
+            if (this.existingAuthProfile) {
+                cuToast('A user profile already exists for this email.', 'error');
+                return;
+            }
+
+            var fullName = document.getElementById('fullName').value.trim();
+            var phone    = document.getElementById('phone').value.trim();
+            var email    = document.getElementById('email').value.trim().toLowerCase();
+            var password = document.getElementById('password').value;
+            var address  = document.getElementById('address').value.trim();
+            var city     = document.getElementById('city').value.trim();
+            var state    = document.getElementById('state').value.trim();
+            var project  = this.currentProject;
+            var section  = this.currentSection;
+            var status   = document.getElementById('status').value;
+
+            var registerBtn = document.getElementById('register-user-btn');
+            LoadingManager.show(registerBtn, 'Registering...');
+
+            var createdUid = null;
+            var tempApp = null;
+            var tempAuth = null;
+
+            try {
+                var cfg = (typeof window.getCurrentFirebaseConfig === 'function')
+                    ? window.getCurrentFirebaseConfig()
+                    : null;
+                if (!cfg) throw new Error('No Firebase config for the current project');
+
+                var cid = await this.generateCid();
+
+                var tempAppName = 'TempApp_' + Date.now();
+                tempApp = firebase.initializeApp(cfg, tempAppName);
+                tempAuth = tempApp.auth();
+
+                var cred = await tempAuth.createUserWithEmailAndPassword(email, password);
+                var newUser = cred.user;
+                createdUid = newUser.uid;
+
+                var doc = {
+                    uid: createdUid,
+                    cid: cid,
+                    fullName: fullName,
+                    phone: phone,
+                    email: email,
+                    address: address,
+                    city: city,
+                    state: state,
+
+                    role: 'user',                                   
+                    [self.sectionRoleKey]: 'user',                  
+
+                    project: project,
+                    selectedSection: section,
+                    sections: [section],
+
+                    status: status,
+                    createdBy: self.currentAdmin.uid,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                };
+                if (self.profilePictureData) doc.profilePicture = self.profilePictureData;
+
+                // Offline Safe Write — Saving under the Auth UID
+                var write = window.DB.getUser(createdUid).set(doc);
+                var result = await new Promise(function(resolve) {
+                    var watchdog = setTimeout(function() { resolve({ offline: true }); }, navigator.onLine ? 5000 : 1500);
+                    Promise.resolve(write).then(function() { clearTimeout(watchdog); resolve({ offline: false }); })
+                        .catch(function(e) { clearTimeout(watchdog); throw e; });
+                });
+
+                cuToast('User registered successfully!' + (result.offline ? ' (offline · will sync)' : '') + ' CID: ' + cid, result.offline ? 'warning' : 'success');
+                self.resetForm();
+
+            } catch (error) {
+                console.error('Registration error:', error);
+
+                if (createdUid && tempAuth && tempAuth.currentUser) {
+                    try { await tempAuth.currentUser.delete(); } catch (e) { console.warn('Rollback failed:', e); }
+                }
+
+                var msg = 'Registration failed: ';
+                if (error.code === 'auth/email-already-in-use') msg += 'Email already in use.';
+                else if (error.code === 'auth/weak-password') msg += 'Password too weak.';
+                else if (error.code === 'auth/network-request-failed') msg += 'Network error.';
+                else msg += (error.message || error);
+                cuToast(msg, 'error');
+            } finally {
+                LoadingManager.hide(registerBtn);
+                if (tempApp) {
+                    try { await tempApp.delete(); } catch (e) { console.warn('Temp cleanup:', e); }
+                }
+            }
+        },
+
+        resetForm: function() {
+            document.getElementById('registration-form').reset();
+            this.checkedEmail = '';
+            this.existingAuthProfile = null;
+            this.emailCheckRequestId++;
+            document.getElementById('email-check-status').textContent = '';
+            document.getElementById('password-fields').hidden = false;
+            document.getElementById('password').required = true;
+            document.getElementById('confirmPassword').required = true;
+            document.getElementById('city').value = '';
+            document.getElementById('state').value = '';
+            document.getElementById('status').value = 'active';
+            this.profilePictureData = null;
+            var input = document.getElementById('cu-avatar-input');
+            if (input) input.value = '';
+            var clearBtn = document.getElementById('cu-clear-btn');
+            if (clearBtn) clearBtn.style.display = 'none';
+            var preview = document.getElementById('cu-avatar-preview');
+            if (preview) preview.textContent = 'U';
+            this.loadContext();
+        }
+    };
+
+    document.addEventListener('DOMContentLoaded', function() {
+        var mgr = new UserRegistrationManager();
+        mgr.initialize().then(function() {
+            window.userRegistrationManager = mgr;
+        }).catch(function(err) {
+            console.error('Bootstrap error:', err);
+        });
+    });
+    </script>
+</body>
+</html>

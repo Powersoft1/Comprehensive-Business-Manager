@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monthly Reports - Chindo Communication Ventures</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .main-content { padding:20px; color:var(--text-color); }
+        .report-page { max-width:1280px; margin:0 auto; }
+        .report-header,.toolbar,.report-card { background:var(--card-bg); border:1px solid var(--border-color); border-radius:var(--radius-md); box-shadow:var(--shadow); }
+        .report-header { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; padding:18px; margin-bottom:16px; }
+        .report-header h1 { margin:0; color:var(--primary); font-size:1.5rem; }
+        .report-header p { color:var(--text-muted); margin:6px 0 0; }
+        .toolbar { padding:16px; display:flex; align-items:end; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
+        .month-field { display:flex; flex-direction:column; gap:6px; color:var(--text-muted); font-size:.78rem; font-weight:700; }
+        .month-field input { padding:9px 12px; border:1px solid var(--border-color); border-radius:var(--radius-sm); background:var(--input-bg); color:var(--text-color); font:inherit; }
+        .source-status { margin-left:auto; color:var(--text-muted); font-size:.82rem; }
+        .source-status.online { color:var(--success); }
+        .source-status.offline { color:var(--warning); }
+        .report-card { padding:20px; margin-bottom:16px; }
+        .report-card h2 { margin:0 0 12px; font-size:1.05rem; }
+        .tabs { display:flex; gap:8px; overflow-x:auto; margin:0 0 16px; }
+        .tab { border:1px solid var(--border-color); border-radius:var(--radius-sm); padding:10px 16px; background:var(--card-bg); color:var(--text-color); font-weight:700; cursor:pointer; white-space:nowrap; }
+        .tab.active { color:#fff; background:var(--primary); border-color:var(--primary); }
+        .summary-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-bottom:18px; }
+        .summary-item { padding:14px; border:1px solid var(--border-color); border-radius:var(--radius-sm); background:var(--bg-color); }
+        .summary-label { color:var(--text-muted); font-size:.7rem; font-weight:700; text-transform:uppercase; }
+        .summary-value { margin-top:5px; font-size:1.15rem; font-weight:800; }
+        .metric-revenue { color:#2563eb !important; font-weight:700; }
+        .metric-discount { color:#ea580c !important; font-weight:700; }
+        .metric-profit { color:#16a34a !important; font-weight:700; }
+        .metric-loss { color:#dc2626 !important; font-weight:700; }
+        .table-wrap { overflow-x:auto; }
+        .report-table { width:100%; border-collapse:collapse; font-size:.82rem; }
+        .report-table th,.report-table td { padding:10px 12px; border-bottom:1px solid var(--border-color); text-align:left; white-space:nowrap; }
+        .report-table th { color:var(--text-muted); font-size:.68rem; text-transform:uppercase; }
+        .product-cell { display:flex; align-items:center; gap:9px; min-width:190px; }
+        .product-image { width:34px; height:34px; display:flex; align-items:center; justify-content:center; flex:0 0 34px; overflow:hidden; border:1px solid var(--border-color); border-radius:var(--radius-sm); background:#fff; color:var(--text-muted); }
+        .product-image img { width:100%; height:100%; object-fit:contain; }
+        .product-info { display:flex; flex-direction:column; align-items:flex-start; gap:4px; min-width:0; }
+        .product-name { font-weight:700; overflow-wrap:anywhere; }
+        .network-badge { display:inline-block; padding:2px 7px; border-radius:4px; color:#fff; font-size:.62rem; font-weight:800; letter-spacing:.3px; text-transform:uppercase; }
+        .network-mtn { color:#000; background:#ffcc00; }
+        .network-airtel { background:#e21836; }
+        .network-glo { background:#00a859; }
+        .network-9mobile { background:#3b015c; }
+        .network-other { background:#64748b; }
+        .empty-state,.error-state { padding:28px 12px; text-align:center; color:var(--text-muted); }
+        .error-state { color:var(--danger); }
+        .report-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; border-top:1px solid var(--border-color); padding-top:14px; margin-top:16px; }
+        .generated-info { color:var(--text-muted); font-size:.78rem; }
+        .action-status { color:var(--warning); font-size:.82rem; }
+        .action-buttons { display:flex; gap:8px; flex-wrap:wrap; }
+        .compare-modal { position:fixed; inset:0; z-index:5000; display:none; align-items:center; justify-content:center; padding:16px; background:rgba(0,0,0,.62); }
+        .compare-modal.active { display:flex; }
+        .compare-dialog { width:min(1100px,100%); max-height:90vh; overflow:auto; background:var(--card-bg); color:var(--text-color); border:1px solid var(--border-color); border-radius:var(--radius-md); box-shadow:var(--shadow-md); padding:20px; }
+        .compare-header,.compare-footer { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+        .compare-header { position:sticky; top:-20px; z-index:1; padding:4px 0 12px; background:var(--card-bg); border-bottom:1px solid var(--border-color); }
+        .compare-header h2 { margin:0; font-size:1.15rem; }
+        .compare-header button { border:0; background:none; color:var(--text-color); font-size:1.2rem; cursor:pointer; }
+        .compare-result { padding:12px; margin:14px 0; border-radius:var(--radius-sm); background:var(--bg-color); border:1px solid var(--border-color); }
+        .compare-result.changed { color:var(--warning); border-color:var(--warning); }
+        .compare-result.same { color:var(--success); border-color:var(--success); }
+        .compare-section { margin:18px 0; }
+        .compare-section h3 { margin:0 0 10px; font-size:.95rem; }
+        .compare-table { width:100%; border-collapse:collapse; font-size:.8rem; }
+        .compare-table th,.compare-table td { padding:9px; border-bottom:1px solid var(--border-color); text-align:left; vertical-align:top; }
+        .compare-table th { color:var(--text-muted); font-size:.68rem; text-transform:uppercase; }
+        .compare-detail { min-width:150px; line-height:1.5; }
+        .compare-footer { border-top:1px solid var(--border-color); padding-top:14px; margin-top:18px; }
+        .compare-help { color:var(--text-muted); font-size:.78rem; }
+        .gate { max-width:620px; margin:60px auto; padding:36px 24px; text-align:center; background:var(--card-bg); border:1px solid var(--border-color); border-radius:var(--radius-md); color:var(--text-color); }
+        .gate h2 { margin-top:0; }
+        @media(max-width:600px) { .main-content{padding:12px}.report-card{padding:14px}.source-status{width:100%;margin-left:0} }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <main class="main-content">
+            <section id="loading" class="gate"><h2><i class="fas fa-spinner fa-spin"></i> Loading monthly reports</h2></section>
+            <section id="gate" class="gate" style="display:none">
+                <h2 id="gate-title">Access unavailable</h2><p id="gate-message"></p>
+                <a href="dashboard-menu.html" class="btn btn-primary"><i class="fas fa-arrow-left"></i> Back to Dashboard</a>
+            </section>
+            <div class="report-page" id="content" style="display:none">
+                <header class="report-header">
+                    <div><h1><i class="fas fa-calendar-days"></i> Monthly Reports</h1><p>Review and generate a report from saved daily reports.</p></div>
+                    <span id="role-badge" class="badge"></span>
+                </header>
+                <div class="toolbar">
+                    <label class="month-field" for="report-month">Report month
+                        <input type="month" id="report-month">
+                    </label>
+                    <button class="btn btn-secondary" id="refresh-btn"><i class="fas fa-sync-alt"></i> Load month</button>
+                    <span class="source-status" id="source-status" aria-live="polite"></span>
+                </div>
+                <div class="tabs" role="tablist" aria-label="Monthly report section">
+                    <button class="tab active" id="tab-sales" role="tab" aria-selected="true" data-report="sales"><i class="fas fa-cash-register"></i> Sales</button>
+                    <button class="tab" id="tab-stockAdditions" role="tab" aria-selected="false" data-report="stockAdditions"><i class="fas fa-truck-loading"></i> Stock Addition</button>
+                    <button class="tab" id="tab-stockAllocations" role="tab" aria-selected="false" data-report="stockAllocations"><i class="fas fa-boxes"></i> Stock Allocation</button>
+                </div>
+                <div id="report-content"><div class="empty-state"><i class="fas fa-spinner fa-spin"></i> Loading reports...</div></div>
+                <footer class="report-footer">
+                    <span class="generated-info" id="generated-info"></span>
+                    <div class="action-buttons">
+                        <button class="btn btn-secondary" id="compare-btn" style="display:none"><i class="fas fa-code-compare"></i> Compare saved and live</button>
+                        <button class="btn btn-primary" id="generate-btn" style="display:none"><i class="fas fa-save"></i> Generate monthly report</button>
+                    </div>
+                    <span class="action-status" id="action-status" role="status"></span>
+                </footer>
+            </div>
+            <div class="compare-modal" id="compare-modal" role="dialog" aria-modal="true" aria-labelledby="compare-title">
+                <section class="compare-dialog">
+                    <header class="compare-header">
+                        <h2 id="compare-title">Compare saved report with live totals</h2>
+                        <button type="button" id="close-compare" aria-label="Close comparison">&times;</button>
+                    </header>
+                    <div id="compare-content"><div class="empty-state"><i class="fas fa-spinner fa-spin"></i> Loading comparison...</div></div>
+                    <footer class="compare-footer">
+                        <span class="compare-help" id="compare-help"></span>
+                        <div class="action-buttons">
+                            <button class="btn btn-secondary" type="button" id="cancel-compare">Close</button>
+                            <button class="btn btn-primary" type="button" id="compare-regenerate-btn" disabled><i class="fas fa-save"></i> Regenerate saved report</button>
+                        </div>
+                    </footer>
+                </section>
+            </div>
+        </main>
+    </div>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+    <script src="js/common.js"></script>
+    <script src="js/db.js"></script>
+    <script src="js/header-sidebar.js"></script>
+    <script src="js/subscription-guard.js"></script>
+    <script>
+    (function () {
+        'use strict';
+        const PAGE_LINK = 'monthly-reports.html';
+        const MANAGEMENT_ROLES = ['admin', 'project manager', 'manager', 'ceo', 'general manager'];
+        const NETWORK_IMAGES = {
+            mtn: 'https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEhL5cW0gtxBm6tr7tN055e7p3I-wRY9lNP0RqftFYtXLUVaN5aB9DUrCC16gsX12WvkmwQ0v8jo9t6F6aXqEo3T2tBCAtbskp4Ij3yfFwbilkNvZV-iQ6Owv1X4AdqTeiVEyj3oO5IEI7jaAMP-bVhORhi3nBXtXTqkR8NctIB6OFUea6O0jmPV31-5tp0/s225/download.png',
+            airtel: 'https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEjZUxvrRaMMUxO_wSvsAdjJp7cn6udQ48qxU1N321GR1AN4FXZeNqkpkMrZwQ7REwG6bVESxD0O8tVr5B7Ox3fIXdhHQFL9sGsS7Xr5vuFl64XqKzRCz5pWOS3NW6wWoJBLrhQDINeXqSRSAyx6lS1K4rDZ8_I-lSrvWP0Bmk7R_rb8sMTs56kcEcXcMSw/s316/images%20(2).jpeg',
+            glo: 'https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEhDqFNSR67H2UNajSyzd7l2cPgMv2vTYdOcsHwbOgRjuAb273KdIGlMqV5BzC9Vs08-20Q4hrqaQZ-jAy6DUMBZTvmi8aL_tD-xwfnT9PDD-66tLQV1LPo02YTCW4_BSY34uVOv7TPS1FyXt8944gu8JxYMG3wu_33Fd61ynVH26EJqUNtMMEg32scGzMY/s200/images%20(3).jpeg',
+            '9mobile': 'https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEg6Sc03VzmtP97MpQE1paIF_WZRZkPDSD5jmURVe9NLUr9wG0bvWkdZ3yzrX8jWESF2Q-JD0bpcN0jp4ql81RHe7YllXMB65S4g6r7Fnyi5AxUGXXRuV8aFNQaNn8yutm6fP352u49wQSw0NvKyO32_xt64s0z5VTlKXTrukrCn7aHNCQHqkHt2t3Tj0mY/s316/images%20(4).jpeg'
+        };
+        const TYPES = {
+            sales: {
+                title: 'Sales',
+                metrics: [
+                    ['saleCount', 'Sales'], ['itemsSold', 'Items sold'], ['revenue', 'Revenue'],
+                    ['discount', 'Discounts'], ['cost', 'Cost'], ['profit', 'Profit'],
+                    ['minorSalesCount', 'Minor sales'], ['minorSalesRevenue', 'Minor sales revenue'],
+                    ['adminSalesCount', 'Admin sales'], ['adminSalesRevenue', 'Admin sales revenue']
+                ],
+                columns: [
+                    { key: 'product', label: 'Product' }, { key: 'quantity', label: 'Quantity sold' },
+                    { key: 'revenue', label: 'Revenue' }, { key: 'cost', label: 'Cost' },
+                    { key: 'profit', label: 'Profit' }
+                ]
+            },
+            stockAdditions: {
+                title: 'Stock additions',
+                metrics: [
+                    ['transactionCount', 'Confirmed additions'], ['unitsAdded', 'Units added'],
+                    ['costValue', 'Cost value'], ['sellingValue', 'Selling value'], ['pendingTransactions', 'Pending additions']
+                ],
+                columns: [
+                    { key: 'product', label: 'Product' }, { key: 'quantity', label: 'Total units added' },
+                    { key: 'costValue', label: 'Total cost' }, { key: 'sellingValue', label: 'Total price' }
+                ]
+            },
+            stockAllocations: {
+                title: 'Stock allocations',
+                metrics: [
+                    ['allocationCount', 'Allocation lines'], ['unitsAllocated', 'Units allocated'],
+                    ['costValue', 'Cost value'], ['sellingValue', 'Selling value'], ['pendingTransactions', 'Pending allocations']
+                ],
+                columns: [
+                    { key: 'product', label: 'Product' }, { key: 'quantity', label: 'Total units allocated' },
+                    { key: 'costValue', label: 'Total cost' }, { key: 'sellingValue', label: 'Total price' }
+                ]
+            }
+        };
+        const loadingEl = document.getElementById('loading');
+        const gateEl = document.getElementById('gate');
+        const contentEl = document.getElementById('content');
+        const monthInput = document.getElementById('report-month');
+        const bodyEl = document.getElementById('report-content');
+        const statusEl = document.getElementById('source-status');
+        const generateBtn = document.getElementById('generate-btn');
+        const compareBtn = document.getElementById('compare-btn');
+        const compareModal = document.getElementById('compare-modal');
+        const compareContent = document.getElementById('compare-content');
+        const compareRegenerateBtn = document.getElementById('compare-regenerate-btn');
+        const compareHelp = document.getElementById('compare-help');
+        const generatedInfo = document.getElementById('generated-info');
+        const actionStatus = document.getElementById('action-status');
+        let currentUser = null;
+        let currentUserDoc = {};
+        let currentRole = 'user';
+        let currentSection = 'general';
+        let menuConfig = {};
+        let pageStatuses = {};
+        let canGenerate = false;
+        let initialized = false;
+        let loadVersion = 0;
+        let currentMonthly = null;
+        let currentDailyData = null;
+        let currentSaved = null;
+        let currentType = 'sales';
+        let comparisonContext = null;
+
+        function escapeHtml(value) {
+            return String(value == null ? '' : value).replace(/[&<>"']/g, function (char) {
+                return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char];
+            });
+        }
+        function amount(value) {
+            return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 2 }).format(Number(value) || 0);
+        }
+        function number(value) { return new Intl.NumberFormat('en-NG').format(Number(value) || 0); }
+        function numeric(value) {
+            if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
+            const parsed = Number(String(value == null ? '' : value).replace(/,/g, '').replace(/[^0-9.+-]/g, ''));
+            return Number.isFinite(parsed) ? parsed : 0;
+        }
+        function cacheSafeValue(value) {
+            if (value && typeof value.toDate === 'function') return value.toDate().toISOString();
+            if (value instanceof Date) return value.toISOString();
+            if (Array.isArray(value)) return value.map(cacheSafeValue);
+            if (value && typeof value === 'object') {
+                const normalized = {};
+                Object.keys(value).forEach(function (key) { normalized[key] = cacheSafeValue(value[key]); });
+                return normalized;
+            }
+            return value;
+        }
+        function formatMetric(key, value) {
+            return /Revenue|discount|cost|profit|Value/i.test(key) ? amount(value) : number(value);
+        }
+        function metricClass(key, value) {
+            if (key === 'discount') return 'metric-discount';
+            if (key === 'revenue' || /Revenue$/.test(key)) return 'metric-revenue';
+            if (key === 'profit') return Number(value) < 0 ? 'metric-loss' : 'metric-profit';
+            return '';
+        }
+        function cacheKey(kind, month) {
+            const software = localStorage.getItem('selectedSoftwareId') || '_';
+            return 'monthly_reports_v2_' + encodeURIComponent(software) + '_' +
+                encodeURIComponent(currentSection) + '_' + encodeURIComponent(currentUser.uid) +
+                '_' + kind + (month ? '_' + month : '');
+        }
+        function readCache(kind, month) {
+            try {
+                const raw = localStorage.getItem(cacheKey(kind, month));
+                return raw ? JSON.parse(raw) : null;
+            } catch (error) {
+                console.warn('[MonthlyReports] Could not read cache:', error);
+                return null;
+            }
+        }
+        function saveCache(kind, month, value) {
+            try { localStorage.setItem(cacheKey(kind, month), JSON.stringify(cacheSafeValue(value))); }
+            catch (error) { console.warn('[MonthlyReports] Could not save cache:', error); }
+        }
+        function cacheStatus(isOnline, message) {
+            statusEl.className = 'source-status ' + (isOnline ? 'online' : 'offline');
+            statusEl.textContent = message;
+        }
+        function expandRoles(config) {
+            const expanded = {};
+            Object.keys(config || {}).forEach(function (key) {
+                if (key.indexOf(',') === -1) expanded[key] = config[key];
+                else key.split(',').forEach(function (role) { expanded[role.trim()] = config[key]; });
+            });
+            return expanded;
+        }
+        function effectiveRole(doc) {
+            const role = String(doc && doc.role || '').trim().toLowerCase();
+            if (role && role !== 'user') return role;
+            const roleKey = currentSection.replace(/\s+/g, '').replace(/[^\w]/g, '').toLowerCase() + 'role';
+            return String(doc && doc[roleKey] || 'user').trim().toLowerCase();
+        }
+        function pagePermission() {
+            const menus = menuConfig[currentRole] || [];
+            for (let i = 0; i < menus.length; i++) {
+                for (let j = 0; j < (menus[i].tabs || []).length; j++) {
+                    const tab = menus[i].tabs[j];
+                    if (tab.link === PAGE_LINK) return tab.permissions && tab.permissions[currentRole];
+                }
+            }
+            return null;
+        }
+        function showGate(title, message) {
+            loadingEl.style.display = 'none';
+            contentEl.style.display = 'none';
+            gateEl.style.display = 'block';
+            document.getElementById('gate-title').textContent = title;
+            document.getElementById('gate-message').textContent = message;
+        }
+        function checkAccess() {
+            currentRole = effectiveRole(currentUserDoc);
+            if (MANAGEMENT_ROLES.indexOf(currentRole) === -1) {
+                showGate('Access denied', 'Monthly reports are available to management roles only.');
+                return false;
+            }
+            if (pageStatuses[PAGE_LINK] && pageStatuses[PAGE_LINK] !== 'active') {
+                showGate('Page unavailable', 'This page is currently ' + pageStatuses[PAGE_LINK] + '.');
+                return false;
+            }
+            const permission = pagePermission();
+            if (!permission || !permission.view) {
+                showGate('Page not enabled', 'Add Monthly Reports to your role menu and enable view permission to use this page.');
+                return false;
+            }
+            canGenerate = !!(permission.add || permission.update);
+            generateBtn.style.display = canGenerate ? '' : 'none';
+            document.getElementById('role-badge').textContent = currentRole;
+            loadingEl.style.display = 'none';
+            gateEl.style.display = 'none';
+            contentEl.style.display = 'block';
+            if (!initialized) {
+                initialized = true;
+                const now = new Date();
+                monthInput.value = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+                loadMonth();
+            }
+            return true;
+        }
+        function sumRows(rows, type) {
+            const totals = {};
+            const products = {};
+            (rows || []).forEach(function (daily) {
+                const report = daily[type];
+                if (!report || !report.summary) return;
+                Object.keys(report.summary).forEach(function (key) {
+                    if (typeof report.summary[key] === 'number') totals[key] = (totals[key] || 0) + report.summary[key];
+                });
+                (report.rows || []).forEach(function (row) {
+                    if (!row || typeof row !== 'object') return;
+                    const product = String(row.productId || row.product || 'Unknown');
+                    if (!products[product]) products[product] = {
+                        key: product,
+                        productId: row.productId || '',
+                        product: row.product || 'Unknown',
+                        network: row.network || '',
+                        image: row.image || '',
+                        quantity: 0,
+                        revenue: 0,
+                        cost: 0,
+                        profit: 0,
+                        profitAvailable: true,
+                        costValue: 0,
+                        sellingValue: 0,
+                        sellingValueAvailable: true
+                    };
+                    const target = products[product];
+                    target.quantity += numeric(row.quantity);
+                    if (type === 'sales') {
+                        target.revenue += numeric(row.revenue);
+                        target.cost += numeric(row.cost);
+                        if (row.profitValue !== undefined) target.profit += numeric(row.profitValue);
+                        else if (row.profit !== undefined && String(row.profit) !== 'N/A') target.profit += numeric(row.profit);
+                        else target.profitAvailable = false;
+                    } else {
+                        target.costValue += numeric(row.costValue !== undefined ? row.costValue : row.value);
+                        if (row.sellingValue !== undefined && String(row.sellingValue) !== 'N/A') {
+                            target.sellingValue += numeric(row.sellingValue);
+                        } else {
+                            target.sellingValueAvailable = false;
+                        }
+                    }
+                });
+            });
+            const productRows = Object.keys(products).sort().map(function (key) {
+                const row = products[key];
+                return {
+                    key: row.key, productId: row.productId, product: row.product, network: row.network,
+                    image: row.image, quantity: row.quantity, revenue: row.revenue, cost: row.cost,
+                    profit: row.profitAvailable ? row.profit : 'N/A', profitValue: row.profit,
+                    costValue: row.costValue,
+                    sellingValue: row.sellingValueAvailable ? row.sellingValue : 'N/A'
+                };
+            });
+            return { summary: totals, rows: productRows };
+        }
+        function datesInMonth(month) {
+            const parts = month.split('-');
+            const year = Number(parts[0]);
+            const monthNumber = Number(parts[1]);
+            const lastDay = new Date(year, monthNumber, 0).getDate();
+            const dates = [];
+            for (let day = 1; day <= lastDay; day++) {
+                dates.push(month + '-' + String(day).padStart(2, '0'));
+            }
+            return dates;
+        }
+        function buildMonthly(month, dailyDocs) {
+            const reports = dailyDocs.map(function (doc) {
+                return Object.assign({ id: doc.id }, doc.data ? doc.data() : doc);
+            }).filter(function (report) { return report.date && report.date.slice(0, 7) === month; })
+                .sort(function (a, b) { return a.date.localeCompare(b.date); });
+            const daily = reports.map(function (report) {
+                const day = { date: report.date };
+                Object.keys(TYPES).forEach(function (type) {
+                    if (report[type] && report[type].summary) day[type] = Object.assign({}, report[type].summary);
+                });
+                return day;
+            });
+            const existingDates = {};
+            reports.forEach(function (report) { existingDates[report.date] = true; });
+            const allDates = datesInMonth(month);
+            const missingDays = allDates.filter(function (date) { return !existingDates[date]; });
+            const monthly = {
+                month: month,
+                daysCovered: reports.length,
+                totalDays: allDates.length,
+                missingDays: missingDays,
+                daily: daily
+            };
+            Object.keys(TYPES).forEach(function (type) {
+                const aggregate = sumRows(reports, type);
+                monthly[type] = {
+                    summary: aggregate.summary,
+                    rows: aggregate.rows
+                };
+            });
+            return monthly;
+        }
+        function renderMetricCards(type, data) {
+            const config = TYPES[type];
+            const summary = data && data.summary || {};
+            return '<div class="summary-grid">' + config.metrics.map(function (metric) {
+                const key = metric[0];
+                const value = Number(summary[key]) || 0;
+                return '<div class="summary-item"><div class="summary-label">' + escapeHtml(metric[1]) +
+                    '</div><div class="summary-value ' + metricClass(key, value) + '">' +
+                    escapeHtml(formatMetric(key, value)) + '</div></div>';
+            }).join('') + '</div>';
+        }
+        function renderProductRows(type, data) {
+            const rows = data && data.rows || [];
+            if (!rows.length) return '<div class="empty-state">No product details in the saved daily reports.</div>';
+            const columns = TYPES[type].columns;
+            return '<div class="table-wrap"><table class="report-table"><thead><tr>' +
+                columns.map(function (column) { return '<th>' + escapeHtml(column.label) + '</th>'; }).join('') +
+                '</tr></thead><tbody>' + rows.map(function (row) {
+                    return '<tr>' + columns.map(function (column) {
+                        const key = column.key;
+                        const value = row[key];
+                        let display = value;
+                        if (key === 'product') display = renderProductCell(row);
+                        else if (key === 'quantity') display = number(value);
+                        else if (key === 'revenue' || key === 'cost' || key === 'costValue' || key === 'sellingValue') {
+                            display = value === 'N/A' ? value : amount(value);
+                        } else if (key === 'profit') {
+                            display = value === 'N/A' ? value : amount(value);
+                        }
+                        const tone = key === 'revenue' ? 'metric-revenue'
+                            : key === 'discount' ? 'metric-discount'
+                            : key === 'profit' && value !== 'N/A'
+                                ? (numeric(value) < 0 ? 'metric-loss' : 'metric-profit') : '';
+                        return '<td class="' + tone + '">' +
+                            (key === 'product' ? display : escapeHtml(display)) + '</td>';
+                    }).join('') + '</tr>';
+                }).join('') + '</tbody></table></div>';
+        }
+        function networkClass(network) {
+            const value = String(network || '').toLowerCase();
+            if (value.indexOf('mtn') !== -1) return 'network-mtn';
+            if (value.indexOf('airtel') !== -1) return 'network-airtel';
+            if (value.indexOf('glo') !== -1) return 'network-glo';
+            if (value.indexOf('9mobile') !== -1 || value.indexOf('mobile9') !== -1) return 'network-9mobile';
+            return value ? 'network-other' : '';
+        }
+        function renderProductCell(row) {
+            const name = row.product || 'Unknown product';
+            const network = String(row.network || '').trim();
+            const image = row.image || NETWORK_IMAGES[network.toLowerCase()] || '';
+            const badge = network
+                ? '<span class="network-badge ' + networkClass(network) + '">' + escapeHtml(network) + '</span>'
+                : '';
+            return '<div class="product-cell"><span class="product-image"><i class="fas fa-box"></i>' +
+                (image ? '<img src="' + escapeHtml(image) + '" alt="" onerror="this.style.display=\'none\'">' : '') +
+                '</span><span class="product-info"><span class="product-name">' + escapeHtml(name) +
+                '</span>' + badge + '</span></div>';
+        }
+        function renderSection(type) {
+            const config = TYPES[type];
+            bodyEl.innerHTML = '<section class="report-card"><h2>' + escapeHtml(config.title) + '</h2>' +
+                renderMetricCards(type, currentMonthly[type]) +
+                renderProductRows(type, currentMonthly[type]) + '</section>';
+        }
+        function renderMonthly(monthly, saved) {
+            currentMonthly = monthly;
+            currentSaved = saved || null;
+            renderSection(currentType);
+            const generatedAt = saved && saved.generatedAt;
+            const timestamp = generatedAt && typeof generatedAt.toDate === 'function'
+                ? generatedAt.toDate()
+                : generatedAt ? new Date(generatedAt) : null;
+            generatedInfo.textContent = saved
+                ? 'Monthly report generated' + (timestamp && !Number.isNaN(timestamp.getTime()) ? ' ' + timestamp.toLocaleString() : '') +
+                    (saved.generatedByName ? ' by ' + saved.generatedByName : '')
+                : 'Preview from ' + number(monthly.daysCovered || 0) + ' of ' + number(monthly.totalDays || 0) + ' daily reports.';
+            const missingDays = monthly.missingDays || [];
+            compareBtn.style.display = saved ? '' : 'none';
+            compareBtn.disabled = !saved || !navigator.onLine;
+            generateBtn.style.display = saved ? 'none' : (canGenerate ? '' : 'none');
+            generateBtn.innerHTML = '<i class="fas fa-save"></i> Generate monthly report';
+            generateBtn.disabled = !canGenerate || !navigator.onLine || missingDays.length > 0;
+            actionStatus.textContent = missingDays.length
+                ? 'Monthly report is blocked: ' + missingDays.length + ' daily report(s) are missing' +
+                    (missingDays.length <= 5 ? ' (' + missingDays.join(', ') + ').' : ' (for example: ' + missingDays.slice(0, 5).join(', ') + ').')
+                : !navigator.onLine ? 'Connect to the internet to generate or update a monthly report.' : '';
+        }
+        async function fetchMonthData(month, source) {
+            const dateRange = window.DB.getDailyReports()
+                .where('date', '>=', month + '-01')
+                .where('date', '<=', month + '-' + String(new Date(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0).getDate()).padStart(2, '0'));
+            const results = await Promise.all([
+                dateRange.get({ source: source }),
+                window.DB.getMonthlyReport(month).get({ source: source })
+            ]);
+            return {
+                monthly: buildMonthly(month, results[0].docs || []),
+                saved: results[1].exists ? results[1].data() || {} : null
+            };
+        }
+        async function loadMonth() {
+            const month = monthInput.value;
+            const version = ++loadVersion;
+            if (!/^\d{4}-\d{2}$/.test(month)) {
+                bodyEl.innerHTML = '<div class="error-state">Select a valid month.</div>';
+                return;
+            }
+            actionStatus.textContent = '';
+            const cached = readCache('data', month);
+            if (cached && cached.monthly) {
+                currentDailyData = cached;
+                renderMonthly(cached.monthly, cached.saved);
+                cacheStatus(false, navigator.onLine ? 'Cached report - syncing' : 'Offline - showing cached report');
+            } else {
+                bodyEl.innerHTML = '<div class="empty-state"><i class="fas fa-spinner fa-spin"></i> Loading monthly reports...</div>';
+            }
+            try {
+                const data = await fetchMonthData(month, 'cache');
+                if (version !== loadVersion) return;
+                currentDailyData = data;
+                saveCache('data', month, data);
+                renderMonthly(data.monthly, data.saved);
+                cacheStatus(false, navigator.onLine ? 'Cached data - syncing' : 'Offline - cached data');
+            } catch (error) {
+                if (!cached) {
+                    console.warn('[MonthlyReports] Firestore cache unavailable:', error.message || error);
+                    bodyEl.innerHTML = '<div class="empty-state">No cached reports for this month. Connect to load the reports.</div>';
+                    generateBtn.disabled = true;
+                }
+            }
+            if (navigator.onLine) {
+                fetchMonthData(month, 'server').then(function (data) {
+                    if (version !== loadVersion) return;
+                    currentDailyData = data;
+                    saveCache('data', month, data);
+                    renderMonthly(data.monthly, data.saved);
+                    cacheStatus(true, 'Live reports synced');
+                }).catch(function (error) {
+                    console.warn('[MonthlyReports] Server report sync unavailable:', error.message || error);
+                    if (version === loadVersion && !cached) cacheStatus(false, 'Live sync unavailable');
+                });
+            }
+        }
+        function normalizeSavedRows(data, type) {
+            const products = {};
+            (data && data.rows || []).forEach(function (row) {
+                if (!row || typeof row !== 'object') return;
+                const key = String(row.productId || row.product || 'Unknown');
+                if (!products[key]) products[key] = {
+                    key: key,
+                    productId: String(row.productId || ''),
+                    product: row.product || 'Unknown',
+                    network: row.network || '',
+                    quantity: 0,
+                    revenue: 0,
+                    cost: 0,
+                    profit: 0,
+                    profitAvailable: true,
+                    costValue: 0,
+                    sellingValue: 0,
+                    sellingValueAvailable: true
+                };
+                const product = products[key];
+                product.quantity += numeric(row.quantity);
+                if (type === 'sales') {
+                    product.revenue += numeric(row.revenue);
+                    product.cost += numeric(row.cost);
+                    if (row.profitValue !== undefined) product.profit += numeric(row.profitValue);
+                    else if (row.profit !== undefined && String(row.profit) !== 'N/A') product.profit += numeric(row.profit);
+                    else product.profitAvailable = false;
+                } else {
+                    product.costValue += numeric(row.costValue !== undefined ? row.costValue : row.value);
+                    if (row.sellingValue !== undefined && String(row.sellingValue) !== 'N/A') {
+                        product.sellingValue += numeric(row.sellingValue);
+                    } else {
+                        product.sellingValueAvailable = false;
+                    }
+                }
+            });
+            return Object.keys(products).sort().map(function (key) {
+                const product = products[key];
+                return {
+                    key: product.key,
+                    productId: product.productId,
+                    product: product.product,
+                    network: product.network,
+                    quantity: product.quantity,
+                    revenue: product.revenue,
+                    cost: product.cost,
+                    profit: product.profitAvailable ? product.profit : 'N/A',
+                    profitValue: product.profit,
+                    costValue: product.costValue,
+                    sellingValue: product.sellingValueAvailable ? product.sellingValue : 'N/A'
+                };
+            });
+        }
+        function valueIsUnknown(value) {
+            return value === undefined || value === null || String(value) === 'N/A';
+        }
+        function valuesEqual(left, right) {
+            if (valueIsUnknown(left) || valueIsUnknown(right)) return valueIsUnknown(left) && valueIsUnknown(right);
+            return Math.abs(numeric(left) - numeric(right)) < 0.000001;
+        }
+        function comparisonValue(type, key, value, row) {
+            if (valueIsUnknown(value)) return 'N/A';
+            const amountKeys = type === 'sales'
+                ? ['revenue', 'cost', 'profit']
+                : ['costValue', 'sellingValue'];
+            if (amountKeys.indexOf(key) !== -1) return amount(value);
+            if (key === 'quantity') return number(value);
+            return escapeHtml(value);
+        }
+        function renderComparison(savedReport, liveReport, type, month) {
+            const config = TYPES[type];
+            const saved = savedReport && savedReport[type] ? savedReport[type] : { summary: {}, rows: [] };
+            const live = liveReport[type] || { summary: {}, rows: [] };
+            const savedRows = normalizeSavedRows(saved, type);
+            const liveRows = live.rows || [];
+            let metricDifferences = 0;
+            const metricRows = config.metrics.map(function (metric) {
+                const key = metric[0];
+                const savedValue = numeric(saved.summary && saved.summary[key]);
+                const liveValue = numeric(live.summary && live.summary[key]);
+                const delta = liveValue - savedValue;
+                if (!valuesEqual(savedValue, liveValue)) metricDifferences++;
+                return '<tr><td>' + escapeHtml(metric[1]) + '</td><td class="' + metricClass(key, savedValue) + '">' +
+                    escapeHtml(formatMetric(key, savedValue)) + '</td><td class="' + metricClass(key, liveValue) + '">' +
+                    escapeHtml(formatMetric(key, liveValue)) + '</td><td class="' + metricClass(key, delta) + '">' +
+                    escapeHtml((delta > 0 ? '+' : '') + formatMetric(key, delta)) + '</td></tr>';
+            });
+            const savedByKey = {};
+            const liveByKey = {};
+            savedRows.forEach(function (row) { savedByKey[String(row.productId || row.key || row.product)] = row; });
+            liveRows.forEach(function (row) { liveByKey[String(row.productId || row.key || row.product)] = row; });
+            const productKeys = Array.from(new Set(Object.keys(savedByKey).concat(Object.keys(liveByKey)))).sort();
+            const rowKeys = type === 'sales'
+                ? ['quantity', 'revenue', 'cost', 'profit']
+                : ['quantity', 'costValue', 'sellingValue'];
+            let productDifferences = 0;
+            const productRows = productKeys.map(function (key) {
+                const savedRow = savedByKey[key] || null;
+                const liveRow = liveByKey[key] || null;
+                let state = 'Unchanged';
+                if (!savedRow) state = 'Added';
+                else if (!liveRow) state = 'Removed';
+                else if (rowKeys.some(function (field) {
+                    const savedValue = field === 'profit' && savedRow.profitValue !== undefined
+                        ? savedRow.profitValue : savedRow[field];
+                    const liveValue = field === 'profit' && liveRow.profitValue !== undefined
+                        ? liveRow.profitValue : liveRow[field];
+                    return !valuesEqual(savedValue, liveValue);
+                })) state = 'Changed';
+                if (state !== 'Unchanged') productDifferences++;
+                const identity = liveRow || savedRow;
+                const savedDetails = savedRow ? rowKeys.map(function (field) {
+                    const value = field === 'profit' && savedRow.profitValue !== undefined
+                        ? savedRow.profitValue : savedRow[field];
+                    const tone = field === 'profit' && valueIsUnknown(value) ? '' : metricClass(field, value);
+                    return '<div><strong>' + escapeHtml(config.columns.find(function (column) { return column.key === field; }).label) +
+                        ':</strong> <span class="' + tone + '">' +
+                        escapeHtml(comparisonValue(type, field, value, savedRow)) + '</span></div>';
+                }).join('') : '<span class="compare-help">Not present</span>';
+                const liveDetails = liveRow ? rowKeys.map(function (field) {
+                    const value = field === 'profit' && liveRow.profitValue !== undefined
+                        ? liveRow.profitValue : liveRow[field];
+                    const tone = field === 'profit' && valueIsUnknown(value) ? '' : metricClass(field, value);
+                    return '<div><strong>' + escapeHtml(config.columns.find(function (column) { return column.key === field; }).label) +
+                        ':</strong> <span class="' + tone + '">' +
+                        escapeHtml(comparisonValue(type, field, value, liveRow)) + '</span></div>';
+                }).join('') : '<span class="compare-help">Not present</span>';
+                return '<tr><td>' + renderProductCell(identity) + '</td><td><div class="compare-detail">' +
+                    savedDetails + '</div></td><td><div class="compare-detail">' + liveDetails +
+                    '</div></td><td>' + escapeHtml(state) + '</td></tr>';
+            });
+            const hasDifferences = metricDifferences > 0 || productDifferences > 0;
+            const missingDays = liveReport.missingDays || [];
+            comparisonContext = {
+                month: month,
+                type: type,
+                savedReport: savedReport,
+                liveReport: liveReport,
+                hasDifferences: hasDifferences,
+                missingDays: missingDays
+            };
+            compareContent.innerHTML =
+                '<div class="compare-result ' + (hasDifferences ? 'changed' : 'same') + '">' +
+                (hasDifferences
+                    ? 'Differences found: ' + metricDifferences + ' changed statistic(s) and ' + productDifferences + ' changed product(s).'
+                    : 'Saved report matches current daily reports. There are no differences.') +
+                '</div>' +
+                (missingDays.length
+                    ? '<div class="compare-result changed">' + missingDays.length +
+                        ' daily report(s) are missing. Complete every day before regenerating this monthly report.</div>'
+                    : '') +
+                '<section class="compare-section"><h3>Statistics - ' + escapeHtml(month) + '</h3>' +
+                '<div class="table-wrap"><table class="compare-table"><thead><tr><th>Statistic</th><th>Saved</th><th>Live</th><th>Difference</th></tr></thead><tbody>' +
+                metricRows.join('') + '</tbody></table></div></section>' +
+                '<section class="compare-section"><h3>Product totals</h3>' +
+                '<div class="table-wrap"><table class="compare-table"><thead><tr><th>Product</th><th>Saved totals</th><th>Live totals</th><th>Difference</th></tr></thead><tbody>' +
+                (productRows.length ? productRows.join('') : '<tr><td colspan="4">No product totals for this section.</td></tr>') +
+                '</tbody></table></div></section>';
+            const allowed = hasDifferences && canGenerate && navigator.onLine && missingDays.length === 0;
+            compareRegenerateBtn.innerHTML = '<i class="fas fa-save"></i> Regenerate saved report';
+            compareRegenerateBtn.disabled = !allowed;
+            compareHelp.textContent = missingDays.length
+                ? 'Regeneration is blocked until every daily report for this month is generated.'
+                : !hasDifferences ? 'No differences to save.'
+                : !canGenerate ? 'Your permissions do not allow report generation.'
+                : !navigator.onLine ? 'Connect to the internet to save changes.' : '';
+        }
+        async function openComparison() {
+            if (!currentSaved || !navigator.onLine) return;
+            const month = monthInput.value;
+            const type = currentType;
+            compareModal.classList.add('active');
+            compareContent.innerHTML = '<div class="empty-state"><i class="fas fa-spinner fa-spin"></i> Loading live monthly totals...</div>';
+            compareRegenerateBtn.disabled = true;
+            compareHelp.textContent = '';
+            try {
+                const fresh = await fetchMonthData(month, 'server');
+                if (month !== monthInput.value || type !== currentType) return;
+                currentDailyData = fresh;
+                saveCache('data', month, fresh);
+                renderMonthly(fresh.monthly, fresh.saved);
+                renderComparison(fresh.saved, fresh.monthly, type, month);
+            } catch (error) {
+                compareContent.innerHTML = '<div class="error-state">' + escapeHtml(error.message || error) + '</div>';
+                compareHelp.textContent = 'Could not load live reports; the saved monthly report was not changed.';
+                console.error('[MonthlyReports] Failed to compare monthly report:', error);
+            }
+        }
+        function closeComparison() {
+            compareModal.classList.remove('active');
+            comparisonContext = null;
+        }
+        async function regenerateComparedReport() {
+            if (!comparisonContext || compareRegenerateBtn.disabled || !comparisonContext.hasDifferences ||
+                !canGenerate || !navigator.onLine) return;
+            const context = comparisonContext;
+            compareRegenerateBtn.disabled = true;
+            compareRegenerateBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Updating...';
+            try {
+                const fresh = await fetchMonthData(context.month, 'server');
+                currentDailyData = fresh;
+                saveCache('data', context.month, fresh);
+                renderMonthly(fresh.monthly, fresh.saved);
+                renderComparison(fresh.saved, fresh.monthly, context.type, context.month);
+                const latest = comparisonContext;
+                if (!latest || !latest.hasDifferences || latest.missingDays.length || !canGenerate || !navigator.onLine) return;
+                compareRegenerateBtn.disabled = true;
+                compareRegenerateBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Updating...';
+                const report = Object.assign({}, fresh.monthly, {
+                    generatedAt: window.DB.serverTimestamp(),
+                    generatedByUid: currentUser.uid,
+                    generatedByName: currentUserDoc.fullName || currentUser.email || 'Unknown',
+                    generatedByRole: currentRole
+                });
+                await window.DB.getMonthlyReport(context.month).set(report);
+                fresh.saved = Object.assign({}, report, { generatedAt: new Date().toISOString() });
+                currentDailyData = fresh;
+                saveCache('data', context.month, fresh);
+                renderMonthly(fresh.monthly, fresh.saved);
+                closeComparison();
+                if (typeof window.showToast === 'function') window.showToast('Monthly report updated with the latest daily reports.', 'success');
+            } catch (error) {
+                console.error('[MonthlyReports] Failed to regenerate monthly report:', error);
+                compareHelp.textContent = 'Could not update monthly report: ' + (error.message || error);
+                compareRegenerateBtn.disabled = false;
+                compareRegenerateBtn.innerHTML = '<i class="fas fa-save"></i> Regenerate saved report';
+            }
+        }
+        function closeComparisonOnBackdrop(event) {
+            if (event.target === compareModal) closeComparison();
+        }
+        async function generateMonthlyReport() {
+            if (!canGenerate || !navigator.onLine || !currentDailyData || !monthInput.value) return;
+            generateBtn.disabled = true;
+            generateBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating...';
+            actionStatus.textContent = '';
+            try {
+                const fresh = await fetchMonthData(monthInput.value, 'server');
+                if (fresh.monthly.missingDays.length) {
+                    currentDailyData = fresh;
+                    saveCache('data', monthInput.value, fresh);
+                    renderMonthly(fresh.monthly, fresh.saved);
+                    return;
+                }
+                if (fresh.saved) {
+                    currentDailyData = fresh;
+                    saveCache('data', monthInput.value, fresh);
+                    renderMonthly(fresh.monthly, fresh.saved);
+                    if (typeof window.showToast === 'function') {
+                        window.showToast('A monthly report already exists. Compare it with live totals before updating.', 'warning');
+                    }
+                    return;
+                }
+                const report = Object.assign({}, fresh.monthly, {
+                    generatedAt: window.DB.serverTimestamp(),
+                    generatedByUid: currentUser.uid,
+                    generatedByName: currentUserDoc.fullName || currentUser.email || 'Unknown',
+                    generatedByRole: currentRole
+                });
+                await window.DB.getMonthlyReport(monthInput.value).set(report);
+                fresh.saved = Object.assign({}, report, { generatedAt: new Date().toISOString() });
+                currentDailyData = fresh;
+                saveCache('data', monthInput.value, fresh);
+                renderMonthly(fresh.monthly, fresh.saved);
+                cacheStatus(true, 'Monthly report generated');
+                if (typeof window.showToast === 'function') window.showToast('Monthly report generated.', 'success');
+            } catch (error) {
+                console.error('[MonthlyReports] Failed to generate monthly report:', error);
+                actionStatus.textContent = 'Could not generate monthly report: ' + (error.message || error);
+                if (typeof window.showToast === 'function') window.showToast(actionStatus.textContent, 'error');
+                generateBtn.disabled = false;
+            }
+        }
+        async function initialize() {
+            const startedAt = Date.now();
+            while (!(window.firebaseAuth && window.DB && window.firebaseDb) && Date.now() - startedAt < 15000) {
+                await new Promise(function (resolve) { setTimeout(resolve, 100); });
+            }
+            if (!window.firebaseAuth || !window.DB || !window.firebaseDb) {
+                showGate('Database unavailable', 'Firebase did not initialize. Refresh the page and try again.');
+                return;
+            }
+            window.firebaseAuth.onAuthStateChanged(async function (user) {
+                if (!user) { window.location.href = 'login.html'; return; }
+                currentUser = user;
+                try {
+                    const authData = JSON.parse(localStorage.getItem('authData') || '{}');
+                    currentSection = authData.section || 'general';
+                } catch (error) { currentSection = 'general'; }
+                const readAccess = async function (source) {
+                    const results = await Promise.all([
+                        window.DB.getUser(user.uid).get({ source: source }),
+                        window.DB.getMenuConfig().get({ source: source }),
+                        window.DB.getSetting('pageStatuses').get({ source: source })
+                    ]);
+                    if (!results[0].exists) throw new Error('Your user profile could not be found.');
+                    currentUserDoc = results[0].data() || {};
+                    menuConfig = results[1].exists ? expandRoles((results[1].data() || {}).config || {}) : {};
+                    pageStatuses = results[2].exists ? (results[2].data() || {}).statuses || {} : {};
+                    saveCache('access_user', null, currentUserDoc);
+                    saveCache('access_menu', null, menuConfig);
+                    saveCache('access_statuses', null, pageStatuses);
+                    return true;
+                };
+                currentUserDoc = readCache('access_user') || null;
+                menuConfig = readCache('access_menu') || null;
+                pageStatuses = readCache('access_statuses') || null;
+                const hasLocalAccess = !!currentUserDoc && !!menuConfig && !!pageStatuses;
+                if (hasLocalAccess) {
+                    checkAccess();
+                    cacheStatus(false, 'Using saved access settings');
+                } else {
+                    try {
+                        await readAccess('cache');
+                        checkAccess();
+                    } catch (cacheError) {
+                        if (!navigator.onLine) {
+                            showGate('Offline access unavailable', 'Connect to the internet to load access settings.');
+                            return;
+                        }
+                        try {
+                            await readAccess('server');
+                            checkAccess();
+                        } catch (error) {
+                            console.error('[MonthlyReports] Access initialization failed:', error);
+                            showGate('Unable to load monthly reports', error.message || 'An unexpected error occurred.');
+                        }
+                    }
+                }
+                if (navigator.onLine) {
+                    readAccess('server').then(function () {
+                        checkAccess();
+                    }).catch(function (error) {
+                        console.warn('[MonthlyReports] Background access refresh failed:', error.message || error);
+                    });
+                }
+            });
+        }
+        document.getElementById('refresh-btn').addEventListener('click', loadMonth);
+        monthInput.addEventListener('change', function () {
+            closeComparison();
+            loadMonth();
+        });
+        generateBtn.addEventListener('click', generateMonthlyReport);
+        compareBtn.addEventListener('click', openComparison);
+        compareRegenerateBtn.addEventListener('click', regenerateComparedReport);
+        document.getElementById('close-compare').addEventListener('click', closeComparison);
+        document.getElementById('cancel-compare').addEventListener('click', closeComparison);
+        document.querySelectorAll('.tab').forEach(function (tab) {
+            tab.addEventListener('click', function () {
+                if (currentType === tab.dataset.report) return;
+                closeComparison();
+                currentType = tab.dataset.report;
+                document.querySelectorAll('.tab').forEach(function (item) {
+                    const active = item === tab;
+                    item.classList.toggle('active', active);
+                    item.setAttribute('aria-selected', String(active));
+                });
+                if (currentMonthly) renderMonthly(currentMonthly, currentSaved);
+            });
+        });
+        compareModal.addEventListener('click', closeComparisonOnBackdrop);
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && compareModal.classList.contains('active')) closeComparison();
+        });
+        window.addEventListener('online', function () {
+            if (initialized) loadMonth();
+        });
+        window.addEventListener('offline', function () {
+            closeComparison();
+            if (currentMonthly) {
+                renderMonthly(currentMonthly, currentSaved);
+                cacheStatus(false, 'Offline - showing cached report');
+            }
+        });
+        initialize();
+    })();
+    </script>
+</body>
+</html>

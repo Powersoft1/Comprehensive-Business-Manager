@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Local Storage Manager - CCV</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .ls-page { max-width: 1050px; margin: 0 auto; padding: 20px; color: var(--text-color); }
+        .ls-header { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 18px; }
+        .ls-title { display: flex; align-items: center; gap: 12px; }
+        .ls-title > i { color: var(--primary); font-size: 1.5rem; }
+        .ls-title h1 { margin: 0; font-size: 1.35rem; }
+        .ls-card { margin-bottom: 16px; padding: 18px; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--card-bg); box-shadow: var(--shadow-sm); }
+        .ls-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+        .ls-stat { padding: 14px; border-radius: var(--radius-sm); background: var(--bg-color); }
+        .ls-stat span { display: block; color: var(--text-muted); font-size: .75rem; font-weight: 700; text-transform: uppercase; }
+        .ls-stat strong { display: block; margin-top: 6px; font-size: 1.25rem; overflow-wrap: anywhere; }
+        .ls-meter-heading { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 8px; font-size: .82rem; font-weight: 700; }
+        .ls-meter-track { height: 16px; overflow: hidden; border-radius: 20px; background: var(--bg-color); border: 1px solid var(--border-color); }
+        .ls-meter-fill { width: 0; height: 100%; border-radius: inherit; background: var(--success); transition: width .25s ease, background-color .25s ease; }
+        .ls-meter-fill.warning { background: var(--warning); }
+        .ls-meter-fill.danger { background: var(--danger); }
+        .ls-note { margin: 10px 0 0; color: var(--text-muted); font-size: .78rem; line-height: 1.5; }
+        .ls-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+        .ls-toolbar h2 { margin: 0; font-size: 1rem; }
+        .ls-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+        .ls-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 9px 14px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--card-bg); color: var(--text-color); font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; }
+        .ls-btn:hover { filter: brightness(.96); }
+        .ls-btn:focus-visible { outline: 3px solid rgba(37, 99, 235, .35); outline-offset: 2px; }
+        .ls-btn:disabled { opacity: .55; cursor: not-allowed; }
+        .ls-btn-refresh { color: var(--primary); }
+        .ls-btn-clear { border-color: var(--danger); background: var(--danger); color: #fff; }
+        .ls-btn-delete { padding: 6px 9px; color: var(--danger); }
+        .ls-table-wrap { overflow-x: auto; border: 1px solid var(--border-color); border-radius: var(--radius-sm); }
+        .ls-table { width: 100%; border-collapse: collapse; min-width: 420px; }
+        .ls-table th, .ls-table td { padding: 10px 12px; border-bottom: 1px solid var(--border-color); text-align: left; font-size: .82rem; }
+        .ls-table th { background: var(--table-header-bg); color: var(--primary); font-size: .72rem; text-transform: uppercase; }
+        .ls-table tr:last-child td { border-bottom: 0; }
+        .ls-table td:first-child { overflow-wrap: anywhere; }
+        .ls-table .ls-size { white-space: nowrap; }
+        .ls-table .ls-remove { width: 1%; text-align: right; white-space: nowrap; }
+        .ls-state { padding: 28px 16px; color: var(--text-muted); text-align: center; }
+        .ls-message { min-height: 1.2em; margin: 0; color: var(--text-muted); font-size: .8rem; }
+        .ls-message.error { color: var(--danger); }
+        .ls-message.success { color: var(--success); }
+        @media (max-width: 640px) {
+            .ls-page { padding: 12px; }
+            .ls-header { align-items: flex-start; }
+            .ls-title h1 { font-size: 1.1rem; }
+            .ls-summary { grid-template-columns: 1fr; gap: 8px; }
+            .ls-stat strong { font-size: 1.1rem; }
+            .ls-card { padding: 13px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container" id="app-container">
+        <!-- Header and sidebar are included via header-sidebar.js -->
+        <main class="main-content">
+            <div class="ls-page">
+                <header class="ls-header">
+                    <div class="ls-title">
+                        <i class="fas fa-hard-drive" aria-hidden="true"></i>
+                        <h1>Local Storage Manager</h1>
+                    </div>
+                </header>
+
+                <section class="ls-card" aria-label="Local storage usage">
+                    <div class="ls-summary">
+                        <div class="ls-stat"><span>Storage used</span><strong id="ls-used">Calculating...</strong></div>
+                        <div class="ls-stat"><span>Estimated limit</span><strong id="ls-limit">About 5 MiB</strong></div>
+                        <div class="ls-stat"><span>Stored items</span><strong id="ls-count">-</strong></div>
+                    </div>
+                    <div class="ls-meter-heading">
+                        <span>Estimated localStorage capacity used</span>
+                        <span id="ls-percent">-</span>
+                    </div>
+                    <div class="ls-meter-track" id="ls-meter-track" role="progressbar"
+                         aria-label="Estimated localStorage capacity used" aria-valuemin="0"
+                         aria-valuemax="100" aria-valuenow="0">
+                        <div class="ls-meter-fill" id="ls-meter-fill"></div>
+                    </div>
+                    <p class="ls-note">Usage counts each key and value as UTF-16 data. Browsers do not expose an exact localStorage quota; the 5 MiB limit is an estimate and may vary by browser.</p>
+                    <p class="ls-note">Clearing all items removes this site's local data, including saved login and offline cache data. You may be signed out. This does not delete data from Firebase.</p>
+                </section>
+
+                <section class="ls-card">
+                    <div class="ls-toolbar">
+                        <h2>Stored items by size</h2>
+                        <div class="ls-actions">
+                            <button class="ls-btn ls-btn-refresh" id="ls-refresh" type="button">
+                                <i class="fas fa-arrows-rotate" aria-hidden="true"></i> Refresh
+                            </button>
+                            <button class="ls-btn ls-btn-clear" id="ls-clear-all" type="button">
+                                <i class="fas fa-trash-can" aria-hidden="true"></i> Clear All Local Storage
+                            </button>
+                        </div>
+                    </div>
+                    <p class="ls-message" id="ls-message" role="status" aria-live="polite"></p>
+                    <div class="ls-table-wrap">
+                        <table class="ls-table">
+                            <thead><tr><th scope="col">Key</th><th scope="col">Approx. size</th><th scope="col" class="ls-remove">Action</th></tr></thead>
+                            <tbody id="ls-items">
+                                <tr><td class="ls-state" colspan="3">Loading localStorage...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+    <script src="js/common.js"></script>
+    <script src="js/db.js"></script>
+    <script src="js/header-sidebar.js"></script>
+    <script>
+        (function () {
+            'use strict';
+
+            var ESTIMATED_LIMIT_BYTES = 5 * 1024 * 1024;
+            var usedEl = document.getElementById('ls-used');
+            var countEl = document.getElementById('ls-count');
+            var percentEl = document.getElementById('ls-percent');
+            var meterTrack = document.getElementById('ls-meter-track');
+            var meterFill = document.getElementById('ls-meter-fill');
+            var itemsEl = document.getElementById('ls-items');
+            var messageEl = document.getElementById('ls-message');
+            var clearAllBtn = document.getElementById('ls-clear-all');
+
+            function formatBytes(bytes) {
+                if (bytes < 1024) return bytes + ' B';
+                if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KiB';
+                return (bytes / (1024 * 1024)).toFixed(2) + ' MiB';
+            }
+
+            function getStorageItems() {
+                var items = [];
+                var totalBytes = 0;
+                for (var index = 0; index < localStorage.length; index++) {
+                    var key = localStorage.key(index);
+                    if (key === null) continue;
+                    var value = localStorage.getItem(key) || '';
+                    var bytes = (key.length + value.length) * 2;
+                    items.push({ key: key, bytes: bytes });
+                    totalBytes += bytes;
+                }
+                items.sort(function (a, b) { return b.bytes - a.bytes; });
+                return { items: items, totalBytes: totalBytes };
+            }
+
+            function setMessage(text, type) {
+                messageEl.textContent = text || '';
+                messageEl.className = 'ls-message' + (type ? ' ' + type : '');
+            }
+
+            function makeCell(text, className) {
+                var cell = document.createElement('td');
+                cell.textContent = text;
+                if (className) cell.className = className;
+                return cell;
+            }
+
+            function renderStorage() {
+                try {
+                    var result = getStorageItems();
+                    var percent = result.totalBytes / ESTIMATED_LIMIT_BYTES * 100;
+                    var visiblePercent = Math.min(100, percent);
+
+                    usedEl.textContent = formatBytes(result.totalBytes);
+                    countEl.textContent = result.items.length;
+                    percentEl.textContent = percent.toFixed(1) + '%';
+                    meterFill.style.width = visiblePercent + '%';
+                    meterFill.className = 'ls-meter-fill' +
+                        (percent >= 90 ? ' danger' : percent >= 75 ? ' warning' : '');
+                    meterTrack.setAttribute('aria-valuenow', String(Math.min(100, Math.round(percent))));
+                    meterTrack.setAttribute('aria-valuetext', formatBytes(result.totalBytes) + ' used of about 5 MiB');
+
+                    itemsEl.textContent = '';
+                    if (!result.items.length) {
+                        var emptyRow = document.createElement('tr');
+                        var emptyCell = document.createElement('td');
+                        emptyCell.colSpan = 3;
+                        emptyCell.className = 'ls-state';
+                        emptyCell.textContent = 'Local storage is empty.';
+                        emptyRow.appendChild(emptyCell);
+                        itemsEl.appendChild(emptyRow);
+                    } else {
+                        result.items.forEach(function (item) {
+                            var row = document.createElement('tr');
+                            row.appendChild(makeCell(item.key));
+                            row.appendChild(makeCell(formatBytes(item.bytes), 'ls-size'));
+
+                            var actionCell = document.createElement('td');
+                            actionCell.className = 'ls-remove';
+                            var deleteBtn = document.createElement('button');
+                            deleteBtn.type = 'button';
+                            deleteBtn.className = 'ls-btn ls-btn-delete';
+                            deleteBtn.setAttribute('data-storage-key', item.key);
+                            deleteBtn.setAttribute('aria-label', 'Delete local storage item ' + item.key);
+                            deleteBtn.innerHTML = '<i class="fas fa-trash-can" aria-hidden="true"></i> Delete';
+                            actionCell.appendChild(deleteBtn);
+                            row.appendChild(actionCell);
+                            itemsEl.appendChild(row);
+                        });
+                    }
+                    clearAllBtn.disabled = result.items.length === 0;
+                } catch (error) {
+                    console.error('[Local Storage Manager] Could not read localStorage:', error);
+                    usedEl.textContent = 'Unavailable';
+                    countEl.textContent = '-';
+                    percentEl.textContent = '-';
+                    itemsEl.textContent = '';
+                    var errorRow = document.createElement('tr');
+                    var errorCell = document.createElement('td');
+                    errorCell.colSpan = 3;
+                    errorCell.className = 'ls-state';
+                    errorCell.textContent = 'Could not access localStorage: ' + (error.message || error);
+                    errorRow.appendChild(errorCell);
+                    itemsEl.appendChild(errorRow);
+                    clearAllBtn.disabled = true;
+                }
+            }
+
+            document.getElementById('ls-refresh').addEventListener('click', function () {
+                setMessage('');
+                renderStorage();
+            });
+
+            itemsEl.addEventListener('click', function (event) {
+                var button = event.target.closest('[data-storage-key]');
+                if (!button) return;
+                var key = button.getAttribute('data-storage-key');
+                try {
+                    localStorage.removeItem(key);
+                    setMessage('Deleted "' + key + '".', 'success');
+                    renderStorage();
+                } catch (error) {
+                    console.error('[Local Storage Manager] Could not delete item:', error);
+                    setMessage('Could not delete "' + key + '": ' + (error.message || error), 'error');
+                }
+            });
+
+            clearAllBtn.addEventListener('click', function () {
+                var confirmed = window.confirm(
+                    'Clear every localStorage item for this site? This may sign you out and remove offline data and preferences. Firebase data will not be deleted.'
+                );
+                if (!confirmed) return;
+                try {
+                    localStorage.clear();
+                    setMessage('All localStorage items for this site were cleared.', 'success');
+                    renderStorage();
+                } catch (error) {
+                    console.error('[Local Storage Manager] Could not clear localStorage:', error);
+                    setMessage('Could not clear localStorage: ' + (error.message || error), 'error');
+                }
+            });
+
+            window.addEventListener('storage', renderStorage);
+            renderStorage();
+        })();
+    </script>
+</body>
+</html>

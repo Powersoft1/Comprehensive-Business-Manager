@@ -1,0 +1,1871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Section Management</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .section-management { max-width: 1400px; margin: 0 auto; padding: 20px; }
+
+        .sec-toolbar {
+            display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end;
+            padding: 16px 20px; background: var(--card-bg);
+            border-radius: var(--radius-md); box-shadow: var(--shadow);
+            margin-bottom: 20px;
+        }
+        .sec-toolbar .field { display: flex; flex-direction: column; min-width: 180px; flex: 1; }
+        .sec-toolbar .field label {
+            font-size: 0.75rem; font-weight: 600; color: var(--text-muted);
+            text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;
+        }
+        .sec-toolbar .field input,
+        .sec-toolbar .field select {
+            padding: 9px 12px; border: 1px solid var(--border-color);
+            border-radius: var(--radius-md); font-size: 0.9rem;
+            background: var(--input-bg); color: black; box-sizing: border-box;
+        }
+
+        .summary-strip {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 14px; margin-bottom: 20px;
+        }
+        .summary-stat {
+            background: var(--card-bg); border-radius: var(--radius-md);
+            padding: 16px 18px; box-shadow: var(--shadow);
+            border: 1px solid var(--border-color);
+            display: flex; align-items: center; gap: 12px;
+        }
+        .summary-stat .stat-icon {
+            width: 44px; height: 44px; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.15rem; color: #fff; flex-shrink: 0;
+        }
+        .stat-icon.blue   { background: linear-gradient(135deg, #4361ee, #3a0ca3); }
+        .stat-icon.green  { background: linear-gradient(135deg, #2ecc71, #27ae60); }
+        .stat-icon.orange { background: linear-gradient(135deg, #f39c12, #d68910); }
+        .stat-icon.purple { background: linear-gradient(135deg, #9b59b6, #8e44ad); }
+        .summary-stat .stat-num { font-size: 1.5rem; font-weight: 800; color: var(--text-color); line-height: 1; }
+        .summary-stat .stat-lbl {
+            font-size: 0.7rem; color: var(--text-muted); margin-top: 4px;
+            text-transform: uppercase; letter-spacing: 0.7px; font-weight: 700;
+        }
+
+        .section-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+            gap: 20px;
+        }
+        .section-card {
+            background: var(--card-bg); border-radius: var(--radius-md);
+            padding: 20px; box-shadow: var(--shadow);
+            border-left: 4px solid var(--primary);
+            transition: var(--transition);
+            display: flex; flex-direction: column;
+        }
+        .section-card:hover { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(0,0,0,0.1); }
+        .section-card-header {
+            display: flex; justify-content: space-between; align-items: start;
+            margin-bottom: 15px; gap: 10px;
+        }
+        .section-card-header .logo-container { display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1; }
+        .section-avatar {
+            width: 50px; height: 50px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 800; font-size: 1.15rem; color: #fff;
+            background: linear-gradient(135deg, #4361ee, #3a0ca3);
+            flex-shrink: 0; border: 2px solid rgba(255,255,255,.7);
+            overflow: hidden;
+        }
+        .section-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .section-name { font-size: 1.05rem; font-weight: 700; color: var(--text-color); word-break: break-word; line-height: 1.2; }
+        .section-key { font-size: 0.78rem; color: var(--text-muted); font-family: 'Courier New', monospace; word-break: break-all; }
+
+        .status-badge { padding: 4px 12px; border-radius: 20px; font-size: 0.7rem; font-weight: 600; text-transform: uppercase; white-space: nowrap; }
+        .status-active    { background: rgba(46, 204, 113, 0.1); color: #2ecc71; }
+        .status-inactive  { background: rgba(149, 165, 166, 0.1); color: #95a5a6; }
+        .status-suspended { background: rgba(231, 76, 60, 0.1); color: #e74c3c; }
+
+        .section-card-body { margin: 15px 0; font-size: 0.88rem; color: var(--text-color); flex: 1; }
+        .section-card-body .detail-row {
+            display: flex; justify-content: space-between; padding: 6px 0;
+            border-bottom: 1px solid var(--border-color); gap: 10px;
+        }
+        .section-card-body .detail-row:last-child { border-bottom: none; }
+        .section-card-body .detail-row .label { color: var(--text-muted); flex-shrink: 0; font-weight: 500; }
+        .section-card-body .detail-row .value { font-weight: 500; text-align: right; word-break: break-word; min-width: 0; }
+        .manager-badge {
+            display: inline-flex; align-items: center; gap: 5px;
+            padding: 2px 10px; border-radius: 12px;
+            background: rgba(155, 89, 182, .12); color: #9b59b6;
+            font-size: .72rem; font-weight: 700;
+        }
+
+        .section-card-actions { display: flex; gap: 8px; margin-top: 15px; flex-wrap: wrap; }
+        .section-card-actions .btn { flex: 1; min-width: 80px; }
+
+        .searchable-dropdown { position: relative; width: 100%; }
+        .dropdown-input {
+            width: 100%; padding: 10px 12px; border: 1px solid var(--border-color);
+            border-radius: var(--radius-md); font-size: 0.9rem;
+            background: var(--input-bg); color: var(--text-color);
+            box-sizing: border-box;
+        }
+        .dropdown-list {
+            position: absolute; top: 100%; left: 0; right: 0; max-height: 250px;
+            overflow-y: auto; background: var(--card-bg); border: 1px solid var(--border-color);
+            border-radius: var(--radius-md); box-shadow: var(--shadow);
+            z-index: 100; display: none; margin-top: 4px;
+        }
+        .dropdown-list.open { display: block; }
+        .dropdown-item {
+            display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+            cursor: pointer; border-bottom: 1px solid var(--border-color);
+        }
+        .dropdown-item:last-child { border-bottom: none; }
+        .dropdown-item:hover { background: var(--table-hover-bg); }
+        .dropdown-item input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--primary); flex-shrink: 0; }
+        .dropdown-item .user-info { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+        .dropdown-item .user-name { font-weight: 500; font-size: 0.9rem; color: var(--text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .dropdown-item .user-email { font-size: 0.75rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .dropdown-item .role-chip {
+            font-size: 0.62rem; font-weight: 800; padding: 2px 8px;
+            border-radius: 8px; text-transform: uppercase;
+            background: rgba(67,97,238,0.1); color: var(--primary);
+            flex-shrink: 0;
+        }
+
+        .selected-users-tags {
+            display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0;
+            padding: 8px; min-height: 40px;
+            border: 1px dashed var(--border-color); border-radius: var(--radius-md);
+            background: var(--bg-color);
+        }
+        .empty-tags { color: var(--text-muted); font-size: 0.85rem; padding: 8px; width: 100%; text-align: center; }
+        .user-tag {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 4px 10px; background: var(--primary); color: white;
+            border-radius: 20px; font-size: 0.75rem;
+        }
+        .user-tag.is-manager { background: linear-gradient(135deg, #9b59b6, #8e44ad); }
+        .user-tag .remove-user { cursor: pointer; font-size: 0.8rem; opacity: 0.7; }
+        .user-tag .remove-user:hover { opacity: 1; }
+        .user-tag .member-role-locked {
+            display: inline-flex; align-items: center; gap: 4px;
+            background: rgba(255, 255, 255, 0.25); padding: 2px 8px; border-radius: 12px;
+            font-size: 0.7rem; font-weight: 600; opacity: 0.9;
+        }
+        .user-tag .remove-user.locked { opacity: 0.5; cursor: not-allowed; pointer-events: none; }
+        .user-tag .member-role-select {
+            background: rgba(255, 255, 255, 0.25); color: #fff; border: 1px solid rgba(255, 255, 255, 0.35);
+            border-radius: 12px; padding: 2px 6px; font-size: 0.7rem; font-family: inherit; cursor: pointer; outline: none;
+        }
+        .user-tag .member-role-select option { color: #201414; background: #ffffff; }
+
+        .section-form .form-row { display: flex; gap: 15px; margin-bottom: 15px; }
+        .section-form .form-group { flex: 1; min-width: 0; }
+        .section-form .form-group label { display: block; font-weight: 600; margin-bottom: 5px; font-size: 0.85rem; color: var(--text-color); }
+        .section-form .form-group label .req { color: #e74c3c; }
+        .section-form .form-control {
+            width: 100%; padding: 10px 12px;
+            border: 1px solid var(--border-color); border-radius: var(--radius-md);
+            background: var(--input-bg); color: black;
+            font-size: 0.9rem; box-sizing: border-box; font-family: inherit;
+        }
+        .section-form .form-control:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.1); }
+        .section-form .form-control[readonly] { background: var(--border-color); cursor: not-allowed; }
+        .section-form .form-group small { display: block; margin-top: 4px; color: var(--text-muted); font-size: 0.75rem; }
+
+        .admin-select-container {
+            margin-top: 10px; padding: 12px;
+            background: var(--bg-color); border-radius: var(--radius-md);
+            border: 1px solid var(--border-color);
+        }
+        .admin-select-container label { font-weight: 600; font-size: 0.85rem; color: var(--text-color); display: block; margin-bottom: 5px; }
+        .admin-select-container select {
+            width: 100%; padding: 8px 12px;
+            border: 1px solid var(--border-color); border-radius: var(--radius-md);
+            background: var(--card-bg); color: var(--text-color);
+            font-size: 0.9rem; box-sizing: border-box;
+        }
+
+        .empty-state { text-align: center; padding: 60px 20px; color: var(--text-muted); grid-column: 1 / -1; }
+        .empty-state i { font-size: 4rem; margin-bottom: 20px; color: var(--border-color); }
+
+        .skeleton-card { background: var(--card-bg); border-radius: var(--radius-md); padding: 20px; box-shadow: var(--shadow); animation: pulse 1.5s ease-in-out infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
+        .skeleton-line { height: 12px; background: var(--border-color); border-radius: 4px; margin-bottom: 8px; }
+
+        .pagination { display: flex; justify-content: center; align-items: center; gap: 6px; margin-top: 25px; flex-wrap: wrap; }
+        .page-btn {
+            padding: 6px 12px; border: 1px solid var(--border-color);
+            border-radius: var(--radius-md); background: var(--card-bg);
+            color: var(--text-color); cursor: pointer; font-size: 0.8rem;
+            min-width: 32px; text-align: center;
+        }
+        .page-btn:hover:not(:disabled) { background: var(--primary); color: white; border-color: var(--primary); }
+        .page-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+        .page-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .page-info { font-size: 0.8rem; color: var(--text-muted); padding: 0 10px; }
+
+        /* Page gate styles */
+        .sm-gate { max-width: 620px; margin: 60px auto; text-align: center; background: var(--card-bg); border-radius: 20px; padding: 44px 32px; box-shadow: var(--shadow); border: 1px solid var(--border-color); color: var(--text-color); }
+        .sm-gate .sm-gate-icon { width: 96px; height: 96px; border-radius: 50%; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center; font-size: 2.4rem; color: #fff; }
+        .sm-gate h2 { margin: 0 0 8px; font-size: 1.3rem; font-weight: 800; }
+        .sm-gate p { margin: 0 0 20px; color: var(--text-muted); font-size: .9rem; }
+        .sm-gate .sm-gate-reason { padding: 12px 16px; border-radius: 10px; background: rgba(220,38,38,.06); border-left: 4px solid #dc2626; text-align: left; font-size: .82rem; margin-bottom: 20px; }
+
+        .sm-readonly-banner { background: linear-gradient(135deg, rgba(243,156,18,.12), rgba(217,119,6,.12)); border: 1px solid rgba(243,156,18,.3); border-left: 4px solid var(--warning); color: var(--text-color); padding: 14px 18px; border-radius: 12px; margin-bottom: 20px; display: none; align-items: center; gap: 12px; font-size: .88rem; }
+        .sm-readonly-banner.active { display: flex; }
+        .sm-readonly-banner i { color: var(--warning); font-size: 1.3rem; flex-shrink: 0; }
+
+        @media (max-width: 768px) {
+            .section-form .form-row { flex-direction: column; gap: 10px; }
+            .section-grid { grid-template-columns: 1fr; }
+            .section-card-actions .btn { flex: 1 1 100%; }
+            .sec-toolbar .field { min-width: 100%; }
+            .summary-strip { grid-template-columns: 1fr 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container" id="app-container">
+        <main class="main-content">
+
+            <!-- Init loading -->
+            <div id="sm-init-loading" class="sm-gate">
+                <div class="sm-gate-icon" style="background: linear-gradient(135deg, #dc2626, #7f1d1d);">
+                    <i class="fas fa-spinner fa-spin"></i>
+                </div>
+                <h2>Loading…</h2>
+                <p>Checking permissions and page status</p>
+            </div>
+
+            <!-- Gate -->
+            <div id="sm-gate" class="sm-gate" style="display: none;">
+                <div class="sm-gate-icon" id="sm-gate-icon"></div>
+                <h2 id="sm-gate-title"></h2>
+                <p id="sm-gate-message"></p>
+                <div class="sm-gate-reason" id="sm-gate-reason" style="display: none;"></div>
+                <a href="dashboard-menu.html" class="btn btn-primary" style="display: inline-flex;">
+                    <i class="fas fa-arrow-left"></i> Back to Dashboard
+                </a>
+            </div>
+
+            <!-- Content -->
+            <div class="page-wrapper" id="sm-content" style="display: none;">
+                <div class="page-header">
+                    <h1><i class="fas fa-layer-group"></i> <span class="sm-title-text">Section</span> Management</h1>
+                    <div class="header-actions">
+                        <button id="config-section-btn" class="btn btn-info" style="margin-right: 10px;">
+                            <i class="fas fa-cog"></i> Config
+                        </button>
+                        <button id="refresh-sections" class="btn btn-primary">
+                            <i class="fas fa-sync-alt"></i> Refresh
+                        </button>
+                        <button id="add-section-btn" class="btn btn-success">
+                            <i class="fas fa-plus"></i> New <span class="btn-add-section-text">Section</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="section-management">
+
+                    <div class="sm-readonly-banner" id="sm-readonly-banner">
+                        <i class="fas fa-eye"></i>
+                        <div>
+                            <strong>Manager view.</strong>
+                            You can view only the sections you manage. You can add/remove users and set their section role — but cannot create, edit, or delete sections, or assign a section manager.
+                        </div>
+                    </div>
+
+                    <!-- Summary -->
+                    <div class="summary-strip">
+                        <div class="summary-stat">
+                            <div class="stat-icon blue"><i class="fas fa-layer-group"></i></div>
+                            <div>
+                                <div class="stat-num" id="stat-total">0</div>
+                                <div class="stat-lbl" id="lbl-stat-total">Total Sections</div>
+                            </div>
+                        </div>
+                        <div class="summary-stat">
+                            <div class="stat-icon green"><i class="fas fa-check-circle"></i></div>
+                            <div>
+                                <div class="stat-num" id="stat-active">0</div>
+                                <div class="stat-lbl" id="lbl-stat-active">Active</div>
+                            </div>
+                        </div>
+                        <div class="summary-stat">
+                            <div class="stat-icon orange"><i class="fas fa-users"></i></div>
+                            <div>
+                                <div class="stat-num" id="stat-users">0</div>
+                                <div class="stat-lbl" id="lbl-stat-users">Section Members</div>
+                            </div>
+                        </div>
+                        <div class="summary-stat">
+                            <div class="stat-icon purple"><i class="fas fa-crown"></i></div>
+                            <div>
+                                <div class="stat-num" id="stat-managers">0</div>
+                                <div class="stat-lbl" id="lbl-stat-managers">Managed Sections</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Toolbar -->
+                    <div class="sec-toolbar">
+                        <div class="field">
+                            <label for="filter-search">Search</label>
+                            <input type="text" id="filter-search" placeholder="Search...">
+                        </div>
+                        <div class="field">
+                            <label for="filter-status">Status</label>
+                            <select id="filter-status">
+                                <option value="all">All Statuses</option>
+                                <option value="active">Active</option>
+                                <option value="inactive">Inactive</option>
+                                <option value="suspended">Suspended</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label for="filter-perpage">Per Page</label>
+                            <select id="filter-perpage">
+                                <option value="6">6</option>
+                                <option value="12" selected>12</option>
+                                <option value="24">24</option>
+                                <option value="48">48</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="section-grid" class="section-grid"></div>
+                    <div class="pagination" id="pagination-container"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Config Modal -->
+    <div id="config-modal" class="modal" style="display:none;">
+        <div class="modal-content" style="max-width: 450px;">
+            <div class="modal-header">
+                <h2><i class="fas fa-cog"></i> Configuration</h2>
+                <button class="close-modal" id="close-config-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group" style="margin-bottom:15px;">
+                    <label for="config-label-input">Label Name <span class="req">*</span></label>
+                    <input type="text" id="config-label-input" class="form-control" placeholder="e.g., Marketing, Sales" required>
+                    <small>This is the name shown in the UI. The database will still use 'section1', 'section2', etc.</small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="cancel-config-modal">Cancel</button>
+                <button class="btn btn-primary" id="save-config-btn">Save Config</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section Modal -->
+    <div id="section-modal" class="modal" style="display:none;">
+        <div class="modal-content" style="max-width: 820px; max-height: 95vh; overflow-y: auto;">
+            <div class="modal-header">
+                <h2 id="section-modal-title"><i class="fas fa-plus-circle"></i> New Section</h2>
+                <button class="close-modal" id="close-section-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="section-form" class="section-form">
+                    <input type="hidden" id="section-editing-id">
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="section-id-input"><span id="form-label-id">Section</span> ID <span class="req">*</span></label>
+                            <input type="text" id="section-id-input" class="form-control" readonly placeholder="Auto-generated">
+                            <small>Auto-generated ID.</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="section-name-input"><span id="form-label-name">Section</span> Name <span class="req">*</span></label>
+                            <input type="text" id="section-name-input" class="form-control" placeholder="e.g., Marketing" required>
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="section-key-input"><span id="form-label-key">Section</span> Key <span class="req">*</span></label>
+                            <input type="text" id="section-key-input" class="form-control" readonly placeholder="Auto-generated">
+                            <small>Auto-generated as <code>section1</code>, <code>section2</code>, etc.</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="section-status-input">Status</label>
+                            <select id="section-status-input" class="form-control">
+                                <option value="active">Active</option>
+                                <option value="inactive">Inactive</option>
+                                <option value="suspended">Suspended</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label><span id="form-label-users">Section</span> Users</label>
+                        <div class="searchable-dropdown" id="section-user-dropdown">
+                            <input type="text" id="section-user-search-input"
+                                   class="dropdown-input"
+                                   placeholder="Search users by name or email..."
+                                   autocomplete="off">
+                            <div class="dropdown-list" id="section-user-dropdown-list">
+                                <div style="padding: 12px; text-align: center; color: var(--text-muted);">
+                                    <i class="fas fa-spinner fa-spin"></i> Loading users...
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="selected-users-tags" id="section-selected-users-tags">
+                        <div class="empty-tags">No users selected</div>
+                    </div>
+
+                    <div class="admin-select-container">
+                        <label for="section-manager-select">
+                            <i class="fas fa-user-tie"></i> <span id="form-label-manager">Section</span> Manager
+                        </label>
+                        <select id="section-manager-select">
+                            <option value="">-- Select Manager --</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="cancel-section-modal">
+                    <i class="fas fa-times"></i> Cancel
+                </button>
+                <button class="btn btn-primary" id="save-section-btn">
+                    <i class="fas fa-save"></i> Save <span id="form-label-save">Section</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+
+    <script src="js/db.js"></script>
+    <script src="js/common.js"></script>
+    <script src="js/header-sidebar.js"></script>
+    <script src="js/subscription-guard.js"></script>
+
+        <script>
+    (function () {
+        'use strict';
+
+        // ============================================================
+        // CONSTANTS
+        // ============================================================
+        const PAGE_LINK = 'manage-sections.html';
+        let customSectionWord = 'Section'; 
+        let customSectionWordPlural = 'Sections';
+        let maxSections = 1;
+
+        const PRIVILEGED_ROLES = ['admin', 'project manager', 'ceo', 'general manager'];
+
+        const SECTION_ROLE_CHOICES_PRIVILEGED = [
+            'manager', 'sales manager', 'accountant', 'cashier', 'customer', 'user'
+        ];
+        const SECTION_ROLE_CHOICES_MANAGER = [
+            'sales manager', 'accountant', 'cashier', 'customer', 'user'
+        ];
+
+        // ============================================================
+        // STATE
+        // ============================================================
+        let currentUser = null;
+        let currentUserData = null;
+        let rawRole = null;
+        let effectiveRole = null;
+        let currentSection = 'general';
+
+        let menuConfig = null;
+        let pageStatuses = null;
+        let permissions = null;
+
+        let canCreateSection  = false;
+        let canEditSection    = false;
+        let canDeleteSection  = false;
+        let canAssignManager  = false;
+        let canManageUsers    = false;
+        let canSetManagerRole = false;
+        let isManagerScoped   = false;
+
+        let sections = [];
+        let allUsers = [];
+        let selectedUserIds = [];
+        let memberRoles = {};
+        let managerId = '';
+        let editingSectionId = null;
+
+        let filterSearch = '';
+        let filterStatus = 'all';
+        let itemsPerPage = 12;
+        let currentPage = 1;
+
+        let unsubscribeSections = null;
+        let unsubscribeUsers = null;
+
+        // DOM
+        const initLoading = document.getElementById('sm-init-loading');
+        const gateEl      = document.getElementById('sm-gate');
+        const gateIcon    = document.getElementById('sm-gate-icon');
+        const gateTitle   = document.getElementById('sm-gate-title');
+        const gateMessage = document.getElementById('sm-gate-message');
+        const gateReason  = document.getElementById('sm-gate-reason');
+        const contentEl   = document.getElementById('sm-content');
+        const readonlyBanner = document.getElementById('sm-readonly-banner');
+        const toast = document.getElementById('toast');
+
+        // ============================================================
+        // HELPERS
+        // ============================================================
+        function showToast(message, type = 'info', duration = 3000) {
+            if (typeof window.showToast === 'function' && window.showToast !== showToast) {
+                return window.showToast(message, type);
+            }
+            const icons = { success:'fa-check-circle', error:'fa-exclamation-circle', warning:'fa-exclamation-triangle', info:'fa-info-circle' };
+            toast.innerHTML = `<i class="fas ${icons[type] || icons.info}"></i> ${message}`;
+            toast.className = `toast toast-${type}`;
+            if (toast._timeout) clearTimeout(toast._timeout);
+            setTimeout(() => toast.classList.add('show'), 10);
+            toast._timeout = setTimeout(() => toast.classList.remove('show'), duration);
+        }
+
+        function escapeHtml(s) {
+            if (s === null || s === undefined) return '';
+            return String(s)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function getInitials(s) {
+            if (!s) return 'S';
+            return String(s).trim().split(/\s+/)
+                .map(w => w.charAt(0)).join('').toUpperCase().substring(0, 2);
+        }
+
+        function waitForReady(timeoutMs = 15000) {
+            return new Promise(resolve => {
+                const start = Date.now();
+                const t = setInterval(() => {
+                    if (window.firebaseAuth && window.firebaseDb && window.DB) {
+                        clearInterval(t); resolve(true); return;
+                    }
+                    if (Date.now() - start > timeoutMs) { clearInterval(t); resolve(false); }
+                }, 100);
+            });
+        }
+
+        function expandCombinedRoles(cfg) {
+            const result = {};
+            Object.keys(cfg || {}).forEach(key => {
+                const value = cfg[key];
+                if (typeof key === 'string' && key.indexOf(',') !== -1) {
+                    key.split(',').map(s => s.trim()).filter(Boolean).forEach(role => {
+                        result[role] = JSON.parse(JSON.stringify(value));
+                    });
+                } else result[key] = value;
+            });
+            return result;
+        }
+
+        function resolveEffectiveRole(userDocData, section) {
+            const raw = (userDocData && userDocData.role || '').toString().toLowerCase().trim();
+            if (raw && raw !== 'user') return { rawRole: raw, effectiveRole: raw };
+            const secKey = (section || 'general').toString()
+                .replace(/\s+/g, '').replace(/[^\w]/g, '').toLowerCase() + 'role';
+            const sectionRole = (userDocData && userDocData[secKey] || '').toString().toLowerCase().trim();
+            return { rawRole: raw || 'user', effectiveRole: sectionRole || 'user' };
+        }
+
+        function sectionRoleField(sectionKey) {
+            if (!sectionKey) return null;
+            return sectionKey + 'role';
+        }
+
+        function buildSectionDisplayId(name) {
+            const prefix = 'SEC';
+            const nameKey = (name || '')
+                .toUpperCase().replace(/[^A-Z0-9]/g, '').substring(0, 6) || 'GEN';
+
+            const usedNumbers = new Set();
+            const idPrefix = `${prefix}-${nameKey}-`;
+            sections.forEach(s => {
+                const sid = String(s.sectionId || '');
+                if (!sid.toUpperCase().startsWith(idPrefix)) return;
+                if (editingSectionId === s.id) return;
+                const tail = sid.slice(idPrefix.length);
+                const n = parseInt(tail, 10);
+                if (!isNaN(n)) usedNumbers.add(n);
+            });
+
+            let n = 1;
+            while (usedNumbers.has(n)) n++;
+            return `${idPrefix}${String(n).padStart(3, '0')}`;
+        }
+
+        function offlineSafeWrite(writePromise, opts = {}) {
+            const timeoutMs = opts.timeoutMs || (navigator.onLine ? 5000 : 1500);
+            return new Promise((resolve, reject) => {
+                let settled = false;
+                const timer = setTimeout(() => { settled = true; resolve({ offline: true }); }, timeoutMs);
+                Promise.resolve(writePromise)
+                    .then(val => { if (settled) return; clearTimeout(timer); resolve({ offline: false, value: val }); })
+                    .catch(err => { if (settled) return; clearTimeout(timer); reject(err); });
+            });
+        }
+
+        // ============================================================
+        // UI TEXT UPDATER
+        // ============================================================
+        function updateUITexts() {
+            const pageTitle = document.querySelector('.page-header h1');
+            if (pageTitle) {
+                pageTitle.innerHTML = `<i class="fas fa-layer-group"></i> <span class="sm-title-text">${customSectionWord}</span> Management`;
+            }
+            document.querySelectorAll('.sm-title-text').forEach(el => el.textContent = customSectionWord);
+            document.querySelectorAll('.btn-add-section-text').forEach(el => el.textContent = 'New ' + customSectionWord);
+            
+            const lblTotal = document.getElementById('lbl-stat-total');
+            if (lblTotal) lblTotal.textContent = 'Total ' + customSectionWordPlural;
+            
+            const lblUsers = document.getElementById('lbl-stat-users');
+            if (lblUsers) lblUsers.textContent = customSectionWord + ' Members';
+            
+            const lblManagers = document.getElementById('lbl-stat-managers');
+            if (lblManagers) lblManagers.textContent = 'Managed ' + customSectionWordPlural;
+
+            const inputSearch = document.getElementById('filter-search');
+            if (inputSearch) {
+                inputSearch.placeholder = `${customSectionWord} ID, name, key, manager...`;
+            }
+
+            const formLabelId = document.getElementById('form-label-id');
+            if (formLabelId) formLabelId.textContent = customSectionWord;
+
+            const formLabelName = document.getElementById('form-label-name');
+            if (formLabelName) formLabelName.textContent = customSectionWord;
+
+            const formLabelKey = document.getElementById('form-label-key');
+            if (formLabelKey) formLabelKey.textContent = customSectionWord;
+
+            const formLabelUsers = document.getElementById('form-label-users');
+            if (formLabelUsers) formLabelUsers.textContent = customSectionWord;
+
+            const formLabelManager = document.getElementById('form-label-manager');
+            if (formLabelManager) formLabelManager.textContent = customSectionWord;
+
+            const formLabelSave = document.getElementById('form-label-save');
+            if (formLabelSave) formLabelSave.textContent = customSectionWord;
+
+            const modalTitle = document.getElementById('section-modal-title');
+            if (modalTitle && !editingSectionId) {
+                modalTitle.innerHTML = `<i class="fas fa-plus-circle"></i> New ${customSectionWord}`;
+            }
+        }
+
+        // ============================================================
+        // MENU CONFIG / PAGE STATUSES
+        // ============================================================
+        async function loadMenuConfig() {
+            try {
+                const doc = await window.DB.getMenuConfig().get();
+                if (doc.exists) {
+                    menuConfig = expandCombinedRoles((doc.data() || {}).config || {});
+                } else menuConfig = {};
+            } catch (e) { menuConfig = {}; }
+        }
+
+        async function loadPageStatuses() {
+            try {
+                const doc = await window.DB.getSetting('pageStatuses').get();
+                if (doc.exists) {
+                    pageStatuses = (doc.data() || {}).statuses || {};
+                } else pageStatuses = {};
+            } catch (e) { pageStatuses = {}; }
+        }
+
+        function resolvePermissions() {
+            if (!menuConfig || !effectiveRole) return null;
+            const bottoms = menuConfig[effectiveRole] || [];
+            for (let i = 0; i < bottoms.length; i++) {
+                const tabs = bottoms[i].tabs || [];
+                for (let j = 0; j < tabs.length; j++) {
+                    if (tabs[j].link === PAGE_LINK) {
+                        return (tabs[j].permissions && tabs[j].permissions[effectiveRole]) || null;
+                    }
+                }
+            }
+            return null;
+        }
+
+        function getPageStatus(link) {
+            return (pageStatuses && pageStatuses[link]) || 'active';
+        }
+
+        // ============================================================
+        // PAGE GATE
+        // ============================================================
+        function showGate(kind, title, message, reason) {
+            if (initLoading) initLoading.style.display = 'none';
+            if (contentEl) contentEl.style.display = 'none';
+            gateEl.style.display = 'block';
+            const configs = {
+                blocked:     { bg: 'linear-gradient(135deg, #ef4444, #dc2626)', icon: 'fa-ban' },
+                inactive:    { bg: 'linear-gradient(135deg, #6b7280, #4b5563)', icon: 'fa-eye-slash' },
+                maintenance: { bg: 'linear-gradient(135deg, #f59e0b, #d97706)', icon: 'fa-tools' }
+            };
+            const cfg = configs[kind] || configs.blocked;
+            gateIcon.style.background = cfg.bg;
+            gateIcon.innerHTML = '<i class="fas ' + cfg.icon + '"></i>';
+            gateTitle.textContent = title;
+            gateMessage.textContent = message;
+            if (reason) { gateReason.style.display = 'block'; gateReason.innerHTML = reason; }
+            else gateReason.style.display = 'none';
+        }
+
+        function enforceGate() {
+            const status = getPageStatus(PAGE_LINK);
+            if (status === 'blocked') {
+                showGate('blocked', 'Page Blocked', 'This page has been blocked by an administrator.', 'Status: <strong>Blocked</strong> · Page: <code>' + PAGE_LINK + '</code>');
+                return false;
+            }
+            if (status === 'inactive') {
+                showGate('inactive', 'Page Inactive', 'This page is currently inactive.', 'Status: <strong>Inactive</strong> · Page: <code>' + PAGE_LINK + '</code>');
+                return false;
+            }
+            if (status === 'maintenance') {
+                showGate('maintenance', 'Under Maintenance', 'This page is temporarily unavailable.', 'Status: <strong>Maintenance</strong> · Page: <code>' + PAGE_LINK + '</code>');
+                return false;
+            }
+
+            permissions = resolvePermissions();
+            if (!permissions) {
+                showGate('blocked', 'Not in Menu', 'This page is not part of your role\'s menu.', 'Role: <strong>' + escapeHtml(effectiveRole) + '</strong> · Page: <code>' + PAGE_LINK + '</code>');
+                return false;
+            }
+            if (!permissions.view) {
+                showGate('blocked', 'No View Permission', 'Your role does not have view permission for this page.', 'Role: <strong>' + escapeHtml(effectiveRole) + '</strong> · view: false');
+                return false;
+            }
+
+            const isPrivileged = PRIVILEGED_ROLES.indexOf(effectiveRole) !== -1;
+            const isManager    = effectiveRole === 'manager';
+
+            if (isPrivileged) {
+                canCreateSection  = true;
+                canEditSection    = true;
+                canDeleteSection  = true;
+                canAssignManager  = true;
+                canManageUsers    = true;
+                canSetManagerRole = true;
+                isManagerScoped   = false;
+            } else if (isManager) {
+                canCreateSection  = false;
+                canEditSection    = true;
+                canDeleteSection  = false;
+                canAssignManager  = false;
+                canManageUsers    = true;
+                canSetManagerRole = false;
+                isManagerScoped   = true;
+            } else {
+                canCreateSection  = false;
+                canEditSection    = false;
+                canDeleteSection  = false;
+                canAssignManager  = false;
+                canManageUsers    = false;
+                canSetManagerRole = false;
+                isManagerScoped   = false;
+            }
+
+            return true;
+        }
+
+        function getVisibleSectionsForRole(list) {
+            if (!isManagerScoped) return list;
+            return list.filter(s => s.managerId === currentUser.uid);
+        }
+
+        // ============================================================
+        // DATA LOADING
+        // ============================================================
+        function loadSections() {
+            if (unsubscribeSections) { try { unsubscribeSections(); } catch (e) {} unsubscribeSections = null; }
+
+            showSkeletons();
+
+            unsubscribeSections = window.DB.getSections()
+                .orderBy('createdAt', 'desc')
+                .onSnapshot(snapshot => {
+                    sections = [];
+                    snapshot.forEach(doc => {
+                        if (doc.id === 'config') return; // Ignore config doc
+                        const d = doc.data() || {};
+                        sections.push({ id: doc.id, ...d });
+                    });
+                    refreshSummary();
+                    renderSectionCards();
+                }, error => {
+                    console.error('Error loading sections:', error);
+                    showToast('Error loading sections: ' + error.message, 'error');
+                    document.getElementById('section-grid').innerHTML =
+                        `<div class="empty-state"><i class="fas fa-exclamation-triangle" style="color:var(--danger);"></i><h3>Error</h3><p>${escapeHtml(error.message)}</p></div>`;
+                });
+        }
+
+        async function loadSectionConfig() {
+            try {
+                const doc = await window.DB.getSections().doc('config').get();
+                if (doc.exists) {
+                    const data = doc.data();
+                    if (data.label) {
+                        customSectionWord = data.label;
+                        customSectionWordPlural = data.label + 's';
+                    }
+                    if (data.maxSections) {
+                        maxSections = data.maxSections;
+                    }
+                }
+            } catch (e) {
+                console.warn('Config load failed:', e);
+            }
+            updateUITexts();
+        }
+
+        function loadAllUsers() {
+            if (unsubscribeUsers) { try { unsubscribeUsers(); } catch (e) {} unsubscribeUsers = null; }
+
+            unsubscribeUsers = window.DB.getUsers()
+                .onSnapshot(snapshot => {
+                    allUsers = [];
+                    snapshot.forEach(doc => {
+                        const u = doc.data() || {};
+                        const role = String(u.role || '').toLowerCase().trim();
+                        
+                        if (role !== 'user') return;
+                        
+                        allUsers.push({
+                            id: doc.id,
+                            fullName: u.fullName || '',
+                            email: u.email || '',
+                            role: role,
+                            status: u.status || 'active'
+                        });
+                    });
+                    allUsers.sort((a, b) =>
+                        (a.fullName || a.email || '').localeCompare(b.fullName || b.email || '')
+                    );
+                    if (document.getElementById('section-modal').style.display !== 'none') {
+                        renderUserDropdown(document.getElementById('section-user-search-input').value);
+                    }
+                }, error => {
+                    console.error('Error loading users:', error);
+                    showToast('Error loading users: ' + error.message, 'error');
+                });
+        }
+
+        function showSkeletons() {
+            const grid = document.getElementById('section-grid');
+            grid.innerHTML = Array(3).fill(0).map(() => `
+                <div class="skeleton-card">
+                    <div class="skeleton-line" style="width:70%;"></div>
+                    <div class="skeleton-line" style="width:40%;"></div>
+                    <div class="skeleton-line" style="width:80%;"></div>
+                    <div class="skeleton-line" style="width:60%;"></div>
+                </div>`).join('');
+        }
+
+        // ============================================================
+        // SUMMARY / RENDER
+        // ============================================================
+        function refreshSummary() {
+            const visible = getVisibleSectionsForRole(sections);
+            document.getElementById('stat-total').textContent = visible.length;
+            document.getElementById('stat-active').textContent = visible.filter(s => (s.status || 'active') === 'active').length;
+            const uniqueUsers = new Set();
+            visible.forEach(s => (s.users || []).forEach(uid => uniqueUsers.add(uid)));
+            document.getElementById('stat-users').textContent = uniqueUsers.size;
+            document.getElementById('stat-managers').textContent = visible.filter(s => s.managerId).length;
+        }
+
+        function getFilteredSections() {
+            let list = getVisibleSectionsForRole(sections).slice();
+            const q = filterSearch;
+
+            if (q) {
+                list = list.filter(s => {
+                    const managerName = getUserName(s.managerId);
+                    const bag = [
+                        s.sectionId, s.name, s.sectionKey, s.status, managerName
+                    ].filter(Boolean).join(' ').toLowerCase();
+                    return bag.includes(q);
+                });
+            }
+            if (filterStatus !== 'all') {
+                list = list.filter(s => (s.status || 'active') === filterStatus);
+            }
+            return list;
+        }
+
+        function renderSectionCards() {
+            const grid = document.getElementById('section-grid');
+            const pagination = document.getElementById('pagination-container');
+            const list = getFilteredSections();
+
+            if (list.length === 0) {
+                grid.innerHTML = `<div class="empty-state">
+                    <i class="fas fa-layer-group"></i>
+                    <h3>No ${customSectionWordPlural} Found</h3>
+                    <p>${sections.length === 0
+                        ? (canCreateSection ? `Create your first ${customSectionWord.toLowerCase()} to get started.` : `No ${customSectionWordPlural.toLowerCase()} have been created yet.`)
+                        : 'No matches for current filters.'}</p>
+                </div>`;
+                pagination.innerHTML = '';
+                return;
+            }
+
+            const totalPages = Math.max(1, Math.ceil(list.length / itemsPerPage));
+            if (currentPage > totalPages) currentPage = totalPages;
+            const start = (currentPage - 1) * itemsPerPage;
+            const pageItems = list.slice(start, start + itemsPerPage);
+
+            grid.innerHTML = pageItems.map(s => renderSectionCard(s)).join('');
+
+            let html = '';
+            if (totalPages > 1) {
+                html += `<button class="page-btn" onclick="sectionManager.goToPage(${currentPage - 1})" ${currentPage <= 1 ? 'disabled' : ''}>‹</button>`;
+                for (let i = 1; i <= totalPages; i++) {
+                    if (i === currentPage) html += `<button class="page-btn active">${i}</button>`;
+                    else if (i <= 3 || i > totalPages - 3 || Math.abs(i - currentPage) <= 1)
+                        html += `<button class="page-btn" onclick="sectionManager.goToPage(${i})">${i}</button>`;
+                }
+                html += `<button class="page-btn" onclick="sectionManager.goToPage(${currentPage + 1})" ${currentPage >= totalPages ? 'disabled' : ''}>›</button>`;
+            }
+            html += `<span class="page-info">${start + 1}–${Math.min(start + itemsPerPage, list.length)} of ${list.length}</span>`;
+            pagination.innerHTML = html;
+        }
+
+        function renderSectionCard(s) {
+            const displayId = s.sectionId || s.id;
+            const userCount = (s.users || []).length;
+            const managerName = getUserName(s.managerId);
+            const initials = getInitials(s.name || s.sectionKey || 'S');
+
+            const managerChip = managerName
+                ? `<span class="manager-badge"><i class="fas fa-user-tie"></i> ${escapeHtml(managerName)}</span>`
+                : '<span class="text-muted">Not assigned</span>';
+
+            const editBtn = canEditSection
+                ? `<button class="btn btn-secondary btn-sm" onclick="sectionManager.editSection('${escapeHtml(s.id)}')">
+                        <i class="fas fa-edit"></i> Edit
+                    </button>`
+                : '';
+                
+            const deleteBtn = canDeleteSection
+                ? (userCount === 0 
+                    ? `<button class="btn btn-danger btn-sm" onclick="sectionManager.confirmDelete('${escapeHtml(s.id)}')">
+                            <i class="fas fa-trash"></i> Delete
+                        </button>`
+                    : `<button class="btn btn-danger btn-sm" disabled title="Cannot delete a ${customSectionWord.toLowerCase()} that has users">
+                            <i class="fas fa-lock"></i> Delete
+                        </button>`)
+                : '';
+
+            return `
+            <div class="section-card">
+                <div class="section-card-header">
+                    <div class="logo-container">
+                        <div class="section-avatar">${initials}</div>
+                        <div>
+                            <div class="section-name">${escapeHtml(s.name || 'Untitled')}</div>
+                            <div class="section-key">${escapeHtml(displayId)}${s.sectionKey ? ' · ' + escapeHtml(s.sectionKey) : ''}</div>
+                        </div>
+                    </div>
+                    <span class="status-badge status-${escapeHtml(s.status || 'active')}">
+                        ${escapeHtml(s.status || 'active')}
+                    </span>
+                </div>
+                <div class="section-card-body">
+                    <div class="detail-row">
+                        <span class="label">Manager:</span>
+                        <span class="value">${managerChip}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="label">Users:</span>
+                        <span class="value">${userCount}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="label">${customSectionWord} Role Key:</span>
+                        <span class="value"><code>${escapeHtml((s.sectionKey || '') + 'role')}</code></span>
+                    </div>
+                </div>
+                <div class="section-card-actions">
+                    ${editBtn}
+                    ${deleteBtn}
+                </div>
+            </div>`;
+        }
+
+        function goToPage(page) {
+            const list = getFilteredSections();
+            const totalPages = Math.max(1, Math.ceil(list.length / itemsPerPage));
+            if (page < 1 || page > totalPages) return;
+            currentPage = page;
+            renderSectionCards();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // ============================================================
+        // USER LOOKUPS
+        // ============================================================
+        function getUserName(uid) {
+            if (!uid) return '';
+            const u = allUsers.find(x => x.id === uid);
+            return u ? (u.fullName || u.email || uid) : uid;
+        }
+
+        function getUser(uid) {
+            if (!uid) return null;
+            return allUsers.find(x => x.id === uid) || null;
+        }
+
+        function isLockedMember(uid) {
+            return managerId && uid === managerId;
+        }
+
+        // ============================================================
+        // ROLE OPTIONS
+        // ============================================================
+        function getAvailableSectionRoles() {
+            return canSetManagerRole
+                ? SECTION_ROLE_CHOICES_PRIVILEGED.slice()
+                : SECTION_ROLE_CHOICES_MANAGER.slice();
+        }
+
+        function getDefaultRoleFor(uid) {
+            return memberRoles[uid] || 'user';
+        }
+
+        // ============================================================
+        // USER DROPDOWN (add users)
+        // ============================================================
+        function openDropdown() {
+            const l = document.getElementById('section-user-dropdown-list');
+            if (l) l.classList.add('open');
+        }
+        function closeDropdown() {
+            const l = document.getElementById('section-user-dropdown-list');
+            if (l) l.classList.remove('open');
+        }
+
+        function renderUserDropdown(searchTerm = '') {
+            const list = document.getElementById('section-user-dropdown-list');
+            if (!list) return;
+
+            const search = (searchTerm || '').toLowerCase().trim();
+            let filtered = allUsers.slice();
+            if (search) {
+                filtered = filtered.filter(u =>
+                    (u.fullName || '').toLowerCase().includes(search) ||
+                    (u.email || '').toLowerCase().includes(search)
+                );
+            }
+
+            if (filtered.length === 0) {
+                list.innerHTML = `<div style="padding:12px; text-align:center; color:var(--text-muted);">
+                    ${search ? 'No users match "' + escapeHtml(search) + '"' : 'No users available'}
+                </div>`;
+                return;
+            }
+
+            list.innerHTML = filtered.map(u => {
+                const isSelected = selectedUserIds.includes(u.id);
+                return `<div class="dropdown-item ${isSelected ? 'selected' : ''}"
+                             onclick="sectionManager.toggleUserFromDropdown('${u.id}')">
+                    <input type="checkbox" ${isSelected ? 'checked' : ''}
+                           onclick="event.stopPropagation(); sectionManager.toggleUserFromDropdown('${u.id}')">
+                    <div class="user-info">
+                        <span class="user-name">${escapeHtml(u.fullName || u.email || u.id)}</span>
+                        <span class="user-email">${escapeHtml(u.email || '')}</span>
+                    </div>
+                    <span class="role-chip">${escapeHtml(u.role || 'user')}</span>
+                </div>`;
+            }).join('');
+        }
+
+        function toggleUserFromDropdown(userId) {
+            const i = selectedUserIds.indexOf(userId);
+            if (i > -1) {
+                if (isLockedMember(userId)) {
+                    showToast(`You cannot remove the ${customSectionWord.toLowerCase()} manager`, 'warning');
+                    return;
+                }
+                selectedUserIds.splice(i, 1);
+                delete memberRoles[userId];
+            } else {
+                selectedUserIds.push(userId);
+                if (!memberRoles[userId]) memberRoles[userId] = 'user';
+            }
+            renderSelectedUsers();
+            const s = document.getElementById('section-user-search-input');
+            renderUserDropdown(s ? s.value : '');
+            openDropdown();
+        }
+
+        function removeUser(userId) {
+            if (isLockedMember(userId)) {
+                showToast(`You cannot remove the ${customSectionWord.toLowerCase()} manager`, 'warning');
+                return;
+            }
+            selectedUserIds = selectedUserIds.filter(id => id !== userId);
+            delete memberRoles[userId];
+            renderSelectedUsers();
+        }
+
+        // ============================================================
+        // RENDER SELECTED USERS
+        // ============================================================
+        function renderSelectedUsers() {
+            const c = document.getElementById('section-selected-users-tags');
+            if (!c) return;
+
+            if (selectedUserIds.length === 0) {
+                c.innerHTML = '<div class="empty-tags">No users selected</div>';
+                populateManagerDropdown();
+                return;
+            }
+
+            const roleOptions = getAvailableSectionRoles();
+            c.innerHTML = selectedUserIds.map(uid => {
+                const u = getUser(uid);
+                const name = u ? (u.fullName || u.email || uid) : uid;
+                const currentRole = getDefaultRoleFor(uid);
+                const isMgr = managerId === uid;
+                const locked = isMgr;
+
+                const roleSelect = locked
+                    ? `<span class="member-role-locked" title="You cannot change the manager's role"><i class="fas fa-lock"></i> ${escapeHtml(currentRole)}</span>`
+                    : `<select class="member-role-select" data-uid="${uid}" ${!canManageUsers ? 'disabled' : ''}>
+                            ${roleOptions.map(r => `
+                                <option value="${r}" ${r === currentRole ? 'selected' : ''}>${r}</option>
+                            `).join('')}
+                       </select>`;
+
+                const removeBtn = locked
+                    ? `<span class="remove-user locked" title="You cannot remove the ${customSectionWord.toLowerCase()} manager"><i class="fas fa-lock"></i></span>`
+                    : `<span class="remove-user" onclick="sectionManager.removeUser('${uid}')"><i class="fas fa-times"></i></span>`;
+
+                return `<span class="user-tag ${isMgr ? 'is-manager' : ''}" data-uid="${uid}">
+                    ${isMgr ? '<i class="fas fa-crown"></i>' : ''}
+                    <span>${escapeHtml(name)}</span>
+                    ${roleSelect}
+                    ${removeBtn}
+                </span>`;
+            }).join('');
+
+            c.querySelectorAll('.member-role-select').forEach(sel => {
+                sel.addEventListener('change', (e) => {
+                    const uid = sel.getAttribute('data-uid');
+                    const newRole = sel.value;
+
+                    if (isLockedMember(uid)) {
+                        showToast(`You cannot change the ${customSectionWord.toLowerCase()} manager's role`, 'warning');
+                        sel.value = memberRoles[uid] || 'manager';
+                        return;
+                    }
+                    if (newRole === 'manager' && !canSetManagerRole) {
+                        showToast('You cannot assign the "manager" role', 'warning');
+                        sel.value = memberRoles[uid] || 'user';
+                        return;
+                    }
+                    memberRoles[uid] = newRole;
+
+                    if (newRole === 'manager') {
+                        if (canAssignManager) {
+                            const prev = managerId;
+                            if (prev && prev !== uid) {
+                                memberRoles[prev] = 'user';
+                                const prevSel = c.querySelector(`.member-role-select[data-uid="${prev}"]`);
+                                if (prevSel) prevSel.value = 'user';
+                            }
+                            managerId = uid;
+                        } else {
+                            memberRoles[uid] = 'user';
+                            sel.value = 'user';
+                        }
+                    } else if (managerId === uid) {
+                        managerId = '';
+                    }
+
+                    renderSelectedUsers();
+                });
+            });
+
+            populateManagerDropdown();
+        }
+
+        function populateManagerDropdown() {
+            const sel = document.getElementById('section-manager-select');
+            if (!sel) return;
+
+            const current = managerId;
+            sel.innerHTML = `<option value="">-- Select ${customSectionWord} Manager --</option>`;
+
+            selectedUserIds.forEach(uid => {
+                const u = getUser(uid);
+                if (!u) return;
+                const o = document.createElement('option');
+                o.value = uid;
+                o.textContent = u.fullName || u.email || uid;
+                sel.appendChild(o);
+            });
+
+            if (current && selectedUserIds.indexOf(current) !== -1) {
+                sel.value = current;
+                managerId = current;
+            } else {
+                managerId = '';
+                sel.value = '';
+            }
+
+            sel.disabled = !canAssignManager;
+        }
+
+        // ============================================================
+        // CONFIG MODAL
+        // ============================================================
+        function openConfigModal() {
+            document.getElementById('config-label-input').value = customSectionWord === 'Section' ? '' : customSectionWord;
+            document.getElementById('config-modal').style.display = 'block';
+        }
+
+        function saveConfig() {
+            const label = document.getElementById('config-label-input').value.trim();
+
+            if (!label) { showToast('Label is required', 'error'); return; }
+
+            const btn = document.getElementById('save-config-btn');
+            const orig = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+            btn.disabled = true;
+
+            window.DB.getSections().doc('config').set({
+                label: label,
+                updatedAt: window.DB.serverTimestamp()
+            }, { merge: true }).then(() => {
+                showToast('Configuration saved', 'success');
+                customSectionWord = label;
+                customSectionWordPlural = label + 's';
+                updateUITexts();
+                document.getElementById('config-modal').style.display = 'none';
+            }).catch(err => {
+                showToast('Error saving config: ' + err.message, 'error');
+            }).finally(() => {
+                btn.innerHTML = orig;
+                btn.disabled = false;
+            });
+        }
+
+        // ============================================================
+        // MODAL OPEN / CLOSE
+        // ============================================================
+        function showModal()  { document.getElementById('section-modal').style.display = 'block'; }
+        function closeSectionModal() {
+            document.getElementById('section-modal').style.display = 'none';
+            closeDropdown();
+        }
+
+        function openNewSectionForm() {
+            if (!canCreateSection) {
+                showToast(`You do not have permission to create ${customSectionWordPlural.toLowerCase()}`, 'warning');
+                return;
+            }
+
+            if (sections.length >= maxSections) {
+                showToast(`Limit reached. You can only create up to ${maxSections} ${customSectionWordPlural.toLowerCase()}.`, 'error');
+                return;
+            }
+            
+            editingSectionId = null;
+            selectedUserIds = [];
+            memberRoles = {};
+            managerId = '';
+
+            document.getElementById('section-modal-title').innerHTML =
+                `<i class="fas fa-plus-circle"></i> New ${customSectionWord}`;
+
+            const form = document.getElementById('section-form');
+            form.reset();
+            document.getElementById('section-editing-id').value = '';
+            document.getElementById('section-status-input').value = 'active';
+            
+            // Auto-generate display ID and key
+            const nextNum = sections.length + 1;
+            document.getElementById('section-id-input').value = `SEC-${nextNum}`;
+            
+            const keyInput = document.getElementById('section-key-input');
+            keyInput.value = `section${nextNum}`;
+            keyInput.readOnly = true;
+            keyInput.title = 'Key is auto-generated and cannot be edited.';
+
+            const searchInput = document.getElementById('section-user-search-input');
+            if (searchInput) searchInput.value = '';
+
+            ['section-name-input', 'section-key-input', 'section-status-input'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.disabled = false;
+            });
+
+            renderSelectedUsers();
+            renderUserDropdown('');
+            showModal();
+        }
+
+        function editSection(sectionId) {
+            if (!canEditSection) {
+                showToast(`You do not have permission to edit ${customSectionWordPlural.toLowerCase()}`, 'warning');
+                return;
+            }
+            const s = sections.find(x => x.id === sectionId);
+            if (!s) { showToast(`${customSectionWord} not found`, 'error'); return; }
+
+            editingSectionId = sectionId;
+            selectedUserIds = (s.users || []).slice();
+            managerId = s.managerId || '';
+
+            memberRoles = {};
+            const membersMap = {};
+            (s.members || []).forEach(m => { if (m && m.userId) membersMap[m.userId] = m.role; });
+            selectedUserIds.forEach(uid => {
+                if (uid === managerId) {
+                    memberRoles[uid] = 'manager';
+                } else {
+                    memberRoles[uid] = membersMap[uid] || 'user';
+                }
+            });
+
+            document.getElementById('section-modal-title').innerHTML =
+                `<i class="fas fa-edit"></i> Edit ${customSectionWord}`;
+
+            const fields = {
+                'section-editing-id':    sectionId,
+                'section-id-input':      s.sectionId || sectionId,
+                'section-name-input':    s.name || '',
+                'section-key-input':     s.sectionKey || '',
+                'section-status-input':  s.status || 'active'
+            };
+            Object.keys(fields).forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = fields[id];
+            });
+            const keyInput = document.getElementById('section-key-input');
+            if (keyInput) keyInput.dataset.auto = 'false';
+
+            const lockMetadata = !canCreateSection;
+            ['section-name-input', 'section-key-input', 'section-status-input'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.disabled = lockMetadata;
+            });
+
+            const searchInput = document.getElementById('section-user-search-input');
+            if (searchInput) searchInput.value = '';
+
+            renderSelectedUsers();
+            renderUserDropdown('');
+            showModal();
+        }
+
+        // ============================================================
+        // ATOMIC WRITE — addUserToSection  (RACE-FREE VERSION)
+        // ------------------------------------------------------------
+        // • No re-read of the section doc (caller already has it).
+        // • No per-user get() loop (writes are atomic anyway).
+        // • ONE batch: section doc + every affected user doc.
+        // • Correctly detects role-only changes so they always persist.
+        // ============================================================
+        async function addUserToSection(sectionDocId, sectionKey, userIdsToAdd, userIdsToRemove, managerUid) {
+            const batch = window.firebaseDb.batch();
+            const sectionRef = window.DB.getSection(sectionDocId);
+
+            // Use the caller's view of the section (already up-to-date from the live listener)
+            const existing = sections.find(x => x.id === sectionDocId) || {};
+            const existingMembers = Array.isArray(existing.members) ? existing.members.slice() : [];
+            const previousManagerId = existing.managerId || null;
+
+            // ---- Build the final members array from the UI state ----
+            const finalMemberMap = {};
+            selectedUserIds.forEach(uid => {
+                let role = memberRoles[uid] || 'user';
+                if (uid === managerUid) role = 'manager';
+                finalMemberMap[uid] = role;
+            });
+            if (managerUid && !finalMemberMap[managerUid]) finalMemberMap[managerUid] = 'manager';
+
+            const finalUsers   = Object.keys(finalMemberMap);
+            const finalMembers = finalUsers.map(uid => ({ userId: uid, role: finalMemberMap[uid] }));
+
+            // ---- Write section doc (users + members + manager) ----
+            batch.update(sectionRef, {
+                users:     finalUsers,
+                members:   finalMembers,
+                managerId: managerUid || null,
+                updatedAt: window.DB.serverTimestamp()
+            });
+
+            // ---- Determine affected users ----
+            const affected = new Set();
+            userIdsToAdd.forEach(u => affected.add(u));
+            userIdsToRemove.forEach(u => affected.add(u));
+            Object.keys(finalMemberMap).forEach(u => affected.add(u));
+            if (previousManagerId) affected.add(previousManagerId);
+
+            // Detect role-only changes
+            const prevRoleMap = {};
+            existingMembers.forEach(m => { if (m && m.userId) prevRoleMap[m.userId] = m.role; });
+            Object.keys(finalMemberMap).forEach(uid => {
+                if (prevRoleMap[uid] !== finalMemberMap[uid]) affected.add(uid);
+            });
+
+            // ---- Write every affected user doc in the SAME batch ----
+            const roleField = sectionRoleField(sectionKey);
+            for (const uid of affected) {
+                const u = allUsers.find(x => x.id === uid) || null;
+
+                let userSections = u && Array.isArray(u.sections) ? u.sections.slice() : null;
+                if (userSections === null) {
+                    try {
+                        const snap = await window.DB.getUser(uid).get();
+                        if (!snap.exists) continue;
+                        userSections = Array.isArray(snap.data().sections) ? snap.data().sections.slice() : [];
+                    } catch (e) {
+                        continue;
+                    }
+                }
+
+                const isNowMember = !!finalMemberMap[uid];
+                const updates = { updatedAt: window.DB.serverTimestamp() };
+
+                if (isNowMember) {
+                    if (sectionKey && userSections.indexOf(sectionKey) === -1) userSections.push(sectionKey);
+                    updates.sections = userSections;
+                    if (roleField) updates[roleField] = finalMemberMap[uid];
+                } else {
+                    userSections = sectionKey ? userSections.filter(k => k !== sectionKey) : userSections;
+                    updates.sections = userSections;
+                    if (roleField) updates[roleField] = null;
+                }
+
+                batch.update(window.DB.getUser(uid), updates);
+            }
+
+            return await offlineSafeWrite(batch.commit());
+        }
+
+        // ============================================================
+        // SAVE SECTION  (RACE-FREE VERSION)
+        // ------------------------------------------------------------
+        // Edit-mode uses a SINGLE batch (saveSectionAtomic) that writes
+        // metadata + users + members + managerId + every affected user.
+        // ============================================================
+        async function saveSection() {
+            const saveBtn = document.getElementById('save-section-btn');
+            const originalText = saveBtn.innerHTML;
+
+            try {
+                const name      = document.getElementById('section-name-input').value.trim();
+                const key       = document.getElementById('section-key-input').value.trim();
+                const status    = document.getElementById('section-status-input').value;
+                const sectionId = document.getElementById('section-id-input').value.trim();
+
+                if (canCreateSection) {
+                    if (!name) { showToast(`${customSectionWord} Name is required`, 'error'); return; }
+                    if (!sectionId) { showToast(`${customSectionWord} ID is required`, 'error'); return; }
+                }
+
+                if (canAssignManager && managerId && selectedUserIds.indexOf(managerId) === -1) {
+                    showToast(`${customSectionWord} Manager must be one of the selected users`, 'error');
+                    return;
+                }
+
+                saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+                saveBtn.disabled = true;
+
+                if (editingSectionId) {
+                    const existing = sections.find(x => x.id === editingSectionId) || {};
+                    const oldUsers = Array.isArray(existing.users) ? existing.users.slice() : [];
+                    const newUsers = selectedUserIds.slice();
+                    const toAdd    = newUsers.filter(u => oldUsers.indexOf(u) === -1);
+                    const toRemove = oldUsers.filter(u => newUsers.indexOf(u) === -1);
+
+                    // Build metadata for the same batch
+                    const metaUpdates = {};
+                    if (canCreateSection) {
+                        metaUpdates.name = name;
+                        metaUpdates.status = status;
+                    }
+                    if (canAssignManager) {
+                        metaUpdates.managerId = managerId || null;
+                    }
+
+                    await saveSectionAtomic(
+                        editingSectionId,
+                        existing.sectionKey || key,
+                        toAdd,
+                        toRemove,
+                        canAssignManager ? (managerId || null) : (existing.managerId || null),
+                        metaUpdates
+                    );
+
+                    showToast(`${customSectionWord} updated`, 'success');
+                } else {
+                    if (!canCreateSection) {
+                        showToast(`You do not have permission to create ${customSectionWordPlural.toLowerCase()}`, 'warning');
+                        return;
+                    }
+
+                    const sanitizedId = sectionId.replace(/[^a-zA-Z0-9\-_]/g, '-') || ('SEC-' + Date.now());
+                    const existing = await window.DB.getSection(sanitizedId).get();
+                    if (existing.exists) {
+                        showToast(`A ${customSectionWord.toLowerCase()} with this ID already exists.`, 'error');
+                        return;
+                    }
+
+                    const newSectionData = {
+                        sectionId: sanitizedId,
+                        name,
+                        sectionKey: key,
+                        status,
+                        users: [],
+                        members: [],
+                        managerId: null,
+                        createdAt: window.DB.serverTimestamp(),
+                        createdBy: currentUser.uid,
+                        updatedAt: window.DB.serverTimestamp()
+                    };
+                    await window.DB.getSection(sanitizedId).set(newSectionData);
+
+                    if (selectedUserIds.length) {
+                        await addUserToSection(
+                            sanitizedId,
+                            key,
+                            selectedUserIds,
+                            [],
+                            canAssignManager ? managerId : null
+                        );
+                    }
+
+                    showToast(`${customSectionWord} created`, 'success');
+                }
+
+                closeSectionModal();
+
+            } catch (err) {
+                console.error('Error saving section:', err);
+                showToast('Error saving: ' + err.message, 'error');
+            } finally {
+                saveBtn.innerHTML = originalText;
+                saveBtn.disabled = false;
+            }
+        }
+
+        // ============================================================
+        // ATOMIC saveSectionAtomic — ONE batch for edit-mode
+        // ------------------------------------------------------------
+        // Writes:
+        //   • section doc: metadata + users + members + managerId
+        //   • every affected user doc
+        // No intermediate update(), no re-reads.
+        // ============================================================
+        async function saveSectionAtomic(sectionDocId, sectionKey, userIdsToAdd, userIdsToRemove, managerUid, metaUpdates) {
+            const batch = window.firebaseDb.batch();
+            const sectionRef = window.DB.getSection(sectionDocId);
+
+            const existing = sections.find(x => x.id === sectionDocId) || {};
+            const existingMembers = Array.isArray(existing.members) ? existing.members.slice() : [];
+            const previousManagerId = existing.managerId || null;
+
+            const finalMemberMap = {};
+            selectedUserIds.forEach(uid => {
+                let role = memberRoles[uid] || 'user';
+                if (uid === managerUid) role = 'manager';
+                finalMemberMap[uid] = role;
+            });
+            if (managerUid && !finalMemberMap[managerUid]) finalMemberMap[managerUid] = 'manager';
+
+            const finalUsers   = Object.keys(finalMemberMap);
+            const finalMembers = finalUsers.map(uid => ({ userId: uid, role: finalMemberMap[uid] }));
+
+            // section doc — merge metadata with the member arrays
+            const sectionUpdates = Object.assign({}, metaUpdates || {}, {
+                users:     finalUsers,
+                members:   finalMembers,
+                managerId: managerUid || null,
+                updatedAt: window.DB.serverTimestamp()
+            });
+            batch.update(sectionRef, sectionUpdates);
+
+            // affected users
+            const affected = new Set();
+            userIdsToAdd.forEach(u => affected.add(u));
+            userIdsToRemove.forEach(u => affected.add(u));
+            Object.keys(finalMemberMap).forEach(u => affected.add(u));
+            if (previousManagerId) affected.add(previousManagerId);
+
+            const prevRoleMap = {};
+            existingMembers.forEach(m => { if (m && m.userId) prevRoleMap[m.userId] = m.role; });
+            Object.keys(finalMemberMap).forEach(uid => {
+                if (prevRoleMap[uid] !== finalMemberMap[uid]) affected.add(uid);
+            });
+
+            const roleField = sectionRoleField(sectionKey);
+            for (const uid of affected) {
+                const u = allUsers.find(x => x.id === uid) || null;
+
+                let userSections = u && Array.isArray(u.sections) ? u.sections.slice() : null;
+                if (userSections === null) {
+                    try {
+                        const snap = await window.DB.getUser(uid).get();
+                        if (!snap.exists) continue;
+                        userSections = Array.isArray(snap.data().sections) ? snap.data().sections.slice() : [];
+                    } catch (e) {
+                        continue;
+                    }
+                }
+
+                const isNowMember = !!finalMemberMap[uid];
+                const updates = { updatedAt: window.DB.serverTimestamp() };
+
+                if (isNowMember) {
+                    if (sectionKey && userSections.indexOf(sectionKey) === -1) userSections.push(sectionKey);
+                    updates.sections = userSections;
+                    if (roleField) updates[roleField] = finalMemberMap[uid];
+                } else {
+                    userSections = sectionKey ? userSections.filter(k => k !== sectionKey) : userSections;
+                    updates.sections = userSections;
+                    if (roleField) updates[roleField] = null;
+                }
+
+                batch.update(window.DB.getUser(uid), updates);
+            }
+
+            return await offlineSafeWrite(batch.commit());
+        }
+
+        // ============================================================
+        // DELETE — protected when has users
+        // ============================================================
+        function confirmDelete(sectionId) {
+            if (!canDeleteSection) {
+                showToast(`You do not have permission to delete ${customSectionWordPlural.toLowerCase()}`, 'warning');
+                return;
+            }
+            const s = sections.find(x => x.id === sectionId);
+            if (!s) { showToast(`${customSectionWord} not found`, 'error'); return; }
+
+            const userCount = (s.users || []).length;
+            if (userCount > 0) {
+                showToast(`Cannot delete — this ${customSectionWord.toLowerCase()} has ${userCount} user${userCount === 1 ? '' : 's'}. Remove all users first.`, 'warning');
+                return;
+            }
+
+            const msg = `Delete ${customSectionWord.toLowerCase()} "${s.name || s.sectionId}"?`;
+            if (typeof window.confirmAction === 'function') {
+                window.confirmAction(msg, { title: `Delete ${customSectionWord}`, danger: true })
+                    .then(ok => { if (ok) deleteSection(sectionId); });
+            } else if (window.confirm(msg)) {
+                deleteSection(sectionId);
+            }
+        }
+
+        async function deleteSection(sectionId) {
+            try {
+                const s = sections.find(x => x.id === sectionId);
+                if (!s) return;
+
+                if ((s.users || []).length > 0) {
+                    showToast(`Cannot delete — ${customSectionWord.toLowerCase()} has users`, 'warning');
+                    return;
+                }
+
+                await offlineSafeWrite(window.DB.getSection(sectionId).delete());
+                showToast(`${customSectionWord} deleted`, 'success');
+            } catch (err) {
+                console.error('Error deleting section:', err);
+                showToast('Error deleting: ' + err.message, 'error');
+            }
+        }
+
+        // ============================================================
+        // EVENT LISTENERS
+        // ============================================================
+        function setupEventListeners() {
+            document.getElementById('refresh-sections').addEventListener('click', () => {
+                loadSections();
+                loadAllUsers();
+            });
+
+            document.getElementById('add-section-btn').addEventListener('click', () => {
+                openNewSectionForm();
+            });
+
+            // Config Modal Events
+            document.getElementById('config-section-btn').addEventListener('click', openConfigModal);
+            document.getElementById('close-config-modal').addEventListener('click', () => {
+                document.getElementById('config-modal').style.display = 'none';
+            });
+            document.getElementById('cancel-config-modal').addEventListener('click', () => {
+                document.getElementById('config-modal').style.display = 'none';
+            });
+            document.getElementById('save-config-btn').addEventListener('click', saveConfig);
+
+            // Section Form Events
+            document.getElementById('close-section-modal').addEventListener('click', closeSectionModal);
+            document.getElementById('cancel-section-modal').addEventListener('click', closeSectionModal);
+            document.getElementById('save-section-btn').addEventListener('click', saveSection);
+
+            const nameInput = document.getElementById('section-name-input');
+            if (nameInput) {
+                nameInput.addEventListener('input', () => {
+                    if (editingSectionId) return;
+                    const idInput = document.getElementById('section-id-input');
+                    if (idInput) idInput.value = buildSectionDisplayId(nameInput.value);
+                });
+            }
+
+            const searchInput = document.getElementById('section-user-search-input');
+            if (searchInput) {
+                searchInput.addEventListener('focus', () => openDropdown());
+                searchInput.addEventListener('input', (e) => {
+                    renderUserDropdown(e.target.value);
+                    openDropdown();
+                });
+            }
+            document.addEventListener('click', (e) => {
+                const wrap = document.getElementById('section-user-dropdown');
+                if (wrap && !wrap.contains(e.target)) closeDropdown();
+            });
+
+            const mgrSelect = document.getElementById('section-manager-select');
+            if (mgrSelect) {
+                mgrSelect.addEventListener('change', (e) => {
+                    if (!canAssignManager) return;
+                    const uid = e.target.value || '';
+                    if (uid && selectedUserIds.indexOf(uid) === -1) {
+                        showToast('Please select one of the chosen users', 'error');
+                        e.target.value = managerId || '';
+                        return;
+                    }
+                    if (managerId && managerId !== uid) {
+                        memberRoles[managerId] = 'user';
+                    }
+                    managerId = uid;
+                    if (uid) memberRoles[uid] = 'manager';
+                    renderSelectedUsers();
+                });
+            }
+
+            document.getElementById('filter-search').addEventListener('input', (e) => {
+                filterSearch = e.target.value.trim().toLowerCase();
+                currentPage = 1;
+                renderSectionCards();
+            });
+            document.getElementById('filter-status').addEventListener('change', (e) => {
+                filterStatus = e.target.value;
+                currentPage = 1;
+                renderSectionCards();
+            });
+            document.getElementById('filter-perpage').addEventListener('change', (e) => {
+                itemsPerPage = parseInt(e.target.value) || 12;
+                currentPage = 1;
+                renderSectionCards();
+            });
+
+            const modal = document.getElementById('section-modal');
+            modal.addEventListener('click', (e) => {
+                if (e.target === e.currentTarget) closeSectionModal();
+            });
+        }
+
+        // ============================================================
+        // INIT
+        // ============================================================
+        async function initApp() {
+            const ready = await waitForReady(15000);
+            if (!ready) {
+                showGate('blocked', 'Firebase Not Ready', 'The application could not initialize in time.', null);
+                return;
+            }
+
+            window.firebaseAuth.onAuthStateChanged(async (user) => {
+                if (!user) { window.location.href = 'login.html'; return; }
+                currentUser = user;
+
+                try {
+                    const authData = JSON.parse(localStorage.getItem('authData') || '{}');
+                    currentSection = authData.section || 'general';
+                } catch (e) { currentSection = 'general'; }
+
+                try {
+                    const doc = await window.DB.getUser(user.uid).get();
+                    if (doc.exists) currentUserData = doc.data() || {};
+                } catch (e) {}
+
+                const roleInfo = resolveEffectiveRole(currentUserData, currentSection);
+                rawRole = roleInfo.rawRole;
+                effectiveRole = roleInfo.effectiveRole;
+
+                await Promise.all([loadMenuConfig(), loadPageStatuses()]);
+
+                if (!enforceGate()) return;
+
+                initLoading.style.display = 'none';
+                gateEl.style.display = 'none';
+                contentEl.style.display = 'block';
+
+                if (isManagerScoped || !canCreateSection) {
+                    readonlyBanner.classList.add('active');
+                }
+
+                if (!canCreateSection) {
+                    const addBtn = document.getElementById('add-section-btn');
+                    if (addBtn) addBtn.style.display = 'none';
+                    const configBtn = document.getElementById('config-section-btn');
+                    if (configBtn) configBtn.style.display = 'none';
+                }
+
+                setupEventListeners();
+                await loadSectionConfig();
+                loadSections();
+                loadAllUsers();
+            });
+        }
+
+        // ============================================================
+        // PUBLIC API
+        // ============================================================
+        window.sectionManager = {
+            editSection,
+            confirmDelete,
+            toggleUserFromDropdown,
+            removeUser,
+            goToPage
+        };
+
+        window.addEventListener('beforeunload', () => {
+            if (unsubscribeSections) { try { unsubscribeSections(); } catch (e) {} }
+            if (unsubscribeUsers)    { try { unsubscribeUsers(); } catch (e) {} }
+        });
+
+        document.addEventListener('DOMContentLoaded', initApp);
+    })();
+    </script>
+</body>
+</html>

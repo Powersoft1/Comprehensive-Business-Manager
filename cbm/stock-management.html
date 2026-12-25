@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+    <title>Stock Management - Chindo Communication Ventures</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .main-content { padding: 0 !important; margin: 0 !important; display: flex; flex-direction: column; min-height: 100vh; background-color: var(--bg-color); color: var(--text-color); }
+        .page-wrapper { margin: 20px auto; max-width: 1400px; padding: 0 20px; box-sizing: border-box; width: 100%; flex: 1; }
+        .container { width: 100%; }
+        .page-title { margin: 20px 0; color: var(--text-color); display: flex; align-items: center; gap: 10px; justify-content: space-between; flex-wrap: wrap; }
+        .page-title h1 { display: flex; align-items: center; gap: 10px; font-size: 1.5rem; color: var(--primary); font-weight: 700; flex-wrap: wrap; margin: 0; }
+        .page-title h1 i { background: rgba(220, 38, 38, 0.12); padding: 12px; border-radius: 50%; font-size: 1.4rem; }
+        .badge-admin { font-size: 0.72rem; background: rgba(220, 38, 38, 0.12); color: var(--primary); padding: 5px 12px; border-radius: 60px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+
+        .filters-bar { background: var(--card-bg); border-radius: var(--radius-md); padding: 16px 20px; margin-bottom: 20px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; box-shadow: var(--shadow); border: 1px solid var(--border-color); }
+        .search-box { flex: 1 1 240px; min-width: 220px; position: relative; }
+        .search-box i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
+        .search-box input { width: 100%; padding: 11px 12px 11px 42px; border: 1px solid var(--border-color); border-radius: 40px; font-size: 0.9rem; background: var(--input-bg); color: var(--text-color); }
+        .search-box input:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15); }
+        .filter-group { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        .filter-group select { padding: 10px 28px 10px 16px; border-radius: 40px; border: 1px solid var(--border-color); background: var(--input-bg); color: var(--text-color); font-weight: 500; cursor: pointer; }
+        .reset-btn { background: var(--bg-color); border: 1px solid var(--border-color); color: var(--text-color); padding: 10px 20px; border-radius: 40px; cursor: pointer; font-weight: 600; transition: var(--transition); }
+        .reset-btn:hover { background: var(--border-color); }
+
+        /* ---- SUPPLIER SELECTOR SECTION ---- */
+        .supplier-bar {
+            background: linear-gradient(135deg, rgba(52, 152, 219, 0.08), rgba(41, 128, 185, 0.08));
+            border: 1px solid rgba(52, 152, 219, 0.25);
+            border-left: 4px solid var(--info);
+            border-radius: var(--radius-md);
+            padding: 14px 18px;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+            box-shadow: var(--shadow-sm);
+        }
+        .supplier-bar .icon-wrap {
+            width: 42px; height: 42px; border-radius: 50%;
+            background: linear-gradient(135deg, var(--info), #2980b9);
+            color: #fff;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.1rem; flex-shrink: 0;
+            box-shadow: 0 4px 12px rgba(52, 152, 219, 0.3);
+        }
+        .supplier-bar .supplier-fields { flex: 1; min-width: 260px; display: flex; flex-direction: column; gap: 4px; }
+        .supplier-bar .supplier-label {
+            font-size: 0.72rem; font-weight: 800; text-transform: uppercase;
+            letter-spacing: 0.5px; color: var(--info); display: flex; align-items: center; gap: 6px;
+        }
+        .supplier-bar .supplier-label .required { color: var(--danger); font-weight: 900; }
+        .supplier-bar select {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1.5px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--input-bg);
+            color: var(--text-color);
+            font-size: 0.9rem;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .supplier-bar select:focus {
+            outline: none;
+            border-color: var(--info);
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.15);
+        }
+        .supplier-bar select.has-value {
+            border-color: var(--success);
+            background: rgba(46, 204, 113, 0.04);
+            font-weight: 700;
+        }
+        .supplier-bar .supplier-hint {
+            font-size: 0.72rem; color: var(--text-muted); font-style: italic;
+            display: flex; align-items: center; gap: 5px;
+        }
+        .supplier-bar .supplier-hint.warn { color: var(--warning); font-style: normal; font-weight: 700; }
+        .supplier-bar .supplier-hint.ok { color: var(--success); font-style: normal; font-weight: 700; }
+
+        .bulk-bar { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff; border-radius: var(--radius-md); padding: 14px 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; gap: 15px; flex-wrap: wrap; box-shadow: var(--shadow); }
+        .bulk-bar .bulk-info { display: flex; align-items: center; gap: 12px; font-size: 0.88rem; }
+        .bulk-bar .bulk-info strong { font-size: 1.1rem; font-weight: 800; }
+        .bulk-bar .btn-bulk-add { background: var(--warning); color: #201414; border: none; padding: 12px 26px; border-radius: 60px; font-weight: 700; font-size: 0.9rem; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: var(--transition); width: auto !important; white-space: nowrap; }
+        .bulk-bar .btn-bulk-add:hover:not(:disabled) { background: #d97706; transform: translateY(-1px); }
+        .bulk-bar .btn-bulk-add:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+        .products-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(480px, 1fr)); gap: 12px; }
+
+        .product-row { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 12px 14px; display: flex; align-items: center; gap: 12px; transition: var(--transition); min-width: 0; color: var(--text-color); position: relative; }
+        .product-row:hover { border-color: var(--primary); box-shadow: var(--shadow-sm); }
+        .product-row.has-pending { border-left: 4px solid var(--warning); }
+
+        .product-row .row-image { width: 44px; height: 44px; border-radius: var(--radius-sm); background: var(--bg-color); display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; border: 1px solid var(--border-color); }
+        .product-row .row-image img { width: 100%; height: 100%; object-fit: contain; }
+        .product-row .row-info { flex: 1 1 180px; min-width: 0; }
+        .product-row .row-title { font-weight: 700; font-size: 0.92rem; color: var(--text-color); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 2px; line-height: 1.25; }
+        .product-row .row-meta { font-size: 0.72rem; color: var(--text-muted); display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+        .network-badge { font-size: 0.62rem; font-weight: 700; padding: 2px 8px; border-radius: 30px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .mtn-badge { background: rgba(255, 204, 0, 0.18); color: #b45309; }
+        .airtel-badge { background: rgba(226, 24, 54, 0.12); color: #b91c1c; }
+        .glo-badge { background: rgba(0, 168, 89, 0.14); color: #15803d; }
+        .default-badge { background: rgba(107, 114, 128, 0.12); color: #334155; }
+
+        .pending-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 0.62rem; font-weight: 700; padding: 2px 8px; border-radius: 20px; background: rgba(245, 158, 11, 0.15); color: var(--warning); margin-left: 4px; animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.6; } 100% { opacity: 1; } }
+
+        .product-row .row-stock { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; }
+        .product-row .row-stock .stock-value { font-size: 1.05rem; font-weight: 800; color: var(--primary); line-height: 1; min-width: 28px; text-align: right; }
+
+        .product-row .qty-input { width: 76px; padding: 8px 10px; border: 1.5px solid var(--border-color); border-radius: 8px; font-size: 0.88rem; font-weight: 600; text-align: center; background: var(--input-bg); color: var(--text-color); transition: var(--transition); }
+        .product-row .qty-input:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12); }
+        .product-row .qty-input.filled { border-color: var(--warning); background: rgba(245, 158, 11, 0.06); font-weight: 800; color: var(--warning); }
+
+        .empty-state { text-align: center; padding: 60px 30px; background: var(--card-bg); border-radius: var(--radius-lg); color: var(--text-muted); border: 1px solid var(--border-color); grid-column: 1 / -1; }
+
+        .sm-gate { max-width: 620px; margin: 60px auto; text-align: center; background: var(--card-bg); border-radius: 20px; padding: 44px 32px; box-shadow: var(--shadow); border: 1px solid var(--border-color); color: var(--text-color); }
+        .sm-gate .sm-gate-icon { width: 96px; height: 96px; border-radius: 50%; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center; font-size: 2.4rem; color: #fff; }
+        .sm-gate.timed-out .sm-gate-icon { display: none; }
+        .sm-gate h2 { margin: 0 0 8px; font-size: 1.3rem; font-weight: 800; color: var(--text-color); }
+        .sm-gate p { margin: 0 0 20px; color: var(--text-muted); font-size: .9rem; line-height: 1.6; }
+        .sm-readonly-banner { background: linear-gradient(135deg, rgba(243,156,18,.12), rgba(217,119,6,.12)); border: 1px solid rgba(243,156,18,.3); border-left: 4px solid var(--warning); color: var(--text-color); padding: 14px 18px; border-radius: 12px; margin-bottom: 20px; display: none; align-items: center; gap: 12px; font-size: .88rem; }
+        .sm-readonly-banner.active { display: flex; }
+        .sm-readonly-banner i { color: var(--warning); font-size: 1.3rem; flex-shrink: 0; }
+
+        .cache-status { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 12px; }
+        .cache-status.online { color: var(--success); }
+        .cache-status.offline { color: var(--danger); }
+
+        .custom-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); z-index: 2000; align-items: center; justify-content: center; padding: 16px; }
+        .custom-modal.active { display: flex; }
+        .modal-card { background: var(--card-bg); max-width: 520px; width: 100%; border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-lg); border: 1px solid var(--border-color); color: var(--text-color); }
+        .modal-header { padding: 16px 20px; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+        .modal-header i.close-x { cursor: pointer; font-size: 1.1rem; }
+        .modal-body { padding: 20px; font-size: 0.9rem; line-height: 1.55; }
+        .modal-footer { padding: 14px 20px 20px; display: flex; gap: 10px; justify-content: flex-end; border-top: 1px solid var(--border-color); }
+        .modal-btn { padding: 10px 20px; border-radius: 60px; border: none; font-weight: 700; cursor: pointer; font-family: inherit; }
+        .modal-btn.cancel { background: var(--bg-color); color: var(--text-color); border: 1px solid var(--border-color); }
+        .modal-btn.confirm { background: var(--warning); color: #201414; }
+        .modal-btn.confirm:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .toast-message { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: var(--dark); color: #fff; padding: 12px 24px; border-radius: 60px; z-index: 2100; opacity: 0; transition: opacity 0.25s ease; pointer-events: none; }
+        .toast-message.show { opacity: 1; }
+        .toast-message.success { background: var(--success); }
+        .toast-message.error { background: var(--danger); }
+        .toast-message.warning { background: var(--warning); color: #201414; }
+
+        @media (max-width: 720px) {
+            .products-list { grid-template-columns: 1fr; }
+            .bulk-bar { flex-direction: column; }
+            .supplier-bar { flex-direction: column; align-items: stretch; }
+            .supplier-bar .supplier-fields { min-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container" id="app-container">
+        <main class="main-content">
+            
+            <div id="sm-init-loading" class="sm-gate">
+                <div class="sm-gate-icon" style="background: linear-gradient(135deg, #dc2626, #7f1d1d);"><i class="fas fa-spinner fa-spin"></i></div>
+                <h2>Loading...</h2>
+                <p>Checking permissions and page status</p>
+            </div>
+
+            <div id="sm-gate" class="sm-gate" style="display: none;">
+                <div class="sm-gate-icon" id="sm-gate-icon"></div>
+                <h2 id="sm-gate-title"></h2>
+                <p id="sm-gate-message"></p>
+                <a href="dashboard-menu.html" target="_top" class="btn btn-primary" style="display: inline-flex; color:#fff;"><i class="fas fa-arrow-left"></i> Back to Dashboard</a>
+            </div>
+
+            <div class="page-wrapper" id="sm-content" style="display: none;">
+                <div class="container">
+                    <div class="page-title">
+                        <h1><i class="fas fa-boxes"></i> Stock Management <span class="badge-admin">Admin / Manager</span></h1>
+                    </div>
+
+                    <div class="sm-readonly-banner" id="sm-readonly-banner">
+                        <i class="fas fa-eye"></i>
+                        <div><strong>Read-only mode.</strong> You can inspect stock levels but cannot modify stock.</div>
+                    </div>
+
+                    <div class="cache-status" id="cache-status">Initializing...</div>
+
+                    <div class="filters-bar">
+                        <div class="search-box">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="searchProduct" placeholder="Search product name, network or denomination...">
+                        </div>
+                        <div class="filter-group">
+                            <select id="networkFilter">
+                                <option value="all">All Networks</option>
+                                <option value="mtn">MTN</option>
+                                <option value="airtel">Airtel</option>
+                                <option value="glo">Glo</option>
+                                <option value="9mobile">9Mobile</option>
+                            </select>
+                            <button class="reset-btn" id="resetFiltersBtn"><i class="fas fa-undo-alt"></i> Reset</button>
+                        </div>
+                    </div>
+
+                    <!-- SUPPLIER SELECTOR (ONE FOR ALL) -->
+                    <div class="supplier-bar" id="supplier-bar">
+                        <div class="icon-wrap"><i class="fas fa-truck-loading"></i></div>
+                        <div class="supplier-fields">
+                            <div class="supplier-label">
+                                <i class="fas fa-handshake"></i>
+                                Supplier / Bought From
+                                <span class="required">*</span>
+                            </div>
+                            <select id="supplier-select">
+                                <option value="">Loading suppliers...</option>
+                            </select>
+                            <div class="supplier-hint" id="supplier-hint">
+                                <i class="fas fa-info-circle"></i> All products in this submission will be recorded as purchased from this supplier.
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="stock-date-control" style="display:none; margin-bottom:16px; padding:14px 18px; border:1px solid var(--border-color); border-radius:var(--radius-md); background:var(--card-bg);">
+                        <label for="stock-date" style="display:block; margin-bottom:6px; color:var(--text-color); font-weight:600;">Stock addition date</label>
+                        <input type="date" id="stock-date" style="padding:9px 12px; border:1px solid var(--border-color); border-radius:var(--radius-sm); background:var(--input-bg); color:var(--text-color); font:inherit;">
+                        <div id="stock-date-help" class="supplier-hint" style="margin-top:6px;">Choose the business date for this stock addition.</div>
+                    </div>
+
+                    <div class="bulk-bar">
+                        <div class="bulk-info">
+                            <i class="fas fa-layer-group" style="font-size: 1.2rem;"></i>
+                            <span><strong id="bulk-count">0</strong> product(s) selected</span>
+                        </div>
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                            <button class="btn-bulk-add" id="bulk-add-btn" disabled>
+                                <i class="fas fa-paper-plane"></i> Submit Stock
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="productsList" class="products-list">
+                        <div class="empty-state"><i class="fas fa-spinner fa-pulse"></i><p>Loading products...</p></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="toastMsg" class="toast-message"></div>
+        </main>
+    </div>
+
+    <div id="customModal" class="custom-modal">
+        <div class="modal-card">
+            <div class="modal-header"><span><i class="fas fa-paper-plane"></i> Submit Stock</span><i class="fas fa-times close-x" id="closeModalBtn"></i></div>
+            <div class="modal-body" id="modalMessage"></div>
+            <div class="modal-footer">
+                <button class="modal-btn cancel" id="modalCancelBtn">Cancel</button>
+                <button class="modal-btn confirm" id="modalConfirmBtn">Submit</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+
+    <script src="js/common.js"></script>
+    <script src="js/db.js"></script>
+    <script src="js/idempotent-transaction.js"></script>
+    <script src="js/backdating-date.js"></script>
+    <script src="js/header-sidebar.js"></script>
+    <script src="js/subscription-guard.js"></script>
+
+    <script>
+(function () {
+    'use strict';
+
+    const PAGE_LINK = 'stock-management.html';
+
+    let currentUser = null, currentAdminDoc = null, effectiveRole = null, currentSection = 'general';
+    let menuConfig = null, pageStatuses = null, permissions = null;
+    let canAdd = false, canUpdate = false, isViewOnly = false;
+    let allowBackdating = true;
+    let backdatingSettingsReady = false;
+    let isSubmittingStockAddition = false;
+    let latestCheckoutDate = '';
+    let checkoutDateReady = false;
+
+    let products = [], filteredProducts = [], pendingRequests = [], suppliers = [];
+    let lastSupplierId = '';
+    let unsubscribeProducts = null, unsubscribePending = null, unsubscribeSuppliers = null;
+    let unsubscribeOrderSettings = null;
+    let unsubscribeCheckoutDate = null;
+    let hasLoadedProducts = false;
+    let productsLoadingTimer = null;
+    let initLoadingTimer = null;
+    let pendingListenerReady = false;
+    let dataListenersStarted = false, supplierChangeBound = false;
+
+    const listEl = document.getElementById('productsList');
+    const searchInput = document.getElementById('searchProduct');
+    const networkFilter = document.getElementById('networkFilter');
+    const resetBtn = document.getElementById('resetFiltersBtn');
+    const toastMsg = document.getElementById('toastMsg');
+    const modal = document.getElementById('customModal');
+    const modalMessage = document.getElementById('modalMessage');
+    const modalConfirmBtn = document.getElementById('modalConfirmBtn');
+    const modalCancelBtn = document.getElementById('modalCancelBtn');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    const cacheStatusEl = document.getElementById('cache-status');
+    const bulkCountEl = document.getElementById('bulk-count');
+    const bulkAddBtn = document.getElementById('bulk-add-btn');
+    const initLoading = document.getElementById('sm-init-loading');
+    const contentEl = document.getElementById('sm-content');
+    const readonlyBanner = document.getElementById('sm-readonly-banner');
+    const supplierSelect = document.getElementById('supplier-select');
+    const supplierHint = document.getElementById('supplier-hint');
+    const stockDateControl = document.getElementById('stock-date-control');
+    const stockDateInput = document.getElementById('stock-date');
+    const stockDateHelp = document.getElementById('stock-date-help');
+
+    const networkImages = {
+        mtn: "https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEhL5cW0gtxBm6tr7tN055e7p3I-wRY9lNP0RqftFYtXLUVaN5aB9DUrCC16gsX12WvkmwQ0v8jo9t6F6aXqEo3T2tBCAtbskp4Ij3yfFwbilkNvZV-iQ6Owv1X4AdqTeiVEyj3oO5IEI7jaAMP-bVhORhi3nBXtXTqkR8NctIB6OFUea6O0jmPV31-5tp0/s225/download.png",
+        airtel: "https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEjZUxvrRaMMUxO_wSvsAdjJp7cn6udQ48qxU1N321GR1AN4FXZeNqkpkMrZwQ7REwG6bVESxD0O8tVr5B7Ox3fIXdhHQFL9sGsS7Xr5vuFl64XqKzRCz5pWOS3NW6wWoJBLrhQDINeXqSRSAyx6lS1K4rDZ8_I-lSrvWP0Bmk7R_rb8sMTs56kcEcXcMSw/s316/images%20(2).jpeg",
+        glo: "https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEhDqFNSR67H2UNajSyzd7l2cPgMv2vTYdOcsHwbOgRjuAb273KdIGlMqV5BzC9Vs08-20Q4hrqaQZ-jAy6DUMBZTvmi8aL_tD-xwfnT9PDD-66tLQV1LPo02YTCW4_BSY34uVOv7TPS1FyXt8944gu8JxYMG3wu_33Fd61ynVH26EJqUNtMMEg32scGzMY/s200/images%20(3).jpeg",
+        '9mobile': "https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEg6Sc03VzmtP97MpQE1paIF_WZRZkPDSD5jmURVe9NLUr9wG0bvWkdZ3yzrX8jWESF2Q-JD0bpcN0jp4ql81RHe7YllXMB65S4g6r7Fnyi5AxUGXXRuV8aFNQaNn8yutm6fP352u49wQSw0NvKyO32_xt64s0z5VTlKXTrukrCn7aHNCQHqkHt2t3Tj0mY/s316/images%20(4).jpeg"
+    };
+
+    function showToast(message, type) {
+        toastMsg.textContent = message;
+        toastMsg.className = 'toast-message ' + (type || 'success') + ' show';
+        setTimeout(() => toastMsg.classList.remove('show'), 3200);
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return String(str).replace(/[&<>"]/g, m => m === '&' ? '&amp;' : m === '<' ? '&lt;' : m === '>' ? '&gt;' : '&quot;');
+    }
+
+    function formatNaira(amount) {
+        if (!amount && amount !== 0) return '₦0';
+        return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: 0 }).format(amount || 0);
+    }
+
+    function updateCacheStatus(cls, text) {
+        cacheStatusEl.textContent = text;
+        cacheStatusEl.className = 'cache-status ' + (cls || '');
+    }
+
+    function clearLegacyCache() {
+        try {
+            Object.keys(localStorage).forEach(key => {
+                if (key.indexOf('stock_management_cache_') === 0) localStorage.removeItem(key);
+            });
+        } catch (e) {
+            console.warn('[StockManagement] Could not clear legacy page cache:', e);
+        }
+    }
+
+    function waitForReady(timeoutMs) {
+        return new Promise(resolve => {
+            const start = Date.now();
+            const t = setInterval(() => {
+                if (window.firebaseAuth && window.firebaseDb && window.DB) { clearInterval(t); resolve(true); return; }
+                if (Date.now() - start > timeoutMs) { clearInterval(t); resolve(false); }
+            }, 100);
+        });
+    }
+
+    function resolveEffectiveRole(doc, section) {
+        const raw = (doc && doc.role || '').toString().toLowerCase().trim();
+        if (raw && raw !== 'user') return { rawRole: raw, effectiveRole: raw };
+        const secKey = (section || 'general').toString().replace(/\s+/g, '').replace(/[^\w]/g, '').toLowerCase() + 'role';
+        return { rawRole: raw || 'user', effectiveRole: (doc && doc[secKey] || '').toString().toLowerCase().trim() || 'user' };
+    }
+
+    function expandCombinedRoles(cfg) {
+        const result = {};
+        Object.keys(cfg || {}).forEach(key => {
+            const value = cfg[key];
+            if (typeof key === 'string' && key.indexOf(',') !== -1) {
+                key.split(',').map(s => s.trim()).filter(Boolean).forEach(role => { result[role] = JSON.parse(JSON.stringify(value)); });
+            } else result[key] = value;
+        });
+        return result;
+    }
+
+    async function loadMenuConfig() {
+        try {
+            const cachedDoc = await window.DB.getMenuConfig().get({ source: 'cache' });
+            if (cachedDoc.exists) {
+                menuConfig = expandCombinedRoles((cachedDoc.data() || {}).config || {});
+                return;
+            }
+        } catch (e) {
+            console.warn('[StockManagement] Cached menu config unavailable:', e);
+        }
+        if (navigator.onLine) {
+            try {
+                const doc = await window.DB.getMenuConfig().get({ source: 'server' });
+                menuConfig = doc.exists ? expandCombinedRoles((doc.data() || {}).config || {}) : {};
+                return;
+            } catch (e) {
+                console.warn('[StockManagement] Menu config sync unavailable:', e);
+            }
+        }
+        menuConfig = {};
+    }
+
+    async function loadPageStatuses() {
+        try {
+            const cachedDoc = await window.DB.getSetting('pageStatuses').get({ source: 'cache' });
+            if (cachedDoc.exists) {
+                pageStatuses = (cachedDoc.data() || {}).statuses || {};
+                return;
+            }
+        } catch (e) {
+            console.warn('[StockManagement] Cached page status unavailable:', e);
+        }
+        if (navigator.onLine) {
+            try {
+                const doc = await window.DB.getSetting('pageStatuses').get({ source: 'server' });
+                pageStatuses = doc.exists ? (doc.data() || {}).statuses || {} : {};
+                return;
+            } catch (e) {
+                console.warn('[StockManagement] Page status sync unavailable:', e);
+            }
+        }
+        pageStatuses = {};
+    }
+
+    async function loadCurrentAdminDoc(user) {
+        try {
+            const cachedDoc = await window.DB.getUser(user.uid).get({ source: 'cache' });
+            if (cachedDoc.exists) return cachedDoc.data() || {};
+        } catch (e) {
+            console.warn('[StockManagement] Cached user profile unavailable:', e);
+        }
+
+        if (navigator.onLine) {
+            try {
+                const doc = await window.DB.getUser(user.uid).get({ source: 'server' });
+                if (doc.exists) return doc.data() || {};
+            } catch (e) {
+                console.warn('[StockManagement] User profile sync unavailable:', e);
+            }
+        }
+        return {};
+    }
+
+    async function syncAccessFromServer(user) {
+        if (!navigator.onLine || !window.DB) return;
+        let accessChanged = false;
+
+        try {
+            const doc = await window.DB.getMenuConfig().get({ source: 'server' });
+            const nextConfig = doc.exists
+                ? expandCombinedRoles((doc.data() || {}).config || {})
+                : {};
+            if (JSON.stringify(nextConfig) !== JSON.stringify(menuConfig || {})) accessChanged = true;
+            menuConfig = nextConfig;
+        } catch (e) {
+            console.warn('[StockManagement] Background menu config sync failed:', e);
+        }
+
+        try {
+            const doc = await window.DB.getSetting('pageStatuses').get({ source: 'server' });
+            const nextStatuses = doc.exists ? (doc.data() || {}).statuses || {} : {};
+            if (JSON.stringify(nextStatuses) !== JSON.stringify(pageStatuses || {})) accessChanged = true;
+            pageStatuses = nextStatuses;
+        } catch (e) {
+            console.warn('[StockManagement] Background page status sync failed:', e);
+        }
+
+        try {
+            const doc = await window.DB.getUser(user.uid).get({ source: 'server' });
+            const nextUserData = doc.exists ? doc.data() || {} : {};
+            if (JSON.stringify(nextUserData) !== JSON.stringify(currentAdminDoc || {})) accessChanged = true;
+            currentAdminDoc = nextUserData;
+        } catch (e) {
+            console.warn('[StockManagement] Background user profile sync failed:', e);
+        }
+
+        if (accessChanged) {
+            effectiveRole = resolveEffectiveRole(currentAdminDoc, currentSection).effectiveRole;
+            if (!enforceGate()) {
+                contentEl.style.display = 'none';
+                return;
+            }
+            document.getElementById('sm-gate').style.display = 'none';
+            contentEl.style.display = 'block';
+            readonlyBanner.classList.toggle('active', isViewOnly);
+            applyFilters();
+            bindSupplierChange();
+            startDataListeners();
+        }
+    }
+
+    function enforceGate() {
+        const status = (pageStatuses && pageStatuses[PAGE_LINK]) || 'active';
+        if (status === 'blocked' || status === 'inactive' || status === 'maintenance') {
+            document.getElementById('sm-gate-title').textContent = 'Page ' + status;
+            document.getElementById('sm-gate-message').textContent = 'This page is not available.';
+            document.getElementById('sm-gate').style.display = 'block';
+            clearTimeout(initLoadingTimer);
+            initLoading.style.display = 'none';
+            return false;
+        }
+        const bottoms = (menuConfig && menuConfig[effectiveRole]) || [];
+        let perms = null;
+        for (let i = 0; i < bottoms.length; i++) {
+            const tabs = bottoms[i].tabs || [];
+            for (let j = 0; j < tabs.length; j++) {
+                if (tabs[j].link === PAGE_LINK) perms = (tabs[j].permissions && tabs[j].permissions[effectiveRole]) || null;
+            }
+        }
+        if (!perms || !perms.view) {
+            document.getElementById('sm-gate-title').textContent = 'No View Permission';
+            document.getElementById('sm-gate-message').textContent = 'Your role does not have view permission for this page.';
+            document.getElementById('sm-gate').style.display = 'block';
+            clearTimeout(initLoadingTimer);
+            initLoading.style.display = 'none';
+            return false;
+        }
+        canAdd = !!perms.add; canUpdate = !!perms.update;
+        isViewOnly = !(canAdd || canUpdate || perms.delete);
+        return true;
+    }
+
+    // ============================================================
+    // SUPPLIERS - only active, auto-restore last selection
+    // ============================================================
+    function setupSuppliersListener() {
+        if (unsubscribeSuppliers) { try { unsubscribeSuppliers(); } catch (e) {} unsubscribeSuppliers = null; }
+        try {
+            unsubscribeSuppliers = window.DB.getSuppliers()
+                .where('status', '==', 'active')
+                .onSnapshot(snapshot => {
+                    if (snapshot.metadata.fromCache && snapshot.empty && navigator.onLine) return;
+                    suppliers = [];
+                    snapshot.forEach(doc => {
+                        const d = doc.data() || {};
+                        suppliers.push({ id: doc.id, name: d.name || 'Unnamed' });
+                    });
+                    suppliers.sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
+                    renderSupplierSelect();
+                }, err => {
+                    console.warn('[StockManagement] suppliers listener:', err);
+                    renderSupplierSelect();
+                });
+        } catch (e) {
+            console.warn('[StockManagement] suppliers subscribe failed:', e);
+            renderSupplierSelect();
+        }
+    }
+
+    function renderSupplierSelect() {
+        if (!supplierSelect) return;
+
+        if (suppliers.length === 0) {
+            supplierSelect.innerHTML = '<option value="">No active suppliers - add one first</option>';
+            supplierSelect.disabled = true;
+            supplierHint.className = 'supplier-hint warn';
+            supplierHint.innerHTML = '<i class="fas fa-exclamation-triangle"></i> No active supplier found. Go to <strong>Supplier Management</strong> and add one.';
+            updateBulkCounter();
+            return;
+        }
+
+        supplierSelect.disabled = false;
+        const lastId = lastSupplierId;
+
+        let html = '<option value="">-- Select supplier --</option>';
+        suppliers.forEach(s => {
+            html += `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}</option>`;
+        });
+        supplierSelect.innerHTML = html;
+
+        // Auto-restore last supplier if it still exists & is active
+        if (lastId && suppliers.some(s => s.id === lastId)) {
+            supplierSelect.value = lastId;
+            supplierSelect.classList.add('has-value');
+            const current = suppliers.find(s => s.id === lastId);
+            supplierHint.className = 'supplier-hint ok';
+            supplierHint.innerHTML = `<i class="fas fa-check-circle"></i> Last used: <strong>${escapeHtml(current ? current.name : lastId)}</strong> (restored)`;
+        } else {
+            supplierSelect.value = '';
+            supplierSelect.classList.remove('has-value');
+            supplierHint.className = 'supplier-hint';
+            supplierHint.innerHTML = '<i class="fas fa-info-circle"></i> All products in this submission will be recorded as purchased from this supplier.';
+        }
+
+        updateBulkCounter();
+    }
+
+    function getSelectedSupplier() {
+        const id = supplierSelect ? supplierSelect.value : '';
+        if (!id) return null;
+        const s = suppliers.find(x => x.id === id);
+        if (!s) return null;
+        return { id: s.id, name: s.name };
+    }
+
+    // ============================================================
+    // PRODUCTS
+    // ============================================================
+    function renderProducts() {
+        if (filteredProducts.length === 0) {
+            listEl.innerHTML = '<div class="empty-state"><i class="fas fa-box-open"></i><h3>No products found</h3></div>';
+            updateBulkCounter(); return;
+        }
+
+        const pendingMap = {};
+        const pendingProductIds = new Set();
+        pendingRequests.forEach(r => {
+            if (r.status !== 'pending' || r.source !== 'stock_management' || !r.productId) return;
+            pendingProductIds.add(r.productId);
+            pendingMap[r.productId] = (pendingMap[r.productId] || 0) + (Number(r.quantityChanged) || 0);
+        });
+
+        listEl.innerHTML = '';
+        filteredProducts.forEach(product => {
+            const currentStock = typeof product.stock === 'number' ? product.stock : 0;
+            const network = product.network || 'general';
+            const networkName = network.charAt(0).toUpperCase() + network.slice(1);
+            const imgSrc = product.image && product.image.trim() !== '' ? product.image : (networkImages[network] || 'https://via.placeholder.com/44');
+            const hasPending = pendingProductIds.has(product.id);
+            const disInput = (!canAdd && !canUpdate) || hasPending || !pendingListenerReady ? 'disabled' : '';
+            const pendingQty = pendingMap[product.id] || 0;
+
+            const row = document.createElement('div');
+            row.className = 'product-row' + (hasPending ? ' has-pending' : '');
+            row.dataset.id = product.id;
+
+            row.innerHTML = `
+                <div class="row-image"><img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(product.name)}" onerror="this.src='https://via.placeholder.com/44'"></div>
+                <div class="row-info">
+                    <div class="row-title">
+                        ${escapeHtml(product.name || (networkName + ' ' + (product.denomination || '')))}
+                        <span class="network-badge ${getNetworkBadgeClass(network)}">${escapeHtml(networkName)}</span>
+                        ${hasPending ? `<span class="pending-badge"><i class="fas fa-clock"></i> ${pendingQty > 0 ? '+' + pendingQty + ' ' : ''}pending confirmation</span>` : ''}
+                    </div>
+                    <div class="row-meta">
+                        <span><i class="fas fa-layer-group"></i> ₦${product.denomination || 0}</span>
+                        <span><i class="fas fa-tag"></i> ${formatNaira(product.sellingPrice || 0)}</span>
+                    </div>
+                </div>
+                <div class="row-stock"><span class="stock-value">${currentStock}</span></div>
+                <input type="number" id="qty-${escapeHtml(product.id)}" class="qty-input" placeholder="${hasPending ? 'Pending' : (pendingListenerReady ? 'Qty' : 'Checking...')}" title="${hasPending ? 'Wait for the pending stock addition to be confirmed.' : ''}" min="1" step="1" data-id="${escapeHtml(product.id)}" ${disInput}>
+            `;
+            listEl.appendChild(row);
+        });
+
+        listEl.querySelectorAll('.qty-input').forEach(input => {
+            input.addEventListener('input', () => {
+                input.classList.toggle('filled', parseInt(input.value, 10) > 0);
+                updateBulkCounter();
+            });
+        });
+        updateBulkCounter();
+    }
+
+    function getNetworkBadgeClass(network) {
+        const n = (network || '').toLowerCase();
+        if (n === 'mtn') return 'mtn-badge';
+        if (n === 'airtel') return 'airtel-badge';
+        if (n === 'glo') return 'glo-badge';
+        return 'default-badge';
+    }
+
+    function hasPendingStockAddition(productId) {
+        return pendingRequests.some(request =>
+            request.productId === productId &&
+            request.status === 'pending' &&
+            request.source === 'stock_management'
+        );
+    }
+
+    function blockPendingStockAddition(items) {
+        const blocked = items.find(item => hasPendingStockAddition(item.productId));
+        if (!blocked) return false;
+        showToast(
+            blocked.productName + ' already has a pending stock addition. Wait for confirmation before adding more.',
+            'warning'
+        );
+        return true;
+    }
+
+    function getPendingUpdates() {
+        if (!canAdd && !canUpdate) return [];
+        const pending = [];
+        filteredProducts.forEach(product => {
+            const input = document.getElementById(`qty-${product.id}`);
+            const qty = input ? parseInt(input.value, 10) : 0;
+            if (!isNaN(qty) && qty > 0) {
+                pending.push({ 
+                    productId: product.id, 
+                    productName: product.name || product.id, 
+                    addQty: qty, 
+                    currentStock: product.stock || 0,
+                    unitCost: product.costPrice || 0,
+                    unitSelling: product.sellingPrice || 0
+                });
+            }
+        });
+        return pending;
+    }
+
+    function updateBulkCounter() {
+        const pending = getPendingUpdates();
+        if (bulkCountEl) bulkCountEl.textContent = String(pending.length);
+
+        const hasPendingProduct = pending.some(item => hasPendingStockAddition(item.productId));
+        let disable = pending.length === 0 || (!canAdd && !canUpdate) || !pendingListenerReady || hasPendingProduct;
+        if (!disable) {
+            const sup = getSelectedSupplier();
+            if (!sup) disable = true; // require supplier
+        }
+        if (bulkAddBtn) {
+            bulkAddBtn.disabled = disable;
+            bulkAddBtn.title = hasPendingProduct
+                ? 'A selected product already has a pending stock addition.'
+                : (!pendingListenerReady ? 'Waiting for pending stock status.' : '');
+        }
+    }
+
+    function showConfirmDialog(html) {
+        return new Promise((resolve) => {
+            modalMessage.innerHTML = html;
+            modal.classList.add('active');
+            const onConfirm = () => { cleanup(); resolve(true); };
+            const onCancel  = () => { cleanup(); resolve(false); };
+            const cleanup = () => {
+                modalConfirmBtn.removeEventListener('click', onConfirm);
+                modalCancelBtn.removeEventListener('click', onCancel);
+                closeModalBtn.removeEventListener('click', onCancel);
+                modal.classList.remove('active');
+            };
+            modalConfirmBtn.addEventListener('click', onConfirm, { once: true });
+            modalCancelBtn.addEventListener('click', onCancel, { once: true });
+            closeModalBtn.addEventListener('click', onCancel, { once: true });
+        });
+    }
+
+    // ============================================================
+    // SAVE - supplier-aware batch
+    // ============================================================
+    async function handleBulkAdd() {
+        if (isSubmittingStockAddition) return;
+        const pending = getPendingUpdates();
+        if (pending.length === 0) return;
+        if (!pendingListenerReady) {
+            showToast('Checking pending stock additions. Please wait a moment.', 'warning');
+            return;
+        }
+        if (blockPendingStockAddition(pending)) {
+            applyFilters();
+            return;
+        }
+
+        const supplier = getSelectedSupplier();
+        if (!supplier) {
+            showToast('Please select a supplier before submitting.', 'warning');
+            supplierSelect && supplierSelect.focus();
+            return;
+        }
+
+        const stockDate = stockDateInput.value || getTodayDateString();
+        if (stockDate > getTodayDateString()) {
+            showToast('Stock additions cannot be dated in the future.', 'warning');
+            return;
+        }
+        if (!allowBackdating && stockDate !== getTodayDateString()) {
+            showToast('Backdating is disabled. Choose today\'s date.', 'warning');
+            return;
+        }
+        if (!backdatingSettingsReady && stockDate !== getTodayDateString()) {
+            showToast('Backdating settings are still loading. Please wait.', 'warning');
+            return;
+        }
+        if (!window.BackdatingDate.isAllowed(stockDate, latestCheckoutDate, checkoutDateReady)) {
+            showToast('Stock additions cannot be dated on or before the latest saved checkout.', 'warning');
+            return;
+        }
+        try {
+            getBackdatedTimestamp(stockDate);
+        } catch (error) {
+            showToast(error.message, 'warning');
+            return;
+        }
+
+        let totalCostValue = 0;
+        let totalSellingValue = 0;
+        let totalUnits = 0;
+        pending.forEach(p => {
+            totalCostValue += p.unitCost * p.addQty;
+            totalSellingValue += p.unitSelling * p.addQty;
+            totalUnits += p.addQty;
+        });
+
+        const summaryList = pending.map(p => `<li><strong>${escapeHtml(p.productName)}</strong>: +${p.addQty}</li>`).join('');
+        const originalHTML = bulkAddBtn.innerHTML;
+        isSubmittingStockAddition = true;
+        bulkAddBtn.disabled = true;
+        updateStockDateControl();
+        
+        let confirmed;
+        try {
+            confirmed = await showConfirmDialog(`
+            <div style="margin-bottom:10px;">
+                <span style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;background:rgba(52,152,219,0.1);border-radius:20px;font-size:0.82rem;font-weight:700;color:var(--info);">
+                    <i class="fas fa-truck-loading"></i> Supplier: ${escapeHtml(supplier.name)}
+                </span>
+            </div>
+            Submit these pending stock updates?
+            <p><strong>Stock addition date:</strong> ${escapeHtml(stockDate)}</p>
+            <ul>${summaryList}</ul>
+            <p style="margin-top:10px; font-size:0.85rem;">
+                <strong>Total Units:</strong> ${totalUnits}<br>
+                <strong>Total Cost Value:</strong> ${formatNaira(totalCostValue)}<br>
+                <strong>Total Selling Value:</strong> ${formatNaira(totalSellingValue)}
+            </p>
+            <small>Stock quantities will not change until this request is confirmed on the Confirm Stock page.</small>
+            `);
+        } catch (error) {
+            isSubmittingStockAddition = false;
+            bulkAddBtn.disabled = false;
+            updateStockDateControl();
+            showToast('Could not open stock confirmation: ' + (error.message || error), 'error');
+            return;
+        }
+        if (!confirmed) {
+            isSubmittingStockAddition = false;
+            bulkAddBtn.disabled = false;
+            updateStockDateControl();
+            return;
+        }
+        if (blockPendingStockAddition(pending)) {
+            isSubmittingStockAddition = false;
+            bulkAddBtn.disabled = false;
+            updateStockDateControl();
+            applyFilters();
+            return;
+        }
+
+        bulkAddBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Submitting...';
+
+        try {
+            if (stockDate !== getTodayDateString() && !allowBackdating) {
+                throw new Error('Backdating was disabled before this stock addition could be submitted.');
+            }
+            if (stockDate !== getTodayDateString() && !backdatingSettingsReady) {
+                throw new Error('Backdating settings are still loading. Please wait.');
+            }
+            if (!window.BackdatingDate.isAllowed(stockDate, latestCheckoutDate, checkoutDateReady)) {
+                throw new Error('The selected date is on or before the latest saved checkout.');
+            }
+            const backdatedTimestamp = stockDate !== getTodayDateString()
+                ? getBackdatedTimestamp(stockDate)
+                : null;
+            const submitterName = (currentAdminDoc && currentAdminDoc.fullName) || currentUser.email;
+            const recordedTimestamp = backdatedTimestamp || window.DB.serverTimestamp();
+            const fingerprint = JSON.stringify({
+                date: stockDate,
+                supplierId: supplier.id,
+                items: pending.map(item => ({
+                    productId: item.productId,
+                    quantity: item.addQty,
+                    unitCost: item.unitCost,
+                    unitSelling: item.unitSelling
+                }))
+            });
+            const operationId = window.IdempotentTransaction.getOperationId(
+                'stock-addition',
+                currentUser.uid,
+                fingerprint
+            );
+            const logRecords = pending.map((item, index) => ({
+                ref: window.DB.getStockMovements().doc(operationId + '_m_' + index),
+                data: {
+                    productId: item.productId,
+                    productName: item.productName,
+                    previousStock: item.currentStock,
+                    quantityChanged: item.addQty,
+                    newStock: item.currentStock + item.addQty,
+                    
+                    // Monetary
+                    unitCost: item.unitCost,
+                    unitSelling: item.unitSelling,
+                    totalCostValue: item.unitCost * item.addQty,
+                    totalSellingValue: item.unitSelling * item.addQty,
+
+                    // SUBMITTER
+                    manager:      currentUser.uid,
+                    managerEmail: currentUser.email,
+                    managerName:  submitterName,
+
+                    // SUPPLIER (NEW)
+                    supplierId:   supplier.id,
+                    supplierName: supplier.name,
+
+                    timestamp: recordedTimestamp,
+                    date: stockDate,
+                    actionType: 'ADD_STOCK',
+                    source: 'stock_management',
+                    reason: `Stock addition of +${item.addQty} unit(s) from supplier "${supplier.name}" submitted by ${submitterName}`,
+                    status: 'pending'
+                }
+            }));
+            const result = await window.IdempotentTransaction.run(
+                logRecords[0].ref,
+                logRecords[0].data,
+                transaction => {
+                    logRecords.slice(1).forEach(entry => transaction.set(entry.ref, entry.data));
+                }
+            );
+            if (!result.duplicate) {
+                logRecords.forEach(entry => {
+                    if (!pendingRequests.some(request => request.id === entry.ref.id)) {
+                        pendingRequests.push({
+                            id: entry.ref.id,
+                            productId: entry.data.productId,
+                            quantityChanged: entry.data.quantityChanged,
+                            source: 'stock_management',
+                            status: 'pending'
+                        });
+                    }
+                });
+            }
+
+            // Persist last-used supplier
+            lastSupplierId = supplier.id;
+
+            // Refresh hint to show it as the current last used
+            const current = suppliers.find(s => s.id === supplier.id);
+            supplierHint.className = 'supplier-hint ok';
+            supplierHint.innerHTML = `<i class="fas fa-check-circle"></i> Last used: <strong>${escapeHtml(current ? current.name : supplier.id)}</strong>`;
+
+            showToast(
+                result.duplicate
+                    ? `This stock addition was already submitted from "${supplier.name}"; it was not duplicated.`
+                    : `Stock submitted from "${supplier.name}" - awaiting confirmation`,
+                result.duplicate ? 'info' : 'success'
+            );
+
+            document.querySelectorAll('.qty-input').forEach(i => { i.value = ''; i.classList.remove('filled'); });
+            stockDateInput.value = '';
+            updateBulkCounter();
+            window.IdempotentTransaction.completeOperation(
+                'stock-addition',
+                currentUser.uid,
+                fingerprint,
+                operationId
+            );
+        } catch (err) {
+            console.error('[BulkAdd] Failed:', err);
+            showToast('Stock submission could not be confirmed: ' + err.message +
+                '. Retry with the same quantities to safely check its status.', 'error');
+        } finally {
+            isSubmittingStockAddition = false;
+            updateStockDateControl();
+            bulkAddBtn.innerHTML = originalHTML;
+            bulkAddBtn.disabled = false;
+            applyFilters();
+        }
+    }
+
+    function applyFilters() {
+        const searchTerm = searchInput.value.trim().toLowerCase();
+        const selectedNetwork = networkFilter.value;
+
+        filteredProducts = products.filter(product => {
+            if (product.status === 'inactive') return false;
+            if (selectedNetwork !== 'all' && (product.network || '').toLowerCase() !== selectedNetwork.toLowerCase()) return false;
+            if (searchTerm) {
+                const matchName = (product.name || '').toLowerCase().includes(searchTerm);
+                const matchNet = (product.network || '').toLowerCase().includes(searchTerm);
+                const matchDenom = (product.denomination || '').toString().includes(searchTerm);
+                if (!(matchName || matchNet || matchDenom)) return false;
+            }
+            return true;
+        });
+        filteredProducts.sort((a, b) => (a.order || 999) - (b.order || 999));
+        renderProducts();
+    }
+
+    function resetFilters() {
+        searchInput.value = '';
+        networkFilter.value = 'all';
+        applyFilters();
+    }
+
+    function setupProductsListener() {
+        if (unsubscribeProducts) unsubscribeProducts();
+        if (!hasLoadedProducts && !productsLoadingTimer) {
+            productsLoadingTimer = setTimeout(() => {
+                if (hasLoadedProducts) return;
+                listEl.innerHTML = '<div class="empty-state"><i class="fas fa-database"></i><h3>Waiting for products</h3><p>Waiting for Firestore cache or server data. The list will update automatically when it arrives.</p></div>';
+                updateCacheStatus(navigator.onLine ? '' : 'offline', 'Waiting for Firestore cache or server data...');
+            }, 2000);
+        }
+
+        try {
+            unsubscribeProducts = window.DB.getProducts().limit(500).onSnapshot({ includeMetadataChanges: true }, snapshot => {
+                const fromCache = !!(snapshot.metadata && snapshot.metadata.fromCache);
+                if (snapshot.empty && fromCache && navigator.onLine) return;
+
+                products = [];
+                snapshot.forEach(doc => {
+                    const data = doc.data() || {};
+                    products.push({
+                        id: doc.id,
+                        name: data.name,
+                        network: data.network,
+                        denomination: data.denomination,
+                        sellingPrice: data.sellingPrice || 0,
+                        costPrice: data.costPrice || 0,
+                        stock: data.stock || 0,
+                        image: data.image || '',
+                        order: data.order || 999,
+                        status: data.status || 'active'
+                    });
+                });
+                hasLoadedProducts = true;
+                clearTimeout(productsLoadingTimer);
+                productsLoadingTimer = null;
+                applyFilters();
+                updateCacheStatus(
+                    !fromCache && navigator.onLine ? 'online' : (fromCache && !navigator.onLine ? 'offline' : ''),
+                    !fromCache && navigator.onLine ? 'Live - synced' : (fromCache ? 'Firestore cache - syncing' : 'Synced')
+                );
+            }, error => {
+                console.error('[StockManagement] Products listener failed:', error);
+                unsubscribeProducts = null;
+                dataListenersStarted = false;
+                if (!hasLoadedProducts) {
+                    clearTimeout(productsLoadingTimer);
+                    productsLoadingTimer = null;
+                    listEl.innerHTML = '<div class="empty-state"><i class="fas fa-circle-exclamation"></i><h3>Unable to load products</h3><p>Check your connection and try again.</p></div>';
+                    showToast('Error loading products', 'error');
+                }
+            });
+        } catch (error) {
+            console.error('[StockManagement] Could not start products listener:', error);
+            unsubscribeProducts = null;
+            clearTimeout(productsLoadingTimer);
+            productsLoadingTimer = null;
+            if (!hasLoadedProducts) {
+                listEl.innerHTML = '<div class="empty-state"><i class="fas fa-circle-exclamation"></i><h3>Unable to load products</h3><p>Check your connection and try again.</p></div>';
+                showToast('Error loading products', 'error');
+            }
+            throw error;
+        }
+    }
+
+    function setupPendingListener() {
+        if (unsubscribePending) unsubscribePending();
+        pendingListenerReady = false;
+        updateBulkCounter();
+        unsubscribePending = window.DB.getStockMovements()
+            .where('status', '==', 'pending')
+            .where('source', '==', 'stock_management')
+            .onSnapshot({ includeMetadataChanges: true }, snapshot => {
+                const fromCache = !!(snapshot.metadata && snapshot.metadata.fromCache);
+                pendingListenerReady = !navigator.onLine || !fromCache;
+                if (snapshot.empty && fromCache && navigator.onLine) {
+                    renderProducts();
+                    return;
+                }
+                pendingRequests = [];
+                snapshot.forEach(doc => pendingRequests.push({ id: doc.id, ...doc.data() }));
+                renderProducts();
+            }, err => {
+                console.warn('[StockManagement] Pending listener failed:', err);
+                pendingListenerReady = false;
+                dataListenersStarted = false;
+                renderProducts();
+            });
+    }
+
+    function bindSupplierChange() {
+        if (supplierChangeBound) return;
+        supplierChangeBound = true;
+        supplierSelect.addEventListener('change', () => {
+            const val = supplierSelect.value;
+            supplierSelect.classList.toggle('has-value', !!val);
+            if (val) {
+                lastSupplierId = val;
+                const s = suppliers.find(x => x.id === val);
+                supplierHint.className = 'supplier-hint ok';
+                supplierHint.innerHTML = `<i class="fas fa-check-circle"></i> Selected: <strong>${escapeHtml(s ? s.name : val)}</strong>`;
+            } else {
+                lastSupplierId = '';
+                supplierHint.className = 'supplier-hint';
+                supplierHint.innerHTML = '<i class="fas fa-info-circle"></i> All products in this submission will be recorded as purchased from this supplier.';
+            }
+            updateBulkCounter();
+        });
+    }
+
+    function getTodayDateString() {
+        return new Date().toISOString().slice(0, 10);
+    }
+
+    function getBackdatedTimestamp(dateStr) {
+        const parts = dateStr.split('-').map(Number);
+        const timestamp = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2], 12));
+        if (parts.length !== 3 ||
+            timestamp.getUTCFullYear() !== parts[0] ||
+            timestamp.getUTCMonth() !== parts[1] - 1 ||
+            timestamp.getUTCDate() !== parts[2] ||
+            dateStr > getTodayDateString()) {
+            throw new Error('Select a valid stock addition date that is not in the future.');
+        }
+        return timestamp;
+    }
+
+    function updateStockDateControl() {
+        const today = getTodayDateString();
+        const minDate = window.BackdatingDate.nextDate(latestCheckoutDate);
+        const currentDateCheckedOut = window.BackdatingDate.isCurrentDateCheckedOut(latestCheckoutDate);
+        stockDateInput.max = today;
+        if (minDate) stockDateInput.min = minDate;
+        else stockDateInput.removeAttribute('min');
+        stockDateControl.style.display = allowBackdating && backdatingSettingsReady ? 'block' : 'none';
+        stockDateInput.disabled = isSubmittingStockAddition || currentDateCheckedOut || !allowBackdating || !backdatingSettingsReady || !checkoutDateReady ||
+            (!!minDate && minDate > today);
+        stockDateHelp.textContent = !allowBackdating
+            ? 'Backdating is disabled. Stock additions will use today\'s date.'
+            : currentDateCheckedOut
+                ? 'Transactions are blocked because today is already checked out.'
+            : !backdatingSettingsReady
+                ? 'Loading backdating settings.'
+            : !checkoutDateReady
+                ? 'Checking saved checkout history before enabling date selection.'
+                : minDate && minDate > today
+                    ? 'The latest checkout is saved for today; no date can be selected.'
+                    : minDate
+                        ? 'Choose a date after the latest saved checkout (' + latestCheckoutDate + ').'
+                        : 'Choose the business date for this stock addition.';
+    }
+
+    function setupCheckoutDateListener() {
+        if (unsubscribeCheckoutDate) unsubscribeCheckoutDate();
+        unsubscribeCheckoutDate = window.BackdatingDate.subscribe(function (checkoutState) {
+            latestCheckoutDate = checkoutState.latestDate;
+            checkoutDateReady = checkoutState.ready;
+            updateStockDateControl();
+        }, function (error) {
+            checkoutDateReady = false;
+            updateStockDateControl();
+            console.error('[StockManagement] Saved checkout date listener failed:', error);
+            showToast('Could not load saved checkout history: ' + error.message, 'error');
+        });
+    }
+
+    function setupBackdatingSettingListener() {
+        if (unsubscribeOrderSettings) unsubscribeOrderSettings();
+        unsubscribeOrderSettings = window.DB.getSetting('orderPlacement').onSnapshot(
+            { includeMetadataChanges: true },
+            doc => {
+                if (doc.metadata && doc.metadata.fromCache && !doc.exists && navigator.onLine) return;
+                const data = doc.exists ? doc.data() || {} : {};
+                allowBackdating = data.allowBackdating !== false;
+                backdatingSettingsReady = !!(doc.metadata && !doc.metadata.fromCache);
+                if (!stockDateInput.value) stockDateInput.value = getTodayDateString();
+                if (!allowBackdating) stockDateInput.value = getTodayDateString();
+                updateStockDateControl();
+            },
+            error => console.warn('[StockManagement] Backdating setting listener failed:', error.message || error)
+        );
+    }
+
+    function startDataListeners() {
+        if (dataListenersStarted) return;
+        try {
+            setupBackdatingSettingListener();
+            setupCheckoutDateListener();
+            setupSuppliersListener();
+            setupProductsListener();
+            setupPendingListener();
+            dataListenersStarted = true;
+        } catch (e) {
+            console.error('[StockManagement] Could not start data listeners:', e);
+        }
+    }
+
+    async function initApp() {
+        initLoading.style.display = 'block';
+        clearLegacyCache();
+        initLoadingTimer = setTimeout(() => {
+            if (initLoading.style.display === 'none') return;
+            initLoading.classList.add('timed-out');
+            initLoading.querySelector('h2').textContent = 'Still loading...';
+            initLoading.querySelector('p').textContent = 'Waiting for Firestore access data.';
+        }, 2000);
+        if (!await waitForReady(15000)) {
+            clearTimeout(initLoadingTimer);
+            initLoading.style.display = 'none';
+            document.getElementById('sm-gate-title').textContent = 'Firebase Not Ready';
+            document.getElementById('sm-gate-message').textContent = 'The application could not initialize in time.';
+            document.getElementById('sm-gate').style.display = 'block';
+            return;
+        }
+
+        window.firebaseAuth.onAuthStateChanged(async user => {
+            if (!user) return window.location.href = 'login.html';
+            currentUser = user;
+            try { currentSection = JSON.parse(localStorage.getItem('authData') || '{}').section || 'general'; } catch(e) {}
+            currentAdminDoc = await loadCurrentAdminDoc(user);
+            
+            const roleInfo = resolveEffectiveRole(currentAdminDoc, currentSection);
+            effectiveRole = roleInfo.effectiveRole;
+            
+            await Promise.all([loadMenuConfig(), loadPageStatuses()]);
+            if (!enforceGate()) return;
+
+            initLoading.style.display = 'none';
+            initLoading.classList.remove('timed-out');
+            clearTimeout(initLoadingTimer);
+            contentEl.style.display = 'block';
+            if (isViewOnly) readonlyBanner.classList.add('active');
+            bindSupplierChange();
+
+            startDataListeners();
+            syncAccessFromServer(user);
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        searchInput.addEventListener('input', applyFilters);
+        networkFilter.addEventListener('change', applyFilters);
+        resetBtn.addEventListener('click', resetFilters);
+        bulkAddBtn.addEventListener('click', handleBulkAdd);
+        window.addEventListener('online', () => {
+            updateCacheStatus('online', 'Syncing...');
+            if (currentUser) {
+                startDataListeners();
+                syncAccessFromServer(currentUser);
+            }
+        });
+        window.addEventListener('offline', () => {
+            updateCacheStatus('offline', products.length ? 'Offline - showing Firestore cache' : 'Offline - waiting for Firestore cache');
+        });
+        window.addEventListener('beforeunload', () => {
+            if (unsubscribeProducts) unsubscribeProducts();
+            if (unsubscribePending) unsubscribePending();
+            if (unsubscribeSuppliers) unsubscribeSuppliers();
+            if (unsubscribeOrderSettings) unsubscribeOrderSettings();
+            if (unsubscribeCheckoutDate) unsubscribeCheckoutDate();
+        });
+        initApp();
+    });
+})();
+</script>
+</body>
+</html>

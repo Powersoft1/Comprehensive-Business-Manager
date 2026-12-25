@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Supplier Management - Chindo Communication Ventures</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .main-content { padding: 0 !important; margin: 0 !important; display: flex; flex-direction: column; min-height: 100vh; background-color: var(--bg-color); color: var(--text-color); }
+        .page-wrapper { margin: 20px auto; max-width: 1400px; padding: 0 20px; box-sizing: border-box; width: 100%; flex: 1; }
+        .container { width: 100%; }
+
+        .page-header-flex { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 22px; }
+        .page-header-flex h1 { display: flex; align-items: center; gap: 12px; font-size: 1.55rem; color: var(--primary); font-weight: 700; margin: 0; flex-wrap: wrap; }
+        .page-header-flex h1 i { background: rgba(220, 38, 38, 0.12); padding: 12px; border-radius: 50%; font-size: 1.4rem; }
+        .badge-admin { font-size: 0.72rem; background: rgba(220, 38, 38, 0.12); color: var(--primary); padding: 5px 12px; border-radius: 60px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; display: inline-flex; align-items: center; gap: 5px; }
+        .badge-readonly { background: rgba(243, 156, 18, 0.14); color: var(--warning); }
+
+        .btn, button { width: auto !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; min-height: unset !important; gap: 8px; font-family: inherit; }
+
+        .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 20px; }
+        .stat-card { background: var(--card-bg); border-radius: var(--radius-md); padding: 18px; border: 1px solid var(--border-color); box-shadow: var(--shadow); display: flex; align-items: center; gap: 14px; }
+        .stat-card .stat-icon { width: 46px; height: 46px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; font-size: 1.15rem; flex-shrink: 0; color: #fff; }
+        .stat-icon.blue   { background: linear-gradient(135deg, #3498db, #2980b9); }
+        .stat-icon.green  { background: linear-gradient(135deg, #2ecc71, #27ae60); }
+        .stat-icon.orange { background: linear-gradient(135deg, #f39c12, #d68910); }
+        .stat-icon.purple { background: linear-gradient(135deg, #9b59b6, #7d3c98); }
+        .stat-info { min-width: 0; flex: 1; }
+        .stat-label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted); font-weight: 700; margin-bottom: 4px; }
+        .stat-value { font-size: 1.3rem; font-weight: 800; color: var(--text-color); line-height: 1.1; }
+
+        .filter-bar { background: var(--card-bg); border-radius: var(--radius-md); padding: 14px 18px; margin-bottom: 20px; box-shadow: var(--shadow); display: flex; gap: 12px; flex-wrap: wrap; align-items: center; border: 1px solid var(--border-color); }
+        .filter-bar .search-wrap { flex: 1; min-width: 220px; position: relative; }
+        .filter-bar .search-wrap i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
+        .filter-bar .search-wrap input { width: 100%; padding: 10px 12px 10px 40px; border: 1px solid var(--border-color); border-radius: 40px; background: var(--input-bg); color: var(--text-color); font-size: 0.88rem; box-sizing: border-box; font-family: inherit; }
+        .filter-bar .search-wrap input:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12); }
+        .filter-bar select { padding: 9px 32px 9px 14px; border: 1px solid var(--border-color); border-radius: 40px; background: var(--input-bg); color: var(--text-color); font-weight: 600; font-size: 0.86rem; font-family: inherit; cursor: pointer; }
+
+        .btn-primary { background: var(--primary); color: #fff; border: none; padding: 10px 20px; border-radius: 40px; font-weight: 700; font-size: 0.86rem; cursor: pointer; }
+        .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+        .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .suppliers-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; }
+
+        .supplier-card { background: var(--card-bg); border-radius: var(--radius-md); padding: 18px; border: 1px solid var(--border-color); box-shadow: var(--shadow); transition: var(--transition); display: flex; flex-direction: column; }
+        .supplier-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); border-color: var(--primary); }
+
+        .supplier-card-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
+        .supplier-avatar { width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.05rem; color: #fff; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); flex-shrink: 0; overflow: hidden; border: 2px solid rgba(255,255,255,.6); box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+        .supplier-meta { min-width: 0; flex: 1; }
+        .supplier-name { font-weight: 800; font-size: 1rem; color: var(--text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 2px; }
+        .supplier-phone { font-size: 0.78rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .supplier-status-badge { padding: 3px 10px; border-radius: 12px; font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; flex-shrink: 0; }
+        .status-active { background: rgba(46,204,113,.15); color: #16a34a; }
+        .status-inactive { background: rgba(149,165,166,.15); color: #7f8c8d; }
+
+        .supplier-address { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 10px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .supplier-desc { font-size: 0.78rem; color: var(--text-muted); margin-bottom: 12px; padding: 8px 10px; background: var(--bg-color); border-radius: var(--radius-sm); border-left: 3px solid var(--border-color); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+        .supplier-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+        .supplier-stat-cell { background: var(--bg-color); padding: 8px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); }
+        .supplier-stat-cell .lbl { font-size: 0.62rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); font-weight: 700; margin-bottom: 2px; }
+        .supplier-stat-cell .val { font-size: 0.86rem; font-weight: 800; color: var(--text-color); }
+
+        .supplier-actions { display: flex; gap: 6px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border-color); }
+        .supplier-actions .btn-sm { flex: 1; padding: 8px 10px; border-radius: 8px; font-size: 0.76rem; font-weight: 700; cursor: pointer; border: none; display: inline-flex; align-items: center; justify-content: center; gap: 5px; transition: var(--transition); }
+        .btn-edit { background: rgba(52, 152, 219, 0.12); color: var(--info); }
+        .btn-edit:hover:not(:disabled) { background: var(--info); color: #fff; }
+        .btn-delete { background: rgba(231, 76, 60, 0.12); color: var(--danger); }
+        .btn-delete:hover:not(:disabled) { background: var(--danger); color: #fff; }
+        .btn-view { background: rgba(220, 38, 38, 0.1); color: var(--primary); }
+        .btn-view:hover:not(:disabled) { background: var(--primary); color: #fff; }
+        .btn-sm:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        .empty-state { text-align: center; padding: 60px 20px; background: var(--card-bg); border-radius: var(--radius-lg); border: 1px solid var(--border-color); grid-column: 1 / -1; color: var(--text-muted); }
+        .empty-state i { font-size: 3rem; color: var(--border-color); margin-bottom: 12px; display: block; }
+        .empty-state h3 { color: var(--text-color); margin-bottom: 6px; }
+
+        .loading-spinner { width: 40px; height: 40px; border: 4px solid var(--border-color); border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Modal */
+        .us-modal { display: none; position: fixed; inset: 0; background: rgba(28, 2, 2, 0.55); backdrop-filter: blur(6px); z-index: 1000; justify-content: center; align-items: center; padding: 16px; }
+        .us-modal.open { display: flex; }
+        .us-modal-box { background: var(--card-bg); border-radius: var(--radius-lg); width: 100%; max-width: 620px; max-height: 92vh; display: flex; flex-direction: column; box-shadow: var(--shadow-lg); border: 1px solid var(--border-color); }
+        .us-modal-header { padding: 16px 20px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+        .us-modal-header h2 { margin: 0; font-size: 1.05rem; display: flex; align-items: center; gap: 8px; }
+        .us-modal-close { background: none; border: none; color: #fff; font-size: 1.4rem; cursor: pointer; padding: 0; width: 30px; height: 30px; border-radius: 50%; transition: var(--transition); }
+        .us-modal-close:hover { background: rgba(255,255,255,0.2); }
+        .us-modal-body { padding: 20px; overflow-y: auto; flex: 1; }
+        .us-modal-footer { padding: 16px 20px; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+
+        .form-group { margin-bottom: 14px; }
+        .form-group label { display: block; font-size: 0.72rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px; }
+        .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 10px 12px; border: 1.5px solid var(--border-color); border-radius: 8px; background: var(--input-bg); color: var(--text-color); font-size: 0.88rem; box-sizing: border-box; font-family: inherit; }
+        .form-group input:focus, .form-group textarea:focus, .form-group select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1); }
+        .form-group textarea { resize: vertical; min-height: 80px; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .form-hint { font-size: 0.72rem; color: var(--text-muted); margin-top: 4px; display: block; }
+
+        .btn-secondary { background: var(--bg-color); color: var(--text-color); border: 1px solid var(--border-color); padding: 10px 18px; border-radius: 8px; font-weight: 700; font-size: 0.85rem; cursor: pointer; }
+        .btn-secondary:hover:not(:disabled) { background: var(--border-color); }
+        .btn-success { background: var(--success); color: #fff; border: none; padding: 10px 18px; border-radius: 8px; font-weight: 700; font-size: 0.85rem; cursor: pointer; }
+        .btn-success:hover:not(:disabled) { background: #16a34a; }
+
+        /* Stats detail modal */
+        .stats-detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+        .stats-detail-cell { background: var(--bg-color); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); }
+        .stats-detail-cell .lbl { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-muted); font-weight: 700; margin-bottom: 3px; }
+        .stats-detail-cell .val { font-size: 1rem; font-weight: 800; color: var(--text-color); }
+
+        .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 60px; color: #fff; font-weight: 500; z-index: 3000; opacity: 0; transition: opacity 0.3s; box-shadow: var(--shadow-lg); max-width: 92vw; font-size: 0.88rem; text-align: center; }
+        .toast.show { opacity: 1; }
+        .toast.success { background: var(--success); }
+        .toast.error { background: var(--danger); }
+        .toast.warning { background: var(--warning); color: #201414; }
+        .toast.info { background: var(--info); }
+
+        /* Gate */
+        .sp-gate { max-width: 620px; margin: 60px auto; text-align: center; background: var(--card-bg); border-radius: 20px; padding: 44px 32px; box-shadow: var(--shadow); border: 1px solid var(--border-color); }
+        .sp-gate .sp-gate-icon { width: 96px; height: 96px; border-radius: 50%; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center; font-size: 2.4rem; color: #fff; }
+        .sp-gate h2 { margin: 0 0 8px; font-size: 1.3rem; font-weight: 800; color: var(--text-color); }
+        .sp-gate p { margin: 0 0 20px; color: var(--text-muted); font-size: 0.9rem; line-height: 1.6; }
+        .sp-gate .sp-gate-reason { padding: 12px 16px; border-radius: 10px; background: rgba(220,38,38,.06); border-left: 4px solid #dc2626; text-align: left; font-size: 0.82rem; color: var(--text-color); margin-bottom: 20px; }
+
+        .readonly-banner { background: linear-gradient(135deg, rgba(243,156,18,.12), rgba(217,119,6,.12)); border: 1px solid rgba(243,156,18,.3); border-left: 4px solid var(--warning); color: var(--text-color); padding: 14px 18px; border-radius: 12px; margin-bottom: 20px; display: none; align-items: center; gap: 12px; font-size: 0.88rem; }
+        .readonly-banner.active { display: flex; }
+        .readonly-banner i { color: var(--warning); font-size: 1.3rem; flex-shrink: 0; }
+
+        @media (max-width: 768px) {
+            .page-wrapper { padding: 0 10px; }
+            .suppliers-grid { grid-template-columns: 1fr; }
+            .form-row { grid-template-columns: 1fr; }
+            .stats-row { grid-template-columns: repeat(2, 1fr); }
+            .us-modal-footer { flex-direction: column-reverse; }
+            .us-modal-footer .btn { width: 100% !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container" id="app-container">
+        <main class="main-content">
+
+            <div id="sp-init-loading" class="sp-gate">
+                <div class="sp-gate-icon" style="background: linear-gradient(135deg, #dc2626, #7f1d1d);"><i class="fas fa-spinner fa-spin"></i></div>
+                <h2>Loading…</h2>
+                <p>Checking permissions and page status</p>
+            </div>
+
+            <div id="sp-gate" class="sp-gate" style="display: none;">
+                <div class="sp-gate-icon" id="sp-gate-icon"></div>
+                <h2 id="sp-gate-title"></h2>
+                <p id="sp-gate-message"></p>
+                <div class="sp-gate-reason" id="sp-gate-reason" style="display: none;"></div>
+                <a href="dashboard-menu.html" class="btn btn-primary" style="display: inline-flex; color:#fff;"><i class="fas fa-arrow-left"></i> Back to Dashboard</a>
+            </div>
+
+            <div class="page-wrapper" id="sp-content" style="display: none;">
+                <div class="container">
+
+                    <div class="page-header-flex">
+                        <h1>
+                            <i class="fas fa-truck-loading"></i> Supplier Management
+                            <span class="badge-admin" id="role-badge"><i class="fas fa-user-shield"></i> Admin</span>
+                        </h1>
+                        <button class="btn-primary" id="add-supplier-btn"><i class="fas fa-plus"></i> New Supplier</button>
+                    </div>
+
+                    <div class="readonly-banner" id="readonly-banner">
+                        <i class="fas fa-eye"></i>
+                        <div><strong>Read-only mode.</strong> Your role has view permission only. You can inspect suppliers but cannot create, edit or delete them.</div>
+                    </div>
+
+                    <div class="stats-row" id="stats-row">
+                        <div class="stat-card">
+                            <div class="stat-icon blue"><i class="fas fa-truck"></i></div>
+                            <div class="stat-info"><div class="stat-label">Total Suppliers</div><div class="stat-value" id="stat-total">0</div></div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon green"><i class="fas fa-check-circle"></i></div>
+                            <div class="stat-info"><div class="stat-label">Active</div><div class="stat-value" id="stat-active">0</div></div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon orange"><i class="fas fa-boxes"></i></div>
+                            <div class="stat-info"><div class="stat-label">Total Units Received</div><div class="stat-value" id="stat-units">0</div></div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon purple"><i class="fas fa-money-bill-wave"></i></div>
+                            <div class="stat-info"><div class="stat-label">Total Cost Value</div><div class="stat-value" id="stat-cost">₦0</div></div>
+                        </div>
+                    </div>
+
+                    <div class="filter-bar">
+                        <div class="search-wrap">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="search-input" placeholder="Search supplier name, phone, or address...">
+                        </div>
+                        <select id="status-filter">
+                            <option value="all">All Status</option>
+                            <option value="active">Active</option>
+                            <option value="inactive">Inactive</option>
+                        </select>
+                        <button class="btn-secondary" id="refresh-btn"><i class="fas fa-sync-alt"></i> Refresh</button>
+                    </div>
+
+                    <div class="suppliers-grid" id="suppliers-grid">
+                        <div class="empty-state"><div class="loading-spinner" style="margin: 20px auto;"></div><p>Loading suppliers...</p></div>
+                    </div>
+
+                </div>
+            </div>
+            <div id="toast" class="toast"></div>
+        </main>
+    </div>
+
+    <!-- Create / Edit Modal -->
+    <div class="us-modal" id="supplier-modal">
+        <div class="us-modal-box">
+            <div class="us-modal-header">
+                <h2 id="supplier-modal-title"><i class="fas fa-plus-circle"></i> New Supplier</h2>
+                <button class="us-modal-close" id="close-supplier-modal">&times;</button>
+            </div>
+            <div class="us-modal-body">
+                <input type="hidden" id="supplier-id-hidden">
+                <div class="form-group">
+                    <label for="supplier-name">Supplier Name *</label>
+                    <input type="text" id="supplier-name" placeholder="e.g. ABC Telecom Distributors">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="supplier-phone">Phone Number *</label>
+                        <input type="tel" id="supplier-phone" placeholder="e.g. 08012345678">
+                    </div>
+                    <div class="form-group">
+                        <label for="supplier-status">Status</label>
+                        <select id="supplier-status">
+                            <option value="active">Active</option>
+                            <option value="inactive">Inactive</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="supplier-address">Address *</label>
+                    <input type="text" id="supplier-address" placeholder="Enter supplier address">
+                </div>
+                <div class="form-group">
+                    <label for="supplier-description">Description</label>
+                    <textarea id="supplier-description" placeholder="Optional notes about this supplier..."></textarea>
+                    <span class="form-hint">What they supply, payment terms, contact person, etc.</span>
+                </div>
+            </div>
+            <div class="us-modal-footer">
+                <button class="btn-secondary" id="cancel-supplier-btn"><i class="fas fa-times"></i> Cancel</button>
+                <button class="btn-success" id="save-supplier-btn"><i class="fas fa-save"></i> Save Supplier</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats Detail Modal -->
+    <div class="us-modal" id="stats-modal">
+        <div class="us-modal-box" style="max-width: 520px;">
+            <div class="us-modal-header">
+                <h2 id="stats-modal-title"><i class="fas fa-chart-bar"></i> Supplier Stats</h2>
+                <button class="us-modal-close" id="close-stats-modal">&times;</button>
+            </div>
+            <div class="us-modal-body" id="stats-modal-body"></div>
+            <div class="us-modal-footer">
+                <button class="btn-secondary" id="close-stats-bottom-btn">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+
+    <script src="js/common.js"></script>
+    <script src="js/db.js"></script>
+    <script src="js/header-sidebar.js"></script>
+    <script src="js/subscription-guard.js"></script>
+
+    <script>
+    (function () {
+        'use strict';
+
+        const PAGE_LINK = 'manage-suppliers.html';
+        const EDITOR_ROLES = ['admin', 'project manager', 'manager', 'ceo', 'general manager'];
+
+        let currentUser = null;
+        let currentAdminDoc = null;
+        let rawRole = null;
+        let effectiveRole = null;
+        let currentSection = 'general';
+
+        let menuConfig = null;
+        let pageStatuses = null;
+        let permissions = null;
+        let canAdd = false, canUpdate = false, canDelete = false, isViewOnly = false;
+
+        let suppliers = [];
+        let filteredSuppliers = [];
+        let editingId = null;
+        let unsubscribeSuppliers = null;
+
+        const initLoading = document.getElementById('sp-init-loading');
+        const gateEl      = document.getElementById('sp-gate');
+        const gateIcon    = document.getElementById('sp-gate-icon');
+        const gateTitle   = document.getElementById('sp-gate-title');
+        const gateMessage = document.getElementById('sp-gate-message');
+        const gateReason  = document.getElementById('sp-gate-reason');
+        const contentEl   = document.getElementById('sp-content');
+        const readonlyBanner = document.getElementById('readonly-banner');
+        const roleBadge = document.getElementById('role-badge');
+        const gridEl = document.getElementById('suppliers-grid');
+        const searchInput = document.getElementById('search-input');
+        const statusFilter = document.getElementById('status-filter');
+        const addSupplierBtn = document.getElementById('add-supplier-btn');
+        const refreshBtn = document.getElementById('refresh-btn');
+        const toast = document.getElementById('toast');
+
+        const supplierModal = document.getElementById('supplier-modal');
+        const supplierModalTitle = document.getElementById('supplier-modal-title');
+        const closeSupplierModal = document.getElementById('close-supplier-modal');
+        const cancelSupplierBtn = document.getElementById('cancel-supplier-btn');
+        const saveSupplierBtn = document.getElementById('save-supplier-btn');
+        const supplierIdHidden = document.getElementById('supplier-id-hidden');
+        const supplierName = document.getElementById('supplier-name');
+        const supplierPhone = document.getElementById('supplier-phone');
+        const supplierAddress = document.getElementById('supplier-address');
+        const supplierDescription = document.getElementById('supplier-description');
+        const supplierStatus = document.getElementById('supplier-status');
+
+        const statsModal = document.getElementById('stats-modal');
+        const statsModalTitle = document.getElementById('stats-modal-title');
+        const statsModalBody = document.getElementById('stats-modal-body');
+        const closeStatsModal = document.getElementById('close-stats-modal');
+        const closeStatsBottomBtn = document.getElementById('close-stats-bottom-btn');
+
+        function showToast(msg, type) {
+            type = type || 'success';
+            toast.textContent = msg;
+            toast.className = 'toast ' + type + ' show';
+            clearTimeout(toast._t);
+            toast._t = setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        function escapeHtml(s) {
+            if (s === null || s === undefined) return '';
+            return String(s).replace(/[&<>"]/g, m => m === '&' ? '&amp;' : m === '<' ? '&lt;' : m === '>' ? '&gt;' : '&quot;');
+        }
+
+        function fmtNaira(n) {
+            if (isNaN(n) || n === null || n === undefined) return '₦0';
+            return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: 0 }).format(n);
+        }
+
+        function fmtNumber(n) {
+            if (isNaN(n)) return '0';
+            return new Intl.NumberFormat('en-NG').format(n);
+        }
+
+        function getInitials(name) {
+            if (!name) return 'S';
+            const p = name.trim().split(/\s+/);
+            return p.length === 1 ? p[0].substring(0, 2).toUpperCase() : (p[0][0] + p[p.length - 1][0]).toUpperCase();
+        }
+
+        function waitForReady(timeoutMs) {
+            return new Promise(resolve => {
+                const start = Date.now();
+                const t = setInterval(() => {
+                    if (window.firebaseAuth && window.firebaseDb && window.DB) { clearInterval(t); resolve(true); return; }
+                    if (Date.now() - start > timeoutMs) { clearInterval(t); resolve(false); }
+                }, 100);
+            });
+        }
+
+        function verifyGetters() {
+            if (!window.DB) return 'window.DB is null.';
+            const required = ['getSuppliers', 'getSupplier', 'getSetting', 'getMenuConfig', 'serverTimestamp'];
+            const missing = required.filter(k => typeof window.DB[k] !== 'function');
+            return missing.length ? 'Missing DB getters: ' + missing.join(', ') : null;
+        }
+
+        function resolveEffectiveRole(doc, section) {
+            const raw = (doc && doc.role || '').toString().toLowerCase().trim();
+            if (raw && raw !== 'user') return { rawRole: raw, effectiveRole: raw };
+            const secKey = (section || 'general').toString().replace(/\s+/g, '').replace(/[^\w]/g, '').toLowerCase() + 'role';
+            return { rawRole: raw || 'user', effectiveRole: (doc && doc[secKey] || '').toString().toLowerCase().trim() || 'user' };
+        }
+
+        function expandCombinedRoles(cfg) {
+            const result = {};
+            Object.keys(cfg || {}).forEach(key => {
+                const value = cfg[key];
+                if (typeof key === 'string' && key.indexOf(',') !== -1) {
+                    key.split(',').map(s => s.trim()).filter(Boolean).forEach(role => { result[role] = JSON.parse(JSON.stringify(value)); });
+                } else result[key] = value;
+            });
+            return result;
+        }
+
+        async function loadMenuConfig() {
+            try {
+                const doc = await window.DB.getMenuConfig().get();
+                if (doc.exists) menuConfig = expandCombinedRoles((doc.data() || {}).config || {});
+                else menuConfig = {};
+            } catch (e) { menuConfig = {}; }
+        }
+
+        async function loadPageStatuses() {
+            try {
+                const doc = await window.DB.getSetting('pageStatuses').get();
+                if (doc.exists) pageStatuses = (doc.data() || {}).statuses || {};
+                else pageStatuses = {};
+            } catch (e) { pageStatuses = {}; }
+        }
+
+        function resolvePermissions() {
+            if (!menuConfig || !effectiveRole) return null;
+            const bottoms = menuConfig[effectiveRole] || [];
+            for (let i = 0; i < bottoms.length; i++) {
+                const tabs = bottoms[i].tabs || [];
+                for (let j = 0; j < tabs.length; j++) {
+                    if (tabs[j].link === PAGE_LINK) {
+                        return (tabs[j].permissions && tabs[j].permissions[effectiveRole]) || null;
+                    }
+                }
+            }
+            return null;
+        }
+
+        function getPageStatus(link) { return (pageStatuses && pageStatuses[link]) || 'active'; }
+
+        function showGate(kind, title, message, reason) {
+            if (initLoading) initLoading.style.display = 'none';
+            if (contentEl) contentEl.style.display = 'none';
+            gateEl.style.display = 'block';
+            const configs = {
+                blocked:     { bg: 'linear-gradient(135deg, #ef4444, #dc2626)', icon: 'fa-ban' },
+                inactive:    { bg: 'linear-gradient(135deg, #6b7280, #4b5563)', icon: 'fa-eye-slash' },
+                maintenance: { bg: 'linear-gradient(135deg, #f59e0b, #d97706)', icon: 'fa-tools' }
+            };
+            const cfg = configs[kind] || configs.blocked;
+            gateIcon.style.background = cfg.bg;
+            gateIcon.innerHTML = '<i class="fas ' + cfg.icon + '"></i>';
+            gateTitle.textContent = title;
+            gateMessage.textContent = message;
+            if (reason) { gateReason.style.display = 'block'; gateReason.innerHTML = reason; }
+            else gateReason.style.display = 'none';
+        }
+
+        function enforceGate() {
+            const status = getPageStatus(PAGE_LINK);
+            if (status === 'blocked') { showGate('blocked', 'Page Blocked', 'This page has been blocked by an administrator.', 'Status: <strong>Blocked</strong>'); return false; }
+            if (status === 'inactive') { showGate('inactive', 'Page Inactive', 'This page is currently inactive.', 'Status: <strong>Inactive</strong>'); return false; }
+            if (status === 'maintenance') { showGate('maintenance', 'Under Maintenance', 'This page is temporarily unavailable.', 'Status: <strong>Maintenance</strong>'); return false; }
+
+            if (EDITOR_ROLES.indexOf(effectiveRole) === -1) {
+                showGate('blocked', 'Access Denied', 'Your role does not have access to Supplier Management.', 'Role: <strong>' + escapeHtml(effectiveRole) + '</strong>');
+                return false;
+            }
+
+            permissions = resolvePermissions();
+            if (!permissions) { showGate('blocked', 'Not in Menu', 'This page is not part of your role\'s menu.', 'Role: <strong>' + escapeHtml(effectiveRole) + '</strong>'); return false; }
+            if (!permissions.view) { showGate('blocked', 'No View Permission', 'Your role does not have view permission for this page.', 'Role: <strong>' + escapeHtml(effectiveRole) + '</strong>'); return false; }
+
+            canAdd = !!permissions.add;
+            canUpdate = !!permissions.update;
+            canDelete = !!permissions.delete;
+            isViewOnly = !(canAdd || canUpdate || canDelete);
+            return true;
+        }
+
+        function applyRoleUI() {
+            if (isViewOnly) readonlyBanner.classList.add('active');
+            addSupplierBtn.disabled = !canAdd;
+            addSupplierBtn.style.display = canAdd ? 'inline-flex' : 'none';
+
+            if (effectiveRole === 'admin') roleBadge.innerHTML = '<i class="fas fa-user-shield"></i> Admin';
+            else if (effectiveRole === 'project manager') roleBadge.innerHTML = '<i class="fas fa-user-tie"></i> Project Manager';
+            else if (effectiveRole === 'manager') roleBadge.innerHTML = '<i class="fas fa-user-cog"></i> Manager';
+            else roleBadge.innerHTML = '<i class="fas fa-user"></i> ' + escapeHtml(effectiveRole);
+        }
+
+        function offlineSafeWrite(promise, opts) {
+            opts = opts || {};
+            const timeoutMs = opts.timeoutMs || (navigator.onLine ? 5000 : 1500);
+            return new Promise((resolve, reject) => {
+                let settled = false;
+                const t = setTimeout(() => { settled = true; resolve({ offline: true }); }, timeoutMs);
+                Promise.resolve(promise).then(v => { if (settled) return; clearTimeout(t); resolve({ offline: false, value: v }); })
+                    .catch(e => { if (settled) return; clearTimeout(t); reject(e); });
+            });
+        }
+
+        function applyFilters() {
+            const q = (searchInput.value || '').toLowerCase().trim();
+            const st = statusFilter.value;
+            filteredSuppliers = suppliers.filter(s => {
+                if (!s) return false;
+                if (st !== 'all' && (s.status || 'active') !== st) return false;
+                if (q) {
+                    const bag = [(s.name || ''), (s.phone || ''), (s.address || ''), (s.description || '')].join(' ').toLowerCase();
+                    if (bag.indexOf(q) === -1) return false;
+                }
+                return true;
+            });
+            filteredSuppliers.sort((a, b) => (a.name || '').toLowerCase().localeCompare((b.name || '').toLowerCase()));
+            renderSuppliers();
+        }
+
+        function renderSuppliers() {
+            if (filteredSuppliers.length === 0) {
+                gridEl.innerHTML = '<div class="empty-state"><i class="fas fa-truck"></i><h3>No suppliers found</h3><p>Click "New Supplier" to add your first supplier.</p></div>';
+                return;
+            }
+            gridEl.innerHTML = filteredSuppliers.map(s => {
+                const initials = getInitials(s.name);
+                const statusCls = (s.status || 'active') === 'active' ? 'status-active' : 'status-inactive';
+                const editDis = canUpdate ? '' : 'disabled';
+                const delDis = canDelete ? '' : 'disabled';
+                const units = s.totalStockAdded || 0;
+                const cost = s.totalCostValue || 0;
+                return `
+                    <div class="supplier-card" data-id="${escapeHtml(s.id)}">
+                        <div class="supplier-card-head">
+                            <div class="supplier-avatar">${escapeHtml(initials)}</div>
+                            <div class="supplier-meta">
+                                <div class="supplier-name" title="${escapeHtml(s.name || '')}">${escapeHtml(s.name || 'Unnamed')}</div>
+                                <div class="supplier-phone"><i class="fas fa-phone" style="font-size:0.65rem;"></i> ${escapeHtml(s.phone || '—')}</div>
+                            </div>
+                            <span class="supplier-status-badge ${statusCls}">${escapeHtml(s.status || 'active')}</span>
+                        </div>
+                        <div class="supplier-address"><i class="fas fa-map-marker-alt" style="font-size:0.65rem;"></i> ${escapeHtml(s.address || 'No address')}</div>
+                        ${s.description ? `<div class="supplier-desc">${escapeHtml(s.description)}</div>` : ''}
+                        <div class="supplier-stats">
+                            <div class="supplier-stat-cell">
+                                <div class="lbl">Units Received</div>
+                                <div class="val">${fmtNumber(units)}</div>
+                            </div>
+                            <div class="supplier-stat-cell">
+                                <div class="lbl">Cost Value</div>
+                                <div class="val">${fmtNaira(cost)}</div>
+                            </div>
+                        </div>
+                        <div class="supplier-actions">
+                            <button class="btn-sm btn-view" data-action="view" data-id="${escapeHtml(s.id)}"><i class="fas fa-chart-bar"></i> Stats</button>
+                            <button class="btn-sm btn-edit" data-action="edit" data-id="${escapeHtml(s.id)}" ${editDis}><i class="fas fa-edit"></i> Edit</button>
+                            <button class="btn-sm btn-delete" data-action="delete" data-id="${escapeHtml(s.id)}" ${delDis}><i class="fas fa-trash"></i> Delete</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            gridEl.querySelectorAll('[data-action]').forEach(btn => {
+                btn.addEventListener('click', e => {
+                    const action = btn.getAttribute('data-action');
+                    const id = btn.getAttribute('data-id');
+                    if (action === 'view') openStats(id);
+                    else if (action === 'edit') openEdit(id);
+                    else if (action === 'delete') deleteSupplier(id);
+                });
+            });
+        }
+
+        function renderStats() {
+            const total = suppliers.length;
+            const active = suppliers.filter(s => (s.status || 'active') === 'active').length;
+            const units = suppliers.reduce((sum, s) => sum + (s.totalStockAdded || 0), 0);
+            const cost = suppliers.reduce((sum, s) => sum + (s.totalCostValue || 0), 0);
+            document.getElementById('stat-total').textContent = fmtNumber(total);
+            document.getElementById('stat-active').textContent = fmtNumber(active);
+            document.getElementById('stat-units').textContent = fmtNumber(units);
+            document.getElementById('stat-cost').textContent = fmtNaira(cost);
+        }
+
+        function loadSuppliers() {
+            if (unsubscribeSuppliers) unsubscribeSuppliers();
+            gridEl.innerHTML = '<div class="empty-state"><div class="loading-spinner" style="margin: 20px auto;"></div></div>';
+            try {
+                unsubscribeSuppliers = window.DB.getSuppliers()
+                    .onSnapshot(snapshot => {
+                        suppliers = [];
+                        snapshot.forEach(doc => suppliers.push(Object.assign({ id: doc.id }, doc.data())));
+                        renderStats();
+                        applyFilters();
+                    }, err => {
+                        console.error('[Suppliers] listener:', err);
+                        gridEl.innerHTML = '<div class="empty-state"><i class="fas fa-exclamation-triangle" style="color:var(--danger);"></i><h3>Error</h3><p>' + escapeHtml(err.message) + '</p></div>';
+                    });
+            } catch (e) {
+                gridEl.innerHTML = '<div class="empty-state"><i class="fas fa-exclamation-triangle" style="color:var(--danger);"></i><h3>Error</h3><p>' + escapeHtml(e.message) + '</p></div>';
+            }
+        }
+
+        function openCreate() {
+            if (!canAdd) return;
+            editingId = null;
+            supplierModalTitle.innerHTML = '<i class="fas fa-plus-circle"></i> New Supplier';
+            supplierIdHidden.value = '';
+            supplierName.value = '';
+            supplierPhone.value = '';
+            supplierAddress.value = '';
+            supplierDescription.value = '';
+            supplierStatus.value = 'active';
+            [supplierName, supplierPhone, supplierAddress, supplierDescription, supplierStatus].forEach(el => el.disabled = false);
+            saveSupplierBtn.style.display = 'inline-flex';
+            supplierModal.classList.add('open');
+            setTimeout(() => supplierName.focus(), 100);
+        }
+
+        function openEdit(id) {
+            const s = suppliers.find(x => x.id === id);
+            if (!s) return;
+            editingId = id;
+            supplierModalTitle.innerHTML = '<i class="fas fa-edit"></i> Edit Supplier';
+            supplierIdHidden.value = id;
+            supplierName.value = s.name || '';
+            supplierPhone.value = s.phone || '';
+            supplierAddress.value = s.address || '';
+            supplierDescription.value = s.description || '';
+            supplierStatus.value = s.status || 'active';
+            const dis = !canUpdate;
+            [supplierName, supplierPhone, supplierAddress, supplierDescription, supplierStatus].forEach(el => el.disabled = dis);
+            saveSupplierBtn.style.display = canUpdate ? 'inline-flex' : 'none';
+            supplierModal.classList.add('open');
+        }
+
+        async function saveSupplier() {
+            if (editingId && !canUpdate) { showToast('No update permission', 'warning'); return; }
+            if (!editingId && !canAdd) { showToast('No add permission', 'warning'); return; }
+
+            const name = supplierName.value.trim();
+            const phone = supplierPhone.value.trim();
+            const address = supplierAddress.value.trim();
+            const description = supplierDescription.value.trim();
+            const status = supplierStatus.value;
+
+            if (!name) { showToast('Supplier name is required', 'error'); return; }
+            if (!phone) { showToast('Phone number is required', 'error'); return; }
+            if (!address) { showToast('Address is required', 'error'); return; }
+
+            saveSupplierBtn.disabled = true;
+            const orig = saveSupplierBtn.innerHTML;
+            saveSupplierBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+
+            try {
+                if (editingId) {
+                    const write = window.DB.getSupplier(editingId).update({
+                        name, phone, address, description, status,
+                        updatedAt: window.DB.serverTimestamp(),
+                        updatedBy: currentUser.uid,
+                        updatedByName: (currentAdminDoc && currentAdminDoc.fullName) || currentUser.email
+                    });
+                    const result = await offlineSafeWrite(write);
+                    showToast('Supplier updated' + (result.offline ? ' (offline · will sync)' : ''), result.offline ? 'warning' : 'success');
+                } else {
+                    const newRef = window.DB.getSuppliers().doc();
+                    const write = newRef.set({
+                        name, phone, address, description, status,
+                        totalStockAdded: 0,
+                        totalCostValue: 0,
+                        totalSellingValue: 0,
+                        purchaseCount: 0,
+                        lastPurchaseAt: null,
+                        createdAt: window.DB.serverTimestamp(),
+                        createdBy: currentUser.uid,
+                        createdByName: (currentAdminDoc && currentAdminDoc.fullName) || currentUser.email,
+                        updatedAt: window.DB.serverTimestamp()
+                    });
+                    const result = await offlineSafeWrite(write);
+                    showToast('Supplier created' + (result.offline ? ' (offline · will sync)' : ''), result.offline ? 'warning' : 'success');
+                }
+                supplierModal.classList.remove('open');
+            } catch (err) {
+                console.error('[Suppliers] save:', err);
+                showToast('Save failed: ' + (err.message || err), 'error');
+            } finally {
+                saveSupplierBtn.innerHTML = orig;
+                saveSupplierBtn.disabled = false;
+            }
+        }
+
+        async function deleteSupplier(id) {
+            if (!canDelete) return;
+            const s = suppliers.find(x => x.id === id);
+            if (!s) return;
+
+            const msg = `Delete supplier "${s.name || id}"? This cannot be undone.\n\nNote: Historical stock records keep the supplier name for audit, but the supplier document will be removed.`;
+
+            let ok = false;
+            if (typeof window.confirmAction === 'function') {
+                ok = await window.confirmAction(msg, { title: 'Delete Supplier', danger: true });
+            } else {
+                ok = window.confirm(msg);
+            }
+            if (!ok) return;
+
+            try {
+                const write = window.DB.getSupplier(id).delete();
+                const result = await offlineSafeWrite(write);
+                showToast('Supplier deleted' + (result.offline ? ' (offline · will sync)' : ''), result.offline ? 'warning' : 'success');
+            } catch (err) {
+                console.error('[Suppliers] delete:', err);
+                showToast('Delete failed: ' + (err.message || err), 'error');
+            }
+        }
+
+        function openStats(id) {
+            const s = suppliers.find(x => x.id === id);
+            if (!s) return;
+
+            statsModalTitle.innerHTML = '<i class="fas fa-chart-bar"></i> ' + escapeHtml(s.name || 'Supplier');
+            const lastPurchase = s.lastPurchaseAt && s.lastPurchaseAt.toDate
+                ? s.lastPurchaseAt.toDate().toLocaleString('en-NG')
+                : (s.lastPurchaseAt ? new Date(s.lastPurchaseAt).toLocaleString('en-NG') : 'Never');
+
+            statsModalBody.innerHTML = `
+                <div class="stats-detail-grid">
+                    <div class="stats-detail-cell">
+                        <div class="lbl">Total Units Received</div>
+                        <div class="val">${fmtNumber(s.totalStockAdded || 0)}</div>
+                    </div>
+                    <div class="stats-detail-cell">
+                        <div class="lbl">Purchase Count</div>
+                        <div class="val">${fmtNumber(s.purchaseCount || 0)}</div>
+                    </div>
+                    <div class="stats-detail-cell">
+                        <div class="lbl">Total Cost Value</div>
+                        <div class="val">${fmtNaira(s.totalCostValue || 0)}</div>
+                    </div>
+                    <div class="stats-detail-cell">
+                        <div class="lbl">Total Selling Value</div>
+                        <div class="val">${fmtNaira(s.totalSellingValue || 0)}</div>
+                    </div>
+                </div>
+                <div style="font-size:0.82rem;color:var(--text-muted);line-height:1.6;">
+                    <div><strong>Phone:</strong> ${escapeHtml(s.phone || '—')}</div>
+                    <div><strong>Address:</strong> ${escapeHtml(s.address || '—')}</div>
+                    <div><strong>Status:</strong> ${escapeHtml(s.status || 'active')}</div>
+                    <div><strong>Last Purchase:</strong> ${escapeHtml(lastPurchase)}</div>
+                    ${s.description ? `<div style="margin-top:8px;padding:8px 10px;background:var(--bg-color);border-radius:6px;border-left:3px solid var(--border-color);"><strong>Description:</strong> ${escapeHtml(s.description)}</div>` : ''}
+                </div>
+            `;
+            statsModal.classList.add('open');
+        }
+
+        async function initApp() {
+            initLoading.style.display = 'block';
+            const ready = await waitForReady(15000);
+            if (!ready) { initLoading.style.display = 'none'; showGate('blocked', 'Firebase Not Ready', 'The application could not initialize in time.', null); return; }
+
+            const missing = verifyGetters();
+            if (missing) { initLoading.style.display = 'none'; showGate('blocked', 'DB Not Ready', missing, null); return; }
+
+            window.firebaseAuth.onAuthStateChanged(async user => {
+                if (!user) { window.location.href = 'login.html'; return; }
+                currentUser = user;
+
+                try {
+                    const authData = JSON.parse(localStorage.getItem('authData') || '{}');
+                    currentSection = authData.section || 'general';
+                } catch (e) { currentSection = 'general'; }
+
+                try {
+                    const doc = await window.DB.getUser(user.uid).get();
+                    if (doc.exists) currentAdminDoc = doc.data() || {};
+                } catch (e) {}
+
+                const roleInfo = resolveEffectiveRole(currentAdminDoc, currentSection);
+                rawRole = roleInfo.rawRole;
+                effectiveRole = roleInfo.effectiveRole;
+
+                await Promise.all([loadMenuConfig(), loadPageStatuses()]);
+                if (!enforceGate()) return;
+
+                initLoading.style.display = 'none';
+                gateEl.style.display = 'none';
+                contentEl.style.display = 'block';
+
+                applyRoleUI();
+
+                addSupplierBtn.addEventListener('click', openCreate);
+                refreshBtn.addEventListener('click', loadSuppliers);
+                searchInput.addEventListener('input', applyFilters);
+                statusFilter.addEventListener('change', applyFilters);
+
+                closeSupplierModal.addEventListener('click', () => supplierModal.classList.remove('open'));
+                cancelSupplierBtn.addEventListener('click', () => supplierModal.classList.remove('open'));
+                saveSupplierBtn.addEventListener('click', saveSupplier);
+                supplierModal.addEventListener('click', e => { if (e.target === supplierModal) supplierModal.classList.remove('open'); });
+
+                closeStatsModal.addEventListener('click', () => statsModal.classList.remove('open'));
+                closeStatsBottomBtn.addEventListener('click', () => statsModal.classList.remove('open'));
+                statsModal.addEventListener('click', e => { if (e.target === statsModal) statsModal.classList.remove('open'); });
+
+                loadSuppliers();
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', initApp);
+
+        window.addEventListener('beforeunload', () => {
+            if (unsubscribeSuppliers) { try { unsubscribeSuppliers(); } catch (e) {} }
+        });
+    })();
+    </script>
+</body>
+</html>

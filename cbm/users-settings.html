@@ -1,0 +1,1860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>User Settings - Chindo Communication Ventures</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .main-content { padding: 0 !important; margin: 0 !important; display: flex; flex-direction: column; min-height: 100vh; background-color: var(--bg-color); color: var(--text-color); }
+        .page-wrapper { margin: 20px auto; max-width: 1400px; padding: 0 20px; box-sizing: border-box; width: 100%; flex: 1; }
+        .container { width: 100%; }
+
+        .btn, button, [role="button"], .btn-primary, .btn-secondary, .btn-success, .btn-danger, .btn-info, .btn-warning, .pagination-btn, .action-btn, .tab-btn {
+            width: auto !important; display: inline-flex !important; align-items: center !important;
+            justify-content: center !important; min-height: unset !important; gap: 8px;
+        }
+
+        .page-header-flex { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 22px; }
+        .page-header-flex h1 { display: flex; align-items: center; gap: 12px; font-size: 1.55rem; color: var(--primary); font-weight: 700; margin: 0; flex-wrap: wrap; }
+        .page-header-flex h1 i { background: rgba(220, 38, 38, 0.12); padding: 12px; border-radius: 50%; font-size: 1.4rem; }
+        .page-header-flex p { color: var(--text-muted); margin: 6px 0 0 0; font-size: 0.85rem; }
+
+        #customer-types-btn { display: none !important; }
+        #customer-types-btn.visible { display: inline-flex !important; }
+
+        .user-tabs-wrapper { overflow-x: auto; overflow-y: visible; -webkit-overflow-scrolling: touch; scrollbar-width: thin; margin-bottom: 20px; padding-bottom: 5px; }
+        .user-tabs { display: flex; gap: 8px; align-items: center; flex-wrap: nowrap; min-width: min-content; }
+        .tab-btn { padding: 10px 20px; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 40px; cursor: pointer; font-weight: 600; transition: var(--transition); color: var(--text-muted); white-space: nowrap; font-size: 0.85rem; flex-shrink: 0; font-family: inherit; }
+        .tab-btn.active { background: var(--primary); color: white; border-color: var(--primary); }
+        .tab-btn:hover:not(.active) { background: var(--bg-color); border-color: var(--primary); color: var(--primary); }
+        .tab-btn .tab-count { display: inline-block; padding: 1px 8px; margin-left: 6px; border-radius: 10px; font-size: 0.7rem; background: rgba(220, 38, 38, 0.12); color: var(--primary); font-weight: 700; }
+        .tab-btn.active .tab-count { background: rgba(255, 255, 255, 0.22); color: #fff; }
+
+        .search-container { background: var(--card-bg); border-radius: var(--radius-md); padding: 16px 20px; margin-bottom: 20px; box-shadow: var(--shadow); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; border: 1px solid var(--border-color); }
+        .search-input { flex: 1 1 220px; min-width: 200px; max-width: 360px; padding: 10px 15px; border: 1px solid var(--border-color); border-radius: 40px; font-size: 0.9rem; height: 42px; background: var(--input-bg); color: var(--text-color); box-sizing: border-box; }
+        .search-input:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15); }
+        .search-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+        .users-container { background: var(--card-bg); border-radius: var(--radius-md); padding: 20px; box-shadow: var(--shadow); overflow-x: auto; border: 1px solid var(--border-color); }
+        .users-table { width: 100%; border-collapse: collapse; min-width: 700px; }
+        .users-table th, .users-table td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border-color); vertical-align: middle; color: var(--text-color); }
+        .users-table th { background: var(--table-header-bg); font-weight: 700; color: var(--primary); position: sticky; top: 0; z-index: 10; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; }
+        .users-table tr:hover { background: var(--table-hover-bg); }
+
+        .user-cell { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .user-avatar { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.8rem; color: #fff; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); flex-shrink: 0; overflow: hidden; border: 2px solid rgba(255,255,255,.6); box-shadow: 0 2px 6px rgba(0,0,0,.08); }
+        .user-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .user-info { display: flex; flex-direction: column; min-width: 0; }
+        .user-name { font-weight: 700; font-size: 0.88rem; color: var(--text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
+        .user-email { font-size: 0.75rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
+
+        .badge { padding: 4px 10px; border-radius: 12px; font-size: 0.7rem; font-weight: 700; text-transform: capitalize; display: inline-block; white-space: nowrap; letter-spacing: 0.3px; }
+        .badge-customer { background: rgba(220, 38, 38, 0.12); color: var(--primary); }
+        .badge-regular { background: rgba(243, 156, 18, 0.14); color: var(--warning); }
+        .badge-type { background: rgba(52, 152, 219, 0.14); color: var(--info); }
+        .badge-active { background: rgba(46, 204, 113, 0.14); color: var(--success); }
+        .badge-inactive { background: rgba(149, 165, 166, 0.14); color: #7f8c8d; }
+        .badge-suspended { background: rgba(231, 76, 60, 0.14); color: var(--danger); }
+
+        .action-btn { padding: 6px 12px; border: none; border-radius: var(--radius-sm); cursor: pointer; font-size: 0.78rem; transition: var(--transition); font-family: inherit; white-space: nowrap; }
+        .action-btn.settings { background: rgba(220, 38, 38, 0.1); color: var(--primary); }
+        .action-btn.settings:hover:not(:disabled) { background: var(--primary); color: #fff; transform: translateY(-1px); }
+        .action-btn.settings:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+        .empty-state { text-align: center; padding: 60px 20px; color: var(--text-muted); }
+        .empty-state i { font-size: 3rem; margin-bottom: 12px; color: var(--border-color); }
+        .empty-state h3 { margin-bottom: 8px; color: var(--text-color); }
+
+        .loading-container { display: flex; justify-content: center; align-items: center; padding: 40px; }
+        .loading-spinner { width: 40px; height: 40px; border: 4px solid var(--border-color); border-left: 4px solid var(--primary); border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .pagination-container { display: flex; justify-content: space-between; align-items: center; margin-top: 18px; flex-wrap: wrap; gap: 12px; }
+        .pagination-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .pagination-btn { padding: 8px 14px; border: 1px solid var(--border-color); background: var(--card-bg); border-radius: var(--radius-sm); cursor: pointer; transition: var(--transition); font-size: 0.82rem; color: var(--text-color); font-family: inherit; }
+        .pagination-btn:hover:not(:disabled) { background: var(--primary); color: white; border-color: var(--primary); }
+        .pagination-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .pagination-info { font-size: 0.82rem; color: var(--text-muted); white-space: nowrap; }
+        .page-size-selector { display: flex; align-items: center; gap: 8px; font-size: 0.82rem; }
+        .page-size-selector select { padding: 6px 10px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--input-bg); color: var(--text-color); }
+
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(28, 2, 2, 0.55); z-index: 1000; align-items: center; justify-content: center; padding: 15px; backdrop-filter: blur(6px); }
+        .modal.open { display: flex; }
+        .modal-content { background: var(--card-bg); border-radius: var(--radius-lg); width: 100%; max-width: 720px; max-height: 92vh; overflow-y: auto; box-shadow: var(--shadow-lg); position: relative; border: 1px solid var(--border-color); color: var(--text-color); }
+        .modal-header { padding: 16px 20px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white; border-radius: var(--radius-lg) var(--radius-lg) 0 0; position: sticky; top: 0; z-index: 20; }
+        .modal-header h2 { display: flex; align-items: center; gap: 10px; font-size: 1.15rem; margin: 0; }
+        .modal-body { padding: 24px; }
+        .modal-footer { padding: 16px 20px; border-top: 1px solid var(--border-color); display: flex; gap: 10px; justify-content: flex-end; background: var(--card-bg); position: sticky; bottom: 0; z-index: 20; }
+        .close-modal { background: none; border: none; color: white; font-size: 1.5rem; cursor: pointer; padding: 0; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border-radius: 50%; transition: var(--transition); }
+        .close-modal:hover { background-color: rgba(255, 255, 255, 0.2); }
+
+        .form-group { margin-bottom: 18px; }
+        .form-group label { display: block; margin-bottom: 6px; font-weight: 700; color: var(--text-muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.6px; }
+        .form-control { width: 100%; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); font-size: 0.9rem; transition: var(--transition); background: var(--input-bg); color: var(--text-color); box-sizing: border-box; font-family: inherit; }
+        .form-control:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12); }
+        .form-control:disabled, .form-control:read-only { background-color: var(--bg-color); cursor: not-allowed; color: var(--text-muted); }
+        .form-hint { font-size: 0.72rem; color: var(--text-muted); margin-top: 4px; display: block; }
+
+        .settings-section { background: var(--bg-color); border-radius: var(--radius-md); padding: 18px; margin-bottom: 18px; border: 1px solid var(--border-color); }
+        .settings-section h3 { margin: 0 0 14px; font-size: 0.95rem; font-weight: 800; color: var(--primary); display: flex; align-items: center; gap: 8px; }
+        .settings-section h3 i { font-size: 1rem; }
+
+        .no-settings-note { text-align: center; padding: 30px 20px; color: var(--text-muted); font-size: 0.88rem; background: var(--bg-color); border-radius: var(--radius-md); border: 1px dashed var(--border-color); }
+        .no-settings-note i { display: block; font-size: 2.2rem; color: var(--border-color); margin-bottom: 10px; }
+
+        .selling-toggle { display: flex; align-items: center; gap: 12px; }
+        .selling-toggle .toggle-switch { position: relative; display: inline-block; width: 52px; height: 28px; flex-shrink: 0; }
+        .selling-toggle .toggle-switch input { opacity: 0; width: 0; height: 0; }
+        .selling-toggle .toggle-slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background: #cbd5e1; transition: var(--transition); border-radius: 28px; }
+        .selling-toggle .toggle-slider::before { position: absolute; content: ""; height: 20px; width: 20px; left: 4px; bottom: 4px; background: #fff; transition: var(--transition); border-radius: 50%; }
+        .selling-toggle .toggle-switch input:checked + .toggle-slider { background: var(--success); }
+        .selling-toggle .toggle-switch input:checked + .toggle-slider::before { transform: translateX(24px); }
+        .selling-toggle .toggle-label { font-size: 0.9rem; font-weight: 600; color: var(--text-color); }
+        .selling-toggle .toggle-switch input:disabled + .toggle-slider { opacity: 0.5; cursor: not-allowed; }
+
+        .pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-top: 12px; }
+        .pricing-item { display: flex; flex-direction: column; }
+        .pricing-label { font-weight: 700; margin-bottom: 5px; color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.4px; }
+        .pricing-input { display: flex; align-items: center; gap: 5px; }
+        .pricing-input input { flex: 1; padding: 8px 12px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); font-size: 0.9rem; background: var(--input-bg); color: var(--text-color); box-sizing: border-box; width: 100%; }
+        .pricing-input input:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12); }
+        .pricing-input input:disabled { background-color: var(--bg-color); cursor: not-allowed; color: var(--text-muted); }
+        .pricing-input .currency { font-weight: 700; color: var(--text-muted); min-width: 22px; }
+
+        .customer-types-section { margin-bottom: 20px; }
+        .customer-types-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 10px; }
+        .customer-types-header h3 { color: var(--primary); display: flex; align-items: center; gap: 10px; margin: 0; font-size: 1rem; }
+        .customer-types-list { max-height: 400px; overflow-y: auto; padding-right: 5px; }
+        .customer-type-item { display: flex; gap: 10px; margin-bottom: 10px; align-items: center; background: var(--bg-color); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); }
+        .customer-type-item input { flex: 1; padding: 8px 12px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--input-bg); color: var(--text-color); font-size: 0.88rem; }
+        .customer-type-item input:disabled { background-color: var(--border-color); color: var(--text-muted); cursor: not-allowed; }
+        .customer-type-info { display: flex; align-items: center; gap: 10px; }
+        .usage-count { font-size: 0.72rem; padding: 4px 10px; background: var(--info); color: white; border-radius: 20px; white-space: nowrap; font-weight: 700; }
+        .remove-type-btn { background: var(--danger); color: white; border: none; border-radius: var(--radius-sm); width: 32px; height: 32px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: var(--transition); }
+        .remove-type-btn:hover:not(:disabled) { background: #c0392b; }
+        .remove-type-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .confirmation-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(28, 2, 2, 0.55); z-index: 1100; align-items: center; justify-content: center; padding: 15px; backdrop-filter: blur(6px); }
+        .confirmation-modal.open { display: flex; }
+        .confirmation-content { background: var(--card-bg); border-radius: var(--radius-lg); width: 100%; max-width: 450px; box-shadow: var(--shadow-lg); border: 1px solid var(--border-color); }
+        .confirmation-header { padding: 15px 20px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+        .confirmation-header h2 { display: flex; align-items: center; gap: 10px; font-size: 1.05rem; margin: 0; }
+        .confirmation-body { padding: 22px; }
+        .confirmation-footer { padding: 16px 20px; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+
+        .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 60px; color: white; font-weight: 500; z-index: 2000; opacity: 0; transition: opacity 0.3s ease; box-shadow: var(--shadow-lg); max-width: 92vw; font-size: 0.88rem; text-align: center; }
+        .toast.show { opacity: 1; }
+        .toast.success { background: var(--success); }
+        .toast.error { background: var(--danger); }
+        .toast.warning { background: var(--warning); color: #201414; }
+        .toast.info { background: var(--info); }
+
+        .action-loading { display: inline-flex; align-items: center; gap: 8px; }
+        .action-loading .loading-spinner { width: 16px; height: 16px; border-width: 2px; }
+
+        /* PAGE GATE */
+        .us-gate { max-width: 620px; margin: 60px auto; text-align: center; background: var(--card-bg); border-radius: 20px; padding: 44px 32px; box-shadow: var(--shadow); border: 1px solid var(--border-color); }
+        .us-gate .us-gate-icon { width: 96px; height: 96px; border-radius: 50%; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center; font-size: 2.4rem; color: #fff; }
+        .us-gate h2 { margin: 0 0 8px; font-size: 1.3rem; font-weight: 800; color: var(--text-color); }
+        .us-gate p { margin: 0 0 20px; color: var(--text-muted); font-size: .9rem; line-height: 1.6; }
+        .us-gate .us-gate-reason { padding: 12px 16px; border-radius: 10px; background: rgba(220,38,38,.06); border-left: 4px solid #dc2626; text-align: left; font-size: .82rem; color: var(--text-color); margin-bottom: 20px; }
+
+        .us-readonly-banner { background: linear-gradient(135deg, rgba(243,156,18,.12), rgba(217,119,6,.12)); border: 1px solid rgba(243,156,18,.3); border-left: 4px solid var(--warning); color: var(--text-color); padding: 14px 18px; border-radius: 12px; margin-bottom: 20px; display: none; align-items: center; gap: 12px; font-size: .88rem; }
+        .us-readonly-banner.active { display: flex; }
+        .us-readonly-banner i { color: var(--warning); font-size: 1.3rem; flex-shrink: 0; }
+
+        @media (max-width: 768px) {
+            .page-wrapper { padding: 0 10px; }
+            .container { padding: 12px 0; }
+            .page-header-flex h1 { font-size: 1.15rem; }
+            .page-header-flex { flex-direction: column; align-items: flex-start; }
+            .search-container { padding: 12px 14px; }
+            .search-input { max-width: 100%; }
+            .users-container { padding: 12px; }
+            .users-table { font-size: 0.82rem; min-width: 620px; }
+            .users-table th, .users-table td { padding: 9px 10px; }
+            .pagination-container { flex-direction: column; align-items: stretch; }
+            .pagination-controls { justify-content: center; }
+            .page-size-selector { justify-content: center; }
+            .pagination-info { text-align: center; }
+            .modal-body { padding: 16px; }
+            .modal-header, .modal-footer { padding: 12px 16px; }
+            .modal-footer { flex-direction: column; }
+            .modal-footer .btn { width: 100% !important; justify-content: center; }
+            .customer-type-item { flex-direction: column; align-items: stretch; }
+            .customer-type-info { justify-content: space-between; }
+            .user-name, .user-email { max-width: 150px; }
+        }
+        @media (max-width: 480px) {
+            .tab-btn { padding: 8px 14px; font-size: 0.78rem; }
+            .user-name, .user-email { max-width: 110px; }
+            .pricing-grid { grid-template-columns: 1fr; }
+            .confirmation-footer { flex-direction: column; }
+            .confirmation-footer .btn { width: 100% !important; justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container" id="app-container">
+        <main class="main-content">
+            <div class="page-wrapper">
+                <div class="container">
+
+                    <div id="us-init-loading" class="us-gate">
+                        <div class="us-gate-icon" style="background: linear-gradient(135deg, #dc2626, #7f1d1d);">
+                            <i class="fas fa-spinner fa-spin"></i>
+                        </div>
+                        <h2>Loading…</h2>
+                        <p>Checking permissions and page status</p>
+                    </div>
+
+                    <div id="us-gate" class="us-gate" style="display: none;">
+                        <div class="us-gate-icon" id="us-gate-icon"></div>
+                        <h2 id="us-gate-title"></h2>
+                        <p id="us-gate-message"></p>
+                        <div class="us-gate-reason" id="us-gate-reason" style="display: none;"></div>
+                        <a href="dashboard-menu.html" class="btn btn-primary" style="display: inline-flex; color:#fff;">
+                            <i class="fas fa-arrow-left"></i> Back to Dashboard
+                        </a>
+                    </div>
+
+                    <div id="us-content" style="display: none;">
+
+                        <div class="page-header-flex">
+                            <div>
+                                <h1><i class="fas fa-user-cog"></i> User Settings</h1>
+                                <p id="us-header-subtitle">Manage role-specific settings for each user. General profile fields are edited on the Manage Users page.</p>
+                            </div>
+                            <button class="btn btn-warning" id="customer-types-btn">
+                                <i class="fas fa-tags"></i> Manage Customer Types
+                            </button>
+                        </div>
+
+                        <div class="us-readonly-banner" id="us-readonly-banner">
+                            <i class="fas fa-eye"></i>
+                            <div>
+                                <strong>Read-only mode.</strong>
+                                Your role has view permission only. You can inspect users but cannot modify their settings.
+                            </div>
+                        </div>
+
+                        <div class="user-tabs-wrapper">
+                            <div class="user-tabs" id="role-tabs"></div>
+                        </div>
+
+                        <div class="search-container">
+                            <input type="text" class="search-input" id="search-input" placeholder="Search by name, email, or phone...">
+                            <div class="search-actions">
+                                <button class="btn btn-primary" id="search-btn"><i class="fas fa-search"></i> Search</button>
+                                <button class="btn btn-warning" id="refresh-btn"><i class="fas fa-sync-alt"></i> Refresh</button>
+                            </div>
+                        </div>
+
+                        <div class="users-container">
+                            <div id="loading-state" class="loading-container"><div class="loading-spinner"></div></div>
+
+                            <table class="users-table" id="users-table" style="display: none;">
+                                <thead>
+                                    <tr>
+                                        <th>User</th>
+                                        <th>Phone</th>
+                                        <th>Role</th>
+                                        <th>Current Setting</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="users-table-body"></tbody>
+                            </table>
+
+                            <div id="empty-state" class="empty-state" style="display: none;">
+                                <i class="fas fa-users"></i>
+                                <h3>No users found</h3>
+                                <p>No users match your current filters.</p>
+                            </div>
+
+                            <div class="pagination-container" id="pagination-container" style="display: none;">
+                                <div class="page-size-selector">
+                                    <label for="page-size">Show:</label>
+                                    <select id="page-size" class="form-control">
+                                        <option value="10">10</option>
+                                        <option value="25" selected>25</option>
+                                        <option value="50">50</option>
+                                        <option value="100">100</option>
+                                    </select>
+                                </div>
+                                <div class="pagination-controls">
+                                    <button class="pagination-btn" id="first-page" disabled><i class="fas fa-angle-double-left"></i> First</button>
+                                    <button class="pagination-btn" id="prev-page" disabled><i class="fas fa-angle-left"></i> Prev</button>
+                                    <span class="pagination-info" id="page-info">Page 1 of 1</span>
+                                    <button class="pagination-btn" id="next-page" disabled>Next <i class="fas fa-angle-right"></i></button>
+                                    <button class="pagination-btn" id="last-page" disabled>Last <i class="fas fa-angle-double-right"></i></button>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- USER SETTINGS MODAL -->
+    <div class="modal" id="user-settings-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="user-settings-title"><i class="fas fa-user-cog"></i> User Settings</h2>
+                <button class="close-modal" id="close-user-settings-modal">&times;</button>
+            </div>
+            <div class="modal-body" id="user-settings-body"></div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="cancel-user-settings-btn"><i class="fas fa-times"></i> Cancel</button>
+                <button class="btn btn-primary" id="save-user-settings-btn"><i class="fas fa-save"></i> Save Settings</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CUSTOMER TYPES MODAL -->
+    <div class="modal" id="customer-types-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-tags"></i> Manage Customer Types</h2>
+                <button class="close-modal" id="close-customer-types-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="customer-types-section">
+                    <div class="customer-types-header">
+                        <h3><i class="fas fa-list"></i> Customer Types</h3>
+                        <button class="btn btn-primary" id="add-customer-type-btn"><i class="fas fa-plus"></i> Add Type</button>
+                    </div>
+                    <div id="customer-types-list"></div>
+                    <p class="form-hint" style="margin-top: 10px;">
+                        <i class="fas fa-info-circle"></i>
+                        Customer types determine which users can have custom pricing. Types with users cannot be removed.
+                    </p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="close-customer-types-bottom-btn"><i class="fas fa-times"></i> Close</button>
+                <button class="btn btn-success" id="save-customer-types-btn"><i class="fas fa-save"></i> Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADD CUSTOMER TYPE MODAL -->
+    <div class="modal" id="add-customer-type-modal">
+        <div class="modal-content" style="max-width: 460px;">
+            <div class="modal-header">
+                <h2><i class="fas fa-plus-circle"></i> Add Customer Type</h2>
+                <button class="close-modal" id="close-add-type-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="add-type-form">
+                    <div class="form-group">
+                        <label for="new-customer-type">Customer Type Name *</label>
+                        <input type="text" id="new-customer-type" class="form-control" placeholder="Enter customer type name" required>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="cancel-add-type-btn"><i class="fas fa-times"></i> Cancel</button>
+                <button class="btn btn-primary" id="save-new-type-btn"><i class="fas fa-save"></i> Add Type</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- REMOVE CUSTOMER TYPE MODAL -->
+    <div class="confirmation-modal" id="remove-type-confirmation-modal">
+        <div class="confirmation-content">
+            <div class="confirmation-header">
+                <h2><i class="fas fa-exclamation-triangle"></i> Confirm Removal</h2>
+                <button class="close-modal" id="close-remove-type-modal">&times;</button>
+            </div>
+            <div class="confirmation-body">
+                <p id="remove-type-message">Are you sure you want to remove this customer type?</p>
+                <p class="form-hint" id="remove-type-warning"></p>
+            </div>
+            <div class="confirmation-footer">
+                <button class="btn btn-secondary" id="cancel-remove-type-btn"><i class="fas fa-times"></i> Cancel</button>
+                <button class="btn btn-danger" id="confirm-remove-type-btn"><i class="fas fa-trash"></i> Remove</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ADMIN VERIFICATION MODAL -->
+    <div class="confirmation-modal" id="admin-verification-modal">
+        <div class="confirmation-content">
+            <div class="confirmation-header">
+                <h2><i class="fas fa-shield-alt"></i> Admin Verification</h2>
+                <button class="close-modal" id="close-admin-modal">&times;</button>
+            </div>
+            <div class="confirmation-body">
+                <p id="admin-verification-message">Please enter your password to confirm this action:</p>
+                <div class="form-group">
+                    <label for="admin-verify-password">Admin Password *</label>
+                    <input type="password" id="admin-verify-password" class="form-control" required>
+                </div>
+                <div id="admin-verification-error" style="color: var(--danger); margin-top: 10px; display: none;"></div>
+            </div>
+            <div class="confirmation-footer">
+                <button class="btn btn-secondary" id="cancel-admin-verification-btn"><i class="fas fa-times"></i> Cancel</button>
+                <button class="btn btn-danger" id="verify-admin-action-btn"><i class="fas fa-check"></i> Verify & Continue</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+
+    <script src="js/common.js"></script>
+    <script src="js/db.js"></script>
+    <script src="js/header-sidebar.js"></script>
+    <script src="js/subscription-guard.js"></script>
+
+    <script>
+(function () {
+    'use strict';
+
+    console.log('[UserSettings] Script loaded');
+
+    // ============================================================
+    // CONSTANTS
+    // ============================================================
+    const PAGE_LINK = 'users-settings.html';
+
+    const TABS = [
+        { key: 'sales manager', label: 'Sales Managers', icon: 'fa-user-tie' },
+        { key: 'customer',      label: 'Customers',      icon: 'fa-user' },
+    ];
+
+    // ============================================================
+    // STATE
+    // ============================================================
+    let currentUser = null;
+    let currentAdminDoc = null;
+    let rawRole = null;
+    let effectiveRole = null;
+    let currentSection = 'general';
+    let currentSectionRoleKey = 'generalrole';
+    let customSectionWord = 'Section';
+
+    let menuConfig = null;
+    let pageStatuses = null;
+    let permissions = null;
+    
+    let canAdd    = false;
+    let canUpdate = false;
+    let canDelete = false;
+    let isViewOnly = false;
+
+    let users = [];
+    let filteredUsers = [];
+    let paginatedUsers = [];
+    let activeTab = 'sales manager';
+    
+    let pageSize = 25;
+    let currentPage = 1;
+    let totalPages = 1;
+
+    let currentUserId = null;
+    let currentUserBeingEdited = null;
+    let canEditCurrentUser = false;
+
+    let pendingAction = null;
+    let pendingTypeAction = null;
+    let pendingTypeToRemove = null;
+
+    let customerTypes = [
+        { id: 'customer', name: 'Customer' },
+        { id: 'regular', name: 'Regular' }
+    ];
+    let customerTypeUsage = {};
+
+    let usersListener = null;
+    let customerTypesListener = null;
+
+    // DOM
+    const roleTabsEl        = document.getElementById('role-tabs');
+    const searchInput       = document.getElementById('search-input');
+    const searchBtn         = document.getElementById('search-btn');
+    const refreshBtn        = document.getElementById('refresh-btn');
+    const usersTable        = document.getElementById('users-table');
+    const usersTableBody    = document.getElementById('users-table-body');
+    const loadingState      = document.getElementById('loading-state');
+    const emptyState        = document.getElementById('empty-state');
+    const paginationContainer = document.getElementById('pagination-container');
+    const pageSizeSelect    = document.getElementById('page-size');
+    const firstPageBtn      = document.getElementById('first-page');
+    const prevPageBtn       = document.getElementById('prev-page');
+    const nextPageBtn       = document.getElementById('next-page');
+    const lastPageBtn       = document.getElementById('last-page');
+    const pageInfoEl        = document.getElementById('page-info');
+    const toast             = document.getElementById('toast');
+
+    const userSettingsModal      = document.getElementById('user-settings-modal');
+    const userSettingsTitle      = document.getElementById('user-settings-title');
+    const userSettingsBody       = document.getElementById('user-settings-body');
+    const closeUserSettingsModal = document.getElementById('close-user-settings-modal');
+    const cancelUserSettingsBtn  = document.getElementById('cancel-user-settings-btn');
+    const saveUserSettingsBtn    = document.getElementById('save-user-settings-btn');
+
+    const customerTypesBtn = document.getElementById('customer-types-btn');
+
+    const customerTypesModal       = document.getElementById('customer-types-modal');
+    const closeCustomerTypesModal  = document.getElementById('close-customer-types-modal');
+    const closeCustomerTypesBottom = document.getElementById('close-customer-types-bottom-btn');
+    const addCustomerTypeBtn       = document.getElementById('add-customer-type-btn');
+    const saveCustomerTypesBtn     = document.getElementById('save-customer-types-btn');
+    const customerTypesList        = document.getElementById('customer-types-list');
+
+    const addCustomerTypeModal = document.getElementById('add-customer-type-modal');
+    const closeAddTypeModal    = document.getElementById('close-add-type-modal');
+    const cancelAddTypeBtn     = document.getElementById('cancel-add-type-btn');
+    const saveNewTypeBtn       = document.getElementById('save-new-type-btn');
+    const newCustomerTypeInput = document.getElementById('new-customer-type');
+
+    const removeTypeModal      = document.getElementById('remove-type-confirmation-modal');
+    const closeRemoveTypeModal = document.getElementById('close-remove-type-modal');
+    const cancelRemoveTypeBtn  = document.getElementById('cancel-remove-type-btn');
+    const confirmRemoveTypeBtn = document.getElementById('confirm-remove-type-btn');
+    const removeTypeMessage    = document.getElementById('remove-type-message');
+    const removeTypeWarning    = document.getElementById('remove-type-warning');
+
+    const adminVerifyModal     = document.getElementById('admin-verification-modal');
+    const closeAdminModal      = document.getElementById('close-admin-modal');
+    const cancelAdminVerifyBtn = document.getElementById('cancel-admin-verification-btn');
+    const verifyAdminActionBtn = document.getElementById('verify-admin-action-btn');
+    const adminVerifyPassword  = document.getElementById('admin-verify-password');
+    const adminVerifyMessage   = document.getElementById('admin-verification-message');
+    const adminVerifyError     = document.getElementById('admin-verification-error');
+
+    const initLoading = document.getElementById('us-init-loading');
+    const gateEl      = document.getElementById('us-gate');
+    const gateIcon    = document.getElementById('us-gate-icon');
+    const gateTitle   = document.getElementById('us-gate-title');
+    const gateMessage = document.getElementById('us-gate-message');
+    const gateReason  = document.getElementById('us-gate-reason');
+    const contentEl   = document.getElementById('us-content');
+    const readonlyBanner = document.getElementById('us-readonly-banner');
+
+    // ============================================================
+    // HELPERS
+    // ============================================================
+    function showToast(message, type) {
+        type = type || 'success';
+        if (typeof window.showToast === 'function') return window.showToast(message, type);
+        toast.textContent = message;
+        toast.className = 'toast ' + type + ' show';
+        clearTimeout(toast._hide);
+        toast._hide = setTimeout(() => toast.classList.remove('show'), 3000);
+    }
+
+    function escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str).replace(/[&<>"]/g, function (m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            if (m === '"') return '&quot;';
+            return m;
+        });
+    }
+
+    function generateIdFromName(name) {
+        if (!name) return '';
+        return name.toLowerCase()
+            .replace(/\s+/g, '-')
+            .replace(/[^\w\-]+/g, '')
+            .replace(/\-\-+/g, '-')
+            .replace(/^-+/, '')
+            .replace(/-+$/, '');
+    }
+
+    function getInitials(name) {
+        if (!name) return 'U';
+        return name.trim().split(/\s+/).map(w => w.charAt(0)).join('').toUpperCase().substring(0, 2);
+    }
+
+    function getTodayStr() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function getRoleDisplayName(role) {
+        const map = {
+            'customer': 'Customer',
+            'sales manager': 'Sales Manager',
+            'cashier': 'Cashier',
+            'accountant': 'Accountant',
+            'admin': 'Admin',
+            'project manager': 'Project Manager',
+            'manager': 'Manager',
+            'ceo': 'CEO',
+            'general manager': 'General Manager',
+            'project viewer': 'Project Viewer',
+            'user': 'User'
+        };
+        return map[role] || role || 'User';
+    }
+
+    function getCustomerTypeName(typeId) {
+        if (!typeId) return 'N/A';
+        const type = customerTypes.find(t => t && t.id === typeId);
+        return type && type.name ? type.name : typeId;
+    }
+
+    function resolveSellingStatus(user) {
+        if (!user) return false;
+        if (!('sellingStatus' in user)) return false;
+        const v = user.sellingStatus;
+        if (v === undefined || v === null || v === '') return false;
+        return v; 
+    }
+    function isSellingActive(user) {
+        const v = resolveSellingStatus(user);
+        if (v === true) return true;
+        if (typeof v === 'string' && v.toLowerCase() === 'active') return true;
+        return false;
+    }
+
+    function waitForReady(timeoutMs) {
+        timeoutMs = timeoutMs || 15000;
+        return new Promise(resolve => {
+            const start = Date.now();
+            const t = setInterval(() => {
+                if (window.firebaseAuth && window.firebaseDb && window.DB) {
+                    clearInterval(t); resolve(true); return;
+                }
+                if (Date.now() - start > timeoutMs) {
+                    clearInterval(t); resolve(false);
+                }
+            }, 100);
+        });
+    }
+
+    function verifyGetters() {
+        if (!window.DB) return 'window.DB is null.';
+        const required = ['getUsers', 'getUser', 'getSetting', 'getMenuConfig', 'getSections', 'getAttendance', 'serverTimestamp'];
+        const missing = required.filter(k => typeof window.DB[k] !== 'function');
+        if (missing.length) return 'Missing DB getters: ' + missing.join(', ');
+        return null;
+    }
+
+    // ============================================================
+    // ROLE RESOLUTION
+    // ============================================================
+    function resolveEffectiveRole(userDocData, section) {
+        const raw = (userDocData && userDocData.role || '').toString().toLowerCase().trim();
+        if (raw && raw !== 'user') {
+            return { rawRole: raw, effectiveRole: raw };
+        }
+        const secKey = (section || 'general').toString()
+            .replace(/\s+/g, '').replace(/[^\w]/g, '').toLowerCase() + 'role';
+        const sectionRole = (userDocData && userDocData[secKey] || '').toString().toLowerCase().trim();
+        return { rawRole: raw || 'user', effectiveRole: sectionRole || 'user' };
+    }
+
+    // ============================================================
+    // MENU CONFIG & PAGE STATUSES
+    // ============================================================
+    function expandCombinedRoles(cfg) {
+        const result = {};
+        Object.keys(cfg || {}).forEach(key => {
+            const value = cfg[key];
+            if (typeof key === 'string' && key.indexOf(',') !== -1) {
+                key.split(',').map(s => s.trim()).filter(Boolean).forEach(role => {
+                    result[role] = JSON.parse(JSON.stringify(value));
+                });
+            } else result[key] = value;
+        });
+        return result;
+    }
+
+    async function loadMenuConfig() {
+        try {
+            const doc = await window.DB.getMenuConfig().get();
+            if (doc.exists) {
+                const cfg = (doc.data() || {}).config || {};
+                menuConfig = expandCombinedRoles(cfg);
+            } else menuConfig = {};
+        } catch (e) {
+            console.warn('[UserSettings] menu_config load failed:', e);
+            menuConfig = {};
+        }
+    }
+
+    async function loadPageStatuses() {
+        try {
+            const doc = await window.DB.getSetting('pageStatuses').get();
+            if (doc.exists) {
+                pageStatuses = (doc.data() || {}).statuses || {};
+            } else pageStatuses = {};
+        } catch (e) {
+            console.warn('[UserSettings] pageStatuses load failed:', e);
+            pageStatuses = {};
+        }
+    }
+
+    function resolvePermissions() {
+        if (!menuConfig || !effectiveRole) return null;
+        const bottoms = menuConfig[effectiveRole] || [];
+        for (let i = 0; i < bottoms.length; i++) {
+            const tabs = bottoms[i].tabs || [];
+            for (let j = 0; j < tabs.length; j++) {
+                if (tabs[j].link === PAGE_LINK) {
+                    return (tabs[j].permissions && tabs[j].permissions[effectiveRole]) || null;
+                }
+            }
+        }
+        return null;
+    }
+
+    function getPageStatus(link) {
+        return (pageStatuses && pageStatuses[link]) || 'active';
+    }
+
+    async function loadSectionConfig() {
+        try {
+            const doc = await window.DB.getSections().doc('config').get();
+            if (doc.exists) {
+                const data = doc.data();
+                if (data.label) {
+                    customSectionWord = data.label;
+                }
+            }
+        } catch (e) {
+            console.warn('Config load failed:', e);
+        }
+        updateUITexts();
+    }
+
+    function updateUITexts() {
+        const subtitleEl = document.getElementById('us-header-subtitle');
+        if (subtitleEl) {
+            subtitleEl.textContent = `Managing as: ${effectiveRole} · ${customSectionWord}: ${currentSection} — Manage role-specific settings for each user.`;
+        }
+    }
+
+    // ============================================================
+    // PAGE GATE
+    // ============================================================
+    function showGate(kind, title, message, reason) {
+        if (initLoading) initLoading.style.display = 'none';
+        if (contentEl) contentEl.style.display = 'none';
+        gateEl.style.display = 'block';
+        const configs = {
+            blocked:     { bg: 'linear-gradient(135deg, #ef4444, #dc2626)', icon: 'fa-ban' },
+            inactive:    { bg: 'linear-gradient(135deg, #6b7280, #4b5563)', icon: 'fa-eye-slash' },
+            maintenance: { bg: 'linear-gradient(135deg, #f59e0b, #d97706)', icon: 'fa-tools' }
+        };
+        const cfg = configs[kind] || configs.blocked;
+        gateIcon.style.background = cfg.bg;
+        gateIcon.innerHTML = '<i class="fas ' + cfg.icon + '"></i>';
+        gateTitle.textContent = title;
+        gateMessage.textContent = message;
+        if (reason) { gateReason.style.display = 'block'; gateReason.innerHTML = reason; }
+        else gateReason.style.display = 'none';
+    }
+
+    function enforceGate() {
+        const status = getPageStatus(PAGE_LINK);
+        if (status === 'blocked') {
+            showGate('blocked', 'Page Blocked', 'This page has been blocked by an administrator.',
+                'Status: <strong>Blocked</strong> · Page: <code>' + PAGE_LINK + '</code>');
+            return false;
+        }
+        if (status === 'inactive') {
+            showGate('inactive', 'Page Inactive', 'This page is currently inactive.',
+                'Status: <strong>Inactive</strong> · Page: <code>' + PAGE_LINK + '</code>');
+            return false;
+        }
+        if (status === 'maintenance') {
+            showGate('maintenance', 'Under Maintenance', 'This page is temporarily unavailable.',
+                'Status: <strong>Maintenance</strong> · Page: <code>' + PAGE_LINK + '</code>');
+            return false;
+        }
+
+        permissions = resolvePermissions();
+        if (!permissions) {
+            showGate('blocked', 'Not in Menu',
+                'This page is not part of your role\'s menu.',
+                'Role: <strong>' + escapeHtml(effectiveRole) + '</strong> · Page: <code>' + PAGE_LINK + '</code>');
+            return false;
+        }
+        if (!permissions.view) {
+            showGate('blocked', 'No View Permission',
+                'Your role does not have view permission for this page.',
+                'Role: <strong>' + escapeHtml(effectiveRole) + '</strong> · view: false');
+            return false;
+        }
+
+        canAdd    = !!permissions.add;
+        canUpdate = !!permissions.update;
+        canDelete = !!permissions.delete;
+        isViewOnly = !(canAdd || canUpdate || canDelete);
+        
+        return true;
+    }
+
+    // ============================================================
+    // VISIBILITY RULES (Only show 'user' role with sectionRole 'sales manager' or 'customer')
+    // ============================================================
+    function canSeeUser(user) {
+        if (!user) return false;
+        const role = (user.role || '').toString().toLowerCase().trim();
+        
+        // Only show 'user' role
+        if (role !== 'user') return false;
+
+        // Check section role
+        const sectionRole = (user[currentSectionRoleKey] || '').toString().toLowerCase().trim();
+        
+        // Only show sales managers and customers
+        if (sectionRole === 'sales manager' || sectionRole === 'customer') {
+            return true;
+        }
+
+        return false;
+    }
+
+    function canEditUser(user) {
+        if (isViewOnly) return false;
+        if (!canSeeUser(user)) return false;
+        return true;
+    }
+
+    // ============================================================
+    // OFFLINE-SAFE WRITE
+    // ============================================================
+    function offlineSafeWrite(writePromise, opts) {
+        opts = opts || {};
+        const timeoutMs = opts.timeoutMs || (navigator.onLine ? 5000 : 1500);
+
+        return new Promise((resolve, reject) => {
+            let settled = false;
+            let watchdog = null;
+            const finish = (result) => {
+                if (settled) return;
+                settled = true;
+                if (watchdog) clearTimeout(watchdog);
+                resolve(result);
+            };
+            const fail = (err) => {
+                if (settled) return;
+                settled = true;
+                if (watchdog) clearTimeout(watchdog);
+                reject(err);
+            };
+            watchdog = setTimeout(() => finish({ offline: true }), timeoutMs);
+            Promise.resolve(writePromise).then(
+                value => finish({ offline: false, value }),
+                err => fail(err)
+            );
+        });
+    }
+
+    // ============================================================
+    // OFFLINE CACHE
+    // ============================================================
+    function cacheKey(kind) {
+        const sw  = (typeof window.getSelectedSoftwareId === 'function')
+            ? (window.getSelectedSoftwareId() || '_') : '_';
+        return `user_settings_cache_${sw}_${currentSection}_${kind}`;
+    }
+    function saveCache(kind, data) {
+        try { localStorage.setItem(cacheKey(kind), JSON.stringify({ savedAt: Date.now(), data })); } catch (e) {}
+    }
+    function readCache(kind) {
+        try {
+            const raw = localStorage.getItem(cacheKey(kind));
+            if (!raw) return null;
+            const p = JSON.parse(raw);
+            return (p && 'data' in p) ? p.data : null;
+        } catch (e) { return null; }
+    }
+
+    // ============================================================
+    // CUSTOMER TYPE USAGE
+    // ============================================================
+    function calculateCustomerTypeUsage() {
+        customerTypeUsage = {};
+        users.forEach(user => {
+            if (user && user.role === 'user' && user.customerType) {
+                customerTypeUsage[user.customerType] = (customerTypeUsage[user.customerType] || 0) + 1;
+            }
+        });
+    }
+
+    function saveCustomerTypesToLocalStorage(types) {
+        try {
+            localStorage.setItem('customerTypes_backup', JSON.stringify(types));
+            localStorage.setItem('customerTypes_timestamp', Date.now().toString());
+        } catch (e) {}
+    }
+    function loadCustomerTypesFromLocalStorage() {
+        try {
+            const saved = localStorage.getItem('customerTypes_backup');
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                if (Array.isArray(parsed) && parsed.length) {
+                    const hasCustomer = parsed.some(t => t.id === 'customer');
+                    const hasRegular = parsed.some(t => t.id === 'regular');
+                    if (!hasCustomer) parsed.unshift({ id: 'customer', name: 'Customer' });
+                    if (!hasRegular) {
+                        const i = parsed.findIndex(t => t.id === 'customer');
+                        parsed.splice(i + 1, 0, { id: 'regular', name: 'Regular' });
+                    }
+                    customerTypes = parsed;
+                    return true;
+                }
+            }
+        } catch (e) {}
+        return false;
+    }
+
+    function loadCustomerTypes() {
+        if (customerTypesListener) { try { customerTypesListener(); } catch (e) {} customerTypesListener = null; }
+        loadCustomerTypesFromLocalStorage();
+
+        try {
+            customerTypesListener = window.DB.getSetting('customerTypes')
+                .onSnapshot(
+                    { includeMetadataChanges: true },
+                    doc => {
+                        if (doc.exists) {
+                            const data = doc.data() || {};
+                            const loaded = (data.types || []).filter(t => t && t.id && t.name);
+                            if (loaded.length) {
+                                const hasCustomer = loaded.some(t => t.id === 'customer');
+                                const hasRegular = loaded.some(t => t.id === 'regular');
+                                let final = [...loaded];
+                                if (!hasCustomer) final.unshift({ id: 'customer', name: 'Customer' });
+                                if (!hasRegular) {
+                                    const i = final.findIndex(t => t.id === 'customer');
+                                    final.splice(i + 1, 0, { id: 'regular', name: 'Regular' });
+                                }
+                                const seen = new Set();
+                                final = final.filter(t => { if (seen.has(t.id)) return false; seen.add(t.id); return true; });
+                                customerTypes = final;
+                                saveCustomerTypesToLocalStorage(customerTypes);
+                                saveCache('customerTypes', customerTypes);
+                            }
+                        }
+                        calculateCustomerTypeUsage();
+                        if (usersTable && usersTable.style.display === 'table') renderUsersTable();
+                        if (customerTypesModal.classList.contains('open')) renderCustomerTypesList();
+                    },
+                    err => { console.warn('[UserSettings] customer types listener:', err.message); }
+                );
+        } catch (e) {
+            console.warn('[UserSettings] subscribe customerTypes failed:', e);
+        }
+    }
+
+    // ============================================================
+    // ROLE TABS (Restored)
+    // ============================================================
+    function renderRoleTabs() {
+        if (!roleTabsEl) return;
+        roleTabsEl.innerHTML = '';
+
+        TABS.forEach(tabDef => {
+            const count = users.filter(u => u && canSeeUser(u) && (u[currentSectionRoleKey] || '').toLowerCase() === tabDef.key).length;
+            const btn = document.createElement('button');
+            btn.className = 'tab-btn' + (activeTab === tabDef.key ? ' active' : '');
+            btn.dataset.role = tabDef.key;
+            btn.innerHTML = `<i class="fas ${tabDef.icon}"></i> ${tabDef.label} <span class="tab-count">${count}</span>`;
+
+            btn.addEventListener('click', () => {
+                activeTab = tabDef.key;
+                currentPage = 1;
+                document.querySelectorAll('.tab-btn').forEach(b => {
+                    b.classList.toggle('active', b.dataset.role === activeTab);
+                });
+                toggleCustomerTypesButton();
+                applyFilters();
+            });
+
+            roleTabsEl.appendChild(btn);
+        });
+
+        toggleCustomerTypesButton();
+    }
+
+    function toggleCustomerTypesButton() {
+        if (!customerTypesBtn) return;
+        // Show button ONLY when Customers tab is active
+        if (activeTab === 'customer') {
+            customerTypesBtn.classList.add('visible');
+        } else {
+            customerTypesBtn.classList.remove('visible');
+        }
+    }
+
+    // ============================================================
+    // FILTERS + TABLE
+    // ============================================================
+    function applyFilters() {
+        const searchTerm = (searchInput.value || '').toLowerCase().trim();
+        filteredUsers = users.filter(user => {
+            if (!user) return false;
+            if (!canSeeUser(user)) return false;
+            
+            // Filter by active tab
+            const sectionRole = (user[currentSectionRoleKey] || '').toString().toLowerCase().trim();
+            if (sectionRole !== activeTab) return false;
+
+            if (searchTerm) {
+                const nameMatch  = (user.fullName || '').toLowerCase().includes(searchTerm);
+                const emailMatch = (user.email || '').toLowerCase().includes(searchTerm);
+                const phoneMatch = (user.phone || '').toLowerCase().includes(searchTerm);
+                if (!(nameMatch || emailMatch || phoneMatch)) return false;
+            }
+            return true;
+        });
+
+        filteredUsers.sort((a, b) =>
+            (a.fullName || '').toLowerCase().localeCompare((b.fullName || '').toLowerCase())
+        );
+
+        currentPage = 1;
+        updatePagination();
+        renderUsersTable();
+        updateRecordRangeDisplay();
+    }
+
+    function updatePagination() {
+        totalPages = Math.ceil(filteredUsers.length / pageSize);
+        if (totalPages === 0) totalPages = 1;
+        if (currentPage > totalPages) currentPage = totalPages;
+    }
+
+    function updatePaginationButtons() {
+        firstPageBtn.disabled = currentPage <= 1;
+        prevPageBtn.disabled  = currentPage <= 1;
+        nextPageBtn.disabled  = currentPage >= totalPages;
+        lastPageBtn.disabled  = currentPage >= totalPages;
+    }
+
+    function updateRecordRangeDisplay() {
+        const total = filteredUsers.length;
+        if (total === 0) { pageInfoEl.textContent = 'Page 1 of 1 (0 users)'; return; }
+        const start = ((currentPage - 1) * pageSize) + 1;
+        const end = Math.min(currentPage * pageSize, total);
+        pageInfoEl.textContent = `Page ${currentPage} of ${totalPages} (${start}-${end} of ${total})`;
+    }
+
+    function renderUsersTable() {
+        usersTableBody.innerHTML = '';
+
+        if (filteredUsers.length === 0) { showEmptyState(); return; }
+
+        usersTable.style.display = 'table';
+        emptyState.style.display = 'none';
+        paginationContainer.style.display = 'flex';
+
+        const start = (currentPage - 1) * pageSize;
+        paginatedUsers = filteredUsers.slice(start, start + pageSize);
+
+        paginatedUsers.forEach(user => {
+            if (!user) return;
+            const row = document.createElement('tr');
+            const canEditThisUser = canEditUser(user);
+
+            let avatarHtml;
+            if (user.profilePicture) {
+                avatarHtml = `<div class="user-avatar"><img src="${escapeHtml(user.profilePicture)}" alt="" onerror="this.style.display='none';this.parentNode.textContent='${escapeHtml(getInitials(user.fullName))}';"></div>`;
+            } else {
+                avatarHtml = `<div class="user-avatar">${escapeHtml(getInitials(user.fullName))}</div>`;
+            }
+
+            const sectionRole = (user[currentSectionRoleKey] || '').toString().toLowerCase().trim();
+            
+            let settingHtml = '—';
+            if (sectionRole === 'customer') {
+                const typeName  = user.customerType ? getCustomerTypeName(user.customerType) : 'Not set';
+                const typeClass = user.customerType === 'regular' ? 'badge-regular' : 'badge-type';
+                settingHtml = `<span class="badge ${typeClass}"><i class="fas fa-tag"></i> ${escapeHtml(typeName)}</span>`;
+            } else if (sectionRole === 'sales manager') {
+                const sellingActive = isSellingActive(user);
+                const badgeClass = sellingActive ? 'badge-active' : 'badge-inactive';
+                const label = sellingActive ? 'Can Sell' : 'Cannot Sell';
+                settingHtml = `<span class="badge ${badgeClass}"><i class="fas fa-circle" style="font-size:0.5rem;"></i> ${label}</span>`;
+            }
+
+            const disabledAttr = canEditThisUser ? '' : 'disabled';
+            const btnTitle = canEditThisUser ? 'Open settings' : 'You cannot edit this user';
+
+            row.innerHTML = `
+                <td>
+                    <div class="user-cell">
+                        ${avatarHtml}
+                        <div class="user-info">
+                            <div class="user-name">${escapeHtml(user.fullName || 'Unknown')}</div>
+                            <div class="user-email">${escapeHtml(user.email || 'No email')}</div>
+                        </div>
+                    </div>
+                </td>
+                <td>${escapeHtml(user.phone || '—')}</td>
+                <td><span class="badge badge-type">${escapeHtml(getRoleDisplayName(sectionRole))}</span></td>
+                <td>${settingHtml}</td>
+                <td>
+                    <button class="action-btn settings" data-user-id="${escapeHtml(user.id)}" ${disabledAttr} title="${btnTitle}">
+                        <i class="fas fa-cog"></i> Settings
+                    </button>
+                </td>
+            `;
+
+            usersTableBody.appendChild(row);
+        });
+
+        if (!isViewOnly) {
+            document.querySelectorAll('.action-btn.settings').forEach(btn => {
+                btn.addEventListener('click', e => {
+                    const userId = e.currentTarget.getAttribute('data-user-id');
+                    openUserSettings(userId);
+                });
+            });
+        }
+
+        updatePaginationButtons();
+    }
+
+    function showEmptyState() {
+        usersTable.style.display = 'none';
+        emptyState.style.display = 'block';
+        paginationContainer.style.display = 'none';
+    }
+
+    // ============================================================
+    // USER SETTINGS MODAL
+    // ============================================================
+    function openUserSettings(userId) {
+        const user = users.find(u => u && u.id === userId);
+        if (!user) { showToast('User not found', 'error'); return; }
+        if (!canSeeUser(user)) { showToast('You cannot access this user', 'warning'); return; }
+
+        currentUserId = userId;
+        currentUserBeingEdited = user;
+        canEditCurrentUser = canEditUser(user);
+
+        userSettingsTitle.innerHTML = `<i class="fas fa-cog"></i> ${escapeHtml(user.fullName || 'User')} — Settings`;
+
+        const sectionRole = (user[currentSectionRoleKey] || '').toString().toLowerCase().trim();
+
+        if (sectionRole === 'customer') {
+            renderCustomerSettings(user);
+        } else if (sectionRole === 'sales manager') {
+            renderSalesManagerSettings(user);
+        } else {
+            renderNoSettings(user);
+        }
+
+        saveUserSettingsBtn.style.display = 'inline-flex';
+        saveUserSettingsBtn.disabled = !canEditCurrentUser || !canUpdate;
+        if (saveUserSettingsBtn.disabled) {
+            saveUserSettingsBtn.title = 'You do not have permission to edit this user.';
+        } else {
+            saveUserSettingsBtn.removeAttribute('title');
+        }
+
+        userSettingsModal.classList.add('open');
+    }
+
+    function renderCustomerSettings(user) {
+        const sortedTypes = [...customerTypes].sort((a, b) => {
+            if (a.id === 'customer') return -1;
+            if (b.id === 'customer') return 1;
+            if (a.id === 'regular') return -1;
+            if (b.id === 'regular') return 1;
+            return (a.name || '').localeCompare(b.name || '');
+        });
+
+        const typeOptions = sortedTypes.map(t => {
+            const selected = (user.customerType || 'customer') === t.id ? 'selected' : '';
+            return `<option value="${escapeHtml(t.id)}" ${selected}>${escapeHtml(t.name)}</option>`;
+        }).join('');
+
+        const cp = user.customPricing || {};
+        const isRegular = (user.customerType || 'customer') === 'regular';
+        const dis = canEditCurrentUser && canUpdate ? '' : 'disabled';
+
+        userSettingsBody.innerHTML = `
+            <div class="settings-section">
+                <h3><i class="fas fa-tag"></i> Customer Type</h3>
+                <div class="form-group">
+                    <label for="us-customer-type">Assigned Type</label>
+                    <select id="us-customer-type" class="form-control" ${dis}>${typeOptions}</select>
+                    <span class="form-hint">Controls which pricing this customer gets on the selling page.</span>
+                </div>
+            </div>
+
+            <div class="settings-section" id="us-pricing-section" style="display:${isRegular ? 'block' : 'none'};">
+                <h3><i class="fas fa-money-bill-wave"></i> Custom Pricing (Regular)</h3>
+                <p class="form-hint" style="margin-bottom:10px;">
+                    <i class="fas fa-info-circle"></i>
+                    Only used for <strong>Regular</strong> customers. Leave blank to use default pricing.
+                </p>
+                <div class="pricing-grid">
+                    <div class="pricing-item">
+                        <div class="pricing-label">MTN</div>
+                        <div class="pricing-input">
+                            <input type="number" id="us-price-mtn" min="0" step="0.01" value="${cp.mtn || ''}" placeholder="0" ${dis}>
+                            <span class="currency">₦</span>
+                        </div>
+                    </div>
+                    <div class="pricing-item">
+                        <div class="pricing-label">Airtel</div>
+                        <div class="pricing-input">
+                            <input type="number" id="us-price-airtel" min="0" step="0.01" value="${cp.airtel || ''}" placeholder="0" ${dis}>
+                            <span class="currency">₦</span>
+                        </div>
+                    </div>
+                    <div class="pricing-item">
+                        <div class="pricing-label">Glo</div>
+                        <div class="pricing-input">
+                            <input type="number" id="us-price-glo" min="0" step="0.01" value="${cp.glo || ''}" placeholder="0" ${dis}>
+                            <span class="currency">₦</span>
+                        </div>
+                    </div>
+                    <div class="pricing-item">
+                        <div class="pricing-label">9Mobile</div>
+                        <div class="pricing-input">
+                            <input type="number" id="us-price-9mobile" min="0" step="0.01" value="${cp['9mobile'] || ''}" placeholder="0" ${dis}>
+                            <span class="currency">₦</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+
+        const typeSelect = document.getElementById('us-customer-type');
+        const pricingSection = document.getElementById('us-pricing-section');
+        if (typeSelect && canEditCurrentUser && canUpdate) {
+            typeSelect.addEventListener('change', function () {
+                pricingSection.style.display = (this.value === 'regular') ? 'block' : 'none';
+            });
+        }
+    }
+
+    function renderSalesManagerSettings(user) {
+        const sellingActive = isSellingActive(user);
+        const dis = canEditCurrentUser && canUpdate ? '' : 'disabled';
+
+        userSettingsBody.innerHTML = `
+            <div class="settings-section">
+                <h3><i class="fas fa-toggle-on"></i> Selling Status</h3>
+                <div class="selling-toggle">
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="us-selling-status" ${sellingActive ? 'checked' : ''} ${dis}>
+                        <span class="toggle-slider"></span>
+                    </label>
+                    <span class="toggle-label" id="us-selling-label">${sellingActive ? 'Can Sell' : 'Cannot Sell'}</span>
+                </div>
+                <span class="form-hint" style="margin-top:10px;display:block;">
+                    <i class="fas fa-info-circle"></i>
+                    Controls whether this sales manager can allocate stock and process sales on the selling pages.
+                </span>
+            </div>
+        `;
+
+        const toggle = document.getElementById('us-selling-status');
+        const label  = document.getElementById('us-selling-label');
+        if (toggle && canEditCurrentUser && canUpdate) {
+            toggle.addEventListener('change', function () {
+                label.textContent = this.checked ? 'Can Sell' : 'Cannot Sell';
+            });
+        }
+    }
+
+    function renderNoSettings(user) {
+        userSettingsBody.innerHTML = `
+            <div class="no-settings-note">
+                <i class="fas fa-info-circle"></i>
+                <strong>${escapeHtml(getRoleDisplayName(user.role))}</strong> has no additional role-specific settings on this page.
+                <div style="margin-top:10px;font-size:0.82rem;">
+                    General profile (name, phone, email, status, address) is edited on the
+                    <strong>Manage Users</strong> page.
+                </div>
+            </div>
+        `;
+        saveUserSettingsBtn.style.display = 'none';
+    }
+
+    function closeUserSettings() {
+        userSettingsModal.classList.remove('open');
+        currentUserId = null;
+        currentUserBeingEdited = null;
+        canEditCurrentUser = false;
+        userSettingsBody.innerHTML = '';
+    }
+
+    // ============================================================
+    // SAVE USER SETTINGS
+    // ============================================================
+    async function saveUserSettings() {
+        if (!currentUserBeingEdited) return;
+        
+        if (!canUpdate) { showToast('You do not have update permission for this page', 'warning'); return; }
+        if (!canEditCurrentUser) { showToast('You cannot edit this user', 'warning'); return; }
+        
+        const user = currentUserBeingEdited;
+        const sectionRole = (user[currentSectionRoleKey] || '').toString().toLowerCase().trim();
+
+        if (sectionRole === 'customer') {
+            const typeSelect = document.getElementById('us-customer-type');
+            const newType = typeSelect ? typeSelect.value : (user.customerType || 'customer');
+
+            const updates = {
+                customerType: newType,
+                updatedAt: window.DB.serverTimestamp()
+            };
+
+            if (newType === 'regular') {
+                const mtn     = parseFloat(document.getElementById('us-price-mtn').value) || null;
+                const airtel  = parseFloat(document.getElementById('us-price-airtel').value) || null;
+                const glo     = parseFloat(document.getElementById('us-price-glo').value) || null;
+                const mobile9 = parseFloat(document.getElementById('us-price-9mobile').value) || null;
+                updates.customPricing = { mtn, airtel, glo, '9mobile': mobile9 };
+            } else {
+                updates.customPricing = null;
+            }
+
+            performSave(user.id, updates, 'Customer settings updated');
+
+        } else if (sectionRole === 'sales manager') {
+            const toggle = document.getElementById('us-selling-status');
+            const newStatus = toggle && toggle.checked ? 'active' : 'inactive';
+
+            if (newStatus === 'active') {
+                let attendanceSnapshot;
+                try {
+                    attendanceSnapshot = await window.DB.getAttendance()
+                        .where('userId', '==', user.uid || user.id)
+                        .where('date', '==', getTodayStr())
+                        .get({ source: 'server' });
+                } catch (error) {
+                    console.error('[UserSettings] clock-in verification failed:', error);
+                    showToast('Could not verify clock-in status. Reconnect and try again.', 'error');
+                    if (toggle) toggle.checked = isSellingActive(user);
+                    const label = document.getElementById('us-selling-label');
+                    if (label) label.textContent = isSellingActive(user) ? 'Can Sell' : 'Cannot Sell';
+                    return;
+                }
+
+                const isClockedIn = attendanceSnapshot.docs.some(doc => {
+                    const attendance = doc.data() || {};
+                    return attendance.openingStatus === 'attended' && attendance.closingStatus !== 'attended';
+                });
+                if (!isClockedIn) {
+                    showToast('This sales manager must clock in today before selling status can be activated.', 'warning');
+                    if (toggle) toggle.checked = isSellingActive(user);
+                    const label = document.getElementById('us-selling-label');
+                    if (label) label.textContent = isSellingActive(user) ? 'Can Sell' : 'Cannot Sell';
+                    return;
+                }
+            }
+
+            performSave(user.id, {
+                sellingStatus: newStatus,
+                updatedAt: window.DB.serverTimestamp()
+            }, 'Selling status updated');
+
+        } else {
+            closeUserSettings();
+        }
+    }
+
+    async function performSave(userId, updates, successMessage) {
+        saveUserSettingsBtn.disabled = true;
+        const original = saveUserSettingsBtn.innerHTML;
+        saveUserSettingsBtn.innerHTML = '<span class="action-loading"><span class="loading-spinner"></span> Saving...</span>';
+
+        try {
+            const write = window.DB.getUser(userId).update(updates);
+            const result = await offlineSafeWrite(write);
+            let msg = successMessage;
+            if (result && result.offline) msg += ' (offline · will sync)';
+            showToast(msg, result && result.offline ? 'warning' : 'success');
+            closeUserSettings();
+        } catch (err) {
+            console.error('[UserSettings] save failed:', err);
+            showToast('Save failed: ' + (err.message || err), 'error');
+        } finally {
+            saveUserSettingsBtn.innerHTML = original;
+            saveUserSettingsBtn.disabled = !canUpdate || !canEditCurrentUser;
+        }
+    }
+
+    // ============================================================
+    // CUSTOMER TYPES CRUD
+    // ============================================================
+    function renderCustomerTypesList() {
+        if (!customerTypesList) return;
+        customerTypesList.innerHTML = '';
+
+        const sorted = [...customerTypes].sort((a, b) => {
+            if (a.id === 'customer') return -1;
+            if (b.id === 'customer') return 1;
+            if (a.id === 'regular') return -1;
+            if (b.id === 'regular') return 1;
+            return (a.name || '').localeCompare(b.name || '');
+        });
+
+        sorted.forEach(type => {
+            if (!type || !type.id || !type.name) return;
+            const usage = customerTypeUsage[type.id] || 0;
+            const isDefault = type.id === 'customer' || type.id === 'regular';
+            const canRemove = !isDefault && usage === 0 && canDelete;
+
+            const item = document.createElement('div');
+            item.className = 'customer-type-item';
+
+            if (isDefault) {
+                item.innerHTML = `
+                    <input type="text" value="${escapeHtml(type.name)}" disabled>
+                    <div class="customer-type-info">
+                        <span class="usage-count">${usage} user${usage !== 1 ? 's' : ''}</span>
+                        <span class="badge badge-inactive">Default</span>
+                    </div>
+                `;
+            } else {
+                const inputDis = canUpdate ? '' : 'disabled';
+                item.innerHTML = `
+                    <input type="text" class="customer-type-input" value="${escapeHtml(type.name)}" data-type-id="${escapeHtml(type.id)}" ${inputDis}>
+                    <div class="customer-type-info">
+                        <span class="usage-count">${usage} user${usage !== 1 ? 's' : ''}</span>
+                        <button class="remove-type-btn" data-type-id="${escapeHtml(type.id)}" ${!canRemove ? 'disabled title="Cannot remove"' : ''}>
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                `;
+            }
+            customerTypesList.appendChild(item);
+        });
+
+        if (canDelete) {
+            customerTypesList.querySelectorAll('.remove-type-btn:not([disabled])').forEach(btn => {
+                btn.addEventListener('click', e => {
+                    const id = e.currentTarget.getAttribute('data-type-id');
+                    const type = customerTypes.find(t => t && t.id === id);
+                    if (type) {
+                        pendingTypeToRemove = id;
+                        removeTypeMessage.textContent = `Are you sure you want to remove "${type.name}"?`;
+                        removeTypeWarning.textContent = '';
+                        removeTypeModal.classList.add('open');
+                    }
+                });
+            });
+        }
+
+        if (canUpdate) {
+            customerTypesList.querySelectorAll('.customer-type-input').forEach(input => {
+                input.addEventListener('change', e => {
+                    const typeId = e.target.getAttribute('data-type-id');
+                    const newName = e.target.value.trim();
+                    if (!newName) return;
+
+                    const duplicate = customerTypes.find(t => t && t.name && t.name.toLowerCase() === newName.toLowerCase() && t.id !== typeId);
+                    if (duplicate) {
+                        showToast('This customer type name already exists', 'error');
+                        const orig = customerTypes.find(t => t && t.id === typeId);
+                        e.target.value = orig ? orig.name : '';
+                        return;
+                    }
+
+                    const idx = customerTypes.findIndex(t => t && t.id === typeId);
+                    if (idx !== -1) {
+                        customerTypes[idx].name = newName;
+                        saveCustomerTypesToLocalStorage(customerTypes);
+                    }
+                });
+            });
+        }
+    }
+
+    function saveCustomerTypesChanges() {
+        if (!canUpdate) { showToast('No update permission', 'warning'); return; }
+        const updatedTypes = [{ id: 'customer', name: 'Customer' }, { id: 'regular', name: 'Regular' }];
+        customerTypesList.querySelectorAll('.customer-type-input').forEach(input => {
+            const typeId = input.getAttribute('data-type-id');
+            const name = input.value.trim();
+            if (name && typeId && typeId !== 'customer' && typeId !== 'regular') {
+                updatedTypes.push({ id: typeId, name });
+            }
+        });
+
+        const seen = new Set();
+        const unique = updatedTypes.filter(t => {
+            if (seen.has(t.id)) return false;
+            seen.add(t.id);
+            return true;
+        });
+
+        pendingTypeAction = 'save';
+        pendingTypeToRemove = unique;
+        adminVerifyMessage.textContent = 'Please enter your password to save customer type changes:';
+        adminVerifyModal.classList.add('open');
+    }
+
+    async function performCustomerTypeSave(types) {
+        saveCustomerTypesBtn.disabled = true;
+        const original = saveCustomerTypesBtn.innerHTML;
+        saveCustomerTypesBtn.innerHTML = '<span class="action-loading"><span class="loading-spinner"></span> Saving...</span>';
+
+        try {
+            customerTypes = types;
+            saveCustomerTypesToLocalStorage(customerTypes);
+            saveCache('customerTypes', customerTypes);
+
+            const write = window.DB.getSetting('customerTypes').set({
+                types: types,
+                updatedAt: window.DB.serverTimestamp()
+            });
+            const result = await offlineSafeWrite(write);
+
+            renderCustomerTypesList();
+            if (usersTable && usersTable.style.display === 'table') renderUsersTable();
+
+            showToast(
+                'Customer types saved' + (result && result.offline ? ' (offline · will sync)' : ''),
+                result && result.offline ? 'warning' : 'success'
+            );
+
+            customerTypesModal.classList.remove('open');
+        } catch (err) {
+            console.error('[UserSettings] save customer types:', err);
+            showToast('Save failed: ' + (err.message || err), 'error');
+        } finally {
+            saveCustomerTypesBtn.innerHTML = original;
+            saveCustomerTypesBtn.disabled = !canUpdate;
+            pendingTypeToRemove = null;
+            pendingTypeAction = null;
+        }
+    }
+
+    // ============================================================
+    // ADMIN VERIFICATION
+    // ============================================================
+    function verifyAdminAction() {
+        const password = adminVerifyPassword.value.trim();
+        if (!password) {
+            adminVerifyError.textContent = 'Please enter your password';
+            adminVerifyError.style.display = 'block';
+            return;
+        }
+
+        verifyAdminActionBtn.disabled = true;
+        const original = verifyAdminActionBtn.innerHTML;
+        verifyAdminActionBtn.innerHTML = '<span class="action-loading"><span class="loading-spinner"></span> Verifying...</span>';
+        adminVerifyError.style.display = 'none';
+
+        const credential = firebase.auth.EmailAuthProvider.credential(currentUser.email, password);
+        currentUser.reauthenticateWithCredential(credential)
+            .then(() => {
+                adminVerifyModal.classList.remove('open');
+                adminVerifyPassword.value = '';
+
+                if (pendingTypeAction === 'save' && pendingTypeToRemove) {
+                    performCustomerTypeSave(pendingTypeToRemove);
+                } else if (pendingTypeAction === 'add' && pendingTypeToRemove) {
+                    addNewCustomerType(pendingTypeToRemove);
+                } else if (pendingTypeAction === 'remove' && pendingTypeToRemove) {
+                    removeCustomerType(pendingTypeToRemove);
+                }
+            })
+            .catch(err => {
+                console.error('[UserSettings] auth error:', err);
+                adminVerifyError.textContent = 'Incorrect password. Please try again.';
+                adminVerifyError.style.display = 'block';
+            })
+            .finally(() => {
+                verifyAdminActionBtn.innerHTML = original;
+                verifyAdminActionBtn.disabled = false;
+                pendingTypeAction = null;
+                pendingTypeToRemove = null;
+            });
+    }
+
+    async function addNewCustomerType(newType) {
+        if (!newType || !newType.id || !newType.name) return;
+        if (customerTypes.some(t => t && t.id === newType.id)) {
+            showToast('This customer type already exists', 'error');
+            return;
+        }
+        await persistCustomerTypesDirect([...customerTypes, newType], 'Customer type added');
+    }
+
+    async function removeCustomerType(typeId) {
+        await persistCustomerTypesDirect(customerTypes.filter(t => t && t.id !== typeId), 'Customer type removed');
+    }
+
+    async function persistCustomerTypesDirect(types, successMsg) {
+        try {
+            customerTypes = types;
+            saveCustomerTypesToLocalStorage(customerTypes);
+            saveCache('customerTypes', customerTypes);
+
+            const write = window.DB.getSetting('customerTypes').set({
+                types: types,
+                updatedAt: window.DB.serverTimestamp()
+            });
+            const result = await offlineSafeWrite(write);
+
+            renderCustomerTypesList();
+            if (usersTable && usersTable.style.display === 'table') renderUsersTable();
+
+            showToast(
+                successMsg + (result && result.offline ? ' (offline · will sync)' : ''),
+                result && result.offline ? 'warning' : 'success'
+            );
+        } catch (err) {
+            console.error('[UserSettings] persist customer types:', err);
+            showToast('Save failed: ' + (err.message || err), 'error');
+        }
+    }
+
+    // ============================================================
+    // REALTIME LISTENERS
+    // ============================================================
+    function setupUsersListener() {
+        loadingState.style.display = 'flex';
+        if (usersListener) { try { usersListener(); } catch (e) {} usersListener = null; }
+
+        const missing = verifyGetters();
+        if (missing) {
+            loadingState.style.display = 'none';
+            showEmptyState();
+            showToast('DB not ready — ' + missing, 'error');
+            return;
+        }
+
+        try {
+            usersListener = window.DB.getUsers()
+                .onSnapshot(
+                    { includeMetadataChanges: true },
+                    snapshot => {
+                        const fromCache = !!(snapshot.metadata && snapshot.metadata.fromCache);
+                        if (snapshot.empty && fromCache && users.length > 0) { loadingState.style.display = 'none'; return; }
+                        if (snapshot.empty && !navigator.onLine && users.length > 0) { loadingState.style.display = 'none'; return; }
+
+                        users = [];
+                        snapshot.forEach(doc => {
+                            const data = doc.data() || {};
+                            data.id = doc.id;
+                            users.push(data);
+                        });
+
+                        saveCache('users', users);
+                        calculateCustomerTypeUsage();
+                        renderRoleTabs();
+                        applyFilters();
+                        loadingState.style.display = 'none';
+
+                        if (customerTypesModal.classList.contains('open')) {
+                            renderCustomerTypesList();
+                        }
+                    },
+                    err => {
+                        console.error('[UserSettings] users listener:', err);
+                        loadingState.style.display = 'none';
+                        if (users.length === 0) showEmptyState();
+                    }
+                );
+        } catch (e) {
+            console.error('[UserSettings] subscribe failed:', e);
+            loadingState.style.display = 'none';
+            showEmptyState();
+        }
+    }
+
+    // ============================================================
+    // AUTH / INIT
+    // ============================================================
+    async function initApp() {
+        console.log('[UserSettings] Init App started');
+        const ready = await waitForReady(15000);
+        if (!ready) {
+            console.log('[UserSettings] Firebase/DB not ready');
+            initLoading.style.display = 'none';
+            showGate('blocked', 'Firebase Not Ready', 'The application could not initialize in time.', null);
+            return;
+        }
+
+        const getterError = verifyGetters();
+        if (getterError) {
+            console.log('[UserSettings] Missing getters:', getterError);
+            initLoading.style.display = 'none';
+            showGate('blocked', 'DB Not Ready', getterError, null);
+            return;
+        }
+
+        window.firebaseAuth.onAuthStateChanged(async user => {
+            if (!user) { window.location.href = 'login.html'; return; }
+            currentUser = user;
+            console.log('[UserSettings] Auth state changed. UID:', user.uid);
+
+            try {
+                const authData = JSON.parse(localStorage.getItem('authData') || '{}');
+                currentSection = authData.section || 'general';
+            } catch (e) { currentSection = 'general'; }
+            console.log('[UserSettings] currentSection:', currentSection);
+
+            currentSectionRoleKey = (currentSection || 'general').toString()
+                .replace(/\s+/g, '').replace(/[^\w]/g, '').toLowerCase() + 'role';
+
+            try {
+                let docSnap = await window.DB.getUsers().where('uid', '==', user.uid).limit(1).get();
+                if (!docSnap.empty) {
+                    currentAdminDoc = docSnap.docs[0].data() || {};
+                } else {
+                    const fallbackDoc = await window.DB.getUser(user.uid).get();
+                    if (fallbackDoc.exists) currentAdminDoc = fallbackDoc.data() || {};
+                }
+                console.log('[UserSettings] Admin doc loaded:', currentAdminDoc);
+            } catch (e) { console.warn('[UserSettings] admin doc load failed:', e); }
+
+            const roleInfo = resolveEffectiveRole(currentAdminDoc, currentSection);
+            rawRole = roleInfo.rawRole;
+            effectiveRole = roleInfo.effectiveRole;
+            console.log('[UserSettings] rawRole:', rawRole, 'effectiveRole:', effectiveRole);
+
+            await Promise.all([
+                loadMenuConfig(),
+                loadPageStatuses(),
+                loadSectionConfig()
+            ]);
+
+            if (!enforceGate()) {
+                console.log('[UserSettings] Gate blocked access');
+                return;
+            }
+            console.log('[UserSettings] Gate passed');
+
+            initLoading.style.display = 'none';
+            gateEl.style.display = 'none';
+            contentEl.style.display = 'block';
+
+            if (isViewOnly) readonlyBanner.classList.add('active');
+
+            loadCustomerTypes();
+            setupUsersListener();
+        });
+    }
+
+    // ============================================================
+    // EVENTS
+    // ============================================================
+    document.addEventListener('DOMContentLoaded', () => {
+        console.log('[UserSettings] DOM loaded, binding events');
+        searchBtn.addEventListener('click', () => { currentPage = 1; applyFilters(); });
+        searchInput.addEventListener('keyup', e => { if (e.key === 'Enter') { currentPage = 1; applyFilters(); } });
+
+        refreshBtn.addEventListener('click', () => {
+            if (!navigator.onLine) showToast('You are offline — showing cached data', 'warning');
+            setupUsersListener();
+            loadCustomerTypes();
+        });
+
+        pageSizeSelect.addEventListener('change', e => {
+            pageSize = parseInt(e.target.value) || 25;
+            currentPage = 1;
+            updatePagination();
+            renderUsersTable();
+            updateRecordRangeDisplay();
+        });
+        firstPageBtn.addEventListener('click', () => { currentPage = 1; renderUsersTable(); updatePaginationButtons(); updateRecordRangeDisplay(); });
+        prevPageBtn.addEventListener('click', () => { if (currentPage > 1) { currentPage--; renderUsersTable(); updatePaginationButtons(); updateRecordRangeDisplay(); } });
+        nextPageBtn.addEventListener('click', () => { if (currentPage < totalPages) { currentPage++; renderUsersTable(); updatePaginationButtons(); updateRecordRangeDisplay(); } });
+        lastPageBtn.addEventListener('click', () => { currentPage = totalPages; renderUsersTable(); updatePaginationButtons(); updateRecordRangeDisplay(); });
+
+        closeUserSettingsModal.addEventListener('click', closeUserSettings);
+        cancelUserSettingsBtn.addEventListener('click', closeUserSettings);
+        saveUserSettingsBtn.addEventListener('click', saveUserSettings);
+        userSettingsModal.addEventListener('click', e => { if (e.target === userSettingsModal) closeUserSettings(); });
+
+        // Customer Types Button
+        customerTypesBtn.addEventListener('click', () => {
+            renderCustomerTypesList();
+            customerTypesModal.classList.add('open');
+            if (!canAdd) addCustomerTypeBtn.disabled = true;
+            if (!canUpdate) saveCustomerTypesBtn.disabled = true;
+        });
+        closeCustomerTypesModal.addEventListener('click', () => customerTypesModal.classList.remove('open'));
+        closeCustomerTypesBottom.addEventListener('click', () => customerTypesModal.classList.remove('open'));
+        customerTypesModal.addEventListener('click', e => { if (e.target === customerTypesModal) customerTypesModal.classList.remove('open'); });
+
+        addCustomerTypeBtn.addEventListener('click', () => {
+            if (!canAdd) return;
+            newCustomerTypeInput.value = '';
+            addCustomerTypeModal.classList.add('open');
+            setTimeout(() => newCustomerTypeInput.focus(), 80);
+        });
+        closeAddTypeModal.addEventListener('click', () => addCustomerTypeModal.classList.remove('open'));
+        cancelAddTypeBtn.addEventListener('click', () => addCustomerTypeModal.classList.remove('open'));
+        addCustomerTypeModal.addEventListener('click', e => { if (e.target === addCustomerTypeModal) addCustomerTypeModal.classList.remove('open'); });
+
+        saveNewTypeBtn.addEventListener('click', () => {
+            if (!canAdd) return;
+            const name = newCustomerTypeInput.value.trim();
+            if (!name) { showToast('Please enter a customer type name', 'error'); return; }
+            if (customerTypes.some(t => t && t.name && t.name.toLowerCase() === name.toLowerCase())) {
+                showToast('This customer type name already exists', 'error');
+                return;
+            }
+            const newId = generateIdFromName(name);
+            addCustomerTypeModal.classList.remove('open');
+            pendingTypeAction = 'add';
+            pendingTypeToRemove = { id: newId, name };
+            adminVerifyMessage.textContent = 'Please enter your password to add a new customer type:';
+            adminVerifyModal.classList.add('open');
+        });
+
+        confirmRemoveTypeBtn.addEventListener('click', () => {
+            if (!canDelete) return;
+            if (!pendingTypeToRemove) return;
+            removeTypeModal.classList.remove('open');
+            pendingTypeAction = 'remove';
+            adminVerifyMessage.textContent = 'Please enter your password to remove this customer type:';
+            adminVerifyModal.classList.add('open');
+        });
+        closeRemoveTypeModal.addEventListener('click', () => { removeTypeModal.classList.remove('open'); pendingTypeToRemove = null; });
+        cancelRemoveTypeBtn.addEventListener('click', () => { removeTypeModal.classList.remove('open'); pendingTypeToRemove = null; });
+        removeTypeModal.addEventListener('click', e => { if (e.target === removeTypeModal) { removeTypeModal.classList.remove('open'); pendingTypeToRemove = null; } });
+
+        saveCustomerTypesBtn.addEventListener('click', saveCustomerTypesChanges);
+
+        closeAdminModal.addEventListener('click', () => { adminVerifyModal.classList.remove('open'); adminVerifyPassword.value = ''; adminVerifyError.style.display = 'none'; pendingTypeAction = null; pendingTypeToRemove = null; });
+        cancelAdminVerifyBtn.addEventListener('click', () => { adminVerifyModal.classList.remove('open'); adminVerifyPassword.value = ''; adminVerifyError.style.display = 'none'; pendingTypeAction = null; pendingTypeToRemove = null; });
+        verifyAdminActionBtn.addEventListener('click', verifyAdminAction);
+        adminVerifyPassword.addEventListener('keyup', e => { if (e.key === 'Enter') verifyAdminAction(); });
+
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') {
+                if (userSettingsModal.classList.contains('open')) closeUserSettings();
+                if (customerTypesModal.classList.contains('open')) customerTypesModal.classList.remove('open');
+                if (addCustomerTypeModal.classList.contains('open')) addCustomerTypeModal.classList.remove('open');
+                if (removeTypeModal.classList.contains('open')) { removeTypeModal.classList.remove('open'); pendingTypeToRemove = null; }
+                if (adminVerifyModal.classList.contains('open')) { adminVerifyModal.classList.remove('open'); pendingTypeAction = null; pendingTypeToRemove = null; }
+            }
+        });
+
+        window.addEventListener('online',  () => showToast('Back online — syncing…', 'success'));
+        window.addEventListener('offline', () => showToast('Offline — showing cached data', 'warning'));
+
+        window.addEventListener('beforeunload', () => {
+            if (usersListener) { try { usersListener(); } catch (e) {} }
+            if (customerTypesListener) { try { customerTypesListener(); } catch (e) {} }
+        });
+
+        initApp();
+    });
+})();
+</script>
+</body>
+</html>

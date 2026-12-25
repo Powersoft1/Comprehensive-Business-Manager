@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+    <title>Confirm Allocations - Chindo Communication Ventures</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .main-content { padding: 0 !important; margin: 0 !important; display: flex; flex-direction: column; min-height: 100vh; background-color: var(--bg-color); color: var(--text-color); }
+        .page-wrapper { margin: 20px auto; max-width: 1000px; padding: 0 20px; box-sizing: border-box; width: 100%; flex: 1; display: flex; flex-direction: column; }
+        .container { width: 100%; flex: 1; display: flex; flex-direction: column; }
+
+        .page-title { margin: 20px 0; color: var(--text-color); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+        .page-title h1 { display: flex; align-items: center; gap: 10px; font-size: 1.5rem; color: var(--primary); font-weight: 700; margin: 0; }
+        .page-title h1 i { background: rgba(220, 38, 38, 0.12); padding: 12px; border-radius: 50%; font-size: 1.4rem; }
+
+        .action-bar { background: var(--card-bg); border-radius: var(--radius-md); padding: 16px 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; box-shadow: var(--shadow); border: 1px solid var(--border-color); flex-wrap: wrap; flex-shrink: 0; }
+        .action-bar .info { font-weight: 600; font-size: 0.95rem; }
+        .action-bar .info span { color: var(--primary); font-size: 1.2rem; font-weight: 800; }
+
+        .btn { padding: 10px 20px; border-radius: 8px; border: none; font-weight: 700; cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s; }
+        .btn-primary { background: var(--primary); color: #fff; text-decoration: none; }
+        .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+        .btn-success { background: var(--success); color: #fff; }
+        .btn-success:hover:not(:disabled) { background: #16a34a; }
+        .btn-secondary { background: var(--bg-color); color: var(--text-color); border: 1px solid var(--border-color); }
+        .btn-secondary:hover:not(:disabled) { background: var(--border-color); }
+        .btn-sm { padding: 8px 16px; font-size: 0.85rem; border-radius: 6px; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .btn .btn-spinner { display: none; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.4); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; }
+        .btn.loading .btn-spinner { display: inline-block; }
+        .btn.loading .btn-icon { display: none; }
+        .btn.loading .btn-label { display: none; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        #requests-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            /* Enable scrolling for the cards to keep buttons visible */
+            max-height: calc(100vh - 280px);
+            overflow-y: auto;
+            padding-right: 5px; /* room for scrollbar */
+        }
+
+        .request-card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 14px 16px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; transition: opacity 0.3s ease, transform 0.3s ease; flex-shrink: 0; }
+        .request-card:hover { border-color: var(--primary); box-shadow: var(--shadow-sm); }
+        .request-card.removing { opacity: 0; transform: translateX(-30px); }
+
+        .req-image { width: 48px; height: 48px; border-radius: var(--radius-sm); background: var(--bg-color); display: flex; align-items: center; justify-content: center; overflow: hidden; border: 1px solid var(--border-color); flex-shrink: 0; }
+        .req-image img { width: 100%; height: 100%; object-fit: contain; }
+
+        .request-info { flex: 1; min-width: 200px; }
+        .request-title { font-weight: 700; font-size: 0.98rem; color: var(--text-color); margin-bottom: 4px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .request-meta { font-size: 0.78rem; color: var(--text-muted); display: flex; gap: 15px; flex-wrap: wrap; }
+        .request-meta .meta-item { display: inline-flex; align-items: center; gap: 5px; }
+        .request-meta .meta-item i { font-size: 0.72rem; opacity: 0.7; }
+
+        .network-badge { font-size: 0.62rem; font-weight: 700; padding: 2px 8px; border-radius: 30px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .mtn-badge { background: rgba(255, 204, 0, 0.18); color: #b45309; }
+        .airtel-badge { background: rgba(226, 24, 54, 0.12); color: #b91c1c; }
+        .glo-badge { background: rgba(0, 168, 89, 0.14); color: #15803d; }
+        .mobile9-badge { background: rgba(59, 1, 92, 0.14); color: #3b015c; }
+        .default-badge { background: rgba(107, 114, 128, 0.12); color: #334155; }
+
+        .request-qty { text-align: center; padding: 0 18px; border-left: 1px solid var(--border-color); border-right: 1px solid var(--border-color); flex-shrink: 0; }
+        .request-qty .val { font-size: 1.3rem; font-weight: 800; color: var(--warning); line-height: 1; }
+        .request-qty .lbl { font-size: 0.62rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; margin-top: 4px; }
+
+        .request-actions { display: flex; gap: 8px; flex-shrink: 0; }
+        .request-disabled-reason { max-width: 190px; color: var(--text-muted); font-size: .7rem; }
+
+        .empty-state { text-align: center; padding: 60px 20px; background: var(--card-bg); border-radius: var(--radius-lg); border: 1px dashed var(--border-color); }
+        .empty-state i { font-size: 3rem; color: var(--success); margin-bottom: 12px; }
+        .empty-state h3 { color: var(--text-color); margin-bottom: 6px; }
+        .empty-state p { color: var(--text-muted); font-size: 0.9rem; }
+
+        .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 60px; color: #fff; font-weight: 500; z-index: 2000; opacity: 0; transition: opacity 0.3s; }
+        .toast.show { opacity: 1; }
+        .toast.success { background: var(--success); }
+        .toast.error { background: var(--danger); }
+        .toast.warning { background: var(--warning); color: #201414; }
+
+        .confirm-modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); z-index: 3000; align-items: center; justify-content: center; padding: 16px; }
+        .confirm-modal-overlay.active { display: flex; }
+        .confirm-modal-box { background: var(--card-bg); border-radius: var(--radius-lg); max-width: 460px; width: 100%; box-shadow: var(--shadow-lg); border: 1px solid var(--border-color); overflow: hidden; animation: modalPop 0.2s ease-out; }
+        @keyframes modalPop { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .confirm-modal-header { padding: 16px 20px; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+        .confirm-modal-header .close-x { cursor: pointer; font-size: 1.2rem; opacity: 0.8; }
+        .confirm-modal-header .close-x:hover { opacity: 1; }
+        .confirm-modal-body { padding: 22px; color: var(--text-color); font-size: 0.9rem; line-height: 1.6; }
+        .confirm-modal-detail { background: var(--bg-color); border-radius: var(--radius-sm); padding: 14px; margin: 14px 0; border: 1px solid var(--border-color); display: flex; align-items: center; gap: 14px; }
+        .confirm-modal-detail .detail-image { width: 56px; height: 56px; border-radius: var(--radius-sm); background: var(--card-bg); border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; }
+        .confirm-modal-detail .detail-image img { width: 100%; height: 100%; object-fit: contain; }
+        .confirm-modal-detail .detail-info { flex: 1; }
+        .confirm-modal-detail .detail-info .d-title { font-weight: 700; font-size: 1rem; margin-bottom: 3px; }
+        .confirm-modal-detail .detail-info .d-qty { font-size: 0.85rem; color: var(--text-muted); }
+        .confirm-modal-detail .detail-info .d-qty strong { color: var(--warning); font-size: 1rem; }
+        .confirm-modal-footer { padding: 16px 20px; display: flex; gap: 10px; justify-content: flex-end; border-top: 1px solid var(--border-color); flex-wrap: wrap; }
+
+        .cs-gate { max-width: 620px; margin: 60px auto; text-align: center; background: var(--card-bg); border-radius: 20px; padding: 44px 32px; box-shadow: var(--shadow); border: 1px solid var(--border-color); color: var(--text-color); }
+        .cs-gate .cs-gate-icon { width: 96px; height: 96px; border-radius: 50%; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center; font-size: 2.4rem; color: #fff; }
+        .cs-gate h2 { margin: 0 0 8px; font-size: 1.3rem; font-weight: 800; color: var(--text-color); }
+        .cs-gate p { margin: 0 0 20px; color: var(--text-muted); font-size: .9rem; }
+        .cs-gate .cs-gate-reason { padding: 12px 16px; border-radius: 10px; background: rgba(220,38,38,.06); border-left: 4px solid #dc2626; text-align: left; font-size: .82rem; color: var(--text-color); margin-bottom: 20px; }
+
+        .cs-readonly-banner { background: linear-gradient(135deg, rgba(243,156,18,.12), rgba(217,119,6,.12)); border: 1px solid rgba(243,156,18,.3); border-left: 4px solid var(--warning); color: var(--text-color); padding: 14px 18px; border-radius: 12px; margin-bottom: 20px; display: none; align-items: center; gap: 12px; font-size: .88rem; }
+        .cs-readonly-banner.active { display: flex; }
+        .cs-readonly-banner i { color: var(--warning); font-size: 1.3rem; flex-shrink: 0; }
+
+        .cs-scope-banner { background: linear-gradient(135deg, rgba(14,165,233,.1), rgba(2,132,199,.1)); border: 1px solid rgba(14,165,233,.3); border-left: 4px solid var(--info); color: var(--text-color); padding: 14px 18px; border-radius: 12px; margin-bottom: 20px; display: flex; align-items: center; gap: 12px; font-size: .88rem; }
+        .cs-scope-banner i { color: var(--info); font-size: 1.3rem; flex-shrink: 0; }
+        .cs-cache-status { color: var(--text-muted); font-size: .75rem; margin: 0 0 10px; }
+        .cs-cache-status.online { color: var(--success); }
+        .cs-cache-status.offline { color: var(--danger); }
+
+        .confirmed-by-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 20px; font-size: 0.68rem; font-weight: 700; background: rgba(46,204,113,.12); color: var(--success); }
+        .confirmed-by-chip i { font-size: 0.62rem; }
+
+        @media (max-width: 600px) {
+            .page-wrapper { padding: 0 10px; }
+            .container { padding: 0; }
+            #requests-list { max-height: calc(100vh - 320px); }
+            
+            /* Make cards fit and stack nicely on mobile */
+            .request-card { 
+                display: grid; 
+                grid-template-columns: 48px 1fr auto; 
+                gap: 10px; 
+                padding: 12px; 
+            }
+            .req-image { width: 48px; height: 48px; grid-row: span 2; }
+            .request-info { min-width: 0; }
+            .request-qty { 
+                border: none; 
+                padding: 0; 
+                text-align: right; 
+                background: rgba(243,156,18,0.1); 
+                padding: 4px 8px; 
+                border-radius: 6px; 
+                align-self: start; 
+            }
+            .request-qty .val { font-size: 1.1rem; }
+            .request-qty .lbl { font-size: 0.55rem; }
+            .request-actions { 
+                grid-column: 1 / -1; 
+                width: 100%; 
+                margin-top: 4px; 
+                flex-direction: column;
+            }
+            .request-actions .btn { width: 100%; padding: 10px; font-size: 0.9rem; }
+            .request-disabled-reason { width: 100%; max-width: none; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container" id="app-container">
+        <main class="main-content">
+
+            <div id="cs-init-loading" class="cs-gate">
+                <div class="cs-gate-icon" style="background: linear-gradient(135deg, #dc2626, #7f1d1d);"><i class="fas fa-spinner fa-spin"></i></div>
+                <h2>Loading…</h2>
+                <p>Checking permissions and page status</p>
+            </div>
+
+            <div id="cs-gate" class="cs-gate" style="display: none;">
+                <div class="cs-gate-icon" id="cs-gate-icon"></div>
+                <h2 id="cs-gate-title"></h2>
+                <p id="cs-gate-message"></p>
+                <div class="cs-gate-reason" id="cs-gate-reason" style="display: none;"></div>
+                <a href="dashboard-menu.html" class="btn btn-primary" style="display: inline-flex; color:#fff;">
+                    <i class="fas fa-arrow-left"></i> Back to Dashboard
+                </a>
+            </div>
+
+            <div class="page-wrapper" id="cs-content" style="display: none;">
+                <div class="container">
+                    <div class="page-title">
+                        <h1><i class="fas fa-clipboard-check"></i> Confirm Allocations</h1>
+                    </div>
+
+                    <div class="cs-readonly-banner" id="cs-readonly-banner">
+                        <i class="fas fa-eye"></i>
+                        <div><strong>Read-only mode.</strong> You can view your pending allocations but cannot confirm them.</div>
+                    </div>
+
+                    <div class="cs-scope-banner" id="cs-scope-banner">
+                        <i class="fas fa-user-lock"></i>
+                        <div><strong>Your allocations only.</strong> These are stock allocations assigned to you. Tap <strong>Confirm</strong> to add each one to your stock. No other user can see or confirm these records.</div>
+                    </div>
+
+                    <div class="cs-cache-status" id="cs-cache-status">Loading allocations…</div>
+
+                    <div class="action-bar">
+                        <div class="info">You have <span id="pending-count">0</span> pending allocation(s)</div>
+                        <button class="btn btn-success" id="confirm-all-btn" disabled>
+                            <span class="btn-spinner"></span>
+                            <i class="fas fa-check-double btn-icon"></i>
+                            <span class="btn-label">Confirm All</span>
+                        </button>
+                    </div>
+
+                    <div id="requests-list"></div>
+                </div>
+            </div>
+
+            <div id="toast" class="toast"></div>
+        </main>
+    </div>
+
+    <div id="confirm-modal" class="confirm-modal-overlay">
+        <div class="confirm-modal-box">
+            <div class="confirm-modal-header">
+                <span><i class="fas fa-exclamation-triangle"></i> Confirm Allocation</span>
+                <i class="fas fa-times close-x" id="confirm-modal-close"></i>
+            </div>
+            <div class="confirm-modal-body" id="confirm-modal-body"></div>
+            <div class="confirm-modal-footer">
+                <button class="btn btn-secondary" id="confirm-modal-cancel">Cancel</button>
+                <button class="btn btn-success" id="confirm-modal-ok">
+                    <span class="btn-spinner"></span>
+                    <i class="fas fa-check btn-icon"></i>
+                    <span class="btn-label">Confirm</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+
+    <script src="js/common.js"></script>
+    <script src="js/db.js"></script>
+    <script src="js/header-sidebar.js"></script>
+    <script src="js/subscription-guard.js"></script>
+
+    <script>
+(function () {
+    'use strict';
+
+    // ============================================================
+    // SECURITY MODEL
+    // ------------------------------------------------------------
+    // EVERY user (regardless of role) can ONLY:
+    //   1. see   allocations where salesManagerId === their own uid
+    //   2. confirm allocations where salesManagerId === their own uid
+    // Enforced at the query layer AND re-verified inside the transaction.
+    // ============================================================
+    const PAGE_LINK = 'confirm-allocations.html';
+
+    let currentUser = null;
+    let currentAdminDoc = null;
+    let effectiveRole = null;
+    let currentSection = 'general';
+    let menuConfig = null;
+    let pageStatuses = null;
+    let permissions = null;
+    let isViewOnly = false;
+
+    let pendingAllocations = [];
+    let productMap = {};
+    let userMap = {};
+    let unsubscribeRequests = null;
+    let unsubscribeProducts = null;
+    let unsubscribeUsers = null;
+    let isProcessing = false;
+    let pendingConfirmRequests = null;
+    let requestDataReady = false;
+
+    const requestInFlight = new Set();
+    const locallyConfirmed = new Set();
+
+    // DOM
+    const listEl = document.getElementById('requests-list');
+    const pendingCountEl = document.getElementById('pending-count');
+    const confirmAllBtn = document.getElementById('confirm-all-btn');
+    const toast = document.getElementById('toast');
+
+    const initLoading = document.getElementById('cs-init-loading');
+    const gateEl      = document.getElementById('cs-gate');
+    const gateIcon    = document.getElementById('cs-gate-icon');
+    const gateTitle   = document.getElementById('cs-gate-title');
+    const gateMessage = document.getElementById('cs-gate-message');
+    const gateReason  = document.getElementById('cs-gate-reason');
+    const contentEl   = document.getElementById('cs-content');
+    const readonlyBanner = document.getElementById('cs-readonly-banner');
+    const cacheStatusEl = document.getElementById('cs-cache-status');
+
+    const confirmModal = document.getElementById('confirm-modal');
+    const confirmModalBody = document.getElementById('confirm-modal-body');
+    const confirmModalOk = document.getElementById('confirm-modal-ok');
+    const confirmModalCancel = document.getElementById('confirm-modal-cancel');
+    const confirmModalClose = document.getElementById('confirm-modal-close');
+
+    const networkImages = {
+        mtn: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhL5cW0gtxBm6tr7tN055e7p3I-wRY9lNP0RqftFYtXLUVaN5aB9DUrCC16gsX12WvkmwQ0v8jo9t6F6aXqEo3T2tBCAtbskp4Ij3yfFwbilkNvZV-iQ6Owv1X4AdqTeiVEyj3oO5IEI7jaAMP-bVhORhi3nBXtXTqkR8NctIB6OFUea6O0jmPV31-5tp0/s225/download.png",
+        airtel: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjZUxvrRaMMUxO_wSvsAdjJp7cn6udQ48qxU1N321GR1AN4FXZeNqkpkMrZwQ7REwG6bVESxD0O8tVr5B7Ox3fIXdhHQFL9sGsS7Xr5vuFl64XqKzRCz5pWOS3NW6wWoJBLrhQDINeXqSRSAyx6lS1K4rDZ8_I-lSrvWP0Bmk7R_rb8sMTs56kcEcXcMSw/s316/images%20(2).jpeg",
+        glo: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhDqFNSR67H2UNajSyzd7l2cPgMv2vTYdOcsHwbOgRjuAb273KdIGlMqV5BzC9Vs08-20Q4hrqaQZ-jAy6DUMBZTvmi8aL_tD-xwfnT9PDD-66tLQV1LPo02YTCW4_BSY34uVOv7TPS1FyXt8944gu8JxYMG3wu_33Fd61ynVH26EJqUNtMMEg32scGzMY/s200/images%20(3).jpeg",
+        '9mobile': "https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEg6Sc03VzmtP97MpQE1paIF_WZRZkPDSD5jmURVe9NLUr9wG0bvWkdZ3yzrX8jWESF2Q-JD0bpcN0jp4ql81RHe7YllXMB65S4g6r7Fnyi5AxUGXXRuV8aFNQaNn8yutm6fP352u49wQSw0NvKyO32_xt64s0z5VTlKXTrukrCn7aHNCQHqkHt2t3Tj0mY/s316/images%20(4).jpeg"
+    };
+
+    // ============================================================
+    // HELPERS
+    // ============================================================
+    function showToast(msg, type) {
+        type = type || 'success';
+        toast.textContent = msg;
+        toast.className = 'toast ' + type + ' show';
+        setTimeout(function () { toast.classList.remove('show'); }, 3000);
+    }
+
+    function escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str).replace(/[&<>"]/g, function (m) {
+            return m === '&' ? '&amp;' : m === '<' ? '&lt;' : m === '>' ? '&gt;' : '&quot;';
+        });
+    }
+
+    function waitForReady(timeoutMs) {
+        return new Promise(function (resolve) {
+            var start = Date.now();
+            var t = setInterval(function () {
+                if (window.firebaseAuth && window.firebaseDb && window.DB) { clearInterval(t); resolve(true); return; }
+                if (Date.now() - start > timeoutMs) { clearInterval(t); resolve(false); }
+            }, 100);
+        });
+    }
+
+    function verifyGetters() {
+        if (!window.DB) return 'window.DB is null.';
+        var required = [
+            'getStockAllocationLogs', 'getStockAllocationLog',
+            'getDailySale',
+            'getProducts',
+            'getUsers', 'getUser', 'getMenuConfig', 'getSetting',
+            'getStockMovement', 'serverTimestamp'
+        ];
+        var missing = required.filter(function (k) { return typeof window.DB[k] !== 'function'; });
+        if (missing.length) return 'Missing DB getters: ' + missing.join(', ');
+        return null;
+    }
+
+    function getNetworkBadgeClass(network) {
+        var n = (network || '').toLowerCase();
+        if (n === 'mtn') return 'mtn-badge';
+        if (n === 'airtel') return 'airtel-badge';
+        if (n === 'glo') return 'glo-badge';
+        if (n === '9mobile') return 'mobile9-badge';
+        return 'default-badge';
+    }
+
+    function getProductById(productId) {
+        return productMap[productId] || null;
+    }
+
+    function getProductImage(req) {
+        var prod = getProductById(req.productId);
+        if (prod && prod.image && prod.image.trim() !== '') return prod.image;
+        var net = ((prod && prod.network) || '').toLowerCase();
+        return networkImages[net] || 'https://via.placeholder.com/48?text=?';
+    }
+
+    function getProductNetwork(req) {
+        var prod = getProductById(req.productId);
+        return ((prod && prod.network) || '').toLowerCase();
+    }
+
+    function getUserDisplayName(uid) {
+        if (!uid) return 'Unknown';
+        if (currentUser && uid === currentUser.uid) {
+            return (currentAdminDoc && currentAdminDoc.fullName) || currentUser.email || 'You';
+        }
+        var u = userMap[uid];
+        return (u && (u.fullName || u.email)) || uid.substring(0, 8);
+    }
+
+    function getTodayStr() {
+        return new Date().toISOString().slice(0, 10);
+    }
+
+    function getRequestDate(req) {
+        var dailyDocId = String(req && req.dailyDocId || '').trim();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(dailyDocId)) return dailyDocId;
+
+        var requestDate = String(req && req.date || '').trim();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(requestDate)) return requestDate;
+
+        var timestamp = req && req.timestamp;
+        if (!timestamp) return '';
+        var date = typeof timestamp.toDate === 'function'
+            ? timestamp.toDate()
+            : typeof timestamp.seconds === 'number'
+                ? new Date(timestamp.seconds * 1000)
+                : new Date(timestamp);
+        if (isNaN(date.getTime())) return '';
+        return date.getUTCFullYear() + '-' + String(date.getUTCMonth() + 1).padStart(2, '0') + '-' +
+            String(date.getUTCDate()).padStart(2, '0');
+    }
+
+    function isRequestConfirmable(req) {
+        var requestDate = getRequestDate(req);
+        var today = getTodayStr();
+        var parsedDate = new Date(requestDate + 'T00:00:00Z');
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(requestDate) ||
+            isNaN(parsedDate.getTime()) ||
+            parsedDate.toISOString().slice(0, 10) !== requestDate) return false;
+        return requestDate === today || (requestDate < today && req && req.backdated === true);
+    }
+
+    function getActionBlockedReason(req) {
+        if (!navigator.onLine) return 'Connect to the internet to confirm allocations.';
+        if (!requestDataReady) return 'Waiting for allocations to sync with the server.';
+        if (isViewOnly) return 'Your role has view-only access.';
+        if (isProcessing) return 'A confirmation is already in progress.';
+        if (req && !isRequestConfirmable(req)) {
+            var requestDate = getRequestDate(req);
+            if (!requestDate) return 'This allocation has no valid date.';
+            if (requestDate > getTodayStr()) return 'This allocation is future-dated.';
+            return 'This past-dated allocation is not marked as backdated.';
+        }
+        return '';
+    }
+
+    function formatRequestDate(timestamp) {
+        if (!timestamp) return 'Just now';
+        var date = typeof timestamp.toDate === 'function'
+            ? timestamp.toDate()
+            : typeof timestamp.seconds === 'number'
+                ? new Date(timestamp.seconds * 1000)
+                : new Date(timestamp);
+        return isNaN(date.getTime()) ? 'Just now' : date.toLocaleString();
+    }
+
+    function resolveEffectiveRole(userDocData, section) {
+        var raw = (userDocData && userDocData.role || '').toString().toLowerCase().trim();
+        if (raw && raw !== 'user') return { rawRole: raw, effectiveRole: raw };
+        var secKey = (section || 'general').toString().replace(/\s+/g, '').replace(/[^\w]/g, '').toLowerCase() + 'role';
+        var sectionRole = (userDocData && userDocData[secKey] || '').toString().toLowerCase().trim();
+        return { rawRole: raw || 'user', effectiveRole: sectionRole || 'user' };
+    }
+
+    function expandCombinedRoles(cfg) {
+        var result = {};
+        Object.keys(cfg || {}).forEach(function (key) {
+            var value = cfg[key];
+            if (typeof key === 'string' && key.indexOf(',') !== -1) {
+                key.split(',').map(function (s) { return s.trim(); }).filter(Boolean).forEach(function (role) {
+                    result[role] = JSON.parse(JSON.stringify(value));
+                });
+            } else {
+                result[key] = value;
+            }
+        });
+        return result;
+    }
+
+    function updateCacheStatus(state, message) {
+        cacheStatusEl.className = 'cs-cache-status ' + (state || '');
+        cacheStatusEl.textContent = message;
+    }
+
+    function clearLegacyAllocationCache() {
+        try {
+            for (var i = localStorage.length - 1; i >= 0; i--) {
+                var key = localStorage.key(i);
+                if (key && key.indexOf('confirm_allocations_cache_') === 0) localStorage.removeItem(key);
+            }
+        } catch (error) {
+            console.warn('[ConfirmAlloc] Could not clear legacy page cache:', error);
+        }
+    }
+
+    async function loadCurrentAdminDoc(user) {
+        var userRef = window.DB.getUser(user.uid);
+        try {
+            var cachedDoc = await userRef.get({ source: 'cache' });
+            if (cachedDoc.exists) return cachedDoc.data() || {};
+        } catch (error) { console.warn('[ConfirmAlloc] Cached user profile unavailable:', error); }
+
+        if (navigator.onLine) {
+            try {
+                var serverDoc = await userRef.get({ source: 'server' });
+                if (serverDoc.exists) return serverDoc.data() || {};
+            } catch (error) { console.warn('[ConfirmAlloc] User profile sync unavailable:', error); }
+        }
+        return {};
+    }
+
+    async function loadMenuConfig() {
+        try {
+            var doc = await window.DB.getMenuConfig().get({ source: 'cache' });
+            if (doc.exists) {
+                menuConfig = expandCombinedRoles((doc.data() || {}).config || {});
+                return;
+            }
+        } catch (error) { console.warn('[ConfirmAlloc] Cached menu config unavailable:', error); }
+        if (navigator.onLine) {
+            try {
+                var doc = await window.DB.getMenuConfig().get({ source: 'server' });
+                menuConfig = doc.exists ? expandCombinedRoles((doc.data() || {}).config || {}) : {};
+                return;
+            } catch (error) { console.warn('[ConfirmAlloc] Menu config sync unavailable:', error); }
+        }
+        menuConfig = {};
+    }
+
+    async function loadPageStatuses() {
+        try {
+            var doc = await window.DB.getSetting('pageStatuses').get({ source: 'cache' });
+            if (doc.exists) {
+                pageStatuses = (doc.data() || {}).statuses || {};
+                return;
+            }
+        } catch (error) { console.warn('[ConfirmAlloc] Cached page status unavailable:', error); }
+        if (navigator.onLine) {
+            try {
+                var doc = await window.DB.getSetting('pageStatuses').get({ source: 'server' });
+                pageStatuses = doc.exists ? (doc.data() || {}).statuses || {} : {};
+                return;
+            } catch (error) { console.warn('[ConfirmAlloc] Page status sync unavailable:', error); }
+        }
+        pageStatuses = {};
+    }
+
+    async function refreshAccessFromServer(user) {
+        try {
+            var userDoc = await window.DB.getUser(user.uid).get({ source: 'server' });
+            if (!userDoc.exists) {
+                currentAdminDoc = {};
+                showGate('blocked', 'Profile Not Found', 'Your user profile could not be found.', null);
+                stopListeners();
+                return;
+            }
+            currentAdminDoc = userDoc.data() || {};
+            effectiveRole = resolveEffectiveRole(currentAdminDoc, currentSection).effectiveRole;
+        } catch (error) { console.warn('[ConfirmAlloc] User profile refresh unavailable:', error); }
+
+        try {
+            var menuDoc = await window.DB.getMenuConfig().get({ source: 'server' });
+            menuConfig = menuDoc.exists ? expandCombinedRoles((menuDoc.data() || {}).config || {}) : {};
+        } catch (error) { console.warn('[ConfirmAlloc] Menu config refresh unavailable:', error); }
+
+        try {
+            var statusDoc = await window.DB.getSetting('pageStatuses').get({ source: 'server' });
+            pageStatuses = statusDoc.exists ? (statusDoc.data() || {}).statuses || {} : {};
+        } catch (error) { console.warn('[ConfirmAlloc] Page status refresh unavailable:', error); }
+
+        if (!enforceGate()) {
+            stopListeners();
+            return;
+        }
+        if (isViewOnly) readonlyBanner.classList.add('active');
+        else readonlyBanner.classList.remove('active');
+        renderRequests();
+    }
+
+
+    function resolvePermissions() {
+        if (!menuConfig || !effectiveRole) return null;
+        var bottoms = menuConfig[effectiveRole] || [];
+        for (var i = 0; i < bottoms.length; i++) {
+            var tabs = bottoms[i].tabs || [];
+            for (var j = 0; j < tabs.length; j++) {
+                if (tabs[j].link === PAGE_LINK) return (tabs[j].permissions && tabs[j].permissions[effectiveRole]) || null;
+            }
+        }
+        return null;
+    }
+
+    function getPageStatus(link) {
+        return (pageStatuses && pageStatuses[link]) || 'active';
+    }
+
+    function showGate(kind, title, message, reason) {
+        if (initLoading) initLoading.style.display = 'none';
+        if (contentEl) contentEl.style.display = 'none';
+        gateEl.style.display = 'block';
+        var configs = {
+            blocked:     { bg: 'linear-gradient(135deg, #ef4444, #dc2626)', icon: 'fa-ban' },
+            inactive:    { bg: 'linear-gradient(135deg, #6b7280, #4b5563)', icon: 'fa-eye-slash' },
+            maintenance: { bg: 'linear-gradient(135deg, #f59e0b, #d97706)', icon: 'fa-tools' }
+        };
+        var cfg = configs[kind] || configs.blocked;
+        gateIcon.style.background = cfg.bg;
+        gateIcon.innerHTML = '<i class="fas ' + cfg.icon + '"></i>';
+        gateTitle.textContent = title;
+        gateMessage.textContent = message;
+        if (reason) { gateReason.style.display = 'block'; gateReason.innerHTML = reason; }
+        else gateReason.style.display = 'none';
+    }
+
+    function enforceGate() {
+        var status = getPageStatus(PAGE_LINK);
+        if (status === 'blocked') { showGate('blocked', 'Page Blocked', 'This page has been blocked by an administrator.', 'Status: <strong>Blocked</strong>'); return false; }
+        if (status === 'inactive') { showGate('inactive', 'Page Inactive', 'This page is currently inactive.', 'Status: <strong>Inactive</strong>'); return false; }
+        if (status === 'maintenance') { showGate('maintenance', 'Under Maintenance', 'This page is temporarily unavailable.', 'Status: <strong>Maintenance</strong>'); return false; }
+
+        permissions = resolvePermissions();
+        if (!permissions) { showGate('blocked', 'Not in Menu', 'This page is not part of your role\'s menu.', 'Role: <strong>' + escapeHtml(effectiveRole) + '</strong>'); return false; }
+        if (!permissions.view) { showGate('blocked', 'No View Permission', 'Your role does not have view permission for this page.', 'Role: <strong>' + escapeHtml(effectiveRole) + '</strong>'); return false; }
+
+        isViewOnly = !(permissions.update || permissions.add);
+        return true;
+    }
+
+    // ============================================================
+    // LISTENERS
+    // ============================================================
+    function listenToProducts() {
+        if (unsubscribeProducts) unsubscribeProducts();
+        unsubscribeProducts = window.DB.getProducts()
+            .limit(500)
+            .onSnapshot({ includeMetadataChanges: true }, function (snapshot) {
+                if (snapshot.empty && snapshot.metadata.fromCache && Object.keys(productMap).length) return;
+                productMap = {};
+                snapshot.forEach(function (doc) {
+                    productMap[doc.id] = Object.assign({ id: doc.id }, doc.data());
+                });
+                renderRequests();
+            }, function (err) { console.warn('[Products listener]', err); });
+    }
+
+    function listenToUsers() {
+        if (unsubscribeUsers) unsubscribeUsers();
+        unsubscribeUsers = window.DB.getUsers()
+            .limit(1000)
+            .onSnapshot({ includeMetadataChanges: true }, function (snapshot) {
+                if (snapshot.empty && snapshot.metadata.fromCache && Object.keys(userMap).length) return;
+                userMap = {};
+                snapshot.forEach(function (doc) {
+                    var d = doc.data() || {};
+                    userMap[doc.id] = {
+                        fullName: d.fullName || '',
+                        email: d.email || '',
+                        role: d.role || ''
+                    };
+                });
+                renderRequests();
+            }, function (err) { console.warn('[Users listener]', err); });
+    }
+
+    function listenToRequests() {
+        if (unsubscribeRequests) unsubscribeRequests();
+        if (!currentUser) return;
+
+        unsubscribeRequests = window.DB.getStockAllocationLogs()
+            .where('salesManagerId', '==', currentUser.uid)
+            .where('status', '==', 'pending')
+            .orderBy('timestamp', 'asc')
+            .onSnapshot({ includeMetadataChanges: true }, function (snapshot) {
+                var fromCache = !!(snapshot.metadata && snapshot.metadata.fromCache);
+                if (snapshot.empty && fromCache && pendingAllocations.length && !navigator.onLine) {
+                    requestDataReady = false;
+                    updateCacheStatus('offline', 'Offline · showing available allocations');
+                    renderRequests();
+                    return;
+                }
+                pendingAllocations = [];
+                snapshot.forEach(function (doc) {
+                    var data = doc.data() || {};
+                    if (data.salesManagerId !== currentUser.uid) return;
+                    if (locallyConfirmed.has(doc.id)) return;
+                    pendingAllocations.push(Object.assign({ id: doc.id }, data));
+                });
+                var presentIds = new Set(snapshot.docs.map(function (d) { return d.id; }));
+                locallyConfirmed.forEach(function (id) { if (!presentIds.has(id)) locallyConfirmed.delete(id); });
+                requestDataReady = !navigator.onLine || !fromCache;
+                updateCacheStatus(fromCache ? (navigator.onLine ? 'online' : 'offline') : 'online',
+                    fromCache
+                        ? (navigator.onLine ? 'Waiting for server sync' : 'Offline · showing available allocations')
+                        : 'Online · allocations synced');
+                renderRequests();
+            }, function (err) {
+                console.error('[Requests listener]', err);
+                requestDataReady = false;
+                updateCacheStatus(navigator.onLine ? 'online' : 'offline', navigator.onLine
+                    ? 'Connection issue · waiting for allocation data'
+                    : 'Offline · allocation data unavailable');
+                renderRequests();
+                showToast('Query failed — check Firestore index. ' + err.message, 'error');
+            });
+    }
+
+    function stopListeners() {
+        [unsubscribeRequests, unsubscribeProducts, unsubscribeUsers].forEach(function (unsubscribe) {
+            if (!unsubscribe) return;
+            try { unsubscribe(); } catch (error) { console.warn('[ConfirmAlloc] Listener cleanup failed:', error); }
+        });
+        unsubscribeRequests = null;
+        unsubscribeProducts = null;
+        unsubscribeUsers = null;
+    }
+
+    // ============================================================
+    // RENDER
+    // ============================================================
+    function renderRequests() {
+        if (pendingAllocations.length === 0) {
+            listEl.innerHTML = '<div class="empty-state"><i class="fas fa-check-circle"></i><h3>All caught up!</h3><p>You have no pending allocations.</p></div>';
+            pendingCountEl.textContent = '0';
+            confirmAllBtn.disabled = true;
+            confirmAllBtn.title = '';
+            confirmAllBtn.classList.remove('loading');
+            return;
+        }
+
+        pendingCountEl.textContent = pendingAllocations.length;
+        var canConfirm = navigator.onLine && requestDataReady && !isViewOnly && !isProcessing;
+        var hasUnconfirmableRequests = pendingAllocations.some(function (req) { return !isRequestConfirmable(req); });
+        confirmAllBtn.disabled = !canConfirm || hasUnconfirmableRequests;
+        var firstUnconfirmable = hasUnconfirmableRequests
+            ? pendingAllocations.find(function (req) { return !isRequestConfirmable(req); })
+            : null;
+        confirmAllBtn.title = getActionBlockedReason(!canConfirm ? null : firstUnconfirmable);
+
+        var canInteract = canConfirm;
+
+        listEl.innerHTML = pendingAllocations.map(function (req) {
+            var prod = getProductById(req.productId);
+            var dateStr = formatRequestDate(req.timestamp);
+            var net = getProductNetwork(req);
+            var netLabel = net ? net.charAt(0).toUpperCase() + net.slice(1) : 'General';
+            var productName = (prod && prod.name) || req.productName || 'Unknown';
+            var inFlight = requestInFlight.has(req.id);
+            var isConfirmable = isRequestConfirmable(req);
+            var blockedReason = getActionBlockedReason(req);
+            var allocatorName = req.managerName || getUserDisplayName(req.manager) || 'Manager';
+
+            return '' +
+                '<div class="request-card" data-req-id="' + escapeHtml(req.id) + '">' +
+                    '<div class="req-image"><img src="' + escapeHtml(getProductImage(req)) + '" onerror="this.src=\'https://via.placeholder.com/48?text=?\'"></div>' +
+                    '<div class="request-info">' +
+                        '<div class="request-title">' +
+                            escapeHtml(productName) + ' <span class="network-badge ' + getNetworkBadgeClass(net) + '">' + escapeHtml(netLabel) + '</span>' +
+                        '</div>' +
+                        '<div class="request-meta">' +
+                            '<span class="meta-item"><i class="fas fa-clock"></i> ' + dateStr + '</span>' +
+                            '<span class="meta-item"><i class="fas fa-user-shield"></i> By: ' + escapeHtml(allocatorName) + '</span>' +
+                            '<span class="meta-item"><i class="fas fa-box"></i> ' + req.previousSellerStock + ' → ' + req.newSellerStock + '</span>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="request-qty">' +
+                        '<div class="val">+' + req.quantityAllocated + '</div>' +
+                        '<div class="lbl">To Add</div>' +
+                    '</div>' +
+                    '<div class="request-actions">' +
+                        (blockedReason ? '<span class="request-disabled-reason">' + escapeHtml(blockedReason) + '</span>' : '') +
+                        '<button class="btn btn-sm btn-success confirm-single-btn ' + (inFlight ? 'loading' : '') + '" data-id="' + escapeHtml(req.id) + '" ' +
+                            ((!canInteract || inFlight || !isConfirmable) ? 'disabled' : '') +
+                            (blockedReason ? ' title="' + escapeHtml(blockedReason) + '"' : '') + '>' +
+                            '<span class="btn-spinner"></span>' +
+                            '<i class="fas fa-check btn-icon"></i>' +
+                            '<span class="btn-label">' + (inFlight ? 'Confirming…' : 'Confirm') + '</span>' +
+                        '</button>' +
+                    '</div>' +
+                '</div>';
+        }).join('');
+
+        if (!isViewOnly) {
+            listEl.querySelectorAll('.confirm-single-btn').forEach(function (btn) {
+                btn.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    var id = e.currentTarget.dataset.id;
+                    if (requestInFlight.has(id) || isProcessing) return;
+                    var req = pendingAllocations.find(function (r) { return r.id === id; });
+                    if (req) openConfirmModal([req]);
+                });
+            });
+        }
+    }
+
+    function removeCardFromList(requestId) {
+        var card = listEl.querySelector('.request-card[data-req-id="' + requestId.replace(/"/g, '\\"') + '"]');
+        if (card) {
+            card.classList.add('removing');
+            setTimeout(function () {
+                card.remove();
+                if (!listEl.querySelector('.request-card')) {
+                    listEl.innerHTML = '<div class="empty-state"><i class="fas fa-check-circle"></i><h3>All caught up!</h3><p>You have no pending allocations.</p></div>';
+                    pendingCountEl.textContent = '0';
+                    confirmAllBtn.disabled = true;
+                } else {
+                    pendingCountEl.textContent = String(listEl.querySelectorAll('.request-card').length);
+                }
+            }, 320);
+        }
+    }
+
+    // ============================================================
+    // CONFIRM MODAL
+    // ============================================================
+    function openConfirmModal(reqs) {
+        if (!reqs || reqs.length === 0 || isViewOnly) return;
+        if (!navigator.onLine || !requestDataReady) {
+            showToast('Connect to the internet and wait for allocations to sync before confirming.', 'warning');
+            return;
+        }
+
+        var ownReqs = reqs.filter(function (r) { return r.salesManagerId === currentUser.uid; });
+        if (ownReqs.length === 0) {
+            showToast('You can only confirm your own allocations', 'error');
+            return;
+        }
+        if (ownReqs.length !== reqs.length) {
+            showToast('Some allocations were not yours and were skipped', 'warning');
+        }
+        if (ownReqs.some(function (req) { return !isRequestConfirmable(req); })) {
+            showToast('Future-dated or unauthorized backdated allocations cannot be confirmed.', 'warning');
+            return;
+        }
+
+        pendingConfirmRequests = ownReqs;
+        var isBulk = ownReqs.length > 1;
+        var totalQty = ownReqs.reduce(function (sum, r) { return sum + (r.quantityAllocated || 0); }, 0);
+
+        var confirmerName = (currentAdminDoc && currentAdminDoc.fullName) || currentUser.email || 'You';
+
+        var bodyHTML =
+            '<p>Are you sure you want to confirm ' + (isBulk ? 'these <strong>' + ownReqs.length + '</strong> allocations' : 'this allocation') + '? <br><small style="color:var(--text-muted)">The quantity will be added to your stock balance immediately.</small></p>' +
+            '<div style="display:flex;align-items:center;gap:8px;padding:10px 12px;background:rgba(46,204,113,.06);border:1px solid rgba(46,204,113,.2);border-radius:8px;margin-bottom:14px;">' +
+                '<span class="confirmed-by-chip"><i class="fas fa-check-circle"></i> Confirmed By</span>' +
+                '<strong style="color:var(--text-color);font-size:0.9rem;">' + escapeHtml(confirmerName) + '</strong>' +
+            '</div>';
+
+        if (isBulk) {
+            bodyHTML += '<div style="max-height: 220px; overflow-y: auto; margin: 12px 0; padding-right: 6px;">';
+            ownReqs.forEach(function (r) {
+                var prod = getProductById(r.productId);
+                var productName = (prod && prod.name) || r.productName || 'Unknown';
+                bodyHTML +=
+                    '<div class="confirm-modal-detail">' +
+                        '<div class="detail-image"><img src="' + escapeHtml(getProductImage(r)) + '"></div>' +
+                        '<div class="detail-info">' +
+                            '<div class="d-title">' + escapeHtml(productName) + '</div>' +
+                            '<div class="d-qty"><strong>+' + r.quantityAllocated + '</strong></div>' +
+                        '</div>' +
+                    '</div>';
+            });
+            bodyHTML += '</div>';
+            bodyHTML += '<div style="text-align: right; font-weight: 700; font-size: 1rem; padding-top: 8px; border-top: 1px solid var(--border-color);">Total: <span style="color: var(--warning);">+' + totalQty + '</span> units</div>';
+        } else {
+            var r = ownReqs[0];
+            var prod = getProductById(r.productId);
+            var productName = (prod && prod.name) || r.productName || 'Unknown';
+            bodyHTML +=
+                '<div class="confirm-modal-detail">' +
+                    '<div class="detail-image"><img src="' + escapeHtml(getProductImage(r)) + '"></div>' +
+                    '<div class="detail-info">' +
+                        '<div class="d-title">' + escapeHtml(productName) + '</div>' +
+                        '<div class="d-qty"><strong>+' + r.quantityAllocated + '</strong></div>' +
+                    '</div>' +
+                '</div>';
+        }
+
+        confirmModalBody.innerHTML = bodyHTML;
+        confirmModalOk.classList.remove('loading');
+        confirmModalOk.disabled = false;
+        confirmModal.classList.add('active');
+    }
+
+    function closeConfirmModal() {
+        confirmModal.classList.remove('active');
+        confirmModalOk.classList.remove('loading');
+        confirmModalOk.disabled = false;
+        pendingConfirmRequests = null;
+    }
+
+    // ============================================================
+    // EXECUTE CONFIRM
+    // ------------------------------------------------------------
+    // Firestore transactions require ALL reads before ALL writes.
+    //   PHASE 1: every log doc + every daily doc (reads)
+    //   PHASE 2: update logs, movements, and daily docs (writes)
+    // ============================================================
+    async function executeConfirm(reqs) {
+    if (isProcessing || !reqs || reqs.length === 0 || isViewOnly) return;
+    if (!navigator.onLine || !requestDataReady) {
+        showToast('Connect to the internet and wait for allocations to sync before confirming.', 'warning');
+        return;
+    }
+
+    var ownReqs = reqs.filter(function (r) { return r.salesManagerId === currentUser.uid; });
+    if (ownReqs.length === 0) {
+        showToast('You can only confirm your own allocations', 'error');
+        return;
+    }
+    if (ownReqs.some(function (req) { return !isRequestConfirmable(req); })) {
+        showToast('Future-dated or unauthorized backdated allocations cannot be confirmed.', 'warning');
+        return;
+    }
+
+    isProcessing = true;
+    ownReqs.forEach(function (r) { requestInFlight.add(r.id); });
+    renderRequests();
+    if (!confirmAllBtn.classList.contains('loading')) {
+        confirmAllBtn.classList.add('loading');
+        confirmAllBtn.disabled = true;
+    }
+
+    try {
+        // Group by date so one dailyDoc read/write per date
+        var groups = {};
+        ownReqs.forEach(function (req) {
+            var date = getRequestDate(req);
+            if (!date) throw new Error('Could not determine allocation request date');
+            if (!groups[date]) groups[date] = { date: date, reqs: [] };
+            groups[date].reqs.push(req);
+        });
+
+        var confirmerName = (currentAdminDoc && currentAdminDoc.fullName) || currentUser.email || '';
+        var confirmerUid = currentUser.uid;
+
+        console.log('[ConfirmAlloc] Starting transaction for', ownReqs.length, 'allocation(s). Confirmer:', confirmerName);
+
+        await window.DB._firestore.runTransaction(async function (tx) {
+            // ==========================================================
+            // PHASE 1: ALL READS
+            // ==========================================================
+            // 1a. Read every allocation log
+            var logSnaps = [];
+            for (var i = 0; i < ownReqs.length; i++) {
+                var r = ownReqs[i];
+                var ref = window.DB.getStockAllocationLog(r.id);
+                var snap = await tx.get(ref);
+                logSnaps.push({ req: r, ref: ref, snap: snap });
+            }
+
+            // 1b. Read every daily doc (one per distinct date)
+            var dailySnaps = {};
+            for (var date in groups) {
+                var dailyRef = window.DB.getDailySale(date);
+                dailySnaps[date] = { ref: dailyRef, snap: await tx.get(dailyRef) };
+            }
+
+            // 1c. Read every linked stock movement (if the log has movementId)
+            //     Skip missing movementId — legacy records won't have it.
+            var movementSnaps = [];
+            for (var m = 0; m < logSnaps.length; m++) {
+                var entry = logSnaps[m];
+                var logData = entry.snap.exists ? (entry.snap.data() || {}) : null;
+                var movementId = logData && logData.movementId;
+                if (!movementId) continue;
+                var mvRef = window.DB.getStockMovement(movementId);
+                var mvSnap = await tx.get(mvRef);
+                movementSnaps.push({ ref: mvRef, snap: mvSnap, logReq: entry.req, logSnap: entry.snap });
+            }
+
+            // ---------- VALIDATE (still in read phase) ----------
+            for (var j = 0; j < logSnaps.length; j++) {
+                var e = logSnaps[j];
+                var data = e.snap.exists ? (e.snap.data() || {}) : null;
+                if (!data) throw new Error('Allocation record no longer exists');
+                if (data.salesManagerId !== confirmerUid) throw new Error('Allocation does not belong to you');
+                if (data.status !== 'pending') throw new Error('Allocation already processed');
+                if (!isRequestConfirmable(data)) throw new Error('Future-dated or unauthorized backdated allocation.');
+            }
+
+            // ==========================================================
+            // PHASE 2: ALL WRITES
+            // ==========================================================
+            // 2a. Mark each log completed + record confirmer
+            for (var k = 0; k < logSnaps.length; k++) {
+                var le = logSnaps[k];
+                tx.update(le.ref, {
+                    status: 'completed',
+                    confirmedAt: window.DB.serverTimestamp(),
+                    confirmedBy: confirmerUid,
+                    confirmedByName: confirmerName
+                });
+            }
+
+            // 2b. Mark each linked stock movement with the confirmer too
+            for (var n = 0; n < movementSnaps.length; n++) {
+                var mv = movementSnaps[n];
+                if (!mv.snap.exists) continue; // movement deleted — skip silently
+                tx.update(mv.ref, {
+                    status: 'completed',
+                    confirmedAt: window.DB.serverTimestamp(),
+                    confirmedBy: confirmerUid,
+                    confirmedByName: confirmerName
+                });
+            }
+
+            // 2c. Update each daily doc (seller balance)
+            for (var d in groups) {
+                var group = groups[d];
+                var dRef = dailySnaps[d].ref;
+                var dSnap = dailySnaps[d].snap;
+
+                var dailyData = dSnap.exists ? (dSnap.data() || {}) : { date: d, allocations: {} };
+                var allocations = JSON.parse(JSON.stringify(dailyData.allocations || {}));
+                if (!allocations[confirmerUid]) allocations[confirmerUid] = { products: {} };
+                if (!allocations[confirmerUid].products) allocations[confirmerUid].products = {};
+                var p = allocations[confirmerUid].products;
+
+                group.reqs.forEach(function (req) {
+                    var inKey      = req.productId + 'IN';
+                    var outKey     = req.productId + 'OUT';
+                    var balanceKey = req.productId + 'Balance';
+
+                    var currentIN = p[inKey] || 0;
+                    var newIN = currentIN + req.quantityAllocated;
+                    p[inKey] = newIN;
+
+                    if (p[outKey] === undefined) p[outKey] = 0;
+                    var currentOUT = p[outKey] || 0;
+                    p[balanceKey] = newIN - currentOUT;
+                });
+
+                allocations[confirmerUid].updatedAt = new Date().toISOString();
+
+                tx.set(dRef, {
+                    date: d,
+                    allocations: allocations,
+                    lastUpdated: window.DB.serverTimestamp()
+                }, { merge: true });
+            }
+
+        });
+
+        console.log('[ConfirmAlloc] Transaction committed successfully');
+
+        // ---------- SUCCESS ----------
+        ownReqs.forEach(function (r) {
+            locallyConfirmed.add(r.id);
+            requestInFlight.delete(r.id);
+            removeCardFromList(r.id);
+        });
+        pendingAllocations = pendingAllocations.filter(function (p) { return !locallyConfirmed.has(p.id); });
+
+        showToast(
+            ownReqs.length === 1
+                ? 'Allocation confirmed — stock added to your balance'
+                : ownReqs.length + ' allocations confirmed — stock added to your balance',
+            'success'
+        );
+    } catch (err) {
+        console.error('[ConfirmAlloc] transaction failed:', err);
+        ownReqs.forEach(function (r) { requestInFlight.delete(r.id); });
+        showToast('Failed to confirm: ' + (err.message || err), 'error');
+    } finally {
+        isProcessing = false;
+        confirmAllBtn.classList.remove('loading');
+        renderRequests();
+    }
+}
+
+    // ============================================================
+    // MODAL EVENTS
+    // ============================================================
+    confirmModalOk.addEventListener('click', function () {
+        var reqs = pendingConfirmRequests;
+        if (!reqs || reqs.length === 0) return;
+        if (confirmModalOk.classList.contains('loading')) return;
+
+        confirmModalOk.classList.add('loading');
+        confirmModalOk.disabled = true;
+
+        var captured = reqs;
+        setTimeout(function () {
+            closeConfirmModal();
+            executeConfirm(captured).catch(function (err) {
+                console.error('[ConfirmAlloc] Unhandled:', err);
+            });
+        }, 220);
+    });
+
+    confirmModalCancel.addEventListener('click', closeConfirmModal);
+    confirmModalClose.addEventListener('click', closeConfirmModal);
+    confirmModal.addEventListener('click', function (e) { if (e.target === confirmModal) closeConfirmModal(); });
+
+    confirmAllBtn.addEventListener('click', function () {
+        if (pendingAllocations.length > 0 && !isViewOnly && !isProcessing) {
+            openConfirmModal(pendingAllocations.slice());
+        }
+    });
+
+    // ============================================================
+    // INIT
+    // ============================================================
+    async function init() {
+        initLoading.style.display = 'block';
+        gateEl.style.display = 'none';
+        contentEl.style.display = 'none';
+        clearLegacyAllocationCache();
+
+        var ready = await waitForReady(15000);
+        if (!ready) { showGate('blocked', 'Firebase Not Ready', 'The application could not initialize in time.', null); return; }
+
+        var getterError = verifyGetters();
+        if (getterError) { showGate('blocked', 'DB Not Ready', getterError, null); return; }
+
+        window.firebaseAuth.onAuthStateChanged(async function (user) {
+            if (!user) { window.location.href = 'login.html'; return; }
+            currentUser = user;
+
+            try {
+                var authData = JSON.parse(localStorage.getItem('authData') || '{}');
+                currentSection = authData.section || 'general';
+            } catch (e) { currentSection = 'general'; }
+
+            currentAdminDoc = await loadCurrentAdminDoc(user);
+
+            var roleInfo = resolveEffectiveRole(currentAdminDoc, currentSection);
+            effectiveRole = roleInfo.effectiveRole;
+
+            await Promise.all([loadMenuConfig(), loadPageStatuses()]);
+
+            if (!enforceGate()) return;
+
+            initLoading.style.display = 'none';
+            gateEl.style.display = 'none';
+            contentEl.style.display = 'block';
+
+            if (isViewOnly) readonlyBanner.classList.add('active');
+            updateCacheStatus(navigator.onLine ? 'online' : 'offline', navigator.onLine
+                ? 'Online · syncing allocations'
+                : 'Offline · waiting for allocation data');
+            renderRequests();
+
+            listenToProducts();
+            listenToUsers();
+            listenToRequests();
+            if (navigator.onLine) refreshAccessFromServer(user);
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+
+    window.addEventListener('online', function () {
+        requestDataReady = false;
+        updateCacheStatus('online', 'Back online · syncing allocations');
+        renderRequests();
+        if (currentUser) {
+            listenToRequests();
+            refreshAccessFromServer(currentUser);
+        }
+    });
+
+    window.addEventListener('offline', function () {
+        requestDataReady = false;
+        updateCacheStatus('offline', 'Offline · waiting for allocation data');
+        renderRequests();
+    });
+
+    window.addEventListener('beforeunload', function () {
+        stopListeners();
+    });
+})();
+</script>
+</body>
+</html>

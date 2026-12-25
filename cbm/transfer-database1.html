@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transfer Section Database</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        body.app-container { position: relative; width: 100%; height: auto; min-height: 100vh; overflow-x: hidden; overflow-y: auto; }
+        .td1-wrap { max-width: 1100px; margin: 0 auto; padding: 20px; }
+        .td1-header, .td1-card, .td1-progress {
+            background: var(--card-bg); border: 1px solid var(--border-color);
+            border-radius: 14px; box-shadow: var(--shadow);
+        }
+        .td1-header { padding: 20px 24px; margin-bottom: 18px; }
+        .td1-header h1 { margin: 0 0 6px; font-size: 1.25rem; color: var(--text-color); }
+        .td1-header p { margin: 0; color: var(--text-muted); font-size: .86rem; }
+        .td1-scope { margin-top: 12px; font: 12px Consolas, monospace; word-break: break-all; color: var(--primary); }
+        .td1-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .td1-card { overflow: hidden; }
+        .td1-card h2 { margin: 0; padding: 16px 20px; border-bottom: 1px solid var(--border-color); font-size: 1rem; color: var(--text-color); }
+        .td1-card-body { display: flex; flex-direction: column; gap: 14px; padding: 20px; }
+        .td1-card-body p { margin: 0; color: var(--text-muted); font-size: .84rem; line-height: 1.55; }
+        .td1-input { width: 100%; padding: 9px 10px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--input-bg); color: var(--text-color); }
+        .td1-btn { width: 100%; padding: 11px 16px; border: 0; border-radius: 9px; color: #fff; font-weight: 700; cursor: pointer; }
+        .td1-btn.export { background: linear-gradient(135deg, #dc2626, #7f1d1d); }
+        .td1-btn.import { background: linear-gradient(135deg, #22c55e, #15803d); }
+        .td1-btn:disabled { opacity: .55; cursor: not-allowed; }
+        .td1-hint { font-size: .76rem; color: var(--text-muted); line-height: 1.5; }
+        .td1-progress { display: none; margin-top: 18px; padding: 18px; }
+        .td1-progress.active { display: block; }
+        .td1-progress h2 { margin: 0 0 12px; font-size: .98rem; }
+        .td1-bar { height: 9px; background: var(--border-color); border-radius: 8px; overflow: hidden; }
+        .td1-bar > div { height: 100%; width: 0; background: linear-gradient(90deg, #dc2626, #22c55e); transition: width .2s ease; }
+        .td1-status { display: flex; justify-content: space-between; gap: 12px; margin: 8px 0 12px; font-size: .78rem; color: var(--text-muted); }
+        .td1-log { max-height: 260px; overflow: auto; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 8px; background: var(--bg-color); font: 12px/1.65 Consolas, monospace; }
+        .td1-log div { overflow-wrap: anywhere; }
+        .td1-log .ok { color: #16a34a; }
+        .td1-log .err { color: #dc2626; }
+        .td1-log .warn { color: #d97706; }
+        .td1-gate { display: none; max-width: 650px; margin: 60px auto; padding: 28px; text-align: center; border: 1px solid var(--border-color); border-radius: 14px; background: var(--card-bg); }
+        .td1-gate h2 { margin-top: 0; }
+        @media (max-width: 760px) {
+            .td1-wrap { padding: 12px; }
+            .td1-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body class="app-container">
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+    <script src="js/configs.js"></script>
+    <script src="js/db-paths.js"></script>
+    <script src="js/common.js"></script>
+    <script src="js/db.js"></script>
+
+    <main class="main-content td1-wrap">
+        <section id="td1-gate" class="td1-gate">
+            <h2 id="td1-gate-title">Checking access…</h2>
+            <p id="td1-gate-message"></p>
+        </section>
+
+        <div id="td1-content" style="display:none;">
+            <header class="td1-header">
+                <h1><i class="fas fa-right-left"></i> Transfer Section Database</h1>
+                <p>Export or import every document beneath the selected section's <code>database1</code> collection, traversing subcollections declared in <code>db-paths.js</code>.</p>
+                <div class="td1-scope" id="td1-scope">Loading database scope…</div>
+            </header>
+
+            <div class="td1-grid">
+                <section class="td1-card">
+                    <h2><i class="fas fa-file-export"></i> Export database1</h2>
+                    <div class="td1-card-body">
+                        <p>Reads all documents from the registered database1 wrappers and nested collections, including nested document fields and Firestore value types.</p>
+                        <label class="td1-hint"><input type="checkbox" id="td1-pretty" checked> Format JSON for readability</label>
+                        <button class="td1-btn export" id="td1-export" disabled><i class="fas fa-download"></i> Export complete database1 JSON</button>
+                    </div>
+                </section>
+
+                <section class="td1-card">
+                    <h2><i class="fas fa-file-import"></i> Import database1</h2>
+                    <div class="td1-card-body">
+                        <p>Imports documents from a database1 export into the currently selected section. Imports never delete documents that are absent from the file.</p>
+                        <input class="td1-input" type="file" id="td1-file" accept=".json,application/json">
+                        <label class="td1-hint" for="td1-mode">How to write each imported document</label>
+                        <select class="td1-input" id="td1-mode">
+                            <option value="merge">Merge fields (preserve fields not in the file)</option>
+                            <option value="overwrite">Replace document fields (leave subcollections intact)</option>
+                        </select>
+                        <button class="td1-btn import" id="td1-import" disabled><i class="fas fa-upload"></i> Import database1 JSON</button>
+                        <div class="td1-hint">Large imports are committed in batches. If a batch fails, the log reports how many earlier documents were already committed.</div>
+                    </div>
+                </section>
+            </div>
+
+            <section class="td1-progress" id="td1-progress">
+                <h2 id="td1-progress-title">Progress</h2>
+                <div class="td1-bar"><div id="td1-progress-fill"></div></div>
+                <div class="td1-status"><span id="td1-progress-status">Ready</span><span id="td1-progress-percent">0%</span></div>
+                <div class="td1-log" id="td1-log"></div>
+            </section>
+        </div>
+    </main>
+
+    <script>
+    (function () {
+        'use strict';
+
+        var ADMIN_ROLES = ['admin', 'project manager', 'ceo', 'general manager'];
+        var el = function (id) { return document.getElementById(id); };
+        var gate = el('td1-gate');
+        var gateTitle = el('td1-gate-title');
+        var gateMessage = el('td1-gate-message');
+        var content = el('td1-content');
+        var exportButton = el('td1-export');
+        var importButton = el('td1-import');
+        var fileInput = el('td1-file');
+        var progress = el('td1-progress');
+        var progressTitle = el('td1-progress-title');
+        var progressFill = el('td1-progress-fill');
+        var progressStatus = el('td1-progress-status');
+        var progressPercent = el('td1-progress-percent');
+        var logEl = el('td1-log');
+        var database1Ref = null;
+        var busy = false;
+
+        function escapeHtml(value) {
+            return String(value == null ? '' : value)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        function showGate(title, message) {
+            gate.style.display = 'block';
+            content.style.display = 'none';
+            gateTitle.textContent = title;
+            gateMessage.textContent = message;
+        }
+
+        function normalizeRole(role) {
+            return String(role || '').trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ');
+        }
+
+        function sectionRoleKey(section) {
+            return String(section || 'general').replace(/\s+/g, '').replace(/[^\w]/g, '').toLowerCase() + 'role';
+        }
+
+        function resolveRole(profile, section) {
+            var role = normalizeRole(profile && profile.role);
+            if (role && role !== 'user') return role;
+            return normalizeRole(profile && (profile[sectionRoleKey(section)] || profile.sectionRole));
+        }
+
+        function waitForReady() {
+            return new Promise(function (resolve, reject) {
+                var started = Date.now();
+                var timer = setInterval(function () {
+                    if (window.DB && window.firebaseAuth && window.firebaseDb) {
+                        clearInterval(timer);
+                        resolve();
+                    } else if (Date.now() - started > 15000) {
+                        clearInterval(timer);
+                        reject(new Error('Firebase did not initialize in time'));
+                    }
+                }, 100);
+            });
+        }
+
+        function waitForSignedInUser() {
+            return new Promise(function (resolve, reject) {
+                var unsubscribe;
+                var timeout = setTimeout(function () {
+                    if (unsubscribe) unsubscribe();
+                    reject(new Error('Timed out while checking the signed-in user'));
+                }, 10000);
+                unsubscribe = window.firebaseAuth.onAuthStateChanged(function (user) {
+                    clearTimeout(timeout);
+                    if (unsubscribe) unsubscribe();
+                    resolve(user || null);
+                }, function (err) {
+                    clearTimeout(timeout);
+                    if (unsubscribe) unsubscribe();
+                    reject(err);
+                });
+            });
+        }
+
+        async function loadUserProfile(uid) {
+            var query = await window.DB.getUsers().where('uid', '==', uid).limit(1).get();
+            if (!query.empty) return query.docs[0].data() || {};
+            var doc = await window.DB.getUser(uid).get();
+            return doc.exists ? (doc.data() || {}) : null;
+        }
+
+        function log(message, type) {
+            var row = document.createElement('div');
+            row.className = type || '';
+            row.textContent = message;
+            logEl.appendChild(row);
+            logEl.scrollTop = logEl.scrollHeight;
+        }
+
+        function setProgress(percent, message) {
+            percent = Math.max(0, Math.min(100, percent));
+            progressFill.style.width = percent + '%';
+            progressPercent.textContent = Math.round(percent) + '%';
+            progressStatus.textContent = message;
+        }
+
+        function setBusy(value) {
+            busy = value;
+            exportButton.disabled = value;
+            importButton.disabled = value || !fileInput.files.length;
+        }
+
+        function serializeValue(value) {
+            if (value === null || value === undefined) return value;
+            if (typeof value === 'object' && typeof value.toDate === 'function' && typeof value.seconds === 'number') {
+                return { __type: 'timestamp', seconds: value.seconds, nanoseconds: value.nanoseconds };
+            }
+            if (typeof value === 'object' && typeof value.latitude === 'number' && typeof value.longitude === 'number') {
+                return { __type: 'geopoint', latitude: value.latitude, longitude: value.longitude };
+            }
+            if (typeof value === 'object' && typeof value.path === 'string' && value.firestore) {
+                return { __type: 'reference', path: value.path };
+            }
+            if (Array.isArray(value)) return value.map(serializeValue);
+            if (typeof value === 'object') {
+                var result = {};
+                Object.keys(value).forEach(function (key) { result[key] = serializeValue(value[key]); });
+                return result;
+            }
+            return value;
+        }
+
+        function deserializeValue(value) {
+            if (Array.isArray(value)) return value.map(deserializeValue);
+            if (value && typeof value === 'object') {
+                if (value.__type === 'timestamp') return new firebase.firestore.Timestamp(value.seconds, value.nanoseconds);
+                if (value.__type === 'geopoint') return new firebase.firestore.GeoPoint(value.latitude, value.longitude);
+                if (value.__type === 'reference') return window.firebaseDb.doc(value.path);
+                var result = {};
+                Object.keys(value).forEach(function (key) { result[key] = deserializeValue(value[key]); });
+                return result;
+            }
+            return value;
+        }
+
+        function getDefinitions() {
+            var paths = window.DB_PATHS && window.DB_PATHS.paths;
+            if (!paths) throw new Error('DB_PATHS schema is unavailable');
+            return paths;
+        }
+
+        function getDefinitionsForCollection(collectionKeys) {
+            var definitions = getDefinitions();
+            return Object.keys(definitions).filter(function (key) {
+                var item = definitions[key];
+                return (item.type === 'doc' || item.type === 'subdoc') &&
+                    collectionKeys.indexOf(item.parent) !== -1;
+            }).map(function (key) {
+                return { key: key, definition: definitions[key] };
+            });
+        }
+
+        function getDocumentSchemaKeys(collectionKeys, docId) {
+            var candidates = getDefinitionsForCollection(collectionKeys);
+            var fixed = candidates.filter(function (candidate) {
+                return candidate.definition.fixedId === docId;
+            });
+            if (fixed.length) return fixed.map(function (candidate) { return candidate.key; });
+            return candidates.filter(function (candidate) {
+                return !candidate.definition.fixedId;
+            }).map(function (candidate) { return candidate.key; });
+        }
+
+        function getChildCollections(documentKeys) {
+            var definitions = getDefinitions();
+            var found = {};
+            Object.keys(definitions).forEach(function (key) {
+                var item = definitions[key];
+                if (item.type !== 'subcol' || !item.name || documentKeys.indexOf(item.parent) === -1) return;
+                if (!found[item.name]) found[item.name] = [];
+                found[item.name].push(key);
+            });
+            return Object.keys(found).map(function (name) { return { name: name, keys: found[name] }; });
+        }
+
+        async function collectDatabase1(onProgress) {
+            var records = [];
+            var visited = {};
+            var scanned = 0;
+
+            async function walkDocument(ref, relativePath, documentKeys) {
+                if (visited[ref.path]) return;
+                visited[ref.path] = true;
+
+                var snap = await ref.get();
+                if (snap.exists) {
+                    records.push({ path: relativePath, data: serializeValue(snap.data() || {}) });
+                    scanned++;
+                    if (onProgress) onProgress(scanned, relativePath);
+                }
+
+                var childCollections = getChildCollections(documentKeys);
+                for (var i = 0; i < childCollections.length; i++) {
+                    var child = childCollections[i];
+                    await walkCollection(ref.collection(child.name), relativePath + '/' + child.name, child.keys);
+                }
+            }
+
+            async function walkCollection(ref, relativePath, collectionKeys) {
+                var last = null;
+                var seenIds = {};
+                while (true) {
+                    var query = ref.orderBy('__name__').limit(300);
+                    if (last) query = query.startAfter(last);
+                    var snap = await query.get();
+                    if (snap.empty) break;
+
+                    for (var i = 0; i < snap.docs.length; i++) {
+                        var doc = snap.docs[i];
+                        seenIds[doc.id] = true;
+                        var path = relativePath ? relativePath + '/' + doc.id : doc.id;
+                        await walkDocument(doc.ref, path, getDocumentSchemaKeys(collectionKeys, doc.id));
+                    }
+                    last = snap.docs[snap.docs.length - 1];
+                    if (snap.size < 300) break;
+                }
+
+                var definitions = getDefinitionsForCollection(collectionKeys);
+                for (var j = 0; j < definitions.length; j++) {
+                    var fixedId = definitions[j].definition.fixedId;
+                    if (!fixedId || seenIds[fixedId]) continue;
+                    var key = definitions[j].key;
+                    if (!getChildCollections([key]).length) continue;
+                    var fixedPath = relativePath ? relativePath + '/' + fixedId : fixedId;
+                    await walkDocument(ref.doc(fixedId), fixedPath, [key]);
+                }
+            }
+
+            await walkCollection(window.DB.getDatabase1(), '', ['__database1__']);
+            return records;
+        }
+
+        function downloadJson(data, filename, pretty) {
+            var blob = new Blob([JSON.stringify(data, null, pretty ? 2 : 0)], { type: 'application/json' });
+            var url = URL.createObjectURL(blob);
+            var link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        }
+
+        function readJsonFile(file) {
+            return new Promise(function (resolve, reject) {
+                var reader = new FileReader();
+                reader.onload = function () {
+                    try { resolve(JSON.parse(reader.result)); }
+                    catch (err) { reject(new Error('Invalid JSON: ' + err.message)); }
+                };
+                reader.onerror = function () { reject(new Error('Could not read the selected file')); };
+                reader.readAsText(file);
+            });
+        }
+
+        function validateRelativeDocumentPath(path) {
+            if (typeof path !== 'string' || !path.trim()) throw new Error('Record has no relative document path');
+            var normalized = path.replace(/^\/+|\/+$/g, '');
+            var parts = normalized.split('/');
+            if (parts.length % 2 !== 1) throw new Error('Invalid document path "' + path + '": document paths need an odd number of segments');
+            for (var i = 0; i < parts.length; i++) {
+                if (!parts[i] || parts[i].trim() !== parts[i] || parts[i] === '.' || parts[i] === '..' || /^__.*__$/.test(parts[i])) {
+                    throw new Error('Invalid segment in document path "' + path + '"');
+                }
+                if (parts[i].length > 1500) throw new Error('Document path segment is too long');
+            }
+            return normalized;
+        }
+
+        function normalizeImportRecords(json) {
+            var records = Array.isArray(json) ? json : (json && Array.isArray(json.records) ? json.records : null);
+            if (!records) throw new Error('Expected a JSON array or an export object containing a records array');
+            if (json && !Array.isArray(json) && json.root && json.root !== 'database1') {
+                throw new Error('This file is not a database1 export');
+            }
+            var seen = {};
+            return records.map(function (record, index) {
+                if (!record || typeof record !== 'object') throw new Error('Record ' + (index + 1) + ' is invalid');
+                var path = validateRelativeDocumentPath(record.path);
+                if (seen[path]) throw new Error('Duplicate document path in import file: ' + path);
+                seen[path] = true;
+                if (!record.data || typeof record.data !== 'object' || Array.isArray(record.data)) {
+                    throw new Error('Record ' + (index + 1) + ' must contain an object in "data"');
+                }
+                return { path: path, data: record.data };
+            });
+        }
+
+        async function importRecords(records, mode) {
+            var root = window.DB.getDatabase1();
+            var batch = window.firebaseDb.batch();
+            var batchCount = 0;
+            var committed = 0;
+
+            try {
+                for (var i = 0; i < records.length; i++) {
+                    var ref = root.doc(records[i].path);
+                    var data = deserializeValue(records[i].data);
+                    if (mode === 'merge') batch.set(ref, data, { merge: true });
+                    else batch.set(ref, data);
+                    batchCount++;
+
+                    if (batchCount === 400) {
+                        await batch.commit();
+                        committed += batchCount;
+                        log('Committed ' + committed + ' of ' + records.length + ' documents.', 'ok');
+                        setProgress(Math.round((committed / records.length) * 100), 'Committed ' + committed + ' / ' + records.length);
+                        batch = window.firebaseDb.batch();
+                        batchCount = 0;
+                    }
+                }
+                if (batchCount) {
+                    await batch.commit();
+                    committed += batchCount;
+                }
+            } catch (err) {
+                err.message = 'Import stopped after ' + committed + ' document(s) were committed: ' + err.message;
+                throw err;
+            }
+            return committed;
+        }
+
+        async function exportDatabase1() {
+            if (busy) return;
+            setBusy(true);
+            progress.classList.add('active');
+            progressTitle.textContent = 'Exporting database1';
+            logEl.innerHTML = '';
+            setProgress(0, 'Reading registered database1 paths…');
+
+            try {
+                var records = await collectDatabase1(function (count, path) {
+                    setProgress(0, 'Read ' + count + ' document(s)…');
+                    if (count % 25 === 0) log('Read ' + count + ': ' + path, 'ok');
+                });
+                var context = window.DB._context ? window.DB._context() : {};
+                var payload = {
+                    format: 'firestore-database1-export',
+                    version: 1,
+                    root: 'database1',
+                    exportedAt: new Date().toISOString(),
+                    scope: {
+                        softwareId: context.softwareId || null,
+                        section: context.section || 'general',
+                        path: database1Ref.path
+                    },
+                    totalDocuments: records.length,
+                    records: records
+                };
+                var stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+                downloadJson(payload, 'database1-export-' + stamp + '.json', el('td1-pretty').checked);
+                setProgress(100, 'Export complete — ' + records.length + ' document(s)');
+                log('Exported ' + records.length + ' document(s), including registered nested collections.', 'ok');
+                if (window.showToast) window.showToast('Database1 export complete: ' + records.length + ' documents', 'success');
+            } catch (err) {
+                setProgress(100, 'Export failed');
+                log(err.message, 'err');
+                if (window.showToast) window.showToast('Export failed: ' + err.message, 'error');
+            } finally {
+                setBusy(false);
+            }
+        }
+
+        async function importDatabase1() {
+            if (busy || !fileInput.files.length) return;
+            setBusy(true);
+            progress.classList.add('active');
+            progressTitle.textContent = 'Importing database1';
+            logEl.innerHTML = '';
+            setProgress(0, 'Reading import file…');
+
+            try {
+                var json = await readJsonFile(fileInput.files[0]);
+                var records = normalizeImportRecords(json);
+                if (!records.length) throw new Error('The import file contains no documents');
+                var mode = el('td1-mode').value;
+                var confirmed = window.confirm(
+                    'Import ' + records.length + ' document(s) into:\n' + database1Ref.path +
+                    '\n\nMode: ' + (mode === 'merge' ? 'merge fields' : 'replace document fields') +
+                    '\n\nDocuments absent from the file will not be deleted.'
+                );
+                if (!confirmed) {
+                    setProgress(0, 'Import cancelled');
+                    return;
+                }
+
+                setProgress(0, 'Committing 0 / ' + records.length);
+                var written = await importRecords(records, mode);
+                setProgress(100, 'Import complete — ' + written + ' document(s) written');
+                log('Imported ' + written + ' document(s) into ' + database1Ref.path, 'ok');
+                if (window.showToast) window.showToast('Database1 import complete: ' + written + ' documents', 'success');
+            } catch (err) {
+                setProgress(100, 'Import failed');
+                log(err.message, 'err');
+                if (window.showToast) window.showToast('Import failed: ' + err.message, 'error');
+            } finally {
+                fileInput.value = '';
+                setBusy(false);
+            }
+        }
+
+        async function init() {
+            gate.style.display = 'block';
+            gateTitle.textContent = 'Connecting…';
+            gateMessage.textContent = 'Waiting for Firebase and verifying your role.';
+
+            try {
+                await waitForReady();
+                var user = await waitForSignedInUser();
+                if (!user) {
+                    showGate('Sign-in required', 'Sign in before using database export/import.');
+                    return;
+                }
+
+                var authData = {};
+                try { authData = JSON.parse(localStorage.getItem('authData') || '{}'); } catch (e) {}
+                var section = authData.section || (window.DB._context && window.DB._context().section) || 'general';
+                var profile = await loadUserProfile(user.uid);
+                var role = resolveRole(profile, section);
+                if (ADMIN_ROLES.indexOf(role) === -1) {
+                    showGate('Access denied', 'Your effective role is "' + (role || 'unknown') + '". Admin, project manager, CEO, or general manager access is required.');
+                    return;
+                }
+
+                database1Ref = window.DB.getDatabase1();
+                el('td1-scope').textContent =
+                    'Firebase project: ' + ((window.getCurrentFirebaseConfig && window.getCurrentFirebaseConfig().projectId) || 'unknown') +
+                    ' · Selected project: ' + ((window.getSelectedProject && window.getSelectedProject()) || '—') +
+                    ' · Scope: ' + database1Ref.path;
+                gate.style.display = 'none';
+                content.style.display = 'block';
+                exportButton.disabled = false;
+                importButton.disabled = true;
+                fileInput.addEventListener('change', function () {
+                    importButton.disabled = busy || !fileInput.files.length;
+                });
+                exportButton.addEventListener('click', exportDatabase1);
+                importButton.addEventListener('click', importDatabase1);
+            } catch (err) {
+                showGate('Could not initialize page', err.message || String(err));
+            }
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
+            init();
+        }
+    })();
+    </script>
+</body>
+</html>

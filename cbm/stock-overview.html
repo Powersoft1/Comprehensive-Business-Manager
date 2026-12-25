@@ -1,0 +1,1838 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Overview - CCV</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        /* ============================================================
+           STOCK OVERVIEW PAGE -- dedicated styles
+           ============================================================ */
+        .stock-page {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 16px;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .stock-page-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .stock-page-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .stock-page-title i {
+            font-size: 1.4rem;
+            color: var(--primary);
+        }
+
+        .stock-page-title h1 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--text-color);
+            margin: 0;
+        }
+
+        .stock-summary-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .summary-chip {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+        }
+
+        .summary-chip .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .summary-chip.in-stock .dot { background: var(--success); }
+        .summary-chip.low-stock .dot { background: var(--warning); }
+        .summary-chip.out-of-stock .dot { background: var(--danger); }
+
+        /* ---------- Toolbar ---------- */
+        .stock-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 16px;
+            align-items: center;
+        }
+
+        .stock-search-wrap {
+            flex: 1 1 240px;
+            position: relative;
+        }
+
+        .stock-search-wrap i {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        .stock-search {
+            width: 100%;
+            padding: 10px 12px 10px 34px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-color);
+            background: var(--input-bg);
+            color: var(--text-color);
+            font-size: 0.85rem;
+            outline: none;
+            transition: var(--transition);
+        }
+
+        .stock-search:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+        }
+
+        .stock-filter-select {
+            padding: 10px 12px;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-color);
+            background: var(--input-bg);
+            color: var(--text-color);
+            font-size: 0.85rem;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .stock-refresh-btn {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 10px 16px;
+            border-radius: var(--radius-md);
+            border: none;
+            background: var(--primary);
+            color: #fff;
+            font-weight: 700;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .stock-refresh-btn:hover {
+            background: var(--primary-dark);
+            transform: translateY(-1px);
+        }
+
+        .stock-refresh-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .stock-cache-status {
+            min-height: 1em;
+            margin: -6px 0 12px;
+            color: var(--text-muted);
+            font-size: 0.72rem;
+        }
+
+        .stock-cache-status.online { color: var(--success); }
+        .stock-cache-status.offline { color: var(--danger); }
+
+        .stock-access-state { max-width: 620px; margin: 60px auto; text-align: center; background: var(--card-bg); border-radius: 20px; padding: 44px 32px; box-shadow: var(--shadow); border: 1px solid var(--border-color); color: var(--text-color); }
+        .stock-access-state .stock-access-icon { width: 96px; height: 96px; border-radius: 50%; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center; font-size: 2.4rem; color: #fff; }
+        .stock-access-state.timed-out .stock-access-icon { display: none; }
+        .stock-access-state h2 { margin: 0 0 8px; font-size: 1.3rem; font-weight: 800; color: var(--text-color); }
+        .stock-access-state p { margin: 0 0 20px; color: var(--text-muted); font-size: .9rem; line-height: 1.6; }
+
+        /* ---------- Product cards ---------- */
+        .stock-table-wrap {
+            background: var(--card-bg);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-color);
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
+        }
+
+        .product-cell {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 220px;
+        }
+
+        .product-image-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 38px;
+            flex: 0 0 38px;
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            background: var(--bg-color);
+            color: var(--primary);
+        }
+
+        .product-image-wrap > i {
+            font-size: 1rem;
+        }
+
+        .product-image-wrap img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            background: var(--card-bg);
+        }
+
+        .product-details {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            min-width: 0;
+        }
+
+        .product-name {
+            font-weight: 600;
+            font-size: 0.85rem;
+            overflow-wrap: anywhere;
+        }
+
+        .product-meta {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            font-size: 0.68rem;
+            color: var(--text-muted);
+        }
+
+        .network-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 0.62rem;
+            font-weight: 800;
+            letter-spacing: 0.3px;
+            line-height: 1.4;
+            text-transform: uppercase;
+        }
+
+        .network-mtn { background: rgba(255, 204, 0, 0.22); color: #8a5700; }
+        .network-airtel { background: rgba(226, 24, 54, 0.12); color: #b91c1c; }
+        .network-glo { background: rgba(0, 168, 89, 0.14); color: #15803d; }
+        .network-9mobile { background: rgba(76, 29, 149, 0.12); color: #4c1d95; }
+        .network-other { background: rgba(107, 114, 128, 0.12); color: #475569; }
+
+        .dark-mode .network-mtn { color: #fbbf24; }
+        .dark-mode .network-airtel { color: #f87171; }
+        .dark-mode .network-glo { color: #4ade80; }
+        .dark-mode .network-9mobile { color: #c4b5fd; }
+        .dark-mode .network-other { color: #cbd5e1; }
+
+        /* ---------- Status badge ---------- */
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.68rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .status-badge i {
+            font-size: 0.6rem;
+        }
+
+        .status-badge.in-stock {
+            background: rgba(34, 197, 94, 0.12);
+            color: #15803d;
+        }
+
+        .status-badge.low-stock {
+            background: rgba(245, 158, 11, 0.15);
+            color: #b45309;
+        }
+
+        .status-badge.out-of-stock {
+            background: rgba(239, 68, 68, 0.12);
+            color: #b91c1c;
+        }
+
+        .dark-mode .status-badge.in-stock { color: #4ade80; }
+        .dark-mode .status-badge.low-stock { color: #fbbf24; }
+        .dark-mode .status-badge.out-of-stock { color: #f87171; }
+
+        /* ---------- Progress bar ---------- */
+        .stock-progress-wrap {
+            min-width: 140px;
+        }
+
+        .stock-progress-track {
+            width: 100%;
+            height: 8px;
+            border-radius: 6px;
+            background: var(--surface-2);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .stock-progress-fill {
+            height: 100%;
+            border-radius: 6px;
+            transition: width 0.5s ease;
+        }
+
+        .stock-progress-fill.in-stock { background: var(--success); }
+        .stock-progress-fill.low-stock { background: var(--warning); }
+        .stock-progress-fill.out-of-stock { background: var(--danger); }
+
+        .stock-progress-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.62rem;
+            color: var(--text-muted);
+            margin-top: 3px;
+            font-weight: 600;
+        }
+
+        .stock-value-stats {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .stock-value-card {
+            padding: 16px;
+            border: 1px solid var(--border-color);
+            border-top: 3px solid var(--stat-color, var(--primary));
+            border-radius: var(--radius-md);
+            background: var(--card-bg);
+            box-shadow: var(--shadow-sm);
+            min-width: 0;
+        }
+
+        .stock-value-card span {
+            display: block;
+            color: var(--text-muted);
+            font-size: .73rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .stock-value-card strong {
+            display: block;
+            margin: 8px 0 4px;
+            font-size: 1.35rem;
+            color: var(--text-color);
+            overflow-wrap: anywhere;
+        }
+
+        .stock-value-pair {
+            display: grid;
+            gap: 5px;
+            margin: 9px 0 5px;
+        }
+
+        .stock-value-pair > div {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .stock-value-pair span {
+            color: var(--text-muted);
+            font-size: .7rem;
+            font-weight: 600;
+            text-transform: none;
+        }
+
+        .stock-value-pair strong {
+            margin: 0;
+            font-size: 1rem;
+            text-align: right;
+        }
+
+        .stock-value-card small {
+            color: var(--stat-color, var(--primary));
+            font-size: .82rem;
+            font-weight: 700;
+        }
+
+        .stock-value-card.main { --stat-color: #2563eb; }
+        .stock-value-card.minor { --stat-color: #d97706; }
+        .stock-value-card.total { --stat-color: #16a34a; }
+
+        .stock-products-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+            gap: 14px;
+        }
+
+        .stock-product-card {
+            display: block;
+            width: 100%;
+            padding: 16px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            background: var(--card-bg);
+            color: var(--text-color);
+            box-shadow: var(--shadow-sm);
+            text-align: left;
+            cursor: pointer;
+            transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+        }
+
+        .stock-product-card:hover,
+        .stock-product-card:focus-visible {
+            transform: translateY(-2px);
+            border-color: var(--primary);
+            box-shadow: var(--shadow-md);
+            outline: none;
+        }
+
+        .stock-product-card .product-cell {
+            min-width: 0;
+            margin-bottom: 12px;
+        }
+
+        .stock-product-card .product-name { font-size: .98rem; }
+
+        .stock-card-total-units {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 12px 14px;
+            border-radius: var(--radius-md);
+            background: rgba(37, 99, 235, .09);
+        }
+
+        .stock-card-total-units span {
+            color: var(--text-muted);
+            font-size: .75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .stock-card-total-units strong {
+            color: var(--primary);
+            font-size: 1.65rem;
+            line-height: 1.1;
+            overflow-wrap: anywhere;
+        }
+
+        .stock-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 7000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            background: rgba(15, 23, 42, .62);
+        }
+
+        .stock-modal.open { display: flex; }
+
+        .stock-modal-dialog {
+            width: min(100%, 620px);
+            max-height: min(90vh, 760px);
+            overflow-y: auto;
+            padding: 20px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            background: var(--card-bg);
+            color: var(--text-color);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .stock-modal-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .stock-modal-header h2 { margin: 0 0 6px; font-size: 1.1rem; }
+        .stock-modal-header p { margin: 0; color: var(--text-muted); font-size: .78rem; }
+
+        .stock-modal-close {
+            flex: none;
+            padding: 6px 10px;
+            border: 0;
+            border-radius: var(--radius-sm);
+            background: var(--bg-color);
+            color: var(--text-color);
+            font-size: 1.1rem;
+            cursor: pointer;
+        }
+
+        .stock-modal-total {
+            margin-bottom: 14px;
+            padding: 14px;
+            border-radius: var(--radius-md);
+            background: rgba(34, 197, 94, .1);
+            border: 1px solid rgba(34, 197, 94, .25);
+        }
+
+        .stock-modal-unit-count > span {
+            display: block;
+            color: var(--text-muted);
+            font-size: .76rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .stock-modal-unit-count strong {
+            display: block;
+            margin-top: 3px;
+            color: var(--success);
+            font-size: 2rem;
+            line-height: 1.1;
+            overflow-wrap: anywhere;
+        }
+
+        .stock-modal-unit-count strong span {
+            font-size: .9rem;
+            text-transform: lowercase;
+        }
+
+        .stock-modal-total-values {
+            display: grid;
+            gap: 5px;
+            margin-top: 12px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(34, 197, 94, .25);
+        }
+
+        .stock-modal-total-values > div {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: .78rem;
+        }
+
+        .stock-modal-total-values span { color: var(--text-muted); }
+        .stock-modal-total-values strong { text-align: right; }
+
+        .stock-modal-balance {
+            margin-bottom: 10px;
+            padding: 13px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            background: var(--bg-color);
+        }
+
+        .stock-modal-balance-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 8px;
+            margin-bottom: 5px;
+        }
+
+        .stock-modal-balance-header strong { font-size: .84rem; }
+        .stock-modal-balance-header span { font-size: .82rem; color: var(--primary); font-weight: 700; }
+        .stock-modal-balance-values { display: grid; gap: 5px; margin-bottom: 8px; }
+        .stock-modal-balance-value {
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: .76rem;
+        }
+        .stock-modal-balance-value span { color: var(--text-muted); }
+        .stock-modal-balance-value strong { text-align: right; }
+
+        /* ---------- Loading / empty / error ---------- */
+        .stock-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 50px 20px;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            text-align: center;
+        }
+
+        .stock-state i {
+            font-size: 2rem;
+            opacity: 0.6;
+        }
+
+        .stock-state.error i { color: var(--danger); opacity: 1; }
+
+        /* ---------- Spinner ---------- */
+        .spin {
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* ---------- Responsive ---------- */
+        @media (max-width: 640px) {
+            .stock-page { padding: 10px; }
+            .stock-page-title h1 { font-size: 1.05rem; }
+            .stock-refresh-btn span { display: none; }
+            .stock-refresh-btn { padding: 10px 12px; }
+            .stock-value-stats { grid-template-columns: 1fr; gap: 8px; }
+            .stock-value-card { padding: 13px; }
+            .stock-value-card strong { font-size: 1.15rem; }
+            .stock-modal-dialog { padding: 15px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container" id="app-container">
+        <!-- Header and sidebar are included via header-sidebar.js -->
+
+    <main class="main-content">
+        <div id="stock-overview-init-loading" class="stock-access-state">
+            <div class="stock-access-icon" style="background: linear-gradient(135deg, #dc2626, #7f1d1d);">
+                <i class="fas fa-spinner fa-spin"></i>
+            </div>
+            <h2>Loading...</h2>
+            <p>Checking permissions and page status</p>
+        </div>
+
+        <div id="stock-overview-gate" class="stock-access-state" style="display:none;">
+            <div class="stock-access-icon" id="stock-overview-gate-icon"></div>
+            <h2 id="stock-overview-gate-title"></h2>
+            <p id="stock-overview-gate-message"></p>
+            <a href="dashboard-menu.html" target="_top" class="btn btn-primary" style="display:inline-flex;color:#fff;">
+                <i class="fas fa-arrow-left"></i> Back to Dashboard
+            </a>
+        </div>
+
+        <div class="stock-page" id="stock-overview-content" style="display:none;">
+
+            <!-- Page header -->
+            <div class="stock-page-header">
+                <div class="stock-page-title">
+                    <i class="fas fa-boxes-stacked"></i>
+                    <h1>Stock Overview</h1>
+                </div>
+                <div class="stock-summary-chips" id="stock-summary-chips">
+                    <span class="summary-chip in-stock"><span class="dot"></span> In Stock: <b id="chip-in">0</b></span>
+                    <span class="summary-chip low-stock"><span class="dot"></span> Low: <b id="chip-low">0</b></span>
+                    <span class="summary-chip out-of-stock"><span class="dot"></span> Out: <b id="chip-out">0</b></span>
+                </div>
+            </div>
+
+            <section class="stock-value-stats" aria-label="Overall stock balances">
+                <article class="stock-value-card main">
+                    <span>Main balance</span>
+                    <div class="stock-value-pair">
+                        <div><span>Selling value</span><strong id="stat-main-selling-value">₦0</strong></div>
+                        <div><span>Cost value</span><strong id="stat-main-cost-value">₦0</strong></div>
+                    </div>
+                    <small id="stat-main-balance">0 units</small>
+                </article>
+                <article class="stock-value-card minor">
+                    <span>Minor balance</span>
+                    <div class="stock-value-pair">
+                        <div><span>Selling value</span><strong id="stat-minor-selling-value">₦0</strong></div>
+                        <div><span>Cost value</span><strong id="stat-minor-cost-value">₦0</strong></div>
+                    </div>
+                    <small id="stat-minor-balance">0 units</small>
+                </article>
+                <article class="stock-value-card total">
+                    <span>Total balance</span>
+                    <div class="stock-value-pair">
+                        <div><span>Selling value</span><strong id="stat-total-selling-value">₦0</strong></div>
+                        <div><span>Cost value</span><strong id="stat-total-cost-value">₦0</strong></div>
+                    </div>
+                    <small id="stat-total-balance">0 units</small>
+                </article>
+            </section>
+
+            <!-- Toolbar -->
+            <div class="stock-toolbar">
+                <div class="stock-search-wrap">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="stock-search" class="stock-search"
+                           placeholder="Search by product name, category or network...">
+                </div>
+                <select id="stock-filter" class="stock-filter-select">
+                    <option value="all">All Statuses</option>
+                    <option value="in">In Stock</option>
+                    <option value="low">Low Stock</option>
+                    <option value="out">Out of Stock</option>
+                </select>
+                <button class="stock-refresh-btn" id="stock-refresh">
+                    <i class="fas fa-sync-alt" id="refresh-icon"></i>
+                    <span>Refresh</span>
+                </button>
+            </div>
+            <div class="stock-cache-status" id="stock-cache-status" aria-live="polite"></div>
+
+            <div class="stock-table-wrap" style="padding:14px;">
+                <div id="stock-products" class="stock-products-grid">
+                    <div class="stock-state">
+                        <i class="fas fa-spinner spin"></i>
+                        <span>Loading products...</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <div class="stock-modal" id="stock-product-modal" aria-hidden="true">
+        <section class="stock-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="stock-modal-title">
+            <header class="stock-modal-header">
+                <div>
+                    <h2 id="stock-modal-title">Product balance details</h2>
+                    <p id="stock-modal-subtitle"></p>
+                </div>
+                <button class="stock-modal-close" id="stock-modal-close" type="button" aria-label="Close details">&times;</button>
+            </header>
+            <div id="stock-modal-body"></div>
+        </section>
+    </div>
+
+    <!-- ============================================================
+         SCRIPTS
+         ============================================================ -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+    <script src="js/common.js"></script>
+    <script src="js/configs.js"></script>
+    <script src="js/db-paths.js"></script>
+    <script src="js/db.js"></script>
+    <script src="js/header-sidebar.js"></script>
+
+    <script>
+    /* ============================================================
+       STOCK OVERVIEW PAGE LOGIC
+       ------------------------------------------------------------
+       Reads products from:
+         database1/inventory/products
+       Expected product fields (from your inventory schema):
+         name            -> product display name
+         network         -> optional (MTN, Airtel, ...)
+         category        -> category ID, resolved to a name from inventory/categories
+         mainBalance     -> optional main balance count
+         stock           -> main balance fallback used by product records
+         lowStockThreshold -> low-stock threshold
+         targetStock     -> target / full stock level (number)
+         completed daily returns plus active sales-manager daily balances -> minor balance
+       Total balance = main balance + completed returns + active manager balances
+       Status rules:
+         total <= 0                      -> out of stock
+         total > 0 && total <= lowStock  -> low stock
+         total > lowStock               -> in stock
+       ============================================================ */
+    (function () {
+        'use strict';
+
+        var PAGE_LINK = 'stock-overview.html';
+        var currentUser = null;
+        var currentUserData = null;
+        var currentSection = 'general';
+        var currentSectionRoleKey = 'generalrole';
+        var effectiveRole = null;
+        var menuConfig = null;
+        var pageStatuses = null;
+        var permissions = null;
+        var isPageReady = false;
+        var initLoadingTimer = null;
+
+        var productsCache = [];
+        var isLoaded = false;
+        var productSnapshotReceived = false;
+        var productLoadingTimer = null;
+        var productsBootstrapTimer = null;
+        var pendingProductRefresh = false;
+        var categoryNames = {};
+        var categoryNamesByLabel = {};
+        var productsUnsubscribe = null;
+        var categoriesUnsubscribe = null;
+        var dailyMinorBalances = {};
+        var completedReturnBalances = {};
+        var activeManagerDailyBalances = {};
+        var activeSalesManagerIds = {};
+        var currentDailySalesData = {};
+        var activeManagerListReady = false;
+        var dailySalesDataReady = false;
+        var dailyReturnsUnsubscribe = null;
+        var activeManagersUnsubscribe = null;
+        var dailySalesUnsubscribe = null;
+
+        // ---------- DOM refs ----------
+        var productGrid = document.getElementById('stock-products');
+        var searchInput = document.getElementById('stock-search');
+        var filterSel   = document.getElementById('stock-filter');
+        var refreshBtn  = document.getElementById('stock-refresh');
+        var refreshIcon = document.getElementById('refresh-icon');
+        var chipIn      = document.getElementById('chip-in');
+        var chipLow     = document.getElementById('chip-low');
+        var chipOut     = document.getElementById('chip-out');
+        var cacheStatus = document.getElementById('stock-cache-status');
+        var initLoading = document.getElementById('stock-overview-init-loading');
+        var gateEl = document.getElementById('stock-overview-gate');
+        var gateIcon = document.getElementById('stock-overview-gate-icon');
+        var gateTitle = document.getElementById('stock-overview-gate-title');
+        var gateMessage = document.getElementById('stock-overview-gate-message');
+        var contentEl = document.getElementById('stock-overview-content');
+        var productModal = document.getElementById('stock-product-modal');
+        var productModalTitle = document.getElementById('stock-modal-title');
+        var productModalSubtitle = document.getElementById('stock-modal-subtitle');
+        var productModalBody = document.getElementById('stock-modal-body');
+
+        // ---------- helpers ----------
+        function num(v) {
+            var n = Number(v);
+            return isFinite(n) ? n : 0;
+        }
+
+        function formatNumber(value) {
+            return new Intl.NumberFormat('en-NG', { maximumFractionDigits: 2 }).format(num(value));
+        }
+
+        function formatCurrency(value) {
+            return new Intl.NumberFormat('en-NG', {
+                style: 'currency',
+                currency: 'NGN',
+                maximumFractionDigits: 2
+            }).format(num(value));
+        }
+
+        function balanceValue(quantity, unitPrice) {
+            return num(quantity) * num(unitPrice);
+        }
+
+        function escapeHtml(str) {
+            return String(str == null ? '' : str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function clearLegacyCache() {
+            try {
+                Object.keys(localStorage).forEach(function (key) {
+                    if (key.indexOf('stock_overview_cache_') === 0) localStorage.removeItem(key);
+                });
+            } catch (err) {
+                console.warn('[Stock Overview] Could not clear legacy page cache:', err);
+            }
+        }
+
+        function waitForReady(timeoutMs) {
+            return new Promise(function (resolve) {
+                var startedAt = Date.now();
+                var timer = setInterval(function () {
+                    if (window.firebaseAuth && window.firebaseDb && window.DB) {
+                        clearInterval(timer);
+                        resolve(true);
+                    } else if (Date.now() - startedAt >= timeoutMs) {
+                        clearInterval(timer);
+                        resolve(false);
+                    }
+                }, 100);
+            });
+        }
+
+        function verifyGetters() {
+            if (!window.DB) return 'window.DB is unavailable.';
+            var required = ['getUser', 'getUsers', 'getProducts', 'getCategories', 'getDailyReturns', 'getDailySale', 'getMenuConfig', 'getSetting'];
+            var missing = required.filter(function (name) {
+                return typeof window.DB[name] !== 'function';
+            });
+            return missing.length ? 'Missing DB getters: ' + missing.join(', ') : null;
+        }
+
+        function expandCombinedRoles(config) {
+            var result = {};
+            Object.keys(config || {}).forEach(function (key) {
+                var value = config[key];
+                if (key.indexOf(',') !== -1) {
+                    key.split(',').map(function (role) { return role.trim(); }).filter(Boolean).forEach(function (role) {
+                        result[role] = JSON.parse(JSON.stringify(value));
+                    });
+                } else {
+                    result[key] = value;
+                }
+            });
+            return result;
+        }
+
+        function resolveEffectiveRole(data, section) {
+            var rawRole = String(data && data.role || '').toLowerCase().trim();
+            if (rawRole && rawRole !== 'user') return rawRole;
+            var roleKey = String(section || 'general').replace(/\s+/g, '').replace(/[^\w]/g, '').toLowerCase() + 'role';
+            return String(data && data[roleKey] || '').toLowerCase().trim() || 'user';
+        }
+
+        async function loadCurrentUserData(user) {
+            try {
+                var cachedDoc = await window.DB.getUser(user.uid).get({ source: 'cache' });
+                if (cachedDoc.exists) return cachedDoc.data() || {};
+            } catch (error) {
+                console.warn('[Stock Overview] Cached user profile unavailable:', error.message);
+            }
+            if (navigator.onLine) {
+                try {
+                    var serverDoc = await window.DB.getUser(user.uid).get({ source: 'server' });
+                    if (serverDoc.exists) return serverDoc.data() || {};
+                } catch (error) {
+                    console.warn('[Stock Overview] User profile sync unavailable:', error.message);
+                }
+            }
+            return null;
+        }
+
+        async function loadMenuConfig() {
+            try {
+                var cachedDoc = await window.DB.getMenuConfig().get({ source: 'cache' });
+                if (cachedDoc.exists) return expandCombinedRoles((cachedDoc.data() || {}).config || {});
+            } catch (error) {
+                console.warn('[Stock Overview] Cached menu config unavailable:', error.message);
+            }
+            if (navigator.onLine) {
+                try {
+                    var serverDoc = await window.DB.getMenuConfig().get({ source: 'server' });
+                    return serverDoc.exists ? expandCombinedRoles((serverDoc.data() || {}).config || {}) : {};
+                } catch (error) {
+                    console.warn('[Stock Overview] Menu config sync unavailable:', error.message);
+                }
+            }
+            return null;
+        }
+
+        async function loadPageStatuses() {
+            try {
+                var cachedDoc = await window.DB.getSetting('pageStatuses').get({ source: 'cache' });
+                if (cachedDoc.exists) return (cachedDoc.data() || {}).statuses || {};
+            } catch (error) {
+                console.warn('[Stock Overview] Cached page status unavailable:', error.message);
+            }
+            if (navigator.onLine) {
+                try {
+                    var serverDoc = await window.DB.getSetting('pageStatuses').get({ source: 'server' });
+                    return serverDoc.exists ? (serverDoc.data() || {}).statuses || {} : {};
+                } catch (error) {
+                    console.warn('[Stock Overview] Page status sync unavailable:', error.message);
+                }
+            }
+            return null;
+        }
+
+        function stopDataListeners() {
+            [
+                ['products', productsUnsubscribe],
+                ['categories', categoriesUnsubscribe],
+                ['daily returns', dailyReturnsUnsubscribe],
+                ['active managers', activeManagersUnsubscribe],
+                ['daily sales', dailySalesUnsubscribe]
+            ].forEach(function (entry) {
+                if (!entry[1]) return;
+                try {
+                    entry[1]();
+                } catch (error) {
+                    console.warn('[Stock Overview] Could not stop ' + entry[0] + ' listener:', error.message);
+                }
+            });
+            productsUnsubscribe = null;
+            categoriesUnsubscribe = null;
+            dailyReturnsUnsubscribe = null;
+            activeManagersUnsubscribe = null;
+            dailySalesUnsubscribe = null;
+        }
+
+        function showGate(title, message, iconClass) {
+            isPageReady = false;
+            clearTimeout(initLoadingTimer);
+            clearTimeout(productLoadingTimer);
+            stopDataListeners();
+            initLoading.style.display = 'none';
+            contentEl.style.display = 'none';
+            gateEl.style.display = 'block';
+            gateIcon.style.background = 'linear-gradient(135deg, #ef4444, #dc2626)';
+            gateIcon.innerHTML = '<i class="fas ' + (iconClass || 'fa-ban') + '"></i>';
+            gateTitle.textContent = title;
+            gateMessage.textContent = message;
+        }
+
+        function resolvePermissions() {
+            if (!menuConfig || !effectiveRole) return null;
+            var groups = menuConfig[effectiveRole] || [];
+            for (var i = 0; i < groups.length; i++) {
+                var tabs = groups[i].tabs || [];
+                for (var j = 0; j < tabs.length; j++) {
+                    if (String(tabs[j].link || '').toLowerCase() === PAGE_LINK) {
+                        return (tabs[j].permissions && tabs[j].permissions[effectiveRole]) || null;
+                    }
+                }
+            }
+            return null;
+        }
+
+        function enforceGate() {
+            var status = String(pageStatuses && pageStatuses[PAGE_LINK] || 'active').toLowerCase();
+            if (status === 'blocked') {
+                showGate('Page Blocked', 'This page has been blocked by an administrator.', 'fa-ban');
+                return false;
+            }
+            if (status === 'inactive') {
+                showGate('Page Inactive', 'This page is currently inactive.', 'fa-eye-slash');
+                return false;
+            }
+            if (status === 'maintenance') {
+                showGate('Under Maintenance', 'This page is temporarily unavailable.', 'fa-tools');
+                return false;
+            }
+
+            permissions = resolvePermissions();
+            if (!permissions) {
+                showGate('Not in Menu', "This page is not part of your role's menu.", 'fa-ban');
+                return false;
+            }
+            if (!permissions.view) {
+                showGate('No View Permission', 'Your role does not have view permission for this page.', 'fa-ban');
+                return false;
+            }
+            return true;
+        }
+
+        async function syncAccessFromServer(user) {
+            if (!navigator.onLine || !window.DB) return;
+            var previousRole = effectiveRole;
+            var previousMenu = JSON.stringify(menuConfig || {});
+            var previousStatuses = JSON.stringify(pageStatuses || {});
+            var results = await Promise.all([
+                window.DB.getUser(user.uid).get({ source: 'server' }).catch(function (error) { return { error: error }; }),
+                window.DB.getMenuConfig().get({ source: 'server' }).catch(function (error) { return { error: error }; }),
+                window.DB.getSetting('pageStatuses').get({ source: 'server' }).catch(function (error) { return { error: error }; })
+            ]);
+            var userResult = results[0];
+            var menuResult = results[1];
+            var statusResult = results[2];
+
+            if (userResult && !userResult.error) {
+                if (!userResult.exists) {
+                    showGate('User Not Found', 'Your user record could not be found.', 'fa-ban');
+                    return;
+                }
+                currentUserData = userResult.data() || {};
+                effectiveRole = resolveEffectiveRole(currentUserData, currentSection);
+            } else if (userResult && userResult.error) {
+                console.warn('[Stock Overview] Background user profile sync failed:', userResult.error.message);
+            }
+            if (menuResult && !menuResult.error) {
+                menuConfig = menuResult.exists ? expandCombinedRoles((menuResult.data() || {}).config || {}) : {};
+            } else if (menuResult && menuResult.error) {
+                console.warn('[Stock Overview] Background menu config sync failed:', menuResult.error.message);
+            }
+            if (statusResult && !statusResult.error) {
+                pageStatuses = statusResult.exists ? (statusResult.data() || {}).statuses || {} : {};
+            } else if (statusResult && statusResult.error) {
+                console.warn('[Stock Overview] Background page status sync failed:', statusResult.error.message);
+            }
+
+            var accessChanged = previousRole !== effectiveRole ||
+                previousMenu !== JSON.stringify(menuConfig || {}) ||
+                previousStatuses !== JSON.stringify(pageStatuses || {});
+            if (isPageReady && accessChanged) enforceGate();
+        }
+
+        function updateCacheStatus(cls, text) {
+            cacheStatus.textContent = text || '';
+            cacheStatus.className = 'stock-cache-status ' + (cls || '');
+        }
+
+        function cachedStatusText() {
+            return navigator.onLine ? 'Firestore cache - syncing' : 'Offline - showing Firestore cache';
+        }
+
+        function setCategoryNames(categories) {
+            categoryNames = {};
+            categoryNamesByLabel = {};
+            categories.forEach(function (category) {
+                if (!category || !category.id) return;
+                var name = String(category.name || category.categoryName || '').trim();
+                if (!name) return;
+                categoryNames[category.id] = name;
+                categoryNamesByLabel[name.toLowerCase()] = name;
+            });
+        }
+
+        function resolveCategoryName(data) {
+            var category = data.categoryId || data.category || '';
+            var categoryName = String(data.categoryName || '').trim();
+            if (categoryName) return categoryName;
+            if (category && categoryNames[category]) return categoryNames[category];
+            if (category && categoryNamesByLabel[String(category).toLowerCase()]) {
+                return categoryNamesByLabel[String(category).toLowerCase()];
+            }
+            return category ? 'Category unavailable' : '';
+        }
+
+        function sumCompletedDailyReturnBalances(snapshot) {
+            var totals = {};
+            snapshot.forEach(function (doc) {
+                var dailyReturn = doc.data() || {};
+                if (dailyReturn.status !== 'completed') return;
+
+                var balances = dailyReturn.balances || {};
+                Object.keys(balances).forEach(function (productId) {
+                    var productBalance = balances[productId] || {};
+                    totals[productId] = (totals[productId] || 0) + num(productBalance.balance);
+                });
+            });
+            return totals;
+        }
+
+        function mergeBalanceMaps(first, second) {
+            var totals = {};
+            [first || {}, second || {}].forEach(function (balances) {
+                Object.keys(balances).forEach(function (productId) {
+                    totals[productId] = (totals[productId] || 0) + num(balances[productId]);
+                });
+            });
+            return totals;
+        }
+
+        function getSectionRoleKey() {
+            return currentSectionRoleKey;
+        }
+
+        function getTodayDateString() {
+            var today = new Date();
+            return today.getFullYear() + '-' +
+                String(today.getMonth() + 1).padStart(2, '0') + '-' +
+                String(today.getDate()).padStart(2, '0');
+        }
+
+        function sumActiveManagerDailyBalances(data, managerIds) {
+            var totals = {};
+            var allocations = data && data.allocations ? data.allocations : {};
+
+            Object.keys(managerIds || {}).forEach(function (managerId) {
+                var allocation = allocations[managerId] || {};
+                var products = allocation.products || {};
+                var managerBalances = {};
+
+                Object.keys(products).forEach(function (key) {
+                    if (key.slice(-7) === 'Balance') {
+                        managerBalances[key.slice(0, -7)] = num(products[key]);
+                    }
+                });
+                Object.keys(products).forEach(function (key) {
+                    if (key.slice(-2) !== 'IN') return;
+                    var productId = key.slice(0, -2);
+                    if (!Object.prototype.hasOwnProperty.call(managerBalances, productId)) {
+                        managerBalances[productId] = num(products[key]) - num(products[productId + 'OUT']);
+                    }
+                });
+                Object.keys(managerBalances).forEach(function (productId) {
+                    totals[productId] = (totals[productId] || 0) + managerBalances[productId];
+                });
+            });
+
+            return totals;
+        }
+
+        function refreshMinorBalances() {
+            dailyMinorBalances = mergeBalanceMaps(completedReturnBalances, activeManagerDailyBalances);
+            if (isLoaded) refreshProductsWithDailyBalances();
+        }
+
+        // Compute derived fields from a raw product document
+        function deriveProduct(id, data, minorBalance) {
+            data = data || {};
+
+            var hasMainBalance = data.mainBalance != null && data.mainBalance !== '';
+            var main = hasMainBalance ? num(data.mainBalance) : num(data.stock);
+            var minor = num(minorBalance);
+
+            if (!hasMainBalance && data.stock == null && data.balance != null) {
+                main = num(data.balance);
+            }
+
+            var total = main + minor;
+            var lowStock = num(data.lowStockThreshold != null ? data.lowStockThreshold : data.lowStock);
+            var targetStock = num(data.targetStock);
+
+            if (lowStock <= 0) lowStock = 10;
+            if (targetStock <= 0) targetStock = 100;
+
+            var status;
+            if (total <= 0) status = 'out';
+            else if (total <= lowStock) status = 'low';
+            else status = 'in';
+
+            // Progress % of target (capped at 100)
+            var progress = targetStock > 0 ? (total / targetStock) * 100 : 0;
+            if (progress < 0) progress = 0;
+            if (progress > 100) progress = 100;
+
+            return {
+                id: id,
+                name: data.name || data.productName || data.title || 'Unnamed Product',
+                network: data.network || data.provider || '',
+                category: resolveCategoryName(data),
+                main: main,
+                minor: minor,
+                total: total,
+                denomination: num(data.denomination),
+                sellingPrice: num(data.sellingPrice),
+                costPrice: num(data.costPrice),
+                lowStock: lowStock,
+                targetStock: targetStock,
+                status: status,
+                progress: progress,
+                raw: data
+            };
+        }
+
+        function sortProductsByOrder(products) {
+            products.sort(function (a, b) {
+                var orderA = Number(a.raw.order) || 999;
+                var orderB = Number(b.raw.order) || 999;
+                return orderA - orderB;
+            });
+        }
+
+        // ---------- rendering ----------
+        function statusMeta(status) {
+            if (status === 'out') return { cls: 'out-of-stock', icon: 'fa-circle-xmark', label: 'Out of Stock' };
+            if (status === 'low') return { cls: 'low-stock',    icon: 'fa-triangle-exclamation', label: 'Low Stock' };
+            return { cls: 'in-stock', icon: 'fa-circle-check', label: 'In Stock' };
+        }
+
+        function getNetworkBadgeClass(network) {
+            var name = String(network || '').toLowerCase().replace(/\s+/g, '');
+            if (name === 'mtn') return 'network-mtn';
+            if (name === 'airtel') return 'network-airtel';
+            if (name === 'glo') return 'network-glo';
+            if (name === '9mobile') return 'network-9mobile';
+            return 'network-other';
+        }
+
+        function renderRows(list) {
+            if (!list.length) {
+                productGrid.innerHTML =
+                    '<div class="stock-state">' +
+                    '<i class="fas fa-box-open"></i>' +
+                    '<span>No products match your filter.</span>' +
+                    '</div>';
+                return;
+            }
+
+            var html = '';
+            list.forEach(function (p) {
+                var productImage = p.raw.image || p.raw.productImage || '';
+                var productIcon = p.raw.productIcon || 'fa-box';
+                var networkBadge = p.network
+                    ? '<span class="network-badge ' + getNetworkBadgeClass(p.network) + '">' +
+                        escapeHtml(p.network) + '</span>'
+                    : '';
+
+                html +=
+                    '<button type="button" class="stock-product-card" data-product-id="' +
+                        escapeHtml(p.id) + '" aria-label="View balance details for ' + escapeHtml(p.name) + '">' +
+                        '<div class="product-cell">' +
+                            '<div class="product-image-wrap">' +
+                                '<i class="fas ' + escapeHtml(productIcon) + '" aria-hidden="true"></i>' +
+                                (productImage
+                                    ? '<img src="' + escapeHtml(productImage) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">'
+                                    : '') +
+                            '</div>' +
+                            '<div class="product-details">' +
+                                '<span class="product-name">' + escapeHtml(p.name) + '</span>' +
+                                '<div class="product-meta">' + networkBadge + '</div>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div class="stock-card-total-units">' +
+                            '<span>Total units</span><strong>' + formatNumber(p.total) + '</strong>' +
+                        '</div>' +
+                    '</button>';
+            });
+            productGrid.innerHTML = html;
+        }
+
+        function updateChips(list) {
+            var inC = 0, lowC = 0, outC = 0;
+            var totals = {
+                main: 0, minor: 0, total: 0,
+                mainSellingValue: 0, mainCostValue: 0,
+                minorSellingValue: 0, minorCostValue: 0,
+                totalSellingValue: 0, totalCostValue: 0
+            };
+            list.forEach(function (p) {
+                if (p.status === 'in') inC++;
+                else if (p.status === 'low') lowC++;
+                else outC++;
+                totals.main += p.main;
+                totals.minor += p.minor;
+                totals.total += p.total;
+                totals.mainSellingValue += balanceValue(p.main, p.sellingPrice);
+                totals.mainCostValue += balanceValue(p.main, p.costPrice);
+                totals.minorSellingValue += balanceValue(p.minor, p.sellingPrice);
+                totals.minorCostValue += balanceValue(p.minor, p.costPrice);
+                totals.totalSellingValue += balanceValue(p.total, p.sellingPrice);
+                totals.totalCostValue += balanceValue(p.total, p.costPrice);
+            });
+            chipIn.textContent  = inC;
+            chipLow.textContent = lowC;
+            chipOut.textContent = outC;
+            document.getElementById('stat-main-balance').textContent = formatNumber(totals.main) + ' units';
+            document.getElementById('stat-main-selling-value').textContent = formatCurrency(totals.mainSellingValue);
+            document.getElementById('stat-main-cost-value').textContent = formatCurrency(totals.mainCostValue);
+            document.getElementById('stat-minor-balance').textContent = formatNumber(totals.minor) + ' units';
+            document.getElementById('stat-minor-selling-value').textContent = formatCurrency(totals.minorSellingValue);
+            document.getElementById('stat-minor-cost-value').textContent = formatCurrency(totals.minorCostValue);
+            document.getElementById('stat-total-balance').textContent = formatNumber(totals.total) + ' units';
+            document.getElementById('stat-total-selling-value').textContent = formatCurrency(totals.totalSellingValue);
+            document.getElementById('stat-total-cost-value').textContent = formatCurrency(totals.totalCostValue);
+        }
+
+        function balanceDetailMarkup(label, quantity, product) {
+            return '<section class="stock-modal-balance">' +
+                '<div class="stock-modal-balance-header"><strong>' + escapeHtml(label) +
+                    ' balance</strong><span>' + formatNumber(quantity) + ' units</span></div>' +
+                '<div class="stock-modal-balance-values">' +
+                    '<div class="stock-modal-balance-value"><span>Selling value</span><strong>' +
+                        formatCurrency(balanceValue(quantity, product.sellingPrice)) + '</strong></div>' +
+                    '<div class="stock-modal-balance-value"><span>Cost value</span><strong>' +
+                        formatCurrency(balanceValue(quantity, product.costPrice)) + '</strong></div>' +
+                '</div></section>';
+        }
+
+        function openProductDetails(product) {
+            if (!product) return;
+            var networkBadge = product.network
+                ? '<span class="network-badge ' + getNetworkBadgeClass(product.network) + '">' +
+                    escapeHtml(product.network) + '</span>'
+                : '';
+            var productImage = product.raw.image || product.raw.productImage || '';
+            var productIcon = product.raw.productIcon || 'fa-box';
+            productModalTitle.textContent = product.name;
+            productModalSubtitle.textContent = [
+                product.category,
+                'Selling price ' + formatCurrency(product.sellingPrice),
+                'Cost price ' + formatCurrency(product.costPrice),
+                'Low-stock threshold ' + formatNumber(product.lowStock)
+            ].filter(Boolean).join(' | ');
+            productModalBody.innerHTML =
+                '<div class="product-cell" style="margin-bottom:14px;">' +
+                    '<div class="product-image-wrap"><i class="fas ' + escapeHtml(productIcon) +
+                        '" aria-hidden="true"></i>' + (productImage
+                            ? '<img src="' + escapeHtml(productImage) +
+                                '" alt="" onerror="this.style.display=\'none\'">' : '') + '</div>' +
+                    '<div class="product-details"><div class="product-meta">' + networkBadge +
+                        '</div><span class="product-name">' + escapeHtml(product.name) + '</span></div></div>' +
+                '<div class="stock-modal-total">' +
+                    '<div class="stock-modal-unit-count"><span>Total units in stock</span><strong>' +
+                        formatNumber(product.total) + ' <span>units</span></strong></div>' +
+                    '<div class="stock-modal-total-values">' +
+                        '<div><span>Total selling value</span><strong>' +
+                            formatCurrency(balanceValue(product.total, product.sellingPrice)) + '</strong></div>' +
+                        '<div><span>Total cost value</span><strong>' +
+                            formatCurrency(balanceValue(product.total, product.costPrice)) + '</strong></div>' +
+                    '</div>' +
+                '</div>' +
+                balanceDetailMarkup('Main', product.main, product) +
+                balanceDetailMarkup('Minor', product.minor, product) +
+                '<section class="stock-modal-balance">' +
+                    '<div class="stock-modal-balance-header"><strong>Total balance</strong><span>' +
+                        formatNumber(product.total) + ' / ' + formatNumber(product.targetStock) +
+                        ' units</span></div>' +
+                    '<div class="stock-modal-balance-values">' +
+                        '<div class="stock-modal-balance-value"><span>Selling value</span><strong>' +
+                            formatCurrency(balanceValue(product.total, product.sellingPrice)) + '</strong></div>' +
+                        '<div class="stock-modal-balance-value"><span>Cost value</span><strong>' +
+                            formatCurrency(balanceValue(product.total, product.costPrice)) + '</strong></div>' +
+                    '</div>' +
+                    '<div class="stock-progress-track"><div class="stock-progress-fill ' + statusMeta(product.status).cls +
+                        '" style="width:' + product.progress.toFixed(1) + '%"></div></div>' +
+                    '<div class="stock-progress-label"><span>' + product.progress.toFixed(0) +
+                        '% of target</span><span>' + statusMeta(product.status).label + '</span></div></section>';
+            productModal.classList.add('open');
+            productModal.setAttribute('aria-hidden', 'false');
+            document.body.style.overflow = 'hidden';
+            document.getElementById('stock-modal-close').focus();
+        }
+
+        function closeProductDetails() {
+            productModal.classList.remove('open');
+            productModal.setAttribute('aria-hidden', 'true');
+            document.body.style.overflow = '';
+        }
+
+        // Apply current search + status filter to cache, then render
+        function applyFilters() {
+            var q = (searchInput.value || '').trim().toLowerCase();
+            var f = filterSel.value;
+
+            var filtered = productsCache.filter(function (p) {
+                if (f === 'in'  && p.status !== 'in')  return false;
+                if (f === 'low' && p.status !== 'low') return false;
+                if (f === 'out' && p.status !== 'out') return false;
+
+                if (!q) return true;
+                var hay = (p.name + ' ' + p.network + ' ' + p.category).toLowerCase();
+                return hay.indexOf(q) !== -1;
+            });
+
+            renderRows(filtered);
+        }
+
+        function refreshProductsWithDailyBalances() {
+            productsCache = productsCache.map(function (product) {
+                return deriveProduct(product.id, product.raw, dailyMinorBalances[product.id] || 0);
+            });
+            sortProductsByOrder(productsCache);
+            updateChips(productsCache);
+            applyFilters();
+        }
+
+        function attachDailyReturnsListener() {
+            if (!window.DB || typeof window.DB.getDailyReturns !== 'function') return;
+            if (dailyReturnsUnsubscribe) return;
+
+            try {
+                dailyReturnsUnsubscribe = window.DB.getDailyReturns()
+                    .where('status', '==', 'completed')
+                    .onSnapshot({ includeMetadataChanges: true }, function (snap) {
+                    var fromCache = !!(snap.metadata && snap.metadata.fromCache);
+                    if (fromCache && snap.empty && navigator.onLine) return;
+                    completedReturnBalances = sumCompletedDailyReturnBalances(snap);
+                    refreshMinorBalances();
+                }, function (err) {
+                    dailyReturnsUnsubscribe = null;
+                    console.error('[Stock Overview] daily return balances error:', err);
+                    if (typeof showToast === 'function') {
+                        showToast('Could not load completed daily return balances.', 'error');
+                    }
+                });
+            } catch (err) {
+                dailyReturnsUnsubscribe = null;
+                console.error('[Stock Overview] daily returns listener failed:', err);
+                if (typeof showToast === 'function') {
+                    showToast('Could not load completed daily return balances.', 'error');
+                }
+            }
+        }
+
+        function attachActiveManagerBalanceListeners() {
+            if (!window.DB || typeof window.DB.getUsers !== 'function' ||
+                typeof window.DB.getDailySale !== 'function') return;
+
+            var dateStr = getTodayDateString();
+            var roleKey = getSectionRoleKey();
+
+            if (!activeManagersUnsubscribe) {
+                try {
+                    activeManagersUnsubscribe = window.DB.getUsers()
+                        .where('sellingStatus', '==', 'active')
+                        .onSnapshot({ includeMetadataChanges: true }, function (snap) {
+                            var fromCache = !!(snap.metadata && snap.metadata.fromCache);
+                            if (fromCache && snap.empty && navigator.onLine) return;
+
+                            var managerIds = {};
+                            snap.forEach(function (doc) {
+                                var user = doc.data() || {};
+                                if (String(user[roleKey] || '').toLowerCase() === 'sales manager') {
+                                    managerIds[doc.id] = true;
+                                }
+                            });
+                            activeSalesManagerIds = managerIds;
+                            activeManagerListReady = true;
+                            refreshActiveManagerBalances(dateStr);
+                        }, function (err) {
+                            activeManagersUnsubscribe = null;
+                            console.error('[Stock Overview] active sales managers error:', err);
+                            if (typeof showToast === 'function') {
+                                showToast('Could not load active sales managers.', 'error');
+                            }
+                        });
+                } catch (err) {
+                    activeManagersUnsubscribe = null;
+                    console.error('[Stock Overview] active sales managers listener failed:', err);
+                    if (typeof showToast === 'function') {
+                        showToast('Could not load active sales managers.', 'error');
+                    }
+                }
+            }
+
+            if (!dailySalesUnsubscribe) {
+                try {
+                    dailySalesUnsubscribe = window.DB.getDailySale(dateStr)
+                        .onSnapshot({ includeMetadataChanges: true }, function (snap) {
+                            var fromCache = !!(snap.metadata && snap.metadata.fromCache);
+                            if (fromCache && !snap.exists && navigator.onLine) return;
+                            currentDailySalesData = snap.exists ? snap.data() || {} : {};
+                            dailySalesDataReady = true;
+                            refreshActiveManagerBalances(dateStr);
+                        }, function (err) {
+                            dailySalesUnsubscribe = null;
+                            console.error('[Stock Overview] daily sales balances error:', err);
+                            if (typeof showToast === 'function') {
+                                showToast("Could not load today's active manager balances.", 'error');
+                            }
+                        });
+                } catch (err) {
+                    dailySalesUnsubscribe = null;
+                    console.error('[Stock Overview] daily sales listener failed:', err);
+                    if (typeof showToast === 'function') {
+                        showToast("Could not load today's active manager balances.", 'error');
+                    }
+                }
+            }
+        }
+
+        function refreshActiveManagerBalances(dateStr) {
+            if (!activeManagerListReady || !dailySalesDataReady) return;
+            activeManagerDailyBalances = sumActiveManagerDailyBalances(
+                currentDailySalesData,
+                activeSalesManagerIds
+            );
+            refreshMinorBalances();
+        }
+
+        function attachCategoriesListener() {
+            if (categoriesUnsubscribe || !window.DB || typeof window.DB.getCategories !== 'function') return;
+
+            try {
+                categoriesUnsubscribe = window.DB.getCategories().limit(200).onSnapshot(
+                    { includeMetadataChanges: true },
+                    function (snap) {
+                        var fromCache = !!(snap.metadata && snap.metadata.fromCache);
+                        if (snap.empty && fromCache && navigator.onLine) return;
+
+                        var categories = [];
+                        snap.forEach(function (doc) {
+                            var category = doc.data() || {};
+                            category.id = doc.id;
+                            categories.push(category);
+                        });
+                        setCategoryNames(categories);
+                        if (isLoaded) refreshProductsWithDailyBalances();
+                    },
+                    function (err) {
+                        categoriesUnsubscribe = null;
+                        console.error('[Stock Overview] categories error:', err);
+                        if (!Object.keys(categoryNames).length && typeof showToast === 'function') {
+                            showToast('Could not load product category names.', 'error');
+                        }
+                    }
+                );
+            } catch (err) {
+                categoriesUnsubscribe = null;
+                console.error('[Stock Overview] categories listener failed:', err);
+                if (!Object.keys(categoryNames).length && typeof showToast === 'function') {
+                    showToast('Could not load product category names.', 'error');
+                }
+            }
+        }
+
+        // ---------- data loading ----------
+        function loadProducts(showSpinner, refreshFromServer) {
+            if (refreshFromServer) pendingProductRefresh = true;
+            if (showSpinner && !productSnapshotReceived) {
+                productGrid.innerHTML =
+                    '<div class="stock-state">' +
+                    '<i class="fas fa-spinner spin"></i>' +
+                    '<span>Loading products...</span>' +
+                    '</div>';
+            }
+
+            if (!productSnapshotReceived && !productLoadingTimer) {
+                productLoadingTimer = setTimeout(function () {
+                    if (productSnapshotReceived) return;
+                    productGrid.innerHTML =
+                        '<div class="stock-state">' +
+                        '<i class="fas fa-database"></i>' +
+                        '<span>Waiting for Firestore cache or server data...</span>' +
+                        '</div>';
+                    updateCacheStatus(navigator.onLine ? '' : 'offline',
+                        'Waiting for Firestore cache or server data...');
+                }, 2000);
+            }
+
+            if (window.DB && typeof window.DB.getProducts === 'function') {
+                if (productsBootstrapTimer) {
+                    clearInterval(productsBootstrapTimer);
+                    productsBootstrapTimer = null;
+                }
+                attachActiveManagerBalanceListeners();
+                attachDailyReturnsListener();
+                attachCategoriesListener();
+                attachLiveListener();
+                if (pendingProductRefresh) {
+                    pendingProductRefresh = false;
+                    fetchProductsFromServer();
+                }
+                return;
+            }
+
+            if (productsBootstrapTimer) return;
+            var tries = 0;
+            productsBootstrapTimer = setInterval(function () {
+                tries++;
+                if (window.DB && typeof window.DB.getProducts === 'function') {
+                    clearInterval(productsBootstrapTimer);
+                    productsBootstrapTimer = null;
+                    attachActiveManagerBalanceListeners();
+                    attachDailyReturnsListener();
+                    attachCategoriesListener();
+                    attachLiveListener();
+                    if (pendingProductRefresh) {
+                        pendingProductRefresh = false;
+                        fetchProductsFromServer();
+                    }
+                } else if (tries > 120) {
+                    clearInterval(productsBootstrapTimer);
+                    productsBootstrapTimer = null;
+                    if (!productSnapshotReceived) showError('Database not ready. Please refresh the page.');
+                }
+            }, 100);
+        }
+
+        function applyProductSnapshot(snap) {
+            var fromCache = !!(snap.metadata && snap.metadata.fromCache);
+            if (snap.empty && fromCache && navigator.onLine) {
+                updateCacheStatus('', 'Waiting for server data - no Firestore cache is available yet.');
+                return false;
+            }
+
+            productsCache = [];
+            snap.forEach(function (doc) {
+                var data = doc.data() || {};
+                productsCache.push(deriveProduct(doc.id, data, dailyMinorBalances[doc.id] || 0));
+            });
+            sortProductsByOrder(productsCache);
+            productSnapshotReceived = true;
+            isLoaded = true;
+            clearTimeout(productLoadingTimer);
+            productLoadingTimer = null;
+            updateChips(productsCache);
+            applyFilters();
+            var live = !fromCache && navigator.onLine;
+            updateCacheStatus(live ? 'online' : (fromCache && !navigator.onLine ? 'offline' : ''),
+                live ? 'Live - synced' : (fromCache ? cachedStatusText() : 'Synced'));
+            return true;
+        }
+
+        function fetchProductsFromServer() {
+            if (!navigator.onLine || !window.DB) {
+                updateCacheStatus('offline', cachedStatusText());
+                return;
+            }
+            refreshBtn.disabled = true;
+            refreshIcon.classList.add('spin');
+            window.DB.getProducts().get({ source: 'server' })
+                .then(function (snap) {
+                    applyProductSnapshot(snap);
+                })
+                .catch(function (err) {
+                    console.error('[Stock Overview] server refresh error:', err);
+                    updateCacheStatus(productsCache.length ? 'offline' : '', productsCache.length
+                        ? 'Refresh failed - continuing to show Firestore cache.'
+                        : 'Unable to load products from Firestore.');
+                })
+                .finally(function () {
+                    refreshBtn.disabled = false;
+                    refreshIcon.classList.remove('spin');
+                });
+        }
+
+        function showError(msg) {
+            clearTimeout(productLoadingTimer);
+            productLoadingTimer = null;
+            productGrid.innerHTML =
+                '<div class="stock-state error">' +
+                '<i class="fas fa-circle-exclamation"></i>' +
+                '<span>' + escapeHtml(msg) + '</span>' +
+                '</div>';
+            if (typeof showToast === 'function') showToast(msg, 'error');
+        }
+
+        // ---------- events ----------
+        searchInput.addEventListener('input', applyFilters);
+        filterSel.addEventListener('change', applyFilters);
+        productGrid.addEventListener('click', function (event) {
+            var card = event.target.closest('.stock-product-card');
+            if (!card) return;
+            var product = productsCache.find(function (item) {
+                return item.id === card.getAttribute('data-product-id');
+            });
+            openProductDetails(product);
+        });
+        document.getElementById('stock-modal-close').addEventListener('click', closeProductDetails);
+        productModal.addEventListener('click', function (event) {
+            if (event.target === productModal) closeProductDetails();
+        });
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && productModal.classList.contains('open')) {
+                closeProductDetails();
+            }
+        });
+
+        refreshBtn.addEventListener('click', function () {
+            if (!window.DB) return;
+            fetchProductsFromServer();
+        });
+
+        // ---------- live updates ----------
+        function attachLiveListener() {
+            if (productsUnsubscribe || !window.DB || typeof window.DB.getProducts !== 'function') return;
+            try {
+                productsUnsubscribe = window.DB.getProducts().onSnapshot({ includeMetadataChanges: true }, function (snap) {
+                    applyProductSnapshot(snap);
+                }, function (err) {
+                    productsUnsubscribe = null;
+                    console.error('[Stock Overview] products listener error:', err);
+                    if (!productSnapshotReceived) showError('Failed to load products: ' + (err.message || err));
+                    else updateCacheStatus(navigator.onLine ? '' : 'offline', cachedStatusText());
+                });
+            } catch (err) {
+                productsUnsubscribe = null;
+                console.error('[Stock Overview] products listener failed:', err);
+                if (!productSnapshotReceived) showError('Failed to load products: ' + (err.message || err));
+            }
+        }
+
+        async function initApp() {
+            clearLegacyCache();
+            initLoading.style.display = 'block';
+            initLoadingTimer = setTimeout(function () {
+                if (initLoading.style.display === 'none') return;
+                initLoading.classList.add('timed-out');
+                var heading = initLoading.querySelector('h2');
+                var message = initLoading.querySelector('p');
+                if (heading) heading.textContent = 'Still loading...';
+                if (message) message.textContent = 'Waiting for Firestore access data.';
+            }, 2000);
+
+            if (!await waitForReady(15000)) {
+                showGate('Firebase Not Ready', 'The application could not initialize in time.', 'fa-triangle-exclamation');
+                return;
+            }
+
+            var getterError = verifyGetters();
+            if (getterError) {
+                showGate('Database Not Ready', getterError, 'fa-triangle-exclamation');
+                return;
+            }
+
+            window.firebaseAuth.onAuthStateChanged(async function (user) {
+                if (!user) {
+                    window.location.href = 'login.html';
+                    return;
+                }
+
+                currentUser = user;
+                try {
+                    var authData = JSON.parse(localStorage.getItem('authData') || '{}');
+                    currentSection = authData.section || 'general';
+                } catch (error) {
+                    console.warn('[Stock Overview] Could not read section context:', error);
+                    currentSection = 'general';
+                }
+                currentSectionRoleKey = String(currentSection)
+                    .replace(/\s+/g, '')
+                    .replace(/[^\w]/g, '')
+                    .toLowerCase() + 'role';
+
+                currentUserData = await loadCurrentUserData(user);
+                if (!currentUserData) {
+                    showGate('User Record Unavailable', 'Your user profile could not be loaded from Firestore.', 'fa-ban');
+                    return;
+                }
+                effectiveRole = resolveEffectiveRole(currentUserData, currentSection);
+
+                var accessData = await Promise.all([loadMenuConfig(), loadPageStatuses()]);
+                menuConfig = accessData[0];
+                pageStatuses = accessData[1];
+                if (!menuConfig || !pageStatuses) {
+                    showGate('Access Settings Unavailable', 'Page permissions and status could not be loaded from Firestore.', 'fa-triangle-exclamation');
+                    return;
+                }
+                if (!enforceGate()) return;
+
+                clearTimeout(initLoadingTimer);
+                initLoading.style.display = 'none';
+                initLoading.classList.remove('timed-out');
+                gateEl.style.display = 'none';
+                contentEl.style.display = 'block';
+                isPageReady = true;
+                updateCacheStatus(navigator.onLine ? '' : 'offline',
+                    navigator.onLine ? 'Loading products from Firestore...' : 'Waiting for Firestore cache...');
+                loadProducts(true, false);
+                syncAccessFromServer(user);
+            }, function (error) {
+                console.error('[Stock Overview] Authentication state failed:', error);
+                showGate('Authentication Error', 'Could not verify your signed-in account.', 'fa-triangle-exclamation');
+            });
+        }
+
+        // ---------- boot ----------
+        document.addEventListener('DOMContentLoaded', function () {
+            window.addEventListener('online', function () {
+                if (!currentUser) return;
+                updateCacheStatus('online', 'Syncing access and stock data...');
+                syncAccessFromServer(currentUser).then(function () {
+                    if (isPageReady) loadProducts(false, false);
+                });
+            });
+            window.addEventListener('offline', function () {
+                updateCacheStatus('offline', productsCache.length
+                    ? 'Offline - showing Firestore cache'
+                    : 'Offline - waiting for Firestore cache');
+            });
+            window.addEventListener('beforeunload', stopDataListeners);
+            initApp();
+        });
+
+        // expose for debugging
+        window.StockOverview = {
+            reload: function () { loadProducts(false, true); },
+            getProducts: function () { return productsCache; }
+        };
+    })();
+    </script>
+</body>
+</html>

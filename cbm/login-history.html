@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+    <title>Login History</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+    .lh-container { max-width: 1400px; margin: 0 auto; padding: 20px; animation: fadeInUp .5s ease; }
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+    .lh-header {
+        background: linear-gradient(135deg, #7f1d1d, #b91c1c);
+        border-radius: 16px; padding: 26px 30px; color: #fff; margin-bottom: 22px;
+        position: relative; overflow: hidden;
+    }
+    .lh-header::before {
+        content: ''; position: absolute; top: -60%; right: -10%;
+        width: 380px; height: 380px;
+        background: radial-gradient(circle, rgba(254,202,202,.15), transparent 70%);
+        border-radius: 50%; pointer-events: none;
+    }
+    .lh-header h2 { margin: 0; font-size: 1.4rem; font-weight: 800; letter-spacing: -.3px; }
+    .lh-header p { margin: 4px 0 0; opacity: .8; font-size: .9rem; }
+
+    .lh-tabs { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+    .lh-tab {
+        padding: 10px 20px; border: none;
+        border-radius: 10px; cursor: pointer;
+        font-weight: 700; font-size: .85rem;
+        background: var(--card-bg); color: var(--text-muted);
+        transition: all .25s ease;
+        display: inline-flex; align-items: center; gap: 8px;
+        font-family: inherit;
+    }
+    .lh-tab:hover { transform: translateY(-1px); }
+    .lh-tab.active {
+        background: linear-gradient(135deg, #dc2626, #7f1d1d);
+        color: #fff; box-shadow: 0 6px 20px rgba(220,38,38,.35);
+    }
+
+    .lh-panel { display: none; }
+    .lh-panel.active { display: block; animation: fadeInUp .35s ease; }
+
+    .lh-filters {
+        background: var(--card-bg); border-radius: 12px;
+        padding: 16px; margin-bottom: 18px;
+        border: 1px solid var(--border-color);
+        display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end;
+    }
+    .lh-filters .field { display: flex; flex-direction: column; min-width: 180px; flex: 1; }
+    .lh-filters label { font-size: .72rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 4px; }
+    .lh-filters input, .lh-filters select {
+        padding: 9px 12px; border: 1px solid var(--border-color);
+        border-radius: 8px; background: var(--input-bg); color: var(--text-color); font-size: .85rem; box-sizing: border-box;
+        font-family: inherit;
+    }
+    .lh-filters input:focus, .lh-filters select:focus {
+        outline: none; border-color: #dc2626;
+        box-shadow: 0 0 0 3px rgba(220,38,38,.1);
+    }
+
+    .lh-card {
+        background: var(--card-bg); border-radius: 12px;
+        padding: 20px; margin-bottom: 18px;
+        border: 1px solid var(--border-color);
+        box-shadow: var(--shadow);
+    }
+    .lh-card-header {
+        display: flex; justify-content: space-between;
+        align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px;
+    }
+    .lh-card-header h3 { margin: 0; font-size: 1rem; display: flex; align-items: center; gap: 8px; color: var(--text-color); }
+    .lh-card-header h3 i { color: #dc2626; }
+    .lh-count { font-size: .78rem; color: var(--text-muted); font-weight: 600; padding: 4px 12px; background: rgba(220,38,38,.08); border-radius: 10px; }
+
+    .lh-table-wrap { overflow: auto; max-height: 620px; border-radius: 10px; border: 1px solid var(--border-color); }
+    .lh-table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+    .lh-table th {
+        background: var(--table-header-bg); text-align: left;
+        padding: 12px 14px; font-weight: 800; font-size: .7rem;
+        text-transform: uppercase; letter-spacing: .8px;
+        position: sticky; top: 0; z-index: 5;
+        border-bottom: 2px solid var(--border-color);
+        white-space: nowrap;
+        color: var(--text-color);
+    }
+    .lh-table td { padding: 10px 14px; border-bottom: 1px solid var(--border-color); vertical-align: top; color: var(--text-color); }
+    .lh-table tr:hover { background: var(--table-hover-bg); }
+
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: .68rem; font-weight: 700; }
+    .badge.success { background: rgba(46,204,113,.12); color: #2ecc71; }
+    .badge.failed { background: rgba(231,76,60,.12); color: #e74c3c; }
+    .badge.warn { background: rgba(243,156,18,.14); color: #f39c12; }
+    .badge.info { background: rgba(52,152,219,.12); color: #3498db; }
+    .badge.grey { background: rgba(149,165,166,.14); color: #7f8c8d; }
+
+    .mono { font-family: 'Courier New', monospace; font-size: .75rem; }
+
+    .empty { padding: 40px; text-align: center; color: var(--text-muted); }
+    .empty i { font-size: 2.5rem; display: block; margin-bottom: 10px; opacity: .4; }
+
+    .pagination { display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 14px; }
+    .pagination button {
+        padding: 8px 16px; border: 1px solid var(--border-color);
+        border-radius: 8px; background: var(--card-bg); color: var(--text-color);
+        cursor: pointer; font-weight: 600; font-size: .8rem;
+        font-family: inherit;
+    }
+    .pagination button:disabled { opacity: .4; cursor: not-allowed; }
+    .pagination button:not(:disabled):hover { background: #dc2626; color: #fff; border-color: #dc2626; }
+    .pagination .page-info { font-size: .8rem; color: var(--text-muted); }
+
+    .toast {
+        position: fixed; bottom: 30px; right: 20px;
+        padding: 14px 20px; border-radius: 12px; color: #fff;
+        z-index: 9999; opacity: 0; transform: translateY(20px);
+        transition: all .3s ease; max-width: 380px;
+        box-shadow: 0 8px 30px rgba(0,0,0,.15);
+        font-weight: 500; display: flex; align-items: center; gap: 10px;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.success { background: linear-gradient(135deg, #2ecc71, #27ae60); }
+    .toast.error { background: linear-gradient(135deg, #e74c3c, #c0392b); }
+    .toast.warning { background: linear-gradient(135deg, #f39c12, #d68910); color: #201414; }
+    .toast.info { background: linear-gradient(135deg, #3498db, #2980b9); }
+
+    /* PAGE GATE */
+    .lh-gate { max-width: 620px; margin: 60px auto; text-align: center; background: var(--card-bg); border-radius: 20px; padding: 44px 32px; box-shadow: var(--shadow); border: 1px solid var(--border-color); }
+    .lh-gate .lh-gate-icon { width: 96px; height: 96px; border-radius: 50%; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center; font-size: 2.4rem; color: #fff; }
+    .lh-gate h2 { margin: 0 0 8px; font-size: 1.3rem; font-weight: 800; color: var(--text-color); }
+    .lh-gate p { margin: 0 0 20px; color: var(--text-muted); font-size: .9rem; line-height: 1.6; }
+    .lh-gate .lh-gate-reason { padding: 12px 16px; border-radius: 10px; background: rgba(220,38,38,.06); border-left: 4px solid #dc2626; text-align: left; font-size: .82rem; color: var(--text-color); margin-bottom: 20px; }
+
+    /* READ-ONLY BANNER */
+    .lh-readonly-banner { background: linear-gradient(135deg, rgba(243,156,18,.12), rgba(217,119,6,.12)); border: 1px solid rgba(243,156,18,.3); border-left: 4px solid var(--warning); color: var(--text-color); padding: 14px 18px; border-radius: 12px; margin-bottom: 18px; display: none; align-items: center; gap: 12px; font-size: .88rem; }
+    .lh-readonly-banner.active { display: flex; }
+    .lh-readonly-banner i { color: var(--warning); font-size: 1.3rem; flex-shrink: 0; }
+
+    @media (max-width: 768px) {
+        .lh-container { padding: 10px; }
+        .lh-header { padding: 20px; }
+        .lh-filters { padding: 12px; flex-direction: column; }
+        .lh-filters .field { min-width: 100%; }
+        .lh-table { font-size: .72rem; }
+        .lh-table th, .lh-table td { padding: 8px 10px; }
+    }
+</style>
+</head>
+<body>
+    <div class="app-container" id="app-container">
+        <main class="main-content">
+
+            <div id="lh-init-loading" class="lh-gate">
+                <div class="lh-gate-icon" style="background: linear-gradient(135deg, #dc2626, #7f1d1d);">
+                    <i class="fas fa-spinner fa-spin"></i>
+                </div>
+                <h2>Loading…</h2>
+                <p>Checking permissions and page status</p>
+            </div>
+
+            <div id="lh-gate" class="lh-gate" style="display: none;">
+                <div class="lh-gate-icon" id="lh-gate-icon"></div>
+                <h2 id="lh-gate-title"></h2>
+                <p id="lh-gate-message"></p>
+                <div class="lh-gate-reason" id="lh-gate-reason" style="display: none;"></div>
+                <a href="dashboard-menu.html" class="btn btn-primary" style="display: inline-flex; color:#fff;">
+                    <i class="fas fa-arrow-left"></i> Back to Dashboard
+                </a>
+            </div>
+
+            <div class="lh-container" id="lh-content" style="display: none;">
+                <div class="lh-header">
+                    <h2><i class="fas fa-history"></i> Login Monitoring</h2>
+                    <p id="lh-header-subtitle">Login history, failed attempts and per-user tracking</p>
+                </div>
+
+                <div class="lh-readonly-banner" id="lh-readonly-banner">
+                    <i class="fas fa-eye"></i>
+                    <div>
+                        <strong>Read-only mode.</strong>
+                        Your role has view permission only.
+                    </div>
+                </div>
+
+                <div class="lh-tabs">
+                    <button class="lh-tab active" data-tab="history"><i class="fas fa-sign-in-alt"></i> Login History</button>
+                    <button class="lh-tab" data-tab="attempts"><i class="fas fa-triangle-exclamation"></i> Wrong Password Attempts</button>
+                    <button class="lh-tab" data-tab="tracking"><i class="fas fa-user-clock"></i> User Tracking</button>
+                </div>
+
+                <div class="lh-filters">
+                    <div class="field">
+                        <label>Search (email / software / project / domain)</label>
+                        <input type="text" id="lh-search" placeholder="Type to filter...">
+                    </div>
+                    <div class="field" style="max-width:200px;">
+                        <label>Status</label>
+                        <select id="lh-status">
+                            <option value="all">All</option>
+                            <option value="success">Success</option>
+                            <option value="failed">Failed</option>
+                        </select>
+                    </div>
+                    <div class="field" style="max-width:200px;">
+                        <label>Per Page</label>
+                        <select id="lh-perpage">
+                            <option value="20">20</option>
+                            <option value="50" selected>50</option>
+                            <option value="100">100</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- LOGIN HISTORY -->
+                <div class="lh-panel active" id="panel-history">
+                    <div class="lh-card">
+                        <div class="lh-card-header">
+                            <h3><i class="fas fa-sign-in-alt"></i> Login History</h3>
+                            <span class="lh-count" id="history-count">0 records</span>
+                        </div>
+                        <div class="lh-table-wrap">
+                            <table class="lh-table">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Email</th>
+                                        <th>Software</th>
+                                        <th>Project</th>
+                                        <th>Domain</th>
+                                        <th>Device</th>
+                                        <th>Status</th>
+                                        <th>Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="history-body"><tr><td colspan="8" class="empty"><i class="fas fa-spinner fa-spin"></i>Loading...</td></tr></tbody>
+                            </table>
+                        </div>
+                        <div class="pagination">
+                            <button id="history-prev" disabled><i class="fas fa-chevron-left"></i> Prev</button>
+                            <span class="page-info" id="history-pageinfo">Page 1</span>
+                            <button id="history-next" disabled>Next <i class="fas fa-chevron-right"></i></button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- WRONG PASSWORD ATTEMPTS -->
+                <div class="lh-panel" id="panel-attempts">
+                    <div class="lh-card">
+                        <div class="lh-card-header">
+                            <h3><i class="fas fa-triangle-exclamation"></i> Wrong Password Attempts</h3>
+                            <span class="lh-count" id="attempts-count">0 records</span>
+                        </div>
+                        <div class="lh-table-wrap">
+                            <table class="lh-table">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Email</th>
+                                        <th>Software</th>
+                                        <th>Project</th>
+                                        <th>Domain</th>
+                                        <th>Reason</th>
+                                        <th>Attempt</th>
+                                        <th>Device</th>
+                                        <th>Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="attempts-body"><tr><td colspan="9" class="empty"><i class="fas fa-spinner fa-spin"></i>Loading...</td></tr></tbody>
+                            </table>
+                        </div>
+                        <div class="pagination">
+                            <button id="attempts-prev" disabled><i class="fas fa-chevron-left"></i> Prev</button>
+                            <span class="page-info" id="attempts-pageinfo">Page 1</span>
+                            <button id="attempts-next" disabled>Next <i class="fas fa-chevron-right"></i></button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- USER TRACKING -->
+                <div class="lh-panel" id="panel-tracking">
+                    <div class="lh-card">
+                        <div class="lh-card-header">
+                            <h3><i class="fas fa-user-clock"></i> User Login Tracking</h3>
+                            <span class="lh-count" id="tracking-count">0 users</span>
+                        </div>
+                        <div class="lh-table-wrap">
+                            <table class="lh-table">
+                                <thead>
+                                    <tr>
+                                        <th>#</th>
+                                        <th>Name</th>
+                                        <th>Email</th>
+                                        <th>Role</th>
+                                        <th>Last Login</th>
+                                        <th>Software</th>
+                                        <th>Project</th>
+                                        <th>Domain</th>
+                                        <th>Device</th>
+                                        <th>Failed Attempts</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tracking-body"><tr><td colspan="10" class="empty"><i class="fas fa-spinner fa-spin"></i>Loading...</td></tr></tbody>
+                            </table>
+                        </div>
+                        <div class="pagination">
+                            <button id="tracking-prev" disabled><i class="fas fa-chevron-left"></i> Prev</button>
+                            <span class="page-info" id="tracking-pageinfo">Page 1</span>
+                            <button id="tracking-next" disabled>Next <i class="fas fa-chevron-right"></i></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+
+    <script src="js/db.js"></script>
+    <script src="js/common.js"></script>
+    <script src="js/header-sidebar.js"></script>
+
+    <script>
+    function showToast(message, type) {
+        type = type || 'info';
+        var t = document.getElementById('toast');
+        if (!t) return;
+        var icons = { success:'fa-check-circle', error:'fa-exclamation-circle', warning:'fa-exclamation-triangle', info:'fa-info-circle' };
+        t.innerHTML = '<i class="fas ' + (icons[type] || icons.info) + '"></i> ' + message;
+        t.className = 'toast ' + type;
+        clearTimeout(t._t);
+        setTimeout(function() { t.classList.add('show'); }, 10);
+        t._t = setTimeout(function() { t.classList.remove('show'); }, 3200);
+    }
+
+    var LoginHistory = (function() {
+        const PAGE_LINK = 'login-history.html';
+
+        let currentUser = null;
+        let currentAdminDoc = null;
+        let rawRole = null;
+        let effectiveRole = null;
+        let currentSection = 'general';
+
+        let menuConfig = null;
+        let pageStatuses = null;
+        let permissions = null;
+        
+        let canAdd = false;
+        let canUpdate = false;
+        let canDelete = false;
+        let isViewOnly = false;
+
+        let allUsers = [];
+        let allHistory = [];
+        let allAttempts = [];
+        let visibleUsers = [];
+
+        let historyPage = 1, attemptsPage = 1, trackingPage = 1;
+        let perPage = 50;
+        let searchQuery = '';
+        let statusFilter = 'all';
+
+        let historyUnsubscribe = null;
+        let usersUnsubscribe = null;
+        let attemptsRef = null;
+
+        const initLoading = document.getElementById('lh-init-loading');
+        const gateEl      = document.getElementById('lh-gate');
+        const gateIcon    = document.getElementById('lh-gate-icon');
+        const gateTitle   = document.getElementById('lh-gate-title');
+        const gateMessage = document.getElementById('lh-gate-message');
+        const gateReason  = document.getElementById('lh-gate-reason');
+        const contentEl   = document.getElementById('lh-content');
+        const readonlyBanner = document.getElementById('lh-readonly-banner');
+
+        function fmtDate(ms) {
+            if (!ms) return '—';
+            var d = new Date(ms);
+            if (isNaN(d.getTime())) return '—';
+            return d.toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' }) +
+                   ' ' + d.toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit' });
+        }
+        function escapeHtml(s) {
+            if (s === null || s === undefined) return '';
+            return String(s).replace(/[&<>"]/g, function(m) {
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
+                if (m === '"') return '&quot;';
+                return m;
+            });
+        }
+        function deviceSummary(d) {
+            if (!d) return '—';
+            var parts = [];
+            if (d.deviceType) parts.push(d.deviceType);
+            if (d.browser) parts.push(d.browser);
+            if (d.os) parts.push(d.os);
+            return parts.join(' · ') || '—';
+        }
+
+        function resolveEffectiveRole(userDocData, section) {
+            const raw = (userDocData && userDocData.role || '').toString().toLowerCase().trim();
+            if (raw && raw !== 'user') {
+                return { rawRole: raw, effectiveRole: raw };
+            }
+            const secKey = (section || 'general').toString()
+                .replace(/\s+/g, '').replace(/[^\w]/g, '').toLowerCase() + 'role';
+            const sectionRole = (userDocData && userDocData[secKey] || '').toString().toLowerCase().trim();
+            return { rawRole: raw || 'user', effectiveRole: sectionRole || 'user' };
+        }
+
+        function expandCombinedRoles(cfg) {
+            const result = {};
+            Object.keys(cfg || {}).forEach(key => {
+                const value = cfg[key];
+                if (typeof key === 'string' && key.indexOf(',') !== -1) {
+                    key.split(',').map(s => s.trim()).filter(Boolean).forEach(role => {
+                        result[role] = JSON.parse(JSON.stringify(value));
+                    });
+                } else result[key] = value;
+            });
+            return result;
+        }
+
+        async function loadMenuConfig() {
+            try {
+                const doc = await window.DB.getMenuConfig().get();
+                if (doc.exists) {
+                    const cfg = (doc.data() || {}).config || {};
+                    menuConfig = expandCombinedRoles(cfg);
+                } else menuConfig = {};
+            } catch (e) {
+                console.warn('[LoginHistory] menu_config load failed:', e);
+                menuConfig = {};
+            }
+        }
+
+        async function loadPageStatuses() {
+            try {
+                const doc = await window.DB.getSetting('pageStatuses').get();
+                if (doc.exists) {
+                    pageStatuses = (doc.data() || {}).statuses || {};
+                } else pageStatuses = {};
+            } catch (e) {
+                console.warn('[LoginHistory] pageStatuses load failed:', e);
+                pageStatuses = {};
+            }
+        }
+
+        function resolvePermissions() {
+            if (!menuConfig || !effectiveRole) return null;
+            const bottoms = menuConfig[effectiveRole] || [];
+            for (let i = 0; i < bottoms.length; i++) {
+                const tabs = bottoms[i].tabs || [];
+                for (let j = 0; j < tabs.length; j++) {
+                    if (tabs[j].link === PAGE_LINK) {
+                        return (tabs[j].permissions && tabs[j].permissions[effectiveRole]) || null;
+                    }
+                }
+            }
+            return null;
+        }
+
+        function getPageStatus(link) {
+            return (pageStatuses && pageStatuses[link]) || 'active';
+        }
+
+        function showGate(kind, title, message, reason) {
+            if (initLoading) initLoading.style.display = 'none';
+            if (contentEl) contentEl.style.display = 'none';
+            gateEl.style.display = 'block';
+
+            const configs = {
+                blocked:     { bg: 'linear-gradient(135deg, #ef4444, #dc2626)', icon: 'fa-ban' },
+                inactive:    { bg: 'linear-gradient(135deg, #6b7280, #4b5563)', icon: 'fa-eye-slash' },
+                maintenance: { bg: 'linear-gradient(135deg, #f59e0b, #d97706)', icon: 'fa-tools' }
+            };
+            const cfg = configs[kind] || configs.blocked;
+            gateIcon.style.background = cfg.bg;
+            gateIcon.innerHTML = '<i class="fas ' + cfg.icon + '"></i>';
+            gateTitle.textContent = title;
+            gateMessage.textContent = message;
+            if (reason) { gateReason.style.display = 'block'; gateReason.innerHTML = reason; }
+            else gateReason.style.display = 'none';
+        }
+
+        function enforceGate() {
+            const status = getPageStatus(PAGE_LINK);
+            if (status === 'blocked') {
+                showGate('blocked', 'Page Blocked', 'This page has been blocked by an administrator.',
+                    'Status: <strong>Blocked</strong> · Page: <code>' + PAGE_LINK + '</code>');
+                return false;
+            }
+            if (status === 'inactive') {
+                showGate('inactive', 'Page Inactive', 'This page is currently inactive.',
+                    'Status: <strong>Inactive</strong> · Page: <code>' + PAGE_LINK + '</code>');
+                return false;
+            }
+            if (status === 'maintenance') {
+                showGate('maintenance', 'Under Maintenance', 'This page is temporarily unavailable.',
+                    'Status: <strong>Maintenance</strong> · Page: <code>' + PAGE_LINK + '</code>');
+                return false;
+            }
+
+            permissions = resolvePermissions();
+            if (!permissions) {
+                showGate('blocked', 'Not in Menu',
+                    'This page is not part of your role\'s menu.',
+                    'Role: <strong>' + escapeHtml(effectiveRole) + '</strong> · Page: <code>' + PAGE_LINK + '</code>');
+                return false;
+            }
+            if (!permissions.view) {
+                showGate('blocked', 'No View Permission',
+                    'Your role does not have view permission for this page.',
+                    'Role: <strong>' + escapeHtml(effectiveRole) + '</strong> · view: false');
+                return false;
+            }
+
+            canAdd = !!permissions.add;
+            canUpdate = !!permissions.update;
+            canDelete = !!permissions.delete;
+            isViewOnly = !(canAdd || canUpdate || canDelete);
+            
+            return true;
+        }
+
+        function canSeeUser(targetUser) {
+            if (!targetUser) return false;
+            const role = (targetUser.role || '').toString().toLowerCase().trim();
+
+            if (effectiveRole === 'admin') {
+                return role !== 'project manager';
+            }
+            if (effectiveRole === 'ceo') {
+                return ['admin', 'project manager', 'project viewer'].indexOf(role) === -1;
+            }
+            if (effectiveRole === 'general manager') {
+                return ['admin', 'project manager', 'project viewer', 'ceo'].indexOf(role) === -1;
+            }
+            if (effectiveRole === 'manager') {
+                if (role !== 'user') return false;
+                const sections = Array.isArray(targetUser.sections) ? targetUser.sections : [];
+                return sections.indexOf(currentSection) !== -1;
+            }
+            if (effectiveRole === 'project manager' || effectiveRole === 'project viewer') {
+                return true;
+            }
+            return false;
+        }
+
+        function getVisibleUserUids() {
+            const set = new Set();
+            visibleUsers.forEach(u => { if (u.id) set.add(u.id); if (u.uid) set.add(u.uid); });
+            return set;
+        }
+
+        function isHistoryVisible(entry) {
+            if (!entry) return false;
+            const uid = entry.userId || '';
+            if (!uid) return false;
+            return getVisibleUserUids().has(uid);
+        }
+
+        function isAttemptVisible(attempt) {
+            if (!attempt) return false;
+            const email = (attempt.email || '').toString().toLowerCase().trim();
+            if (!email) return false;
+            const match = visibleUsers.find(u => (u.email || '').toString().toLowerCase().trim() === email);
+            return !!match;
+        }
+
+        function loadLoginHistory() {
+            if (historyUnsubscribe) historyUnsubscribe();
+            historyUnsubscribe = window.DB.getLoginHistory()
+                .orderBy('loginAtMs', 'desc')
+                .limit(500)
+                .onSnapshot(function(snap) {
+                    allHistory = [];
+                    snap.forEach(function(d) { var x = d.data(); x.id = d.id; allHistory.push(x); });
+                    renderHistory();
+                }, function(err) {
+                    console.warn('login_history listener error:', err.message);
+                    document.getElementById('history-body').innerHTML =
+                        '<tr><td colspan="8" class="empty"><i class="fas fa-exclamation-triangle"></i>Failed to load: ' + escapeHtml(err.message) + '</td></tr>';
+                });
+        }
+
+        function getRtdb() {
+            try {
+                if (firebase.apps && firebase.apps.length > 0) {
+                    for (var i = 0; i < firebase.apps.length; i++) {
+                        var opts = firebase.apps[i].options || {};
+                        if (opts.databaseURL) {
+                            return firebase.app(firebase.apps[i].name).database();
+                        }
+                    }
+                }
+                var cfg = (typeof window.getCurrentFirebaseConfig === 'function') ? window.getCurrentFirebaseConfig() : null;
+                if (cfg && cfg.databaseURL) {
+                    var name = 'rtdb_login_attempts_reader';
+                    var existing = null;
+                    try { existing = firebase.app(name); } catch (e) { existing = null; }
+                    if (!existing) {
+                        existing = firebase.initializeApp({
+                            apiKey: cfg.apiKey,
+                            authDomain: cfg.authDomain,
+                            databaseURL: cfg.databaseURL,
+                            projectId: cfg.projectId,
+                            storageBucket: cfg.storageBucket,
+                            messagingSenderId: cfg.messagingSenderId,
+                            appId: cfg.appId
+                        }, name);
+                    }
+                    return existing.database();
+                }
+            } catch (e) {
+                console.warn('[LoginTracking] getRtdb failed:', e && e.message);
+            }
+            return null;
+        }
+
+        function loadAttempts() {
+            var rtdb = getRtdb();
+            if (!rtdb) {
+                document.getElementById('attempts-body').innerHTML =
+                    '<tr><td colspan="9" class="empty"><i class="fas fa-exclamation-triangle"></i>RTDB unavailable</td></tr>';
+                return;
+            }
+            if (attemptsRef) attemptsRef.off();
+            attemptsRef = rtdb.ref('loginAttempts');
+            attemptsRef.on('value', function(snap) {
+                var data = snap.val() || {};
+                allAttempts = [];
+                Object.keys(data).forEach(function(emailKey) {
+                    var node = data[emailKey] || {};
+                    var attempts = node.attempts || {};
+                    Object.keys(attempts).forEach(function(k) {
+                        var a = attempts[k] || {};
+                        a._key = emailKey + '/' + k;
+                        allAttempts.push(a);
+                    });
+                });
+                allAttempts.sort(function(a,b) { return (b.createdAt || 0) - (a.createdAt || 0); });
+                renderAttempts();
+            }, function(err) {
+                document.getElementById('attempts-body').innerHTML =
+                    '<tr><td colspan="9" class="empty"><i class="fas fa-exclamation-triangle"></i>Failed: ' + escapeHtml(err.message) + '</td></tr>';
+            });
+        }
+
+        function loadUsers() {
+            if (usersUnsubscribe) usersUnsubscribe();
+            usersUnsubscribe = window.DB.getUsers().onSnapshot(function(snap) {
+                allUsers = [];
+                snap.forEach(function(d) {
+                    var x = d.data() || {};
+                    x.id = d.id;
+                    allUsers.push(x);
+                });
+                visibleUsers = allUsers.filter(canSeeUser);
+                renderHistory();
+                renderAttempts();
+                renderTracking();
+            }, function(err) {
+                console.warn('users listener error:', err.message);
+                document.getElementById('tracking-body').innerHTML =
+                    '<tr><td colspan="10" class="empty"><i class="fas fa-exclamation-triangle"></i>Failed to load: ' + escapeHtml(err.message) + '</td></tr>';
+            });
+        }
+
+        function matchesSearch(item) {
+            if (!searchQuery) return true;
+            var q = searchQuery;
+            var bag = [
+                item.email, item.softwareId, item.project, item.domain,
+                item.userId, item.reason, item.status,
+                item.fullName, item.role,
+                item.lastLogin && item.lastLogin.domain,
+                item.lastLogin && item.lastLogin.softwareId,
+                item.lastLogin && item.lastLogin.project
+            ].filter(Boolean).join(' ').toLowerCase();
+            return bag.indexOf(q) !== -1;
+        }
+
+        function paginate(list, page) {
+            var totalPages = Math.max(1, Math.ceil(list.length / perPage));
+            if (page > totalPages) page = totalPages;
+            var start = (page - 1) * perPage;
+            return {
+                items: list.slice(start, start + perPage),
+                totalPages: totalPages,
+                page: page,
+                start: start,
+                total: list.length
+            };
+        }
+
+        function renderHistory() {
+            var list = allHistory.filter(function(h) {
+                if (!isHistoryVisible(h)) return false;
+                if (!matchesSearch(h)) return false;
+                if (statusFilter !== 'all' && (h.status || 'success') !== statusFilter) return false;
+                return true;
+            });
+            var p = paginate(list, historyPage);
+            historyPage = p.page;
+            var tbody = document.getElementById('history-body');
+            if (p.items.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="empty"><i class="fas fa-inbox"></i>No login history</td></tr>';
+            } else {
+                tbody.innerHTML = p.items.map(function(h, i) {
+                    var dev = h.device || {};
+                    var status = h.status || 'success';
+                    var cls = status === 'success' ? 'success' : 'failed';
+                    return '<tr>' +
+                        '<td>' + (p.start + i + 1) + '</td>' +
+                        '<td><div>' + escapeHtml(h.email || '—') + '</div><div class="mono" style="color:var(--text-muted);font-size:.68rem;">' + escapeHtml(h.userId || '') + '</div></td>' +
+                        '<td>' + escapeHtml(h.softwareId || '—') + '</td>' +
+                        '<td>' + escapeHtml(h.project || '—') + '</td>' +
+                        '<td>' + escapeHtml(h.domain || '—') + '</td>' +
+                        '<td style="font-size:.75rem;">' + escapeHtml(deviceSummary(dev)) + '</td>' +
+                        '<td><span class="badge ' + cls + '">' + status + '</span></td>' +
+                        '<td style="font-size:.75rem;white-space:nowrap;">' + fmtDate(h.loginAtMs) + '</td>' +
+                    '</tr>';
+                }).join('');
+            }
+            document.getElementById('history-count').textContent = p.total + ' records';
+            document.getElementById('history-pageinfo').textContent = 'Page ' + p.page + ' of ' + p.totalPages;
+            document.getElementById('history-prev').disabled = p.page <= 1;
+            document.getElementById('history-next').disabled = p.page >= p.totalPages;
+        }
+
+        function renderAttempts() {
+            var list = allAttempts.filter(function(a) {
+                if (!isAttemptVisible(a)) return false;
+                if (!matchesSearch(a)) return false;
+                return true;
+            });
+            var p = paginate(list, attemptsPage);
+            attemptsPage = p.page;
+            var tbody = document.getElementById('attempts-body');
+            if (p.items.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="9" class="empty"><i class="fas fa-shield-halved"></i>No failed attempts</td></tr>';
+            } else {
+                tbody.innerHTML = p.items.map(function(a, i) {
+                    var dev = a.device || {};
+                    return '<tr>' +
+                        '<td>' + (p.start + i + 1) + '</td>' +
+                        '<td>' + escapeHtml(a.email || '—') + '</td>' +
+                        '<td>' + escapeHtml(a.softwareId || '—') + '</td>' +
+                        '<td>' + escapeHtml(a.project || '—') + '</td>' +
+                        '<td>' + escapeHtml(a.domain || '—') + '</td>' +
+                        '<td><span class="badge failed">' + escapeHtml(a.reason || 'wrong-password') + '</span></td>' +
+                        '<td>' + escapeHtml(a.attemptCountInSession || 1) + '</td>' +
+                        '<td style="font-size:.75rem;">' + escapeHtml(deviceSummary(dev)) + '</td>' +
+                        '<td style="font-size:.75rem;white-space:nowrap;">' + fmtDate(a.createdAt) + '</td>' +
+                    '</tr>';
+                }).join('');
+            }
+            document.getElementById('attempts-count').textContent = p.total + ' records';
+            document.getElementById('attempts-pageinfo').textContent = 'Page ' + p.page + ' of ' + p.totalPages;
+            document.getElementById('attempts-prev').disabled = p.page <= 1;
+            document.getElementById('attempts-next').disabled = p.page >= p.totalPages;
+        }
+
+        function renderTracking() {
+            var list = visibleUsers.filter(function(u) {
+                if (!matchesSearch(u)) return false;
+                return true;
+            });
+            var p = paginate(list, trackingPage);
+            trackingPage = p.page;
+            var tbody = document.getElementById('tracking-body');
+            if (p.items.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="10" class="empty"><i class="fas fa-users-slash"></i>No users</td></tr>';
+            } else {
+                tbody.innerHTML = p.items.map(function(u, i) {
+                    var last = u.lastLogin || {};
+                    var attempts = (last.attemptsSinceLastSuccess !== undefined) ? last.attemptsSinceLastSuccess : '—';
+                    var badge = attempts !== '—' && attempts > 0 ? 'warn' : 'grey';
+                    return '<tr>' +
+                        '<td>' + (p.start + i + 1) + '</td>' +
+                        '<td>' + escapeHtml(u.fullName || '—') + '</td>' +
+                        '<td>' + escapeHtml(u.email || '—') + '</td>' +
+                        '<td><span class="badge info">' + escapeHtml(u.role || 'user') + '</span></td>' +
+                        '<td style="font-size:.75rem;white-space:nowrap;">' + fmtDate(last.atMs) + '</td>' +
+                        '<td>' + escapeHtml(last.softwareId || '—') + '</td>' +
+                        '<td>' + escapeHtml(last.project || '—') + '</td>' +
+                        '<td>' + escapeHtml(last.domain || '—') + '</td>' +
+                        '<td style="font-size:.75rem;">' + escapeHtml(deviceSummary(last)) + '</td>' +
+                        '<td><span class="badge ' + badge + '">' + escapeHtml(attempts) + '</span></td>' +
+                    '</tr>';
+                }).join('');
+            }
+            document.getElementById('tracking-count').textContent = p.total + ' users';
+            document.getElementById('tracking-pageinfo').textContent = 'Page ' + p.page + ' of ' + p.totalPages;
+            document.getElementById('tracking-prev').disabled = p.page <= 1;
+            document.getElementById('tracking-next').disabled = p.page >= p.totalPages;
+        }
+
+        function bind() {
+            document.querySelectorAll('.lh-tab').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.lh-tab').forEach(function(b) { b.classList.remove('active'); });
+                    document.querySelectorAll('.lh-panel').forEach(function(p) { p.classList.remove('active'); });
+                    btn.classList.add('active');
+                    document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+                });
+            });
+
+            var search = document.getElementById('lh-search');
+            search.addEventListener('input', function() {
+                searchQuery = this.value.trim().toLowerCase();
+                historyPage = attemptsPage = trackingPage = 1;
+                renderHistory(); renderAttempts(); renderTracking();
+            });
+
+            document.getElementById('lh-status').addEventListener('change', function() {
+                statusFilter = this.value;
+                historyPage = 1; renderHistory();
+            });
+
+            document.getElementById('lh-perpage').addEventListener('change', function() {
+                perPage = parseInt(this.value) || 50;
+                historyPage = attemptsPage = trackingPage = 1;
+                renderHistory(); renderAttempts(); renderTracking();
+            });
+
+            document.getElementById('history-prev').addEventListener('click', function() { historyPage--; renderHistory(); });
+            document.getElementById('history-next').addEventListener('click', function() { historyPage++; renderHistory(); });
+            document.getElementById('attempts-prev').addEventListener('click', function() { attemptsPage--; renderAttempts(); });
+            document.getElementById('attempts-next').addEventListener('click', function() { attemptsPage++; renderAttempts(); });
+            document.getElementById('tracking-prev').addEventListener('click', function() { trackingPage--; renderTracking(); });
+            document.getElementById('tracking-next').addEventListener('click', function() { trackingPage++; renderTracking(); });
+        }
+
+        async function init() {
+            var start = Date.now();
+            while (!(window.firebaseAuth && window.firebaseDb && window.DB) && Date.now() - start < 15000) {
+                await new Promise(r => setTimeout(r, 100));
+            }
+            if (!window.firebaseAuth || !window.DB) {
+                showGate('blocked', 'Firebase Not Ready', 'The application could not initialize in time.', null);
+                return;
+            }
+
+            window.firebaseAuth.onAuthStateChanged(async user => {
+                if (!user) { window.location.href = 'login.html'; return; }
+                currentUser = user;
+
+                try {
+                    const authData = JSON.parse(localStorage.getItem('authData') || '{}');
+                    currentSection = authData.section || 'general';
+                } catch (e) { currentSection = 'general'; }
+
+                try {
+                    const doc = await window.DB.getUser(user.uid).get();
+                    if (doc.exists) currentAdminDoc = doc.data() || {};
+                } catch (e) {
+                    console.warn('[LoginHistory] admin doc load failed:', e);
+                }
+
+                const roleInfo = resolveEffectiveRole(currentAdminDoc, currentSection);
+                rawRole = roleInfo.rawRole;
+                effectiveRole = roleInfo.effectiveRole;
+                
+                await Promise.all([loadMenuConfig(), loadPageStatuses()]);
+
+                if (!enforceGate()) return;
+
+                initLoading.style.display = 'none';
+                gateEl.style.display = 'none';
+                contentEl.style.display = 'block';
+
+                if (isViewOnly) readonlyBanner.classList.add('active');
+
+                const subEl = document.getElementById('lh-header-subtitle');
+                if (subEl) {
+                    subEl.textContent = 'Managing as: ' + effectiveRole + ' · Section: ' + currentSection;
+                }
+
+                bind();
+                loadLoginHistory();
+                loadAttempts();
+                loadUsers();
+            });
+        }
+
+        window.addEventListener('beforeunload', function() {
+            if (historyUnsubscribe) { try { historyUnsubscribe(); } catch (e) {} }
+            if (usersUnsubscribe)   { try { usersUnsubscribe(); } catch (e) {} }
+            if (attemptsRef)        { try { attemptsRef.off(); } catch (e) {} }
+        });
+
+        return {
+            init: init,
+            _cleanup: function() {
+                if (historyUnsubscribe) { try { historyUnsubscribe(); } catch (e) {} }
+                if (usersUnsubscribe)   { try { usersUnsubscribe(); } catch (e) {} }
+                if (attemptsRef)        { try { attemptsRef.off(); } catch (e) {} }
+            }
+        };
+    })();
+
+    document.addEventListener('DOMContentLoaded', function() {
+        setTimeout(LoginHistory.init, 500);
+    });
+    </script>
+</body>
+</html>

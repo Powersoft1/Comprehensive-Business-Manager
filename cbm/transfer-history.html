@@ -1,0 +1,1421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+    <title>Transfer History - Chindo Communication Ventures</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .main-content { padding: 0 !important; margin: 0 !important; display: flex; flex-direction: column; min-height: 100vh; background-color: var(--bg-color); color: var(--text-color); }
+        .page-wrapper { margin: 20px auto; max-width: 1400px; padding: 0 20px; box-sizing: border-box; width: 100%; flex: 1; }
+        .container { width: 100%; }
+
+        .page-header-flex { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin: 20px 0; }
+        .page-header-flex h1 { display: flex; align-items: center; gap: 12px; font-size: 1.55rem; color: var(--primary); font-weight: 700; margin: 0; flex-wrap: wrap; }
+        .page-header-flex h1 i { background: rgba(220, 38, 38, 0.12); padding: 12px; border-radius: 50%; font-size: 1.4rem; }
+        .transfer-header-actions { display: flex; align-items: end; gap: 8px; flex-wrap: wrap; }
+        .data-mode-select { min-width: 88px; padding: 10px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--input-bg); color: var(--text-color); font: inherit; font-weight: 700; }
+        .transfer-header-actions .filter-group { min-width: 118px; }
+        .transfer-header-actions .filter-group label { display: block; margin-bottom: 5px; color: var(--text-muted); font-size: .7rem; font-weight: 700; text-transform: uppercase; }
+        .transfer-header-actions .filter-control { min-width: 0; }
+        .transfer-header-actions #syncBtn { white-space: nowrap; }
+        .transfer-header-actions #syncBtn:disabled { opacity: .65; cursor: wait; }
+        .badge-admin { font-size: 0.72rem; background: rgba(220, 38, 38, 0.12); color: var(--primary); padding: 5px 12px; border-radius: 60px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; display: inline-flex; align-items: center; gap: 5px; }
+        .cache-status { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 12px; }
+        .cache-status.online { color: var(--success); }
+        .cache-status.offline { color: var(--danger); }
+
+        .btn, button { width: auto !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; min-height: unset !important; gap: 8px; font-family: inherit; transition: var(--transition); }
+        .btn-primary { background: var(--primary); color: #fff; }
+        .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+        .btn-secondary { background: var(--bg-color); color: var(--text-color); border: 1px solid var(--border-color); }
+        .btn-secondary:hover:not(:disabled) { background: var(--border-color); }
+
+        /* Tabs */
+        .tabs { display: flex; gap: 5px; margin-bottom: 20px; background: var(--card-bg); border-radius: var(--radius-md); padding: 5px; box-shadow: var(--shadow-sm); border: 1px solid var(--border-color); flex-wrap: wrap; }
+        .tab-btn { padding: 8px 18px; border: none; border-radius: var(--radius-sm); cursor: pointer; font-weight: 600; background: transparent; color: var(--text-muted); transition: var(--transition); font-family: inherit; font-size: 0.85rem; }
+        .tab-btn.active { background: var(--primary); color: white; }
+        .tab-btn:hover:not(.active) { background: var(--hover-bg); color: var(--primary); }
+
+        /* Stats */
+        .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .stat-card { background: var(--card-bg); border-radius: var(--radius-md); padding: 18px; box-shadow: var(--shadow); text-align: center; border: 1px solid var(--border-color); }
+        .stat-number { font-size: 1.8rem; font-weight: 800; color: var(--primary); line-height: 1; }
+        .stat-label { font-size: 0.75rem; color: var(--text-muted); margin-top: 6px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700; }
+
+        /* Filters */
+        .filters-section { background: var(--card-bg); border-radius: var(--radius-md); padding: 16px 20px; margin-bottom: 20px; box-shadow: var(--shadow); border: 1px solid var(--border-color); }
+        .filter-toolbar { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; align-items: end; }
+        .filter-group { min-width: 0; }
+        .filter-group label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+        .filter-control { width: 100%; padding: 10px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--input-bg); color: var(--text-color); font-family: inherit; font-size: 0.88rem; box-sizing: border-box; }
+        .filter-control:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12); }
+        .filter-group.buttons { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
+        .filter-group.buttons .btn { flex: 0 0 auto; }
+        .advanced-filters { border-top: 1px solid var(--border-color); padding-top: 10px; margin-top: 12px; }
+        .advanced-filters summary { display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text-color); font-weight: 700; font-size: .84rem; list-style: none; }
+        .advanced-filters summary::-webkit-details-marker { display: none; }
+        .advanced-filters summary::after { content: "\f054"; font-family: "Font Awesome 6 Free"; font-weight: 900; margin-left: auto; font-size: 1.1rem; transition: transform .18s ease; }
+        .advanced-filters[open] summary::after { transform: rotate(90deg); }
+        .advanced-filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; padding-top: 12px; }
+        .advanced-filter-field { min-width: 0; }
+        .advanced-filter-field label { display: block; margin-bottom: 5px; color: var(--text-muted); font-size: .7rem; font-weight: 700; }
+        .advanced-filter-field .filter-control { padding: 8px 9px; font-size: .8rem; }
+        .range-filter-dates { grid-column: span 2; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+
+        /* Table */
+        .history-container { background: var(--card-bg); border-radius: var(--radius-md); padding: 20px; box-shadow: var(--shadow); border: 1px solid var(--border-color); }
+        .history-table-scroll { width: 100%; max-height: min(65vh, 620px); overflow: auto; overscroll-behavior: contain; }
+        .history-table { width: 100%; border-collapse: collapse; min-width: 1100px; }
+        .history-table th, .history-table td { padding: 12px; text-align: left; border-bottom: 1px solid var(--border-color); color: var(--text-color); vertical-align: middle; }
+        .history-table th { background: var(--table-header-bg); color: var(--primary); font-weight: 700; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; }
+        .history-table > thead > tr > th { position: sticky; top: 0; z-index: 5; }
+        
+        .main-row { cursor: pointer; transition: background 0.15s; }
+        .main-row:hover { background: var(--table-hover-bg); }
+        .main-row.selected-row { background: var(--hover-bg); }
+        
+        .detail-row { background: var(--bg-color); }
+        .detail-table { width: 100%; border-collapse: collapse; margin: 10px 0; }
+        .detail-table th, .detail-table td { padding: 8px 12px; border-bottom: 1px solid var(--border-color); font-size: 0.85rem; }
+        .detail-table th { background: rgba(220, 38, 38, 0.04); color: var(--primary); font-weight: 700; text-transform: uppercase; font-size: 0.7rem; }
+        
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 0.72rem; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+        .badge-received { background: rgba(46, 204, 113, 0.15); color: #16a34a; }
+        .badge-sent { background: rgba(231, 76, 60, 0.15); color: #dc2626; }
+        .badge-transfer { background: rgba(52, 152, 219, 0.15); color: #0284c7; }
+        
+        .direction-icon { font-size: 0.65rem; }
+        .expand-icon { transition: transform 0.2s; display: inline-block; color: var(--text-muted); }
+        .expanded-icon { transform: rotate(90deg); color: var(--primary); }
+        
+        .empty-state { text-align: center; padding: 60px 20px; color: var(--text-muted); }
+        .loading-spinner { width: 40px; height: 40px; border: 4px solid var(--border-color); border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite; margin: 20px auto; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        
+        /* Pagination */
+        .pagination-container { position: static; box-sizing: border-box; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; margin-top: 8px; padding: 8px 0 0; border: 0; border-top: 1px solid var(--border-color); border-radius: 0; background: transparent; box-shadow: none; gap: 8px; }
+        .pagination-controls { display: flex; gap: 8px; align-items: center; }
+        .pagination-container .pagination-controls { grid-column: 1; justify-self: start; }
+        .pagination-btn { padding: 8px 12px; border: 1px solid var(--border-color); background: var(--card-bg); color: var(--text-color); border-radius: var(--radius-sm); cursor: pointer; transition: var(--transition); font-family: inherit; width: auto !important; min-height: unset !important; }
+        .pagination-btn:hover:not(:disabled) { background: var(--primary); color: #fff; border-color: var(--primary); }
+        .pagination-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .page-info { font-size: .85rem; color: var(--text-muted); }
+        .pagination-container .page-size-selector { grid-column: 2; justify-self: center; }
+        .page-size-selector { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: .85rem; }
+        .page-size-selector select { width: 54px !important; min-width: 0; padding: 4px 5px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: #fff; color: #000; }
+        body.dark-mode .filter-control, body.dark-mode .page-size-selector select { background: #ffffff !important; color: #000000 !important; }
+
+        .ts-gate { max-width: 620px; margin: 60px auto; text-align: center; background: var(--card-bg); border-radius: 20px; padding: 44px 32px; box-shadow: var(--shadow); border: 1px solid var(--border-color); color: var(--text-color); }
+        .ts-gate .ts-gate-icon { width: 96px; height: 96px; border-radius: 50%; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center; font-size: 2.4rem; color: #fff; }
+        .ts-gate.timed-out .ts-gate-icon { display: none; }
+        .ts-gate h2 { margin: 0 0 8px; font-size: 1.3rem; font-weight: 800; color: var(--text-color); }
+        .ts-gate p { margin: 0 0 20px; color: var(--text-muted); font-size: .9rem; }
+        .ts-gate .ts-gate-reason { padding: 12px 16px; border-radius: 10px; background: rgba(220,38,38,.06); border-left: 4px solid #dc2626; text-align: left; font-size: .82rem; color: var(--text-color); margin-bottom: 20px; }
+
+        @media (max-width: 768px) {
+            .page-wrapper { padding: 0 10px; }
+            .container { padding: 0; }
+            .page-header-flex { flex-direction: column; align-items: flex-start; }
+            .page-header-flex h1 { font-size: 1.2rem; }
+            .transfer-header-actions { display: grid; grid-template-columns: minmax(54px, .72fr) minmax(72px, .95fr) minmax(88px, 1.15fr) auto; align-items: end; width: 100%; gap: 5px; }
+            .transfer-header-actions > .data-mode-select { width: 100%; min-width: 0; padding: 8px 5px; font-size: .76rem; }
+            .transfer-header-actions .filter-group { min-width: 0; }
+            .transfer-header-actions .filter-group label { font-size: .57rem; letter-spacing: 0; white-space: nowrap; }
+            .transfer-header-actions .filter-control { padding: 8px 5px; font-size: .7rem; }
+            .transfer-header-actions #syncBtn { padding: 8px 7px; font-size: .76rem; }
+            .stats-row { grid-template-columns: repeat(2, 1fr); }
+            .filters-section { padding: 12px; }
+            .filter-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .filter-toolbar > .filter-group:first-child { grid-column: 1 / -1; }
+            .filter-group.buttons { grid-column: 1 / -1; }
+            .filter-group.buttons .btn { flex: 1 1 0; }
+            .advanced-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .history-container { padding: 12px; }
+            .history-table-scroll { max-height: 60vh; }
+            .history-table { min-width: 760px; }
+            .pagination-container { grid-template-columns: minmax(0, 1fr); align-items: start; gap: 7px; padding-top: 8px; }
+            .page-size-selector, .pagination-controls { justify-content: center; width: 100%; }
+            .pagination-container .pagination-controls { grid-column: 1; grid-row: 1; display: grid; grid-template-columns: 32px 32px minmax(0, 1fr) 32px 32px; justify-self: stretch; gap: 5px; width: 100%; }
+            .page-info { text-align: center; line-height: 1.25; overflow-wrap: anywhere; font-size: .72rem; }
+            .pagination-btn { padding: 6px; font-size: .75rem; }
+            .pagination-container .page-size-selector { grid-column: 1; grid-row: 2; justify-self: center; font-size: .78rem; }
+            .page-size-selector select { width: 48px !important; padding: 3px 4px; }
+        }
+        @media (max-width: 380px) {
+            .pagination-container .pagination-controls { grid-template-columns: 28px 28px minmax(0, 1fr) 28px 28px; gap: 3px; }
+            .pagination-controls .pagination-btn { min-width: 0; padding: 5px 2px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container" id="app-container">
+        <main class="main-content">
+            
+            <div id="ts-init-loading" class="ts-gate">
+                <div class="ts-gate-icon" style="background: linear-gradient(135deg, #dc2626, #7f1d1d);"><i class="fas fa-spinner fa-spin"></i></div>
+                <h2>Loading...</h2>
+                <p>Checking permissions and page status</p>
+            </div>
+
+            <div id="ts-gate" class="ts-gate" style="display: none;">
+                <div class="ts-gate-icon" id="ts-gate-icon"></div>
+                <h2 id="ts-gate-title"></h2>
+                <p id="ts-gate-message"></p>
+                <div class="ts-gate-reason" id="ts-gate-reason" style="display: none;"></div>
+                <a href="dashboard-menu.html" target="_top" class="btn btn-primary" style="display: inline-flex; color:#fff;">
+                    <i class="fas fa-arrow-left"></i> Back to Dashboard
+                </a>
+            </div>
+
+            <div class="page-wrapper" id="ts-content" style="display: none;">
+                <div class="container">
+                    <div class="page-header-flex">
+                        <h1>
+                            <i class="fas fa-exchange-alt"></i>
+                            Transfer History
+                            <span class="badge-admin" id="role-badge"><i class="fas fa-user-tie"></i> Sales Manager</span>
+                        </h1>
+                        <div class="transfer-header-actions">
+                            <select id="dataMode" class="data-mode-select" aria-label="Transfer history data mode">
+                                <option value="live" selected>Live</option>
+                                <option value="cached">Cached</option>
+                            </select>
+                            <div class="filter-group">
+                                <label for="datePreset">Date</label>
+                                <select id="datePreset" class="filter-control">
+                                    <option value="today">Today</option>
+                                    <option value="yesterday">Yesterday</option>
+                                    <option value="custom">Custom date</option>
+                                </select>
+                            </div>
+                            <div class="filter-group" id="customDateGroup" style="display:none;">
+                                <label for="customDate">Custom date</label>
+                                <input type="date" id="customDate" class="filter-control">
+                            </div>
+                            <button id="syncBtn" class="btn btn-primary" type="button">
+                                <i id="syncIcon" class="fas fa-sync-alt"></i> Sync
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="cache-status" id="cache-status">Initializing...</div>
+
+                    <div class="tabs" id="tabsContainer">
+                        <button class="tab-btn active" data-tab="all"><i class="fas fa-list"></i> All</button>
+                        <button class="tab-btn" data-tab="received"><i class="fas fa-arrow-down"></i> Received</button>
+                        <button class="tab-btn" data-tab="sent"><i class="fas fa-arrow-up"></i> Sent</button>
+                    </div>
+
+                    <div class="filters-section">
+                        <div class="filter-toolbar">
+                            <div class="filter-group">
+                                <label for="searchInput">Search transfers</label>
+                                <input type="search" id="searchInput" class="filter-control" placeholder="Staff name, email, or product">
+                            </div>
+                            <div class="filter-group buttons">
+                                <button type="button" id="applyFilters" class="btn btn-primary"><i class="fas fa-search"></i> Apply</button>
+                                <button type="button" id="resetFilters" class="btn btn-secondary"><i class="fas fa-undo"></i> Reset</button>
+                            </div>
+                        </div>
+                        <details class="advanced-filters">
+                            <summary><i class="fas fa-filter" aria-hidden="true"></i> More filters</summary>
+                            <div class="advanced-filter-grid">
+                                <div class="advanced-filter-field" id="cachedDateRangeField" style="display:none;">
+                                    <label for="dateRangePreset">Cached date range</label>
+                                    <select id="dateRangePreset" class="filter-control">
+                                        <option value="all">All dates</option>
+                                        <option value="today">Today</option>
+                                        <option value="yesterday">Yesterday</option>
+                                        <option value="this-week">This week</option>
+                                        <option value="last-week">Last week</option>
+                                        <option value="this-month">This month</option>
+                                        <option value="last-month">Last month</option>
+                                        <option value="this-year">This year</option>
+                                        <option value="last-year">Last year</option>
+                                        <option value="custom">Custom</option>
+                                    </select>
+                                </div>
+                                <div class="advanced-filter-field range-filter-dates" id="customDateRangeFields" style="display:none;">
+                                    <div>
+                                        <label for="dateRangeStart">From</label>
+                                        <input type="date" id="dateRangeStart" class="filter-control">
+                                    </div>
+                                    <div>
+                                        <label for="dateRangeEnd">To</label>
+                                        <input type="date" id="dateRangeEnd" class="filter-control">
+                                    </div>
+                                </div>
+                                <div class="advanced-filter-field" id="adminStaffSelector" style="display:none;">
+                                    <label for="viewStaffSelect"><i class="fas fa-user-shield"></i> Transfers for</label>
+                                    <select id="viewStaffSelect" class="filter-control">
+                                        <option value="all">All Staff</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </details>
+                    </div>
+
+                    <div class="stats-row" id="statsRow">
+                        <div class="stat-card"><div class="stat-number" id="statTotalTransfers">0</div><div class="stat-label">Total Transfers</div></div>
+                        <div class="stat-card"><div class="stat-number" id="statReceived">0</div><div class="stat-label">Received</div></div>
+                        <div class="stat-card"><div class="stat-number" id="statSent">0</div><div class="stat-label">Sent</div></div>
+                        <div class="stat-card"><div class="stat-number" id="statProducts">0</div><div class="stat-label">Products Transferred</div></div>
+                    </div>
+
+                    <div class="history-container">
+                        <div id="loadingState" style="text-align:center;"><div class="loading-spinner"></div></div>
+                        <div class="history-table-scroll">
+                            <table class="history-table" id="historyTable" style="display:none;">
+                                <thead>
+                                    <tr>
+                                        <th style="width:30px;"></th>
+                                        <th>Date</th>
+                                        <th>Direction</th>
+                                        <th>From</th>
+                                        <th>To</th>
+                                        <th>Products</th>
+                                        <th>Transferred At</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="historyBody"></tbody>
+                            </table>
+                        </div>
+                        <div id="emptyState" class="empty-state" style="display:none;">
+                            <i class="fas fa-exchange-alt" style="font-size:3rem; opacity:0.6;"></i>
+                            <h3>No transfer records found</h3>
+                            <p id="emptyStateMsg">No transfers match your current filters.</p>
+                        </div>
+                        <div id="errorState" class="empty-state" style="display:none;">
+                            <i class="fas fa-exclamation-circle" style="font-size:3rem; opacity:0.6;"></i>
+                            <h3>Unable to load transfer history</h3>
+                            <p>Check your connection and try again.</p>
+                        </div>
+                        
+                        <!-- Pagination -->
+                        <div class="pagination-container" id="paginationContainer" style="display:none;">
+                            <div class="pagination-controls">
+                                <button class="pagination-btn" id="firstPage" type="button" disabled aria-label="First page"><i class="fas fa-angle-double-left"></i></button>
+                                <button class="pagination-btn" id="prevPage" type="button" disabled aria-label="Previous page"><i class="fas fa-angle-left"></i></button>
+                                <span id="pageInfo" class="page-info">Page 1 of 1</span>
+                                <button class="pagination-btn" id="nextPage" type="button" disabled aria-label="Next page"><i class="fas fa-angle-right"></i></button>
+                                <button class="pagination-btn" id="lastPage" type="button" disabled aria-label="Last page"><i class="fas fa-angle-double-right"></i></button>
+                            </div>
+                            <div class="page-size-selector">
+                                <label for="pageSize">Show:</label>
+                                <select id="pageSize" class="filter-control">
+                                    <option value="20">20</option>
+                                    <option value="50" selected>50</option>
+                                    <option value="100">100</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+
+    <script src="js/common.js"></script>
+    <script src="js/db.js"></script>
+    <script src="js/header-sidebar.js"></script>
+    <script src="js/subscription-guard.js"></script>
+
+    <script>
+    (function () {
+        'use strict';
+
+        const PAGE_LINK = 'transfer-history.html';
+        const ALLOWED_ROLES = ['admin', 'project manager', 'manager', 'ceo', 'sales manager', 'sales_manager', 'cashier', 'accountant'];
+
+        let currentUser = null;
+        let currentUserData = null;
+        let effectiveRole = null;
+        let currentSection = 'general';
+        let currentSectionRoleKey = 'generalrole';
+        
+        let menuConfig = null;
+        let pageStatuses = null;
+        let permissions = null;
+        
+        let isAdminView = false;
+        let isSalesManager = false;
+
+        let allTransfers = [];
+        let filteredTransfers = [];
+        let currentPage = 1;
+        let pageSize = 50;
+        let activeTab = 'all';
+        let adminViewingUserId = 'all';
+        let allStaffUsers = [];
+        let expandedRowId = null;
+
+        let transfersListener = null;
+        let hasLoadedTransfers = false;
+        let transfersLoadingTimer = null;
+        let initLoadingTimer = null;
+        let isPageReady = false;
+        let transferRequestVersion = 0;
+        let isSyncingTransfers = false;
+
+        const initLoading = document.getElementById('ts-init-loading');
+        const gateEl      = document.getElementById('ts-gate');
+        const gateIcon    = document.getElementById('ts-gate-icon');
+        const gateTitle   = document.getElementById('ts-gate-title');
+        const gateMessage = document.getElementById('ts-gate-message');
+        const gateReason  = document.getElementById('ts-gate-reason');
+        const contentEl   = document.getElementById('ts-content');
+        const roleBadge   = document.getElementById('role-badge');
+
+        const historyBody = document.getElementById('historyBody');
+        const loadingState = document.getElementById('loadingState');
+        const historyTable = document.getElementById('historyTable');
+        const emptyState = document.getElementById('emptyState');
+        const errorState = document.getElementById('errorState');
+        const emptyStateMsg = document.getElementById('emptyStateMsg');
+        const paginationContainer = document.getElementById('paginationContainer');
+        const pageSizeSelect = document.getElementById('pageSize');
+        const firstPageBtn = document.getElementById('firstPage');
+        const prevPageBtn = document.getElementById('prevPage');
+        const nextPageBtn = document.getElementById('nextPage');
+        const lastPageBtn = document.getElementById('lastPage');
+        const pageInfo = document.getElementById('pageInfo');
+        const dataMode = document.getElementById('dataMode');
+        const datePreset = document.getElementById('datePreset');
+        const customDate = document.getElementById('customDate');
+        const customDateGroup = document.getElementById('customDateGroup');
+        const dateRangePreset = document.getElementById('dateRangePreset');
+        const cachedDateRangeField = document.getElementById('cachedDateRangeField');
+        const customDateRangeFields = document.getElementById('customDateRangeFields');
+        const dateRangeStart = document.getElementById('dateRangeStart');
+        const dateRangeEnd = document.getElementById('dateRangeEnd');
+        const syncBtn = document.getElementById('syncBtn');
+        const syncIcon = document.getElementById('syncIcon');
+        const searchInput = document.getElementById('searchInput');
+        const cacheStatusEl = document.getElementById('cache-status');
+        const adminStaffSelector = document.getElementById('adminStaffSelector');
+        const viewStaffSelect = document.getElementById('viewStaffSelect');
+
+        // ============================================================
+        // HELPERS
+        // ============================================================
+        function showToast(message, type = 'success') {
+            if (typeof window.showToast === 'function') return window.showToast(message, type);
+        }
+
+        function updateCacheStatus(statusClass, message) {
+            cacheStatusEl.textContent = message;
+            cacheStatusEl.className = 'cache-status ' + (statusClass || '');
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/[&<>"]/g, m => m === '&' ? '&amp;' : m === '<' ? '&lt;' : m === '>' ? '&gt;' : '&quot;');
+        }
+
+        function formatDateTime(timestamp) {
+            if (!timestamp) return 'N/A';
+            try {
+                const d = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+                if (isNaN(d.getTime())) return 'Invalid';
+                return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) + ' ' + 
+                       d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+            } catch (e) { return 'Invalid'; }
+        }
+
+        function waitForReady(timeoutMs = 15000) {
+            return new Promise(resolve => {
+                const start = Date.now();
+                const t = setInterval(() => {
+                    if (window.firebaseAuth && window.firebaseDb && window.DB) { clearInterval(t); resolve(true); return; }
+                    if (Date.now() - start > timeoutMs) { clearInterval(t); resolve(false); }
+                }, 100);
+            });
+        }
+
+        function verifyGetters() {
+            if (!window.DB) return 'window.DB is null.';
+            const required = ['getUsers', 'getUser', 'getDailyReturns', 'getMenuConfig', 'getSetting'];
+            const missing = required.filter(k => typeof window.DB[k] !== 'function');
+            return missing.length ? 'Missing DB getters: ' + missing.join(', ') : null;
+        }
+
+        function resolveEffectiveRole(doc, section) {
+            const raw = (doc && doc.role || '').toString().toLowerCase().trim();
+            if (raw && raw !== 'user') return { rawRole: raw, effectiveRole: raw };
+            const secKey = (section || 'general').toString().replace(/\s+/g, '').replace(/[^\w]/g, '').toLowerCase() + 'role';
+            return { rawRole: raw || 'user', effectiveRole: (doc && doc[secKey] || '').toString().toLowerCase().trim() || 'user' };
+        }
+
+        function expandCombinedRoles(cfg) {
+            const result = {};
+            Object.keys(cfg || {}).forEach(key => {
+                const value = cfg[key];
+                if (typeof key === 'string' && key.indexOf(',') !== -1) {
+                    key.split(',').map(s => s.trim()).filter(Boolean).forEach(role => { result[role] = JSON.parse(JSON.stringify(value)); });
+                } else result[key] = value;
+            });
+            return result;
+        }
+
+        function clearLegacyCache() {
+            try {
+                Object.keys(localStorage).forEach(key => {
+                    if (key.indexOf('transfer_history_cache_') === 0) localStorage.removeItem(key);
+                });
+            } catch (error) {
+                console.warn('[TransferHistory] Could not clear legacy page cache:', error.message);
+            }
+        }
+
+        function timestampToDate(value) {
+            if (!value) return null;
+            if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
+            if (typeof value.toDate === 'function') return value.toDate();
+            const date = new Date(value);
+            return Number.isNaN(date.getTime()) ? null : date;
+        }
+
+        function localDateKey(date) {
+            return date.getFullYear() + '-' +
+                String(date.getMonth() + 1).padStart(2, '0') + '-' +
+                String(date.getDate()).padStart(2, '0');
+        }
+
+        function getSelectedTransferDateKey() {
+            const date = new Date();
+            if (datePreset.value === 'yesterday') date.setDate(date.getDate() - 1);
+            return datePreset.value === 'custom' ? customDate.value : localDateKey(date);
+        }
+
+        function getTransferDayBounds(dateKey) {
+            if (!dateKey) return null;
+            const [year, month, day] = dateKey.split('-').map(Number);
+            const start = new Date(year, month - 1, day);
+            if (!Number.isFinite(start.getTime()) || localDateKey(start) !== dateKey) return null;
+            return { start: start, end: new Date(year, month - 1, day + 1) };
+        }
+
+        function getCachedTransferDateRange() {
+            const preset = dateRangePreset.value;
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            if (preset === 'all') return { start: null, end: null };
+            if (preset === 'today') return { start: today, end: new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1) };
+            if (preset === 'yesterday') return {
+                start: new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1),
+                end: today
+            };
+            if (preset === 'this-week' || preset === 'last-week') {
+                const start = new Date(today);
+                start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+                if (preset === 'last-week') start.setDate(start.getDate() - 7);
+                const end = new Date(start);
+                end.setDate(end.getDate() + 7);
+                return { start: start, end: end };
+            }
+            if (preset === 'this-month') return {
+                start: new Date(today.getFullYear(), today.getMonth(), 1),
+                end: new Date(today.getFullYear(), today.getMonth() + 1, 1)
+            };
+            if (preset === 'last-month') return {
+                start: new Date(today.getFullYear(), today.getMonth() - 1, 1),
+                end: new Date(today.getFullYear(), today.getMonth(), 1)
+            };
+            if (preset === 'this-year') return {
+                start: new Date(today.getFullYear(), 0, 1),
+                end: new Date(today.getFullYear() + 1, 0, 1)
+            };
+            if (preset === 'last-year') return {
+                start: new Date(today.getFullYear() - 1, 0, 1),
+                end: new Date(today.getFullYear(), 0, 1)
+            };
+            if (preset === 'custom') {
+                if (!dateRangeStart.value || !dateRangeEnd.value) return false;
+                const start = new Date(dateRangeStart.value + 'T00:00:00');
+                const endDate = new Date(dateRangeEnd.value + 'T00:00:00');
+                if (!Number.isFinite(start.getTime()) || !Number.isFinite(endDate.getTime()) || start > endDate) {
+                    return false;
+                }
+                return {
+                    start: start,
+                    end: new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate() + 1)
+                };
+            }
+            return null;
+        }
+
+        function updateTransferDateVisibility() {
+            const cachedMode = dataMode.value === 'cached';
+            datePreset.disabled = cachedMode;
+            customDate.disabled = cachedMode;
+            customDateGroup.style.display = datePreset.value === 'custom' ? '' : 'none';
+            cachedDateRangeField.style.display = cachedMode ? '' : 'none';
+            customDateRangeFields.style.display =
+                cachedMode && dateRangePreset.value === 'custom' ? 'grid' : 'none';
+        }
+
+        function getTransferCachePrefix() {
+            return 'transfer_history_daily_cache_v1_' + currentUser.uid + '_';
+        }
+
+        function readTransferCache(dateKey) {
+            try {
+                const cached = JSON.parse(localStorage.getItem(getTransferCachePrefix() + dateKey) || '{}');
+                return (Array.isArray(cached.records) ? cached.records : [])
+                    .filter(record => record && record.id)
+                    .map(record => Object.assign({}, record, { _cacheStatus: 'cached' }));
+            } catch (error) {
+                console.warn('[TransferHistory] Could not read transfer cache:', error.message || error);
+                return [];
+            }
+        }
+
+        function writeTransferCache(dateKey, records) {
+            try {
+                const cachedRecords = records.map(record => {
+                    const copy = Object.assign({}, record);
+                    const transferredAt = timestampToDate(copy.transferredAt);
+                    if (transferredAt) copy.transferredAt = transferredAt.toISOString();
+                    copy._cacheStatus = undefined;
+                    return copy;
+                });
+                localStorage.setItem(getTransferCachePrefix() + dateKey, JSON.stringify({
+                    records: cachedRecords,
+                    savedAt: new Date().toISOString()
+                }));
+            } catch (error) {
+                console.warn('[TransferHistory] Could not save transfer cache:', error.message || error);
+            }
+        }
+
+        function readAllTransferCaches() {
+            const prefix = getTransferCachePrefix();
+            const records = new Map();
+            try {
+                for (let index = 0; index < localStorage.length; index++) {
+                    const key = localStorage.key(index);
+                    if (!key || !key.startsWith(prefix)) continue;
+                    try {
+                        const cached = JSON.parse(localStorage.getItem(key) || '{}');
+                        (Array.isArray(cached.records) ? cached.records : []).forEach(record => {
+                            if (record && record.id) {
+                                records.set(record.id, Object.assign({}, record, { _cacheStatus: 'cached' }));
+                            }
+                        });
+                    } catch (error) {
+                        console.warn('[TransferHistory] Skipping invalid transfer cache:', error.message || error);
+                    }
+                }
+            } catch (error) {
+                console.warn('[TransferHistory] Could not read saved transfer history:', error.message || error);
+            }
+            return Array.from(records.values()).sort((a, b) => {
+                const dateA = timestampToDate(a.transferredAt);
+                const dateB = timestampToDate(b.transferredAt);
+                return (dateB ? dateB.getTime() : 0) - (dateA ? dateA.getTime() : 0);
+            });
+        }
+
+        function setTransferSyncing(syncing) {
+            isSyncingTransfers = syncing;
+            syncIcon.className = syncing ? 'fas fa-spinner fa-spin' : 'fas fa-sync-alt';
+            syncBtn.disabled = syncing || dataMode.value === 'cached';
+        }
+
+        function getLiveTransfersQuery(dateKey) {
+            const bounds = getTransferDayBounds(dateKey);
+            if (!bounds) return null;
+            return window.DB.getDailyReturns()
+                .where('transferredAt', '>=', bounds.start)
+                .where('transferredAt', '<', bounds.end)
+                .orderBy('transferredAt', 'desc')
+                .limit(500);
+        }
+
+        function getTransferRecords(snapshot, cacheStatus) {
+            const records = [];
+            snapshot.forEach(doc => {
+                const data = doc.data() || {};
+                if (String(data.status || '').toLowerCase() === 'transferred' || data.transferredAt) {
+                    records.push(Object.assign({ id: doc.id }, data, { _cacheStatus: cacheStatus }));
+                }
+            });
+            return records.sort((a, b) => {
+                const dateA = timestampToDate(a.transferredAt);
+                const dateB = timestampToDate(b.transferredAt);
+                return (dateB ? dateB.getTime() : 0) - (dateA ? dateA.getTime() : 0);
+            });
+        }
+
+        async function loadCurrentUserData(user) {
+            try {
+                const doc = await window.DB.getUser(user.uid).get({ source: 'cache' });
+                if (doc.exists) return doc.data() || {};
+            } catch (error) {
+                console.warn('[TransferHistory] Cached user profile unavailable:', error.message);
+            }
+            return null;
+        }
+
+        async function loadMenuConfig() {
+            try {
+                const doc = await window.DB.getMenuConfig().get({ source: 'cache' });
+                if (doc.exists) menuConfig = expandCombinedRoles((doc.data() || {}).config || {});
+            } catch (error) {
+                console.warn('[TransferHistory] Cached menu config unavailable:', error.message);
+            }
+        }
+
+        async function loadPageStatuses() {
+            try {
+                const doc = await window.DB.getSetting('pageStatuses').get({ source: 'cache' });
+                if (doc.exists) pageStatuses = (doc.data() || {}).statuses || {};
+            } catch (error) {
+                console.warn('[TransferHistory] Cached page status unavailable:', error.message);
+            }
+        }
+
+        async function syncAccessFromServer(user) {
+            if (!navigator.onLine || !window.DB) return false;
+            const previousRole = effectiveRole;
+            const previousMenu = JSON.stringify(menuConfig || {});
+            const previousStatuses = JSON.stringify(pageStatuses || {});
+
+            const results = await Promise.all([
+                window.DB.getUser(user.uid).get({ source: 'server' }).catch(error => ({ error })),
+                window.DB.getMenuConfig().get({ source: 'server' }).catch(error => ({ error })),
+                window.DB.getSetting('pageStatuses').get({ source: 'server' }).catch(error => ({ error }))
+            ]);
+            const [userResult, menuResult, statusResult] = results;
+            if (userResult && !userResult.error) {
+                if (!userResult.exists) {
+                    showGate('blocked', 'User Not Found', 'Your user record could not be found.', null);
+                    return false;
+                }
+                currentUserData = userResult.data() || {};
+                effectiveRole = resolveEffectiveRole(currentUserData, currentSection).effectiveRole;
+            } else if (userResult && userResult.error) {
+                console.warn('[TransferHistory] Background user profile sync failed:', userResult.error.message);
+            }
+            if (menuResult && !menuResult.error) {
+                menuConfig = menuResult.exists
+                    ? expandCombinedRoles((menuResult.data() || {}).config || {})
+                    : {};
+            } else if (menuResult && menuResult.error) {
+                console.warn('[TransferHistory] Background menu config sync failed:', menuResult.error.message);
+            }
+            if (statusResult && !statusResult.error) {
+                pageStatuses = statusResult.exists ? (statusResult.data() || {}).statuses || {} : {};
+            } else if (statusResult && statusResult.error) {
+                console.warn('[TransferHistory] Background page status sync failed:', statusResult.error.message);
+            }
+
+            if (!isPageReady) {
+                return !!(currentUserData && menuConfig !== null && pageStatuses !== null);
+            }
+            const accessChanged = previousRole !== effectiveRole ||
+                previousMenu !== JSON.stringify(menuConfig || {}) ||
+                previousStatuses !== JSON.stringify(pageStatuses || {});
+            if (accessChanged && !enforceGate()) {
+                isPageReady = false;
+                return false;
+            }
+            if (accessChanged) {
+                applyRoleUI();
+                applyFilters();
+                if (isAdminView) loadStaffList();
+            }
+            return true;
+        }
+
+        function resolvePermissions() {
+            if (!menuConfig || !effectiveRole) return null;
+            const bottoms = menuConfig[effectiveRole] || [];
+            for (let i = 0; i < bottoms.length; i++) {
+                const tabs = bottoms[i].tabs || [];
+                for (let j = 0; j < tabs.length; j++) {
+                    if (tabs[j].link === PAGE_LINK) return (tabs[j].permissions && tabs[j].permissions[effectiveRole]) || null;
+                }
+            }
+            return null;
+        }
+
+        function getPageStatus(link) {
+            return (pageStatuses && pageStatuses[link]) || 'active';
+        }
+
+        // ============================================================
+        // GATE
+        // ============================================================
+        function showGate(kind, title, message, reason) {
+            isPageReady = false;
+            clearTimeout(initLoadingTimer);
+            clearTimeout(transfersLoadingTimer);
+            if (transfersListener) {
+                try { transfersListener(); } catch (error) {
+                    console.warn('[TransferHistory] Could not stop transfer listener:', error.message);
+                }
+                transfersListener = null;
+            }
+            if (initLoading) initLoading.style.display = 'none';
+            if (contentEl) contentEl.style.display = 'none';
+            gateEl.style.display = 'block';
+            const configs = {
+                blocked:     { bg: 'linear-gradient(135deg, #ef4444, #dc2626)', icon: 'fa-ban' },
+                inactive:    { bg: 'linear-gradient(135deg, #6b7280, #4b5563)', icon: 'fa-eye-slash' },
+                maintenance: { bg: 'linear-gradient(135deg, #f59e0b, #d97706)', icon: 'fa-tools' }
+            };
+            const cfg = configs[kind] || configs.blocked;
+            gateIcon.style.background = cfg.bg;
+            gateIcon.innerHTML = '<i class="fas ' + cfg.icon + '"></i>';
+            gateTitle.textContent = title;
+            gateMessage.textContent = message;
+            if (reason) { gateReason.style.display = 'block'; gateReason.innerHTML = reason; }
+            else gateReason.style.display = 'none';
+        }
+
+        function enforceGate() {
+            const status = getPageStatus(PAGE_LINK);
+            if (status === 'blocked') { showGate('blocked', 'Page Blocked', 'This page has been blocked by an administrator.', 'Status: <strong>Blocked</strong>'); return false; }
+            if (status === 'inactive') { showGate('inactive', 'Page Inactive', 'This page is currently inactive.', 'Status: <strong>Inactive</strong>'); return false; }
+            if (status === 'maintenance') { showGate('maintenance', 'Under Maintenance', 'This page is temporarily unavailable.', 'Status: <strong>Maintenance</strong>'); return false; }
+
+            if (ALLOWED_ROLES.indexOf(effectiveRole) === -1) {
+                showGate('blocked', 'Access Denied', 'Your role does not have access to transfer history.', 'Role: <strong>' + escapeHtml(effectiveRole) + '</strong>');
+                return false;
+            }
+
+            permissions = resolvePermissions();
+            if (!permissions) {
+                showGate('blocked', 'Not in Menu', 'This page is not part of your role\'s menu.', 'Role: <strong>' + escapeHtml(effectiveRole) + '</strong>');
+                return false;
+            }
+            if (!permissions.view) {
+                showGate('blocked', 'No View Permission', 'Your role does not have view permission for this page.', 'Role: <strong>' + escapeHtml(effectiveRole) + '</strong>');
+                return false;
+            }
+
+            return true;
+        }
+
+        function applyRoleUI() {
+            if (!effectiveRole) return;
+            
+            const PRIVILEGED_ROLES = ['admin', 'project manager', 'manager', 'ceo', 'general manager'];
+            isAdminView = PRIVILEGED_ROLES.includes(effectiveRole);
+            isSalesManager = ['sales manager', 'sales_manager'].includes(effectiveRole);
+
+            let label = effectiveRole.charAt(0).toUpperCase() + effectiveRole.slice(1);
+            if (effectiveRole === 'admin') label = 'Admin';
+            else if (effectiveRole === 'project manager') label = 'Project Manager';
+            else if (effectiveRole === 'sales manager' || effectiveRole === 'sales_manager') label = 'Sales Manager';
+
+            roleBadge.innerHTML = '<i class="fas fa-user-shield"></i> ' + label;
+
+            if (isAdminView) {
+                adminStaffSelector.style.display = 'block';
+            } else {
+                adminStaffSelector.style.display = 'none';
+            }
+        }
+
+        // ============================================================
+        // DATA LOADING
+        // ============================================================
+        function renderStaffList() {
+            viewStaffSelect.innerHTML = '<option value="all">All Staff</option>';
+            allStaffUsers.forEach(u => {
+                viewStaffSelect.innerHTML += `<option value="${u.id}">${escapeHtml(u.fullName)} (${u.role})</option>`;
+            });
+            viewStaffSelect.value = adminViewingUserId;
+        }
+
+        async function loadStaffList() {
+            function updateStaff(snapshot) {
+                const fresh = [];
+                snapshot.forEach(doc => {
+                    const d = doc.data() || {};
+                    const sectionRole = (d[currentSectionRoleKey] || '').toLowerCase();
+                    const rawRole = (d.role || '').toLowerCase();
+                    if (rawRole === 'sales manager' || sectionRole === 'sales manager') {
+                        fresh.push({
+                            id: doc.id,
+                            fullName: d.fullName || 'Unnamed',
+                            email: d.email || '',
+                            role: d.role || sectionRole
+                        });
+                    }
+                });
+                fresh.sort((a, b) => a.fullName.localeCompare(b.fullName));
+                allStaffUsers = fresh;
+                renderStaffList();
+            }
+
+            try {
+                const cacheSnapshot = await window.DB.getUsers().get({ source: 'cache' });
+                updateStaff(cacheSnapshot);
+            } catch (error) {
+                console.warn('[TransferHistory] Cached staff list unavailable:', error.message);
+            }
+            if (!navigator.onLine) return;
+            window.DB.getUsers().get({ source: 'server' })
+                .then(updateStaff)
+                .catch(error => console.warn('[TransferHistory] Staff list sync unavailable:', error.message));
+        }
+
+        function loadTransfers() {
+            clearTimeout(transfersLoadingTimer);
+            const requestVersion = ++transferRequestVersion;
+            if (transfersListener) {
+                try { transfersListener(); } catch (error) {
+                    console.warn('[TransferHistory] Could not stop transfer listener:', error.message || error);
+                }
+                transfersListener = null;
+            }
+            setTransferSyncing(false);
+
+            if (dataMode.value === 'cached') {
+                loadingState.style.display = 'none';
+                errorState.style.display = 'none';
+                allTransfers = readAllTransferCaches();
+                hasLoadedTransfers = true;
+                updateCacheStatus('offline', allTransfers.length
+                    ? 'Cached - all saved transfer dates'
+                    : 'Cached - no saved transfer history');
+                applyFilters();
+                return;
+            }
+
+            const dateKey = getSelectedTransferDateKey();
+            const query = getLiveTransfersQuery(dateKey);
+            if (!query) {
+                showToast('Choose a valid transfer date.', 'warning');
+                return;
+            }
+
+            const savedTransfers = readTransferCache(dateKey);
+            if (savedTransfers.length) {
+                allTransfers = savedTransfers;
+                hasLoadedTransfers = true;
+            }
+            updateCacheStatus(
+                savedTransfers.length || !navigator.onLine ? 'offline' : '',
+                savedTransfers.length
+                    ? (navigator.onLine ? 'Cached - syncing live data' : 'Cached - selected transfer date')
+                    : (navigator.onLine ? 'Loading live transfers...' : 'Offline - showing cached transfers')
+            );
+            if (!hasLoadedTransfers) {
+                loadingState.style.display = 'block';
+                historyTable.style.display = 'none';
+                emptyState.style.display = 'none';
+                errorState.style.display = 'none';
+                transfersLoadingTimer = setTimeout(() => {
+                    if (hasLoadedTransfers) return;
+                    loadingState.style.display = 'none';
+                    historyTable.style.display = 'none';
+                    paginationContainer.style.display = 'none';
+                    errorState.style.display = 'none';
+                    emptyState.querySelector('h3').textContent = 'Waiting for transfer history';
+                    emptyStateMsg.textContent =
+                        'Waiting for Firestore cache or server data. The page will update automatically when it arrives.';
+                    emptyState.style.display = 'block';
+                }, 2000);
+            } else {
+                loadingState.style.display = 'none';
+                applyFilters();
+            }
+
+            try {
+                transfersListener = query.onSnapshot({ includeMetadataChanges: true }, snapshot => {
+                        if (requestVersion !== transferRequestVersion || dataMode.value !== 'live') return;
+                        const fromCache = !!(snapshot.metadata && snapshot.metadata.fromCache);
+                        updateCacheStatus(
+                            fromCache ? 'offline' : 'online',
+                            fromCache
+                                ? (navigator.onLine ? 'Cached - syncing live data' : 'Offline - showing cached transfers')
+                                : 'Live - synced'
+                        );
+                        if (fromCache && snapshot.empty && navigator.onLine) {
+                            return;
+                        }
+                        allTransfers = fromCache && snapshot.empty
+                            ? readTransferCache(dateKey)
+                            : getTransferRecords(snapshot, fromCache ? 'cached' : 'synced');
+                        if (!fromCache) writeTransferCache(dateKey, allTransfers);
+
+                        hasLoadedTransfers = true;
+                        clearTimeout(transfersLoadingTimer);
+                        applyFilters();
+                        loadingState.style.display = 'none';
+                        errorState.style.display = 'none';
+                    }, error => {
+                        if (requestVersion !== transferRequestVersion) return;
+                        console.error('[TransferHistory] listener:', error);
+                        updateCacheStatus('offline', navigator.onLine
+                            ? 'Live sync unavailable - showing cached transfers'
+                            : 'Offline - showing cached transfers');
+                        clearTimeout(transfersLoadingTimer);
+                        loadingState.style.display = 'none';
+                        if (!hasLoadedTransfers) {
+                            emptyState.style.display = 'none';
+                            errorState.style.display = 'block';
+                        }
+                    });
+            } catch (error) {
+                console.warn('[TransferHistory] Could not start transfer listener:', error.message);
+                updateCacheStatus('offline', navigator.onLine
+                    ? 'Live sync unavailable - showing cached transfers'
+                    : 'Offline - showing cached transfers');
+                clearTimeout(transfersLoadingTimer);
+                loadingState.style.display = 'none';
+                if (!hasLoadedTransfers) {
+                    emptyState.style.display = 'none';
+                    errorState.style.display = 'block';
+                }
+            }
+        }
+
+        async function syncTransfers() {
+            if (dataMode.value !== 'live' || isSyncingTransfers) return;
+            if (!navigator.onLine) {
+                updateCacheStatus('offline', 'Offline - showing cached transfers');
+                showToast('Connect to the internet to sync transfers.', 'warning');
+                return;
+            }
+
+            const dateKey = getSelectedTransferDateKey();
+            const query = getLiveTransfersQuery(dateKey);
+            if (!query) {
+                showToast('Choose a valid transfer date before syncing.', 'warning');
+                return;
+            }
+
+            const requestVersion = transferRequestVersion;
+            setTransferSyncing(true);
+            updateCacheStatus('', 'Syncing live transfers...');
+            try {
+                const snapshot = await query.get({ source: 'server' });
+                if (requestVersion !== transferRequestVersion || dataMode.value !== 'live' ||
+                    dateKey !== getSelectedTransferDateKey()) return;
+                allTransfers = getTransferRecords(snapshot, 'synced');
+                writeTransferCache(dateKey, allTransfers);
+                hasLoadedTransfers = true;
+                applyFilters();
+                updateCacheStatus('online', 'Live - synced');
+            } catch (error) {
+                if (requestVersion !== transferRequestVersion) return;
+                console.error('[TransferHistory] Manual sync failed:', error);
+                updateCacheStatus('offline', 'Sync unavailable - showing saved transfers');
+                showToast('Could not sync transfer history. Showing saved transfers where available.', 'warning');
+            } finally {
+                setTransferSyncing(false);
+            }
+        }
+
+        function applyFilters() {
+            errorState.style.display = 'none';
+            const dateRange = dataMode.value === 'cached'
+                ? getCachedTransferDateRange()
+                : getTransferDayBounds(getSelectedTransferDateKey());
+            if (!dateRange) {
+                const message = dateRange === false
+                    ? 'Choose a valid cached date range with both dates set and the start date before the end date.'
+                    : 'Choose a valid transfer date.';
+                filteredTransfers = [];
+                currentPage = 1;
+                expandedRowId = null;
+                updateStats();
+                renderTable();
+                emptyStateMsg.textContent = message;
+                showToast(message, 'warning');
+                return;
+            }
+            const searchTerm = searchInput.value.toLowerCase().trim();
+
+            filteredTransfers = allTransfers.filter(transfer => {
+                const targetUserId = isAdminView && adminViewingUserId !== 'all' ? adminViewingUserId : (isAdminView ? null : currentUser.uid);
+                
+                if (targetUserId) {
+                    const isReceived = transfer.transferredTo === targetUserId;
+                    const isSent = transfer.userId === targetUserId;
+                    
+                    // Tab filter
+                    if (activeTab === 'received' && !isReceived) return false;
+                    if (activeTab === 'sent' && !isSent) return false;
+                    if (activeTab === 'all' && !isReceived && !isSent) return false;
+                } else {
+                    // All Staff selected for Admin
+                    if (activeTab === 'received' && !transfer.transferredTo) return false;
+                    if (activeTab === 'sent' && !transfer.userId) return false;
+                }
+
+                if (dateRange && (dateRange.start || dateRange.end)) {
+                    const transferDate = timestampToDate(transfer.transferredAt);
+                    if (!transferDate ||
+                        (dateRange.start && transferDate < dateRange.start) ||
+                        (dateRange.end && transferDate >= dateRange.end)) return false;
+                }
+
+                // Search filter
+                if (searchTerm) {
+                    const fromName = (transfer.userFullName || '').toLowerCase();
+                    const toName = (transfer.transferredToName || '').toLowerCase();
+                    const fromEmail = (transfer.userEmail || '').toLowerCase();
+                    const toEmail = (transfer.transferredToEmail || '').toLowerCase();
+                    let productMatch = false;
+                    const balances = transfer.balances || {};
+                    for (let b of Object.values(balances)) {
+                        if ((b.productName || '').toLowerCase().includes(searchTerm)) { productMatch = true; break; }
+                    }
+                    if (!fromName.includes(searchTerm) && !toName.includes(searchTerm) && 
+                        !fromEmail.includes(searchTerm) && !toEmail.includes(searchTerm) && !productMatch) {
+                        return false;
+                    }
+                }
+                return true;
+            });
+
+            updateStats();
+            currentPage = 1;
+            expandedRowId = null;
+            renderTable();
+        }
+
+        function updateStats() {
+            const targetUserId = isAdminView && adminViewingUserId !== 'all' ? adminViewingUserId : (isAdminView ? null : currentUser.uid);
+            
+            let totalReceived = 0;
+            let totalSent = 0;
+            let totalProducts = 0;
+
+            filteredTransfers.forEach(t => {
+                const isReceived = targetUserId ? t.transferredTo === targetUserId : activeTab !== 'sent';
+                const isSent = targetUserId ? t.userId === targetUserId : activeTab !== 'received';
+                
+                if (activeTab === 'all') {
+                    if (isReceived || isSent) {
+                        totalReceived += isReceived ? 1 : 0;
+                        totalSent += isSent ? 1 : 0;
+                        totalProducts += Object.keys(t.balances || {}).length;
+                    }
+                } else if (activeTab === 'received') {
+                    if (isReceived) {
+                        totalReceived += 1;
+                        totalProducts += Object.keys(t.balances || {}).length;
+                    }
+                } else if (activeTab === 'sent') {
+                    if (isSent) {
+                        totalSent += 1;
+                        totalProducts += Object.keys(t.balances || {}).length;
+                    }
+                }
+            });
+
+            document.getElementById('statTotalTransfers').textContent = filteredTransfers.length;
+            document.getElementById('statReceived').textContent = totalReceived;
+            document.getElementById('statSent').textContent = totalSent;
+            document.getElementById('statProducts').textContent = totalProducts;
+        }
+
+        window.toggleProducts = function(transferId) {
+            const detailRow = document.getElementById(`detail-${transferId}`);
+            const mainRow = document.getElementById(`row-${transferId}`);
+            const icon = document.getElementById(`icon-${transferId}`);
+            
+            if (!detailRow) return;
+            
+            if (expandedRowId === transferId) {
+                detailRow.style.display = 'none';
+                if (mainRow) mainRow.classList.remove('selected-row');
+                if (icon) icon.classList.remove('expanded-icon');
+                expandedRowId = null;
+                return;
+            }
+            
+            if (expandedRowId) {
+                const prevDetail = document.getElementById(`detail-${expandedRowId}`);
+                const prevRow = document.getElementById(`row-${expandedRowId}`);
+                const prevIcon = document.getElementById(`icon-${expandedRowId}`);
+                if (prevDetail) prevDetail.style.display = 'none';
+                if (prevRow) prevRow.classList.remove('selected-row');
+                if (prevIcon) prevIcon.classList.remove('expanded-icon');
+            }
+            
+            detailRow.style.display = 'table-row';
+            if (mainRow) mainRow.classList.add('selected-row');
+            if (icon) icon.classList.add('expanded-icon');
+            expandedRowId = transferId;
+        };
+
+        function renderTable() {
+            const totalPages = Math.ceil(filteredTransfers.length / pageSize) || 1;
+            
+            if (filteredTransfers.length === 0) {
+                historyTable.style.display = 'none';
+                emptyState.style.display = 'block';
+                paginationContainer.style.display = 'none';
+                emptyState.querySelector('h3').textContent = 'No transfer records found';
+                emptyStateMsg.textContent = activeTab === 'all' ? 'No transfers found.' : (activeTab === 'received' ? 'No transfers received yet.' : 'No transfers sent yet.');
+                return;
+            }
+
+            historyTable.style.display = 'table';
+            emptyState.style.display = 'none';
+            paginationContainer.style.display = 'grid';
+
+            const start = (currentPage - 1) * pageSize;
+            const pageData = filteredTransfers.slice(start, start + pageSize);
+
+            historyBody.innerHTML = '';
+
+            pageData.forEach(transfer => {
+                const balances = transfer.balances || {};
+                const productCount = Object.keys(balances).length;
+                const transferDate = formatDateTime(transfer.transferredAt);
+                const recordDate = transfer.date || '-';
+                
+                const targetUserId = isAdminView && adminViewingUserId !== 'all' ? adminViewingUserId : (isAdminView ? null : currentUser.uid);
+                
+                // Determine direction based on who is viewing
+                let isReceived = false;
+                if (targetUserId) {
+                    isReceived = transfer.transferredTo === targetUserId;
+                } else {
+                    isReceived = true; // Default for admins viewing all
+                }
+
+                const directionIcon = isReceived ? 
+                    '<i class="fas fa-arrow-down direction-icon"></i>' : 
+                    '<i class="fas fa-arrow-up direction-icon"></i>';
+                const directionText = isReceived ? 'Received' : 'Sent';
+                const directionClass = isReceived ? 'badge-received' : 'badge-sent';
+
+                let productsDetailHtml = '';
+                for (let [pid, b] of Object.entries(balances)) {
+                    productsDetailHtml += `<tr>
+                        <td><strong>${escapeHtml(b.productName)}</strong><br><small style="color:var(--text-muted);">${escapeHtml(b.network)}</small></td>
+                        <td><strong>${b.balance}</strong></td>
+                    </tr>`;
+                }
+
+                const mainRow = document.createElement('tr');
+                mainRow.className = 'main-row';
+                mainRow.id = `row-${transfer.id}`;
+                mainRow.setAttribute('onclick', `window.toggleProducts('${transfer.id}')`);
+                mainRow.innerHTML = `
+                    <td><i class="fas fa-chevron-right expand-icon" id="icon-${transfer.id}"></i></td>
+                    <td>${recordDate}</td>
+                    <td><span class="badge ${directionClass}">${directionIcon} ${directionText}</span></td>
+                    <td><strong>${escapeHtml(transfer.userFullName)}</strong><br><small style="color:var(--text-muted);">${escapeHtml(transfer.userEmail)}</small></td>
+                    <td><strong>${escapeHtml(transfer.transferredToName)}</strong><br><small style="color:var(--text-muted);">${escapeHtml(transfer.transferredToEmail)}</small></td>
+                    <td><span class="badge badge-transfer">${productCount} product(s)</span></td>
+                    <td>${transferDate}</td>
+                `;
+                historyBody.appendChild(mainRow);
+
+                const detailRow = document.createElement('tr');
+                detailRow.className = 'detail-row';
+                detailRow.id = `detail-${transfer.id}`;
+                detailRow.style.display = 'none';
+                detailRow.innerHTML = `
+                    <td colspan="7" style="padding: 0;">
+                        <table class="detail-table">
+                            <thead><tr><th>Product</th><th>Balance Transferred</th></tr></thead>
+                            <tbody>${productsDetailHtml}</tbody>
+                        </table>
+                    </td>
+                `;
+                historyBody.appendChild(detailRow);
+            });
+
+            pageInfo.textContent = `Page ${currentPage} of ${totalPages} (${filteredTransfers.length} transfers)`;
+            firstPageBtn.disabled = currentPage <= 1;
+            prevPageBtn.disabled = currentPage <= 1;
+            nextPageBtn.disabled = currentPage >= totalPages;
+            lastPageBtn.disabled = currentPage >= totalPages;
+        }
+
+        function resetFilters() {
+            datePreset.value = 'today';
+            customDate.value = localDateKey(new Date());
+            dateRangePreset.value = 'all';
+            dateRangeStart.value = '';
+            dateRangeEnd.value = '';
+            searchInput.value = '';
+            updateTransferDateVisibility();
+            loadTransfers();
+        }
+
+        // ============================================================
+        // INIT
+        // ============================================================
+        async function initApp() {
+            clearLegacyCache();
+            initLoadingTimer = setTimeout(() => {
+                if (initLoading.style.display === 'none') return;
+                initLoading.classList.add('timed-out');
+                initLoading.querySelector('h2').textContent = 'Still loading...';
+                initLoading.querySelector('p').textContent = 'Waiting for Firestore access data.';
+            }, 2000);
+
+            const ready = await waitForReady(15000);
+            if (!ready) {
+                showGate('blocked', 'Firebase Not Ready', 'The application could not initialize in time.', null);
+                return;
+            }
+            const getterError = verifyGetters();
+            if (getterError) {
+                showGate('blocked', 'DB Not Ready', getterError, null);
+                return;
+            }
+
+            window.firebaseAuth.onAuthStateChanged(async user => {
+                if (!user) { window.location.href = 'login.html'; return; }
+                currentUser = user;
+
+                try {
+                    const authData = JSON.parse(localStorage.getItem('authData') || '{}');
+                    currentSection = authData.section || 'general';
+                } catch (e) { currentSection = 'general'; }
+
+                currentSectionRoleKey = currentSection.toString().replace(/\s+/g, '').replace(/[^\w]/g, '').toLowerCase() + 'role';
+
+                await Promise.all([loadMenuConfig(), loadPageStatuses()]);
+                currentUserData = await loadCurrentUserData(user);
+                if ((!currentUserData || menuConfig === null || pageStatuses === null) && navigator.onLine) {
+                    await syncAccessFromServer(user);
+                }
+                if (!currentUserData) {
+                    showGate('blocked', navigator.onLine ? 'Load Error' : 'Offline Access Unavailable',
+                        navigator.onLine ? 'Could not load your user profile.' : 'Saved user data is not available. Reconnect and try again.', null);
+                    return;
+                }
+                if (menuConfig === null || pageStatuses === null) {
+                    showGate('blocked', 'Access Settings Unavailable',
+                        'Access settings could not be loaded. Check your connection and try again.', null);
+                    return;
+                }
+                effectiveRole = resolveEffectiveRole(currentUserData, currentSection).effectiveRole;
+                if (!enforceGate()) return;
+
+                gateEl.style.display = 'none';
+                contentEl.style.display = 'block';
+
+                applyRoleUI();
+
+                if (isAdminView) loadStaffList();
+                isPageReady = true;
+                loadTransfers();
+                initLoading.style.display = 'none';
+                initLoading.classList.remove('timed-out');
+                clearTimeout(initLoadingTimer);
+                if (isAdminView) viewStaffSelect.value = adminViewingUserId;
+
+                // Event Listeners
+                document.querySelectorAll('.tab-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                        btn.classList.add('active');
+                        activeTab = btn.dataset.tab;
+                        expandedRowId = null;
+                        currentPage = 1;
+                        applyFilters();
+                    });
+                });
+
+                viewStaffSelect.addEventListener('change', () => {
+                    adminViewingUserId = viewStaffSelect.value;
+                    expandedRowId = null;
+                    currentPage = 1;
+                    applyFilters();
+                });
+
+                document.getElementById('applyFilters').addEventListener('click', () => { currentPage = 1; expandedRowId = null; applyFilters(); });
+                document.getElementById('resetFilters').addEventListener('click', resetFilters);
+                searchInput.addEventListener('keyup', (e) => { if (e.key === 'Enter') { currentPage = 1; expandedRowId = null; applyFilters(); } });
+                syncBtn.addEventListener('click', syncTransfers);
+
+                dataMode.addEventListener('change', () => {
+                    updateTransferDateVisibility();
+                    currentPage = 1;
+                    expandedRowId = null;
+                    loadTransfers();
+                });
+                datePreset.addEventListener('change', () => {
+                    updateTransferDateVisibility();
+                    currentPage = 1;
+                    expandedRowId = null;
+                    loadTransfers();
+                });
+                customDate.addEventListener('change', () => {
+                    if (dataMode.value !== 'live' || datePreset.value !== 'custom') return;
+                    currentPage = 1;
+                    expandedRowId = null;
+                    loadTransfers();
+                });
+                dateRangePreset.addEventListener('change', () => {
+                    updateTransferDateVisibility();
+                    if (dateRangePreset.value === 'custom') {
+                        applyFilters();
+                        return;
+                    }
+                    if (dataMode.value === 'cached') {
+                        currentPage = 1;
+                        expandedRowId = null;
+                        loadTransfers();
+                    }
+                });
+                [dateRangeStart, dateRangeEnd].forEach(input => input.addEventListener('change', () => {
+                    if (dataMode.value !== 'cached' || dateRangePreset.value !== 'custom') return;
+                    if (getCachedTransferDateRange() === false) {
+                        applyFilters();
+                        return;
+                    }
+                    currentPage = 1;
+                    expandedRowId = null;
+                    loadTransfers();
+                }));
+                
+                pageSizeSelect.addEventListener('change', (e) => { pageSize = parseInt(e.target.value); currentPage = 1; expandedRowId = null; renderTable(); });
+                firstPageBtn.addEventListener('click', () => { currentPage = 1; expandedRowId = null; renderTable(); });
+                prevPageBtn.addEventListener('click', () => { if (currentPage > 1) { currentPage--; expandedRowId = null; renderTable(); } });
+                nextPageBtn.addEventListener('click', () => { if (currentPage < Math.ceil(filteredTransfers.length / pageSize)) { currentPage++; expandedRowId = null; renderTable(); } });
+                lastPageBtn.addEventListener('click', () => { currentPage = Math.ceil(filteredTransfers.length / pageSize); expandedRowId = null; renderTable(); });
+
+                if (navigator.onLine) syncAccessFromServer(user);
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            customDate.value = localDateKey(new Date());
+            updateTransferDateVisibility();
+            initApp();
+            window.addEventListener('beforeunload', () => {
+                if (transfersListener) { try { transfersListener(); } catch (e) {} }
+            });
+            window.addEventListener('online', () => {
+                updateCacheStatus('offline', 'Back online - syncing...');
+                if (!currentUser || !isPageReady) return;
+                syncAccessFromServer(currentUser);
+                if (isAdminView) loadStaffList();
+                loadTransfers();
+            });
+            window.addEventListener('offline', () => {
+                updateCacheStatus('offline', 'Offline - showing cached transfers');
+                if (hasLoadedTransfers) {
+                    loadingState.style.display = 'none';
+                    errorState.style.display = 'none';
+                    applyFilters();
+                }
+            });
+        });
+    })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+    <title>General Settings - Chindo Communication Ventures</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .main-content { padding: 0 !important; margin: 0 !important; display: flex; flex-direction: column; min-height: 100vh; background-color: var(--bg-color); }
+        .page-wrapper { margin: 20px auto; max-width: 1200px; padding: 0 20px; box-sizing: border-box; width: 100%; flex: 1; }
+        .container { width: 100%; }
+
+        .page-title { margin: 0 0 30px 0; color: var(--text-color); display: flex; align-items: center; gap: 10px; position: relative; font-size: 1.8rem; }
+        .page-title:after { content: ''; position: absolute; bottom: -10px; left: 0; width: 80px; height: 4px; background: linear-gradient(to right, var(--primary), var(--secondary)); border-radius: 2px; }
+        .page-title i { font-size: 2rem; color: var(--primary); }
+        .page-subtitle { margin: -18px 0 22px 0; color: var(--text-muted); font-size: .88rem; }
+
+        .realtime-indicator { display: inline-flex; align-items: center; gap: 5px; font-size: 0.8rem; color: var(--success); margin-left: 10px; }
+        .realtime-indicator i { font-size: 0.6rem; animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.3; } 100% { opacity: 1; } }
+
+        .section { background: var(--card-bg); border-radius: var(--radius-lg); padding: 25px; box-shadow: var(--shadow); margin-bottom: 30px; border: 1px solid var(--border-color); transition: var(--transition); }
+        .section:hover { box-shadow: var(--shadow-lg); }
+        .section-title { font-size: 1.4rem; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; color: var(--primary); border-bottom: 1px solid var(--border-color); padding-bottom: 10px; }
+        .section-title i { font-size: 1.5rem; color: var(--primary); background: var(--hover-bg); padding: 10px; border-radius: 50%; }
+
+        .btn { padding: 12px 22px; border: none; border-radius: var(--radius-md); cursor: pointer; font-weight: 600; transition: var(--transition); display: inline-flex; align-items: center; gap: 8px; text-decoration: none; font-size: 0.95rem; box-shadow: var(--shadow-sm); font-family: inherit; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover:not(:disabled) { background: var(--primary-dark); transform: translateY(-2px); }
+        .btn-success { background: var(--success); color: white; }
+        .btn-success:hover:not(:disabled) { background: #1e7e34; transform: translateY(-2px); }
+        .btn-sm { padding: 8px 16px; font-size: 0.85rem; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .form-group { margin-bottom: 25px; position: relative; }
+        .form-group label { display: block; margin-bottom: 10px; font-weight: 600; color: var(--text-color); font-size: 1rem; }
+        .form-control { width: 100%; padding: 14px 16px; border: 1px solid var(--border-color); border-radius: var(--radius-md); font-size: 1rem; transition: var(--transition); background-color: #fff; color: #000; box-sizing: border-box; box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.05); font-family: inherit; }
+        .form-control:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.2); }
+        .form-control:disabled { background-color: var(--bg-color); color: var(--text-muted); cursor: not-allowed; }
+        textarea.form-control { resize: vertical; min-height: 120px; line-height: 1.5; }
+
+        .toggle-container { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
+        .toggle-label { font-weight: 500; }
+        .toggle-switch { position: relative; display: inline-block; width: 50px; height: 24px; }
+        .toggle-switch input { opacity: 0; width: 0; height: 0; }
+        .toggle-slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 24px; }
+        .toggle-slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 4px; bottom: 4px; background-color: white; transition: .4s; border-radius: 50%; }
+        input:checked + .toggle-slider { background-color: var(--success); }
+        input:checked + .toggle-slider:before { transform: translateX(26px); }
+        .toggle-switch input:disabled + .toggle-slider { opacity: .5; cursor: not-allowed; }
+
+        .radio-group { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; margin-top: 5px; }
+        .radio-option { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+        .radio-option input { width: 18px; height: 18px; cursor: pointer; accent-color: var(--primary); }
+        .radio-option input:disabled { cursor: not-allowed; opacity: .6; }
+        .radio-option label { margin: 0; cursor: pointer; font-weight: 500; }
+        .help-text { font-size: 0.8rem; color: var(--text-muted); margin-top: 5px; line-height: 1.6; }
+
+        .business-hours-container { margin-top: 15px; border-radius: var(--radius-md); overflow: hidden; box-shadow: var(--shadow-sm); border: 1px solid var(--border-color); }
+        .business-hours-header { background: var(--primary); color: white; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; }
+        .business-hours-header h3 { font-size: 1.2rem; font-weight: 600; margin: 0; }
+        .business-hours-body { background-color: var(--card-bg); padding: 0; }
+        .day-row { display: flex; align-items: center; padding: 15px 10px; border-bottom: 1px solid var(--border-color); transition: var(--transition); }
+        .day-row:last-child { border-bottom: none; }
+        .day-row:hover { background-color: var(--hover-bg); }
+        .day-name { flex: 1; font-weight: 600; color: var(--text-color); display: flex; align-items: center; gap: 10px; }
+        .day-name i { color: var(--primary); font-size: 1.1rem; }
+        .day-status { flex: 1; max-width: 150px; }
+        .day-time { flex: 2; display: flex; gap: 5px; align-items: center; }
+        .day-note { flex: 2; display: none; }
+        .day-status-toggle { display: flex; align-items: center; gap: 10px; }
+        .time-inputs { display: flex; align-items: center; gap: 5px; flex: 1; }
+        .time-inputs input { flex: 1; padding: 8px; }
+
+        .action-buttons { display: flex; gap: 15px; margin-top: 25px; justify-content: flex-end; }
+
+        /* PAGE GATE */
+        .gs-gate { max-width: 620px; margin: 60px auto; text-align: center; background: var(--card-bg); border-radius: 20px; padding: 44px 32px; box-shadow: var(--shadow); border: 1px solid var(--border-color); }
+        .gs-gate .gs-gate-icon { width: 96px; height: 96px; border-radius: 50%; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center; font-size: 2.4rem; color: #fff; }
+        .gs-gate h2 { margin: 0 0 8px; font-size: 1.3rem; font-weight: 800; color: var(--text-color); }
+        .gs-gate p { margin: 0 0 20px; color: var(--text-muted); font-size: .9rem; line-height: 1.6; }
+        .gs-gate .gs-gate-reason { padding: 12px 16px; border-radius: 10px; background: rgba(220,38,38,.06); border-left: 4px solid #dc2626; text-align: left; font-size: .82rem; color: var(--text-color); margin-bottom: 20px; }
+
+        .gs-readonly-banner { background: linear-gradient(135deg, rgba(243,156,18,.12), rgba(217,119,6,.12)); border: 1px solid rgba(243,156,18,.3); border-left: 4px solid var(--warning); color: var(--text-color); padding: 14px 18px; border-radius: 12px; margin-bottom: 20px; display: none; align-items: center; gap: 12px; font-size: .88rem; }
+        .gs-readonly-banner.active { display: flex; }
+        .gs-readonly-banner i { color: var(--warning); font-size: 1.3rem; flex-shrink: 0; }
+
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.6); z-index: 2000; align-items: center; justify-content: center; padding: 15px; backdrop-filter: blur(5px); }
+        .modal.open { display: flex; }
+        .modal-content { background: var(--card-bg); border-radius: var(--radius-lg); width: 100%; max-width: 500px; box-shadow: var(--shadow-lg); animation: modalAppear 0.3s ease-out; }
+        .modal-header { padding: 20px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+        .modal-body { padding: 25px; }
+        .modal-footer { padding: 20px; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; gap: 10px; }
+        .close-modal { background: none; border: none; color: white; font-size: 1.5rem; cursor: pointer; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border-radius: 50%; transition: var(--transition); }
+        .close-modal:hover { background-color: rgba(255, 255, 255, 0.2); }
+
+        .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); padding: 14px 24px; border-radius: var(--radius-md); color: white; font-weight: 500; z-index: 2500; opacity: 0; transition: opacity 0.3s ease; box-shadow: var(--shadow-lg); }
+        .toast.show { opacity: 1; }
+        .toast.success { background: var(--success); }
+        .toast.error { background: var(--danger); }
+        .toast.warning { background: var(--warning); }
+
+        .loading-spinner { width: 20px; height: 20px; border: 3px solid rgba(255,255,255,0.3); border-left: 3px solid white; border-radius: 50%; animation: spin 1s linear infinite; display: inline-block; vertical-align: middle; margin-right: 8px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        @keyframes modalAppear { 0% { opacity: 0; transform: translateY(-20px) scale(0.95); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
+
+        @media (max-width: 768px) {
+            .page-wrapper { padding: 0 10px; }
+            .day-row { flex-direction: column; gap: 10px; align-items: flex-start; }
+            .day-name, .day-status, .day-time, .day-note { width: 100%; max-width: none; }
+            .action-buttons { flex-direction: column; }
+            .action-buttons .btn { width: 100%; justify-content: center; }
+            .radio-group { flex-direction: column; align-items: flex-start; gap: 10px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container" id="app-container">
+        <main class="main-content">
+
+            <div id="gs-init-loading" class="gs-gate">
+                <div class="gs-gate-icon" style="background: linear-gradient(135deg, #dc2626, #7f1d1d);">
+                    <i class="fas fa-spinner fa-spin"></i>
+                </div>
+                <h2>Loading…</h2>
+                <p>Checking permissions and page status</p>
+            </div>
+
+            <div id="gs-gate" class="gs-gate" style="display: none;">
+                <div class="gs-gate-icon" id="gs-gate-icon"></div>
+                <h2 id="gs-gate-title"></h2>
+                <p id="gs-gate-message"></p>
+                <div class="gs-gate-reason" id="gs-gate-reason" style="display: none;"></div>
+                <a href="dashboard-menu.html" class="btn btn-primary" style="display: inline-flex;">
+                    <i class="fas fa-arrow-left"></i> Back to Dashboard
+                </a>
+            </div>
+
+            <div class="page-wrapper" id="gs-content" style="display: none;">
+                <div class="container">
+                    <h1 class="page-title">
+                        <i class="fas fa-sliders-h"></i> General Settings
+                        <span class="realtime-indicator" id="realtime-indicator">
+                            <i class="fas fa-circle"></i> Live
+                        </span>
+                    </h1>
+                    <p class="page-subtitle" id="gs-header-subtitle">Manage order placement and business information</p>
+
+                    <div class="gs-readonly-banner" id="gs-readonly-banner">
+                        <i class="fas fa-eye"></i>
+                        <div>
+                            <strong>Read-only mode.</strong>
+                            Your role has view permission only. You can inspect settings but cannot modify them.
+                        </div>
+                    </div>
+
+                    <!-- Order Placement & Sales Manager Settings -->
+                    <div class="section">
+                        <h2 class="section-title">
+                            <i class="fas fa-shopping-cart"></i> Order & Sales Management
+                        </h2>
+                        <form id="order-settings-form">
+                            <div class="form-group">
+                                <div class="toggle-container" style="margin-bottom: 10px;">
+                                    <label class="toggle-label" style="font-weight:600;">Enable Order Placement</label>
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="order-enabled">
+                                        <span class="toggle-slider"></span>
+                                    </label>
+                                </div>
+                                <div class="help-text">When disabled, customers cannot place orders and the order status message will be shown.</div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="order-message">Order Status Message</label>
+                                <input type="text" id="order-message" class="form-control" placeholder="Enter message to display when orders are disabled...">
+                            </div>
+
+                            <div class="form-group">
+                                <label>Sales Manager Order Management Permission</label>
+                                <div class="radio-group">
+                                    <label class="radio-option">
+                                        <input type="radio" name="salesOrderPermission" value="none" id="sales-perm-none">
+                                        <span>Don't allow</span>
+                                    </label>
+                                    <label class="radio-option">
+                                        <input type="radio" name="salesOrderPermission" value="non-discount" id="sales-perm-non-discount">
+                                        <span>Allow non-discount orders</span>
+                                    </label>
+                                    <label class="radio-option">
+                                        <input type="radio" name="salesOrderPermission" value="all" id="sales-perm-all">
+                                        <span>Allow all orders (including discount)</span>
+                                    </label>
+                                </div>
+                                <div class="help-text">
+                                    <strong>Don't allow:</strong> Sales manager cannot manage any orders.<br>
+                                    <strong>Allow non-discount orders:</strong> Sales manager can manage orders that contain no discount (standard price only).<br>
+                                    <strong>Allow all orders:</strong> Sales manager can manage orders that contain discounts as well.
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <div class="toggle-container" style="margin-bottom: 5px;">
+                                    <label class="toggle-label" style="font-weight:600;">Allow Sales Manager to Sale with Discount</label>
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="sales-selling-discount-toggle">
+                                        <span class="toggle-slider"></span>
+                                    </label>
+                                </div>
+                                <div class="help-text">
+                                    If enabled: Seller can sell a high volume of quantity that can have a discount by default.<br>
+                                    If disabled: Seller can only sell items without any discount.
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <div class="toggle-container" style="margin-bottom: 5px;">
+                                    <label class="toggle-label" style="font-weight:600;">Allow Backdating for Admin and Manager Activities</label>
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="allow-backdating-toggle">
+                                        <span class="toggle-slider"></span>
+                                    </label>
+                                </div>
+                                <div class="help-text">
+                                    When enabled, admins and managers can choose past dates for sales, stock additions, and allocations. When disabled, these activities use today's date.
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="product-display-mode">Product Display Mode</label>
+                                <select id="product-display-mode" class="form-control">
+                                    <option value="grid">Grid</option>
+                                    <option value="list">List</option>
+                                </select>
+                                <div class="help-text">
+                                    <strong>Grid:</strong> Displays products as cards.<br>
+                                    <strong>List:</strong> Displays products as compact rows (same layout as Stock Management page).
+                                </div>
+                            </div>
+
+                            <div class="action-buttons">
+                                <button type="submit" class="btn btn-success" id="save-order-btn">
+                                    <i class="fas fa-save"></i> Save Order & Sales Settings
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Business Information Settings -->
+                    <div class="section">
+                        <h2 class="section-title">
+                            <i class="fas fa-store"></i> Business Information
+                        </h2>
+                        <form id="business-info-form">
+                            <div class="form-group">
+                                <label for="business-description">Business Description</label>
+                                <textarea id="business-description" class="form-control" placeholder="Enter business description..."></textarea>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="business-address">Business Address</label>
+                                <input type="text" id="business-address" class="form-control" placeholder="Enter business address...">
+                            </div>
+
+                            <div class="form-group">
+                                <label for="map-location">Map Location (Embed URL)</label>
+                                <input type="text" id="map-location" class="form-control" placeholder="Enter Google Maps embed URL...">
+                            </div>
+
+                            <div class="form-group">
+                                <label>Business Hours</label>
+                                <div class="business-hours-container">
+                                    <div class="business-hours-header">
+                                        <h3><i class="fas fa-clock"></i> Weekly Schedule</h3>
+                                        <button type="button" class="btn btn-sm btn-primary" id="apply-all-hours">
+                                            <i class="fas fa-copy"></i> Apply to All
+                                        </button>
+                                    </div>
+                                    <div class="business-hours-body" id="business-hours-container"></div>
+                                </div>
+                            </div>
+
+                            <div class="action-buttons">
+                                <button type="submit" class="btn btn-success" id="save-business-btn">
+                                    <i class="fas fa-save"></i> Save Business Info
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div class="modal" id="confirmation-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-shield-alt"></i> Admin Verification</h2>
+                <button class="close-modal" id="close-confirmation-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="confirmation-message">Please enter your password to confirm this action:</p>
+                <div class="form-group">
+                    <label for="admin-password">Admin Password *</label>
+                    <input type="password" id="admin-password" class="form-control" required>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn" id="cancel-confirmation-btn">
+                    <i class="fas fa-times"></i> Cancel
+                </button>
+                <button class="btn btn-primary" id="confirm-action-btn">
+                    <i class="fas fa-check"></i> Confirm
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+
+    <script src="js/common.js"></script>
+    <script src="js/db.js"></script>
+    <script src="js/header-sidebar.js"></script>
+    <script src="js/subscription-guard.js"></script>
+
+    <script>
+    (function () {
+        'use strict';
+
+        // ============================================================
+        // CONSTANTS
+        // ============================================================
+        const EDITOR_ROLES = ['admin', 'general manager', 'ceo', 'manager', 'project manager', 'project viewer'];
+        const PAGE_LINK    = 'general-setting.html';
+
+        // ============================================================
+        // STATE
+        // ============================================================
+        let currentUser = null;
+        let currentAdminDoc = null;
+        let rawRole = null;
+        let effectiveRole = null;
+        let currentSection = 'general';
+        let menuConfig = null;
+        let pageStatuses = null;
+        let permissions = null;
+        let isViewOnly = false;
+        let pendingAction = null;
+        let unsubscribeOrder = null, unsubscribeBusiness = null;
+
+        // DOM
+        const toast = document.getElementById('toast');
+        const realtimeIndicator = document.getElementById('realtime-indicator');
+        const orderEnabled = document.getElementById('order-enabled');
+        const orderMessage = document.getElementById('order-message');
+        const salesPermNone = document.getElementById('sales-perm-none');
+        const salesPermNonDiscount = document.getElementById('sales-perm-non-discount');
+        const salesPermAll = document.getElementById('sales-perm-all');
+        const salesSellingDiscountToggle = document.getElementById('sales-selling-discount-toggle');
+        const allowBackdatingToggle = document.getElementById('allow-backdating-toggle');
+        const productDisplayMode = document.getElementById('product-display-mode');
+        const saveOrderBtn = document.getElementById('save-order-btn');
+        const businessDescription = document.getElementById('business-description');
+        const businessAddress = document.getElementById('business-address');
+        const mapLocation = document.getElementById('map-location');
+        const saveBusinessBtn = document.getElementById('save-business-btn');
+        const applyAllHours = document.getElementById('apply-all-hours');
+        const businessHoursContainer = document.getElementById('business-hours-container');
+        const confirmationModal = document.getElementById('confirmation-modal');
+        const closeConfirmationModal = document.getElementById('close-confirmation-modal');
+        const cancelConfirmationBtn = document.getElementById('cancel-confirmation-btn');
+        const confirmActionBtn = document.getElementById('confirm-action-btn');
+        const adminPassword = document.getElementById('admin-password');
+        const confirmationMessage = document.getElementById('confirmation-message');
+
+        const initLoading = document.getElementById('gs-init-loading');
+        const gateEl      = document.getElementById('gs-gate');
+        const gateIcon    = document.getElementById('gs-gate-icon');
+        const gateTitle   = document.getElementById('gs-gate-title');
+        const gateMessage = document.getElementById('gs-gate-message');
+        const gateReason  = document.getElementById('gs-gate-reason');
+        const contentEl   = document.getElementById('gs-content');
+        const readonlyBanner = document.getElementById('gs-readonly-banner');
+
+        // ============================================================
+        // HELPERS
+        // ============================================================
+        function showToast(message, type) {
+            type = type || 'success';
+            if (typeof window.showToast === 'function') return window.showToast(message, type);
+            toast.textContent = message;
+            toast.className = 'toast ' + type + ' show';
+            clearTimeout(toast._hide);
+            toast._hide = setTimeout(function() { toast.classList.remove('show'); }, 3000);
+        }
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str).replace(/[&<>"]/g, function(m) {
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
+                if (m === '"') return '&quot;';
+                return m;
+            });
+        }
+
+        function waitForFirebase() {
+            var start = Date.now();
+            return new Promise(function(resolve) {
+                var t = setInterval(function() {
+                    if (window.firebaseAuth && window.firebaseDb && window.DB) { clearInterval(t); resolve(true); return; }
+                    if (Date.now() - start > 15000) { clearInterval(t); resolve(false); }
+                }, 100);
+            });
+        }
+
+        // ============================================================
+        // ROLE RESOLUTION — same rule as all other pages
+        //   role !== 'user' → use role directly
+        //   role === 'user' → use <section>role, fallback 'user'
+        // ============================================================
+        function resolveEffectiveRole(userDocData, section) {
+            var raw = (userDocData && userDocData.role || '').toString().toLowerCase().trim();
+            if (raw && raw !== 'user') {
+                return { rawRole: raw, effectiveRole: raw };
+            }
+            var secKey = (section || 'general').toString()
+                .replace(/\s+/g, '').replace(/[^\w]/g, '').toLowerCase() + 'role';
+            var sectionRole = (userDocData && userDocData[secKey] || '').toString().toLowerCase().trim();
+            return { rawRole: raw || 'user', effectiveRole: sectionRole || 'user' };
+        }
+
+        // ============================================================
+        // MENU CONFIG + PAGE STATUSES
+        // ============================================================
+        function expandCombinedRoles(cfg) {
+            var result = {};
+            Object.keys(cfg || {}).forEach(function(key) {
+                var value = cfg[key];
+                if (typeof key === 'string' && key.indexOf(',') !== -1) {
+                    key.split(',').map(function(s){return s.trim();}).filter(Boolean).forEach(function(role) {
+                        result[role] = JSON.parse(JSON.stringify(value));
+                    });
+                } else {
+                    result[key] = value;
+                }
+            });
+            return result;
+        }
+
+        async function loadMenuConfig() {
+            try {
+                var doc = await window.DB.getMenuConfig().get();
+                if (doc.exists) {
+                    var cfg = (doc.data() || {}).config || {};
+                    menuConfig = expandCombinedRoles(cfg);
+                } else menuConfig = {};
+            } catch (e) {
+                console.warn('[GeneralSettings] menu_config load failed:', e);
+                menuConfig = {};
+            }
+        }
+
+        async function loadPageStatuses() {
+            try {
+                var doc = await window.DB.getSetting('pageStatuses').get();
+                if (doc.exists) {
+                    pageStatuses = (doc.data() || {}).statuses || {};
+                } else pageStatuses = {};
+            } catch (e) {
+                console.warn('[GeneralSettings] pageStatuses load failed:', e);
+                pageStatuses = {};
+            }
+        }
+
+        function resolvePermissions() {
+            if (!menuConfig || !effectiveRole) return null;
+            var bottoms = menuConfig[effectiveRole] || [];
+            for (var i = 0; i < bottoms.length; i++) {
+                var tabs = bottoms[i].tabs || [];
+                for (var j = 0; j < tabs.length; j++) {
+                    if (tabs[j].link === PAGE_LINK) {
+                        return (tabs[j].permissions && tabs[j].permissions[effectiveRole]) || null;
+                    }
+                }
+            }
+            return null;
+        }
+
+        function getPageStatus(link) {
+            return (pageStatuses && pageStatuses[link]) || 'active';
+        }
+
+        // ============================================================
+        // PAGE GATE
+        // ============================================================
+        function showGate(kind, title, message, reason) {
+            if (initLoading) initLoading.style.display = 'none';
+            if (contentEl) contentEl.style.display = 'none';
+            gateEl.style.display = 'block';
+            var configs = {
+                blocked:     { bg: 'linear-gradient(135deg, #ef4444, #dc2626)', icon: 'fa-ban' },
+                inactive:    { bg: 'linear-gradient(135deg, #6b7280, #4b5563)', icon: 'fa-eye-slash' },
+                maintenance: { bg: 'linear-gradient(135deg, #f59e0b, #d97706)', icon: 'fa-tools' }
+            };
+            var cfg = configs[kind] || configs.blocked;
+            gateIcon.style.background = cfg.bg;
+            gateIcon.innerHTML = '<i class="fas ' + cfg.icon + '"></i>';
+            gateTitle.textContent = title;
+            gateMessage.textContent = message;
+            if (reason) { gateReason.style.display = 'block'; gateReason.innerHTML = reason; }
+            else gateReason.style.display = 'none';
+        }
+
+        function enforceGate() {
+            var status = getPageStatus(PAGE_LINK);
+            if (status === 'blocked') {
+                showGate('blocked', 'Page Blocked', 'This page has been blocked by an administrator.',
+                    'Status: <strong>Blocked</strong> · Page: <code>' + PAGE_LINK + '</code>');
+                return false;
+            }
+            if (status === 'inactive') {
+                showGate('inactive', 'Page Inactive', 'This page is currently inactive.',
+                    'Status: <strong>Inactive</strong> · Page: <code>' + PAGE_LINK + '</code>');
+                return false;
+            }
+            if (status === 'maintenance') {
+                showGate('maintenance', 'Under Maintenance', 'This page is temporarily unavailable.',
+                    'Status: <strong>Maintenance</strong> · Page: <code>' + PAGE_LINK + '</code>');
+                return false;
+            }
+
+            if (EDITOR_ROLES.indexOf(effectiveRole) === -1) {
+                showGate('blocked', 'Access Denied',
+                    'Your role does not have access to General Settings.',
+                    'Role: <strong>' + escapeHtml(effectiveRole) + '</strong>');
+                return false;
+            }
+
+            permissions = resolvePermissions();
+            if (!permissions) {
+                showGate('blocked', 'Not in Menu',
+                    'This page is not part of your role\'s menu.',
+                    'Role: <strong>' + escapeHtml(effectiveRole) + '</strong> · Page: <code>' + PAGE_LINK + '</code>');
+                return false;
+            }
+            if (!permissions.view) {
+                showGate('blocked', 'No View Permission',
+                    'Your role does not have view permission for this page.',
+                    'Role: <strong>' + escapeHtml(effectiveRole) + '</strong> · view: false');
+                return false;
+            }
+            if (!permissions.update) isViewOnly = true;
+            return true;
+        }
+
+        // ============================================================
+        // VIEW-ONLY LOCK
+        // ============================================================
+        function lockFormForViewOnly() {
+            if (!isViewOnly) return;
+            readonlyBanner.classList.add('active');
+            document.querySelectorAll('#order-settings-form input, #order-settings-form select, #order-settings-form textarea, #order-settings-form button').forEach(function(el) { el.disabled = true; });
+            document.querySelectorAll('#business-info-form input, #business-info-form select, #business-info-form textarea, #business-info-form button').forEach(function(el) { el.disabled = true; });
+            if (saveOrderBtn) saveOrderBtn.style.display = 'none';
+            if (saveBusinessBtn) saveBusinessBtn.style.display = 'none';
+            if (applyAllHours) applyAllHours.style.display = 'none';
+        }
+
+        // ============================================================
+        // EVENT LISTENERS
+        // ============================================================
+        function setupEventListeners() {
+            document.getElementById('order-settings-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                if (isViewOnly) { showToast('Read-only: you cannot save', 'warning'); return; }
+                pendingAction = 'order';
+                confirmationMessage.textContent = 'Please enter your password to save order & sales settings:';
+                confirmationModal.classList.add('open');
+            });
+            document.getElementById('business-info-form').addEventListener('submit', function(e) {
+                e.preventDefault();
+                if (isViewOnly) { showToast('Read-only: you cannot save', 'warning'); return; }
+                pendingAction = 'business';
+                confirmationMessage.textContent = 'Please enter your password to save business information:';
+                confirmationModal.classList.add('open');
+            });
+
+            applyAllHours.addEventListener('click', applyAllHoursHandler);
+            closeConfirmationModal.addEventListener('click', function() { confirmationModal.classList.remove('open'); });
+            cancelConfirmationBtn.addEventListener('click', function() { confirmationModal.classList.remove('open'); });
+            confirmActionBtn.addEventListener('click', confirmAction);
+            adminPassword.addEventListener('keyup', function(e) { if (e.key === 'Enter') confirmAction(); });
+        }
+
+        // ============================================================
+        // LOAD SETTINGS
+        // ============================================================
+        function loadAllSettings() {
+            unsubscribeOrder = window.DB.getSetting('orderPlacement').onSnapshot(function(doc) {
+                if (doc.exists) {
+                    var data = doc.data();
+                    orderEnabled.checked = data.enabled || false;
+                    orderMessage.value = data.message || '';
+                    var perm = data.salesOrderPermission || 'none';
+                    if (perm === 'non-discount') salesPermNonDiscount.checked = true;
+                    else if (perm === 'all') salesPermAll.checked = true;
+                    else salesPermNone.checked = true;
+                    salesSellingDiscountToggle.checked = data.salesSellingDiscountEnabled || false;
+                    allowBackdatingToggle.checked = data.allowBackdating !== false;
+                    productDisplayMode.value = data.productDisplay || 'grid';
+                } else {
+                    salesPermNone.checked = true;
+                    salesSellingDiscountToggle.checked = false;
+                    allowBackdatingToggle.checked = true;
+                    productDisplayMode.value = 'grid';
+                }
+                realtimeIndicator.style.opacity = '1';
+            }, function(error) {
+                console.error(error);
+                realtimeIndicator.style.color = 'var(--danger)';
+            });
+
+            unsubscribeBusiness = window.DB.getSetting('businessInfo').onSnapshot(function(doc) {
+                if (doc.exists) {
+                    var data = doc.data();
+                    businessDescription.value = data.description || '';
+                    businessAddress.value = data.address || '';
+                    mapLocation.value = data.mapLocation || '';
+                    if (data.businessHours) renderBusinessHours(data.businessHours);
+                    else renderDefaultBusinessHours();
+                } else renderDefaultBusinessHours();
+            });
+        }
+
+        // ============================================================
+        // BUSINESS HOURS RENDERING
+        // ============================================================
+        function renderDefaultBusinessHours() {
+            var days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+            businessHoursContainer.innerHTML = '';
+            days.forEach(function(day) {
+                businessHoursContainer.appendChild(createBusinessHoursRow(day, day === 'Saturday' || day === 'Sunday' ? 'fas fa-calendar-week' : 'fas fa-calendar-day'));
+            });
+        }
+
+        function renderBusinessHours(hoursData) {
+            var days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+            businessHoursContainer.innerHTML = '';
+            days.forEach(function(day) {
+                var dayData = hoursData.find(function(h) { return h.day === day; }) || { day: day, status: 'open', openTime: '09:00', closeTime: '17:00', note: '' };
+                businessHoursContainer.appendChild(createBusinessHoursRow(day, day === 'Saturday' || day === 'Sunday' ? 'fas fa-calendar-week' : 'fas fa-calendar-day', dayData));
+            });
+        }
+
+        function createBusinessHoursRow(dayName, icon, data) {
+            data = data || null;
+            var isOpen = data ? data.status === 'open' : true;
+            var openTime = data ? data.openTime || '09:00' : '09:00';
+            var closeTime = data ? data.closeTime || '17:00' : '17:00';
+            var note = data ? data.note || '' : '';
+            var row = document.createElement('div');
+            row.className = 'day-row';
+            row.innerHTML =
+                '<div class="day-name"><i class="' + icon + '"></i> ' + dayName + '</div>' +
+                '<div class="day-status"><div class="day-status-toggle">' +
+                    '<label class="toggle-switch"><input type="checkbox" class="day-status-toggle-input" ' + (isOpen ? 'checked' : '') + '><span class="toggle-slider"></span></label>' +
+                    '<span class="status-text">' + (isOpen ? 'Open' : 'Closed') + '</span>' +
+                '</div></div>' +
+                '<div class="day-time" style="' + (isOpen ? 'display: flex' : 'display: none') + '">' +
+                    '<div class="time-inputs">' +
+                        '<input type="time" class="form-control open-time" value="' + openTime + '">' +
+                        '<span>to</span>' +
+                        '<input type="time" class="form-control close-time" value="' + closeTime + '">' +
+                    '</div>' +
+                '</div>' +
+                '<div class="day-note" style="' + (!isOpen ? 'display: block' : 'display: none') + '">' +
+                    '<input type="text" class="form-control day-note-input" placeholder="Special note (optional)" value="' + escapeHtml(note) + '">' +
+                '</div>';
+
+            var toggle = row.querySelector('.day-status-toggle-input');
+            var timeContainer = row.querySelector('.day-time');
+            var noteContainer = row.querySelector('.day-note');
+            var statusText = row.querySelector('.status-text');
+            toggle.addEventListener('change', function() {
+                if (this.checked) { timeContainer.style.display = 'flex'; noteContainer.style.display = 'none'; statusText.textContent = 'Open'; }
+                else { timeContainer.style.display = 'none'; noteContainer.style.display = 'block'; statusText.textContent = 'Closed'; }
+            });
+            if (isViewOnly) {
+                row.querySelectorAll('input, button').forEach(function(el) { el.disabled = true; });
+            }
+            return row;
+        }
+
+        function applyAllHoursHandler() {
+            if (isViewOnly) return;
+            var firstRow = document.querySelector('.day-row');
+            if (!firstRow) return;
+            var openTimeEl = firstRow.querySelector('.open-time');
+            var closeTimeEl = firstRow.querySelector('.close-time');
+            var firstToggle = firstRow.querySelector('.day-status-toggle-input');
+            var openTime = openTimeEl ? openTimeEl.value : '09:00';
+            var closeTime = closeTimeEl ? closeTimeEl.value : '17:00';
+            var isOpen = firstToggle ? firstToggle.checked : false;
+            document.querySelectorAll('.day-row').forEach(function(row) {
+                var toggle = row.querySelector('.day-status-toggle-input');
+                var timeContainer = row.querySelector('.day-time');
+                var noteContainer = row.querySelector('.day-note');
+                var statusText = row.querySelector('.status-text');
+                var openInput = row.querySelector('.open-time');
+                var closeInput = row.querySelector('.close-time');
+                if (toggle) toggle.checked = isOpen;
+                if (isOpen) {
+                    if (openInput) openInput.value = openTime;
+                    if (closeInput) closeInput.value = closeTime;
+                    timeContainer.style.display = 'flex';
+                    noteContainer.style.display = 'none';
+                    statusText.textContent = 'Open';
+                } else {
+                    timeContainer.style.display = 'none';
+                    noteContainer.style.display = 'block';
+                    statusText.textContent = 'Closed';
+                }
+            });
+            showToast('Hours applied to all days');
+        }
+
+        // ============================================================
+        // SAVE FLOW
+        // ============================================================
+        function confirmAction() {
+            var pwd = adminPassword.value.trim();
+            if (!pwd) { showToast('Please enter your password', 'error'); return; }
+            confirmActionBtn.innerHTML = '<div class="loading-spinner"></div> Verifying...';
+            confirmActionBtn.disabled = true;
+            var credential = firebase.auth.EmailAuthProvider.credential(currentUser.email, pwd);
+            currentUser.reauthenticateWithCredential(credential).then(function() {
+                performPendingAction();
+            }).catch(function() {
+                showToast('Incorrect password', 'error');
+            }).finally(function() {
+                confirmActionBtn.innerHTML = '<i class="fas fa-check"></i> Confirm';
+                confirmActionBtn.disabled = false;
+                adminPassword.value = '';
+                confirmationModal.classList.remove('open');
+            });
+        }
+
+        function performPendingAction() {
+            if (isViewOnly) { showToast('Read-only: cannot save', 'warning'); return; }
+            if (pendingAction === 'order') saveOrderSettings();
+            else if (pendingAction === 'business') saveBusinessInfo();
+        }
+
+        function saveOrderSettings() {
+            saveOrderBtn.innerHTML = '<div class="loading-spinner"></div> Saving...';
+            saveOrderBtn.disabled = true;
+            var salesPerm = 'none';
+            if (salesPermNonDiscount.checked) salesPerm = 'non-discount';
+            else if (salesPermAll.checked) salesPerm = 'all';
+
+            window.DB.getSetting('orderPlacement').set({
+                enabled: orderEnabled.checked,
+                message: orderMessage.value.trim(),
+                salesOrderPermission: salesPerm,
+                salesSellingDiscountEnabled: salesSellingDiscountToggle.checked,
+                allowBackdating: allowBackdatingToggle.checked,
+                productDisplay: productDisplayMode.value || 'grid',
+                updatedAt: window.DB.serverTimestamp(),
+                updatedBy: currentUser.email
+            }).then(function() {
+                showToast('Order & Sales settings saved successfully');
+            }).catch(function(err) {
+                console.error(err);
+                showToast('Error saving settings', 'error');
+            }).finally(function() {
+                saveOrderBtn.innerHTML = '<i class="fas fa-save"></i> Save Order & Sales Settings';
+                saveOrderBtn.disabled = isViewOnly;
+            });
+        }
+
+        function saveBusinessInfo() {
+            saveBusinessBtn.innerHTML = '<div class="loading-spinner"></div> Saving...';
+            saveBusinessBtn.disabled = true;
+            var businessHours = [];
+            document.querySelectorAll('.day-row').forEach(function(row) {
+                var dayName = row.querySelector('.day-name').textContent.trim();
+                var toggle = row.querySelector('.day-status-toggle-input');
+                var status = toggle && toggle.checked ? 'open' : 'closed';
+                var openEl = row.querySelector('.open-time');
+                var closeEl = row.querySelector('.close-time');
+                var noteEl = row.querySelector('.day-note-input');
+                businessHours.push({
+                    day: dayName,
+                    status: status,
+                    openTime: openEl ? openEl.value : '09:00',
+                    closeTime: closeEl ? closeEl.value : '17:00',
+                    note: noteEl ? noteEl.value.trim() : ''
+                });
+            });
+
+            window.DB.getSetting('businessInfo').set({
+                description: businessDescription.value.trim(),
+                address: businessAddress.value.trim(),
+                mapLocation: mapLocation.value.trim(),
+                businessHours: businessHours,
+                updatedAt: window.DB.serverTimestamp(),
+                updatedBy: currentUser.email
+            }).then(function() {
+                showToast('Business information saved successfully');
+            }).catch(function(err) {
+                console.error(err);
+                showToast('Error saving business info', 'error');
+            }).finally(function() {
+                saveBusinessBtn.innerHTML = '<i class="fas fa-save"></i> Save Business Info';
+                saveBusinessBtn.disabled = isViewOnly;
+            });
+        }
+
+        // ============================================================
+        // CLEANUP
+        // ============================================================
+        window.addEventListener('beforeunload', function() {
+            if (unsubscribeOrder) unsubscribeOrder();
+            if (unsubscribeBusiness) unsubscribeBusiness();
+        });
+
+        // ============================================================
+        // INIT
+        // ============================================================
+        async function initApp() {
+            var ready = await waitForFirebase();
+            if (!ready) {
+                showGate('blocked', 'Firebase Not Ready', 'The application could not initialize in time.', null);
+                return;
+            }
+
+            window.firebaseAuth.onAuthStateChanged(async function(user) {
+                if (!user) { window.location.href = 'login.html'; return; }
+                currentUser = user;
+
+                try {
+                    var authData = JSON.parse(localStorage.getItem('authData') || '{}');
+                    currentSection = authData.section || 'general';
+                } catch (e) { currentSection = 'general'; }
+
+                try {
+                    var doc = await window.DB.getUser(user.uid).get();
+                    if (doc.exists) currentAdminDoc = doc.data() || {};
+                } catch (e) {
+                    console.warn('[GeneralSettings] admin doc load failed:', e);
+                }
+
+                var roleInfo = resolveEffectiveRole(currentAdminDoc, currentSection);
+                rawRole = roleInfo.rawRole;
+                effectiveRole = roleInfo.effectiveRole;
+                console.log('[GeneralSettings] rawRole=' + rawRole + ' effectiveRole=' + effectiveRole + ' section=' + currentSection);
+
+                await Promise.all([loadMenuConfig(), loadPageStatuses()]);
+
+                if (!enforceGate()) return;
+
+                initLoading.style.display = 'none';
+                gateEl.style.display = 'none';
+                contentEl.style.display = 'block';
+
+                var sub = document.getElementById('gs-header-subtitle');
+                if (sub) sub.textContent = 'Managing as: ' + effectiveRole + ' · Section: ' + currentSection;
+
+                setupEventListeners();
+                loadAllSettings();
+
+                if (isViewOnly) {
+                    setTimeout(lockFormForViewOnly, 100);
+                }
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', initApp);
+    })();
+    </script>
+</body>
+</html>

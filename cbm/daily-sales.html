@@ -1,0 +1,1730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Daily Sales (IN/OUT/Balance) - Chindo Communication Ventures</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    /* Styles exactly as provided, no changes needed */
+    .main-content { padding: 0 !important; margin: 0 !important; display: flex; flex-direction: column; min-height: 100vh; background-color: var(--bg-color); }
+    .page-wrapper { margin: 20px auto; max-width: 1300px; padding: 0 20px; box-sizing: border-box; width: 100%; flex: 1; }
+    .container { width: 100%; }
+
+    .btn, button, [role="button"], .btn-primary, .btn-secondary, .btn-success, .btn-danger, .btn-info, .btn-warning, .btn-outline, .btn-sm, .date-input, .close-modal {
+      width: auto !important; display: inline-flex !important; align-items: center !important;
+      justify-content: center !important; min-height: unset !important; gap: 8px;
+    }
+
+    .page-header-flex { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 22px; }
+    .page-header-flex h1 { display: flex; align-items: center; gap: 12px; font-size: 1.55rem; color: var(--primary); font-weight: 700; margin: 0; flex-wrap: wrap; }
+    .page-header-flex h1 i { background: rgba(220, 38, 38, 0.12); padding: 12px; border-radius: 50%; font-size: 1.4rem; }
+    .page-header-flex p { color: var(--text-muted); margin: 6px 0 0 0; font-size: 0.85rem; }
+
+    .badge-admin { font-size: 0.72rem; background: rgba(220, 38, 38, 0.12); color: var(--primary); padding: 5px 12px; border-radius: 60px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; display: inline-flex; align-items: center; gap: 5px; }
+    .badge-readonly { background: rgba(243, 156, 18, 0.14); color: var(--warning); }
+    
+    .readonly-banner { background: linear-gradient(135deg, rgba(243,156,18,0.12), rgba(217,119,6,0.12)); border: 1px solid rgba(243,156,18,0.3); border-left: 4px solid var(--warning); color: var(--text-color); padding: 14px 18px; border-radius: var(--radius-md); margin-bottom: 20px; display: none; align-items: center; gap: 12px; font-size: 0.88rem; }
+    .readonly-banner.active { display: flex; }
+    .readonly-banner i { color: var(--warning); font-size: 1.3rem; flex-shrink: 0; }
+
+    .cache-status { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 12px; }
+    .cache-status.online { color: var(--success); }
+    .cache-status.offline { color: var(--danger); }
+
+    .nav-links { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .btn { padding: 9px 18px; border-radius: 40px; font-weight: 600; border: none; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; background: var(--card-bg); box-shadow: var(--shadow); text-decoration: none; color: var(--text-color); font-size: 0.82rem; border: 1px solid var(--border-color); transition: var(--transition); font-family: inherit; }
+    .btn-primary { background: var(--primary); color: #fff; border: none; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+    .btn-outline { background: transparent; border: 1px solid var(--primary); color: var(--primary); }
+    .btn-outline:hover:not(:disabled) { background: rgba(220, 38, 38, 0.05); }
+    .btn-danger { background: var(--danger); color: #fff; border: none; }
+    .btn-danger:hover:not(:disabled) { background: #c0392b; }
+    .btn-success { background: var(--success); color: #fff; border: none; }
+    .btn-success:hover:not(:disabled) { background: #16a34a; }
+    .btn-info { background: var(--info); color: #fff; border: none; }
+    .btn-info:hover:not(:disabled) { background: #2980b9; }
+    .btn-secondary { background: var(--text-muted); color: #fff; border: none; }
+    .btn-secondary:hover:not(:disabled) { background: #5a6268; }
+    .btn-sm { padding: 5px 10px; font-size: 0.72rem; }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 22px; }
+    .stat-card { background: var(--card-bg); border-radius: var(--radius-md); padding: 18px; box-shadow: var(--shadow); display: flex; align-items: center; gap: 14px; border: 1px solid var(--border-color); }
+    .stat-icon { background: rgba(220, 38, 38, 0.1); width: 50px; height: 50px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; font-size: 1.4rem; color: var(--primary); flex-shrink: 0; }
+    .stat-content h3 { font-size: 1.6rem; font-weight: 800; color: var(--text-color); line-height: 1.1; }
+    .stat-content p { color: var(--text-muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.4px; font-weight: 600; margin-top: 4px; }
+    .stat-value-amount { font-size: 0.72rem; color: var(--text-muted); margin-top: 2px; }
+
+    .controls-row { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 22px; align-items: stretch; }
+    
+    .date-selector { background: var(--card-bg); border-radius: var(--radius-md); padding: 16px 20px; box-shadow: var(--shadow); display: flex; align-items: center; flex-wrap: wrap; gap: 12px; flex: 2; border: 1px solid var(--border-color); }
+    .date-selector label { font-weight: 700; display: flex; align-items: center; gap: 8px; font-size: 0.85rem; }
+    .date-input { padding: 9px 16px; border: 1px solid var(--border-color); border-radius: 40px; font-weight: 500; background: var(--input-bg); color: #000; font-size: 0.88rem; font-family: inherit; box-sizing: border-box; }
+    .date-input:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12); }
+
+    .staff-selector { background: var(--card-bg); border-radius: var(--radius-md); padding: 16px 20px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 10px; flex: 1; min-width: 280px; border: 1px solid var(--border-color); }
+    .staff-selector-header { display: flex; align-items: center; gap: 8px; }
+    .staff-selector-header i { color: var(--primary); font-size: 1.1rem; }
+    .staff-selector-header label { font-weight: 700; color: var(--text-color); font-size: 0.85rem; }
+    
+    .staff-input-row { display: flex; align-items: center; gap: 12px; }
+    
+    .staff-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 0.8rem;
+      color: #fff;
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      flex-shrink: 0;
+      overflow: hidden;
+      border: 2px solid rgba(255,255,255,.6);
+      box-shadow: 0 2px 6px rgba(0,0,0,.08);
+    }
+    .staff-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    
+    .staff-selector select { padding: 9px 16px; border: 1px solid var(--border-color); border-radius: 40px; font-weight: 500; font-size: 0.88rem; width: 100%; background: var(--input-bg); color: #000; cursor: pointer; font-family: inherit; box-sizing: border-box; }
+    .staff-selector select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12); }
+    
+    #staffSellingStatus { font-size: 0.78rem; margin-top: 4px; }
+    .selling-status { font-size: 0.72rem; padding: 3px 10px; border-radius: 20px; display: inline-block; font-weight: 700; }
+    .selling-active { background: rgba(46, 204, 113, 0.15); color: var(--success); }
+    .selling-inactive { background: rgba(231, 76, 60, 0.15); color: var(--danger); }
+
+    .day-status-bar { background: var(--card-bg); border-radius: var(--radius-md); padding: 12px 20px; margin-bottom: 20px; box-shadow: var(--shadow); display: none; align-items: center; gap: 12px; border: 1px solid var(--border-color); font-size: 0.85rem; }
+    .day-status-bar.active { display: flex; }
+    .badge-status { padding: 4px 12px; border-radius: 30px; font-weight: 700; font-size: 0.72rem; display: inline-block; text-transform: uppercase; letter-spacing: 0.3px; }
+    .badge-completed { background: rgba(46, 204, 113, 0.15); color: var(--success); }
+    .badge-in-progress { background: rgba(243, 156, 18, 0.15); color: var(--warning); }
+
+    .table-wrapper { background: var(--card-bg); border-radius: var(--radius-md); padding: 10px 20px 20px; box-shadow: var(--shadow); overflow-x: auto; border: 1px solid var(--border-color); }
+    .sales-table { width: 100%; border-collapse: collapse; table-layout: fixed; min-width: 640px; }
+    .sales-table th { background: var(--table-header-bg); color: var(--primary); font-weight: 700; padding: 10px 8px; text-align: left; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; }
+    .sales-table td { padding: 10px 8px; border-bottom: 1px solid var(--border-color); vertical-align: middle; font-size: 0.88rem; }
+    .sales-table th:first-child, .sales-table td:first-child { width: 30%; }
+    .sales-table th:not(:first-child), .sales-table td:not(:first-child) { width: 20%; }
+    .sales-table tr:hover { background: var(--table-hover-bg); }
+    .product-cell { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .product-cell > div { min-width: 0; overflow-wrap: anywhere; }
+    .product-img { width: 40px; height: 40px; border-radius: 10px; object-fit: cover; background: var(--bg-color); flex-shrink: 0; }
+    .badge-qty { padding: 5px 12px; border-radius: 30px; font-weight: 700; font-size: 0.78rem; display: inline-block; min-width: 32px; text-align: center; }
+    .badge-in { background: rgba(46, 204, 113, 0.15); color: var(--success); }
+    .badge-out { background: rgba(231, 76, 60, 0.15); color: var(--danger); }
+    .badge-balance { background: rgba(52, 152, 219, 0.15); color: var(--info); }
+    .amount-sub { display: block; font-size: 0.7rem; color: var(--text-muted); margin-top: 2px; }
+
+    .empty-state { text-align: center; padding: 60px 20px; color: var(--text-muted); }
+    .empty-state i { font-size: 3rem; opacity: 0.6; color: var(--border-color); display: block; margin-bottom: 14px; }
+    .empty-state h3 { color: var(--text-color); margin-bottom: 6px; }
+
+    .loading-spinner { width: 40px; height: 40px; border: 4px solid var(--border-color); border-top-color: var(--primary); border-radius: 50%; animation: spin 0.9s linear infinite; margin: 30px auto; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .toast-message { position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%); background: var(--dark); color: #fff; padding: 12px 24px; border-radius: 60px; font-weight: 500; z-index: 3000; opacity: 0; transition: opacity 0.2s; pointer-events: none; max-width: 92vw; font-size: 0.85rem; text-align: center; }
+    .toast-message.show { opacity: 1; }
+    .toast-message.success { background: var(--success); }
+    .toast-message.error { background: var(--danger); }
+    .toast-message.warning { background: var(--warning); }
+    .toast-message.info { background: var(--info); }
+
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(28, 2, 2, 0.55); backdrop-filter: blur(6px); z-index: 4000; align-items: center; justify-content: center; padding: 16px; }
+    .modal-overlay.active { display: flex; }
+    .modal-card { background: var(--card-bg); max-width: 480px; width: 100%; border-radius: var(--radius-lg); overflow: hidden; border: 1px solid var(--border-color); box-shadow: var(--shadow-lg); max-height: 90vh; display: flex; flex-direction: column; animation: modalPop 0.2s ease-out; }
+    #endDayModal { height: 100dvh; }
+    #endDayModal .modal-card { max-height: 90dvh; }
+    @keyframes modalPop { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .modal-header { padding: 16px 20px; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff; font-weight: 700; font-size: 1rem; display: flex; justify-content: space-between; align-items: center; }
+    .modal-header .close-modal { background: none; border: none; color: #fff; font-size: 1.5rem; cursor: pointer; padding: 0; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center; border-radius: 50%; transition: var(--transition); }
+    .modal-header .close-modal:hover { background: rgba(255, 255, 255, 0.2); }
+    .modal-body { padding: 20px; line-height: 1.6; overflow-y: auto; font-size: 0.9rem; color: var(--text-color); }
+    .modal-footer { padding: 14px 20px 20px; display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; border-top: 1px solid var(--border-color); }
+    #endDayModal .modal-card > form { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow: hidden; }
+    #endDayModal .modal-body { flex: 1; min-height: 0; }
+    #endDayModal .modal-footer { flex-shrink: 0; }
+
+    .ds-gate { max-width: 620px; margin: 60px auto; text-align: center; background: var(--card-bg); border-radius: 20px; padding: 44px 32px; box-shadow: var(--shadow); border: 1px solid var(--border-color); }
+    .ds-gate .ds-gate-icon { width: 96px; height: 96px; border-radius: 50%; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center; font-size: 2.4rem; color: #fff; }
+    .ds-gate.timed-out .ds-gate-icon { display: none; }
+    .ds-gate h2 { margin: 0 0 8px; font-size: 1.3rem; font-weight: 800; color: var(--text-color); }
+    .ds-gate p { margin: 0 0 20px; color: var(--text-muted); font-size: .9rem; line-height: 1.6; }
+    .ds-gate .ds-gate-reason { padding: 12px 16px; border-radius: 10px; background: rgba(220,38,38,.06); border-left: 4px solid #dc2626; text-align: left; font-size: .82rem; color: var(--text-color); margin-bottom: 20px; }
+
+    body.dark-mode .date-input, body.dark-mode .staff-selector select { background: #ffffff !important; color: #000000 !important; }
+
+    @media (max-width: 700px) {
+      .page-wrapper { padding: 0 10px; }
+      .container { padding: 0; }
+      .stats-row { grid-template-columns: 1fr; }
+      .controls-row { flex-direction: column; }
+      .page-header-flex { flex-direction: column; align-items: flex-start; }
+      .page-header-flex h1 { font-size: 1.15rem; }
+      .nav-links { width: 100%; }
+      .sales-table th, .sales-table td { padding: 8px 6px; font-size: 0.76rem; }
+      .product-img { width: 32px; height: 32px; }
+      .modal-card { max-width: 95%; }
+      .modal-footer { flex-direction: column; }
+      .modal-footer .btn { width: 100% !important; justify-content: center; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container" id="app-container">
+    <main class="main-content">
+
+      <div id="ds-init-loading" class="ds-gate">
+        <div class="ds-gate-icon" style="background: linear-gradient(135deg, #dc2626, #7f1d1d);">
+          <i class="fas fa-spinner fa-spin"></i>
+        </div>
+        <h2>Loading...</h2>
+        <p>Checking permissions and page status</p>
+      </div>
+
+      <div id="ds-gate" class="ds-gate" style="display: none;">
+        <div class="ds-gate-icon" id="ds-gate-icon"></div>
+        <h2 id="ds-gate-title"></h2>
+        <p id="ds-gate-message"></p>
+        <div class="ds-gate-reason" id="ds-gate-reason" style="display: none;"></div>
+        <a href="dashboard-menu.html" target="_top" class="btn btn-primary" style="display: inline-flex; color:#fff;">
+          <i class="fas fa-arrow-left"></i> Back to Dashboard
+        </a>
+      </div>
+
+      <div class="page-wrapper" id="ds-content" style="display: none;">
+        <div class="container">
+
+          <div class="page-header-flex">
+            <div>
+              <h1>
+                <i class="fas fa-chart-simple"></i>
+                Daily Sales (IN - OUT - Balance)
+                <span class="badge-admin" id="role-badge">
+                  <i class="fas fa-user"></i> View Only
+                </span>
+              </h1>
+              <p><i class="fas fa-calendar-alt"></i> Real-time stock tracking per seller</p>
+            </div>
+            <div class="nav-links">
+              <button class="btn btn-danger" id="endDayBtn" style="display:none;">
+                <i class="fas fa-check"></i> Submit Balance
+              </button>
+              <button class="btn btn-warning" id="unlockBalanceBtn" style="display:none;">
+                <i class="fas fa-rotate-left"></i> Undo Submission
+              </button>
+            </div>
+          </div>
+
+          <div class="cache-status" id="cache-status">Initializing...</div>
+
+          <div class="readonly-banner" id="readonly-banner">
+            <i class="fas fa-eye"></i>
+            <div>
+              <strong>Read-only view.</strong>
+              You can view stock status but cannot submit balances.
+            </div>
+          </div>
+
+          <div class="day-status-bar" id="dayStatusBar"></div>
+
+          <div class="stats-row">
+            <div class="stat-card">
+              <div class="stat-icon"><i class="fas fa-arrow-down"></i></div>
+              <div class="stat-content">
+                <h3 id="totalIn">0</h3>
+                <div class="stat-value-amount" id="totalInAmount">₦0</div>
+                <p>Total IN</p>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon"><i class="fas fa-arrow-up"></i></div>
+              <div class="stat-content">
+                <h3 id="totalOut">0</h3>
+                <div class="stat-value-amount" id="totalOutAmount">₦0</div>
+                <p>Total OUT</p>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon"><i class="fas fa-scale-balanced"></i></div>
+              <div class="stat-content">
+                <h3 id="totalBalance">0</h3>
+                <div class="stat-value-amount" id="totalBalanceAmount">₦0</div>
+                <p>Total Balance</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="controls-row">
+            <div class="date-selector">
+              <label for="dateSelect"><i class="fas fa-calendar"></i> Date:</label>
+              <input type="date" id="dateSelect" class="date-input">
+              <button class="btn btn-primary" id="loadDateBtn">
+                <i class="fas fa-sync-alt"></i> Load
+              </button>
+              <button class="btn btn-secondary" id="resetDateBtn" title="Reset to Today">
+                <i class="fas fa-undo"></i> Reset
+              </button>
+            </div>
+            
+            <div class="staff-selector" id="staffSelectorContainer" style="display:none;">
+              <div class="staff-selector-header">
+                <i class="fas fa-user"></i>
+                <label for="staffSelect">Sales Manager</label>
+              </div>
+              <div class="staff-input-row">
+                <div class="staff-avatar" id="selectedStaffAvatar" style="display:none;"></div>
+                <select id="staffSelect"><option value="">-- Select Staff --</option></select>
+              </div>
+              <span id="staffSellingStatus"></span>
+            </div>
+          </div>
+
+          <div class="table-wrapper">
+            <div id="loadingBlock" style="text-align: center; padding: 30px;">
+              <div class="loading-spinner"></div>
+              <p style="color: var(--text-muted); margin-top: 10px;">Loading...</p>
+            </div>
+            <table class="sales-table" id="salesTable" style="display: none;">
+              <thead>
+                <tr>
+                  <th>Product</th>
+                  <th>IN (allocated)</th>
+                  <th>OUT (sold)</th>
+                  <th>Balance</th>
+                </tr>
+              </thead>
+              <tbody id="salesTableBody"></tbody>
+            </table>
+            <div id="emptyBlock" class="empty-state" style="display: none;">
+              <i class="fas fa-box-open"></i>
+              <h3>No stock allocated for this date</h3>
+              <p>Admin must allocate stock using <strong>Allocate Stock</strong> page first.</p>
+            </div>
+            <div id="errorBlock" class="empty-state" style="display: none;">
+              <i class="fas fa-exclamation-circle"></i>
+              <h3>Unable to load daily sales</h3>
+              <p>Check your connection and try again.</p>
+            </div>
+          </div>
+
+        </div>
+      </div>
+      <div id="liveToast" class="toast-message"></div>
+    </main>
+  </div>
+
+  <div class="modal-overlay" id="endDayModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span><i class="fas fa-check"></i> Submit Balance</span>
+        <button class="close-modal" id="closeEndDayModal">&times;</button>
+      </div>
+      <form id="endDayForm">
+        <div class="modal-body" id="endDayModalBody">
+          <p>This will:</p>
+          <ul style="margin: 10px 0 10px 20px;">
+            <li>Save the current balances as a daily return record</li>
+            <li>Set the sales manager's selling status to <strong>inactive</strong></li>
+            <li>Approve the sales manager's clock-out attendance</li>
+          </ul>
+          <p style="color: var(--warning); margin-top: 12px;">All pending stock allocations must be confirmed before submitting balances.</p>
+          <p style="color: var(--danger); margin-top: 12px;">Are you sure?</p>
+          <label for="endDayPassword">Your account password</label>
+          <input type="password" id="endDayPassword" class="date-input"
+            autocomplete="current-password" required>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="cancelEndDayBtn">Cancel</button>
+          <button type="submit" class="btn btn-danger" id="confirmEndDayBtn">
+            <i class="fas fa-check"></i> Submit Balance
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-overlay" id="unlockBalanceModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span><i class="fas fa-rotate-left"></i> Undo Balance Submission</span>
+        <button class="close-modal" id="closeUnlockBalanceModal">&times;</button>
+      </div>
+      <form id="unlockBalanceForm">
+        <div class="modal-body">
+          <p>Enter your account password to undo today's submission. The manager will return to active status, the clock-out will be reopened, and the daily return will be deleted.</p>
+          <label for="unlockPassword">Your password</label>
+          <input type="password" id="unlockPassword" class="date-input" autocomplete="current-password" required>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="cancelUnlockBalanceBtn">Cancel</button>
+          <button type="submit" class="btn btn-warning" id="confirmUnlockBalanceBtn">
+            <i class="fas fa-rotate-left"></i> Undo Submission
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+
+  <script src="js/common.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/header-sidebar.js"></script>
+  <script src="js/subscription-guard.js"></script>
+
+  <script>
+  (function () {
+    'use strict';
+
+    const PAGE_LINK = 'daily-sales.html';
+    const PRIVILEGED_ROLES = ['admin', 'project manager', 'manager', 'ceo'];
+    const SALES_MANAGER_ROLES = ['sales manager', 'sales_manager'];
+    const OTHER_STAFF_ROLES = ['cashier', 'accountant'];
+    const ALLOWED_ROLES = PRIVILEGED_ROLES.concat(SALES_MANAGER_ROLES, OTHER_STAFF_ROLES);
+    const ALL_MANAGERS_ID = '__all_sales_managers__';
+
+    let currentUser = null;
+    let currentUserData = null;
+    let currentRole = null;
+    let isAdminView = false;
+    let isReadOnly = false;
+    let viewingUserId = null;
+
+    let currentSection = 'general';
+    let currentSectionRoleKey = 'generalrole';
+
+    let menuConfig = null;
+    let pageStatuses = null;
+    let permissions = null;
+
+    let allStaffUsers = [];
+    let productsMap = {};
+    let currentDayCompleted = false;
+    let currentDayCompletionKnown = false;
+    let currentDayStatus = null;
+    let dayCompletionRequestId = 0;
+
+    let dailySalesListener = null;
+    let dailyReturnStatusListener = null;
+    let staffListListener = null;
+    let hasReceivedAllocationSnapshot = false;
+    let dailyLoadingTimer = null;
+    let initLoadingTimer = null;
+    let dailySalesRequestId = 0;
+    let currentStockData = null;
+    let isPageReady = false;
+    let hasInitialized = false;
+
+    const dateSelect = document.getElementById('dateSelect');
+    const loadDateBtn = document.getElementById('loadDateBtn');
+    const resetDateBtn = document.getElementById('resetDateBtn');
+    const staffSelect = document.getElementById('staffSelect');
+    const staffSelectorContainer = document.getElementById('staffSelectorContainer');
+    const staffSellingStatus = document.getElementById('staffSellingStatus');
+    const selectedStaffAvatar = document.getElementById('selectedStaffAvatar');
+    const salesTable = document.getElementById('salesTable');
+    const salesTableBody = document.getElementById('salesTableBody');
+    const loadingBlock = document.getElementById('loadingBlock');
+    const emptyBlock = document.getElementById('emptyBlock');
+    const errorBlock = document.getElementById('errorBlock');
+    const totalInEl = document.getElementById('totalIn');
+    const totalOutEl = document.getElementById('totalOut');
+    const totalBalanceEl = document.getElementById('totalBalance');
+    const totalInAmountEl = document.getElementById('totalInAmount');
+    const totalOutAmountEl = document.getElementById('totalOutAmount');
+    const totalBalanceAmountEl = document.getElementById('totalBalanceAmount');
+    const toastEl = document.getElementById('liveToast');
+    const endDayBtn = document.getElementById('endDayBtn');
+    const unlockBalanceBtn = document.getElementById('unlockBalanceBtn');
+    const endDayModal = document.getElementById('endDayModal');
+    const closeEndDayModal = document.getElementById('closeEndDayModal');
+    const cancelEndDayBtn = document.getElementById('cancelEndDayBtn');
+    const confirmEndDayBtn = document.getElementById('confirmEndDayBtn');
+    const endDayForm = document.getElementById('endDayForm');
+    const endDayPassword = document.getElementById('endDayPassword');
+    const endDayModalBody = document.getElementById('endDayModalBody');
+    const unlockBalanceModal = document.getElementById('unlockBalanceModal');
+    const unlockBalanceForm = document.getElementById('unlockBalanceForm');
+    const unlockPassword = document.getElementById('unlockPassword');
+    const closeUnlockBalanceModal = document.getElementById('closeUnlockBalanceModal');
+    const cancelUnlockBalanceBtn = document.getElementById('cancelUnlockBalanceBtn');
+    const confirmUnlockBalanceBtn = document.getElementById('confirmUnlockBalanceBtn');
+
+    const dayStatusBar = document.getElementById('dayStatusBar');
+    const cacheStatusEl = document.getElementById('cache-status');
+    const readonlyBanner = document.getElementById('readonly-banner');
+    const roleBadge = document.getElementById('role-badge');
+
+    const initLoading = document.getElementById('ds-init-loading');
+    const gateEl      = document.getElementById('ds-gate');
+    const gateIcon    = document.getElementById('ds-gate-icon');
+    const gateTitle   = document.getElementById('ds-gate-title');
+    const gateMessage = document.getElementById('ds-gate-message');
+    const gateReason  = document.getElementById('ds-gate-reason');
+    const contentEl   = document.getElementById('ds-content');
+
+    const networkImgFallback = {
+      mtn: "https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEhL5cW0gtxBm6tr7tN055e7p3I-wRY9lNP0RqftFYtXLUVaN5aB9DUrCC16gsX12WvkmwQ0v8jo9t6F6aXqEo3T2tBCAtbskp4Ij3yfFwbilkNvZV-iQ6Owv1X4AdqTeiVEyj3oO5IEI7jaAMP-bVhORhi3nBXtXTqkR8NctIB6OFUea6O0jmPV31-5tp0/s225/download.png",
+      airtel: "https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEjZUxvrRaMMUxO_wSvsAdjJp7cn6udQ48qxU1N321GR1AN4FXZeNqkpkMrZwQ7REwG6bVESxD0O8tVr5B7Ox3fIXdhHQFL9sGsS7Xr5vuFl64XqKzRCz5pWOS3NW6wWoJBLrhQDINeXqSRSAyx6lS1K4rDZ8_I-lSrvWP0Bmk7R_rb8sMTs56kcEcXcMSw/s316/images%20(2).jpeg",
+      glo: "https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEhDqFNSR67H2UNajSyzd7l2cPgMv2vTYdOcsHwbOgRjuAb273KdIGlMqV5BzC9Vs08-20Q4hrqaQZ-jAy6DUMBZTvmi8aL_tD-xwfnT9PDD-66tLQV1LPo02YTCW4_BSY34uVOv7TPS1FyXt8944gu8JxYMG3wu_33Fd61ynVH26EJqUNtMMEg32scGzMY/s200/images%20(3).jpeg",
+      '9mobile': "https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEg6Sc03VzmtP97MpQE1paIF_WZRZkPDSD5jmURVe9NLUr9wG0bvWkdZ3yzrX8jWESF2Q-JD0bpcN0jp4ql81RHe7YllXMB65S4g6r7Fnyi5AxUGXXRuV8aFNQaNn8yutm6fP352u49wQSw0NvKyO32_xt64s0z5VTlKXTrukrCn7aHNCQHqkHt2t3Tj0mY/s316/images%20(4).jpeg"
+    };
+
+    function showToast(msg, type) {
+      type = type || 'success';
+      if (typeof window.showToast === 'function') return window.showToast(msg, type);
+      toastEl.textContent = msg;
+      toastEl.className = 'toast-message ' + type + ' show';
+      clearTimeout(toastEl._hide);
+      toastEl._hide = setTimeout(() => toastEl.classList.remove('show'), 3200);
+    }
+
+    function getTodayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str).replace(/[&<>"]/g, function (m) {
+        if (m === '&') return '&amp;';
+        if (m === '<') return '&lt;';
+        if (m === '>') return '&gt;';
+        if (m === '"') return '&quot;';
+        return m;
+      });
+    }
+
+    function formatNaira(n) {
+      if (!n && n !== 0) return '₦0';
+      return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: 0 }).format(n || 0);
+    }
+
+    function getInitials(name) {
+      if (!name) return 'U';
+      const parts = name.trim().split(/\s+/);
+      if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
+      return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
+    }
+
+    function waitForReady(timeoutMs) {
+      timeoutMs = timeoutMs || 15000;
+      return new Promise(resolve => {
+        const start = Date.now();
+        const t = setInterval(() => {
+          if (window.firebaseAuth && window.firebaseDb && window.DB) { clearInterval(t); resolve(true); return; }
+          if (Date.now() - start > timeoutMs) { clearInterval(t); resolve(false); }
+        }, 100);
+      });
+    }
+
+    function verifyGetters() {
+      if (!window.DB) return 'window.DB is null.';
+      const required = ['getUsers', 'getUser', 'getProducts', 'getDailySale', 'getDailyReturns', 'serverTimestamp', 'getMenuConfig', 'getSetting'];
+      const missing = required.filter(k => typeof window.DB[k] !== 'function');
+      if (missing.length) return 'Missing DB getters: ' + missing.join(', ');
+      return null;
+    }
+
+    function updateCacheStatus(cls, text) {
+      if (!cacheStatusEl) return;
+      cacheStatusEl.textContent = text;
+      cacheStatusEl.className = 'cache-status ' + (cls || '');
+    }
+
+    function expandCombinedRoles(cfg) {
+      const result = {};
+      Object.keys(cfg || {}).forEach(key => {
+        const value = cfg[key];
+        if (typeof key === 'string' && key.indexOf(',') !== -1) {
+          key.split(',').map(s => s.trim()).filter(Boolean).forEach(role => { result[role] = JSON.parse(JSON.stringify(value)); });
+        } else result[key] = value;
+      });
+      return result;
+    }
+
+    async function hydrateAccessCache() {
+      const results = await Promise.all([
+        window.DB.getMenuConfig().get({ source: 'cache' }).catch(error => {
+          console.warn('[DailySales] Cached menu config unavailable:', error.message || error);
+          return null;
+        }),
+        window.DB.getSetting('pageStatuses').get({ source: 'cache' }).catch(error => {
+          console.warn('[DailySales] Cached page status unavailable:', error.message || error);
+          return null;
+        })
+      ]);
+
+      if (results[0] && results[0].exists) {
+        menuConfig = expandCombinedRoles((results[0].data() || {}).config || {});
+      }
+      if (results[1] && results[1].exists) {
+        pageStatuses = (results[1].data() || {}).statuses || {};
+      }
+    }
+
+    async function loadCurrentUserData(user) {
+      try {
+        const doc = await window.DB.getUser(user.uid).get({ source: 'cache' });
+        if (doc.exists) return doc.data() || {};
+      } catch (error) {
+        console.warn('[DailySales] Cached user profile unavailable:', error.message || error);
+      }
+
+      if (navigator.onLine) {
+        try {
+          const doc = await window.DB.getUser(user.uid).get({ source: 'server' });
+          if (doc.exists) return doc.data() || {};
+        } catch (error) {
+          console.warn('[DailySales] User profile sync unavailable:', error.message || error);
+        }
+      }
+      return null;
+    }
+
+    function applyCurrentUserData(data) {
+      currentUserData = data || {};
+      const rawRole = (currentUserData.role || '').toLowerCase();
+      const sectionRole = (currentUserData[currentSectionRoleKey] || '').toLowerCase();
+      currentRole = rawRole !== 'user' ? rawRole : sectionRole;
+    }
+
+    async function refreshAccessFromServer(user) {
+      if (!navigator.onLine || !window.DB) return;
+      let accessChanged = false;
+      const previousRole = currentRole;
+      const previousAdminView = isAdminView;
+
+      const [menuSnapshot, statusSnapshot, userSnapshot] = await Promise.all([
+        window.DB.getMenuConfig().get({ source: 'server' }).catch(error => {
+          console.warn('[DailySales] Menu config sync unavailable:', error.message);
+          return null;
+        }),
+        window.DB.getSetting('pageStatuses').get({ source: 'server' }).catch(error => {
+          console.warn('[DailySales] Page status sync unavailable:', error.message);
+          return null;
+        }),
+        window.DB.getUser(user.uid).get({ source: 'server' }).catch(error => {
+          console.warn('[DailySales] User profile sync unavailable:', error.message);
+          return null;
+        })
+      ]);
+
+      if (menuSnapshot) {
+        const nextConfig = menuSnapshot.exists
+          ? expandCombinedRoles((menuSnapshot.data() || {}).config || {})
+          : {};
+        if (JSON.stringify(nextConfig) !== JSON.stringify(menuConfig || {})) accessChanged = true;
+        menuConfig = nextConfig;
+      }
+
+      if (statusSnapshot) {
+        const nextStatuses = statusSnapshot.exists ? (statusSnapshot.data() || {}).statuses || {} : {};
+        if (JSON.stringify(nextStatuses) !== JSON.stringify(pageStatuses || {})) accessChanged = true;
+        pageStatuses = nextStatuses;
+      }
+
+      if (userSnapshot && userSnapshot.exists) {
+        const nextUserData = userSnapshot.data() || {};
+        if (JSON.stringify(nextUserData) !== JSON.stringify(currentUserData || {})) accessChanged = true;
+        applyCurrentUserData(nextUserData);
+      } else if (userSnapshot && hasInitialized) {
+        showGate('blocked', 'User Not Found', 'Your user record could not be found.', null);
+        return;
+      }
+
+      if (!hasInitialized || !accessChanged) return;
+      if (!ALLOWED_ROLES.includes(currentRole)) {
+        showGate('blocked', 'Access Denied', 'You do not have permission to view daily sales.', 'Role: <strong>' + escapeHtml(currentRole) + '</strong>');
+        return;
+      }
+      if (!enforceGate()) return;
+
+      applyRoleUI();
+      if (!isAdminView) viewingUserId = currentUser.uid;
+      if (!isPageReady || previousRole !== currentRole || previousAdminView !== isAdminView) {
+        if (isAdminView) loadStaffList();
+        loadDailySales(dateSelect.value || getTodayStr());
+      }
+      gateEl.style.display = 'none';
+      contentEl.style.display = 'block';
+      isPageReady = true;
+    }
+
+    function resolvePermissions() {
+      if (!menuConfig || !currentRole) return null;
+      const bottoms = menuConfig[currentRole] || [];
+      for (let i = 0; i < bottoms.length; i++) {
+        const tabs = bottoms[i].tabs || [];
+        for (let j = 0; j < tabs.length; j++) {
+          if (tabs[j].link === PAGE_LINK) return (tabs[j].permissions && tabs[j].permissions[currentRole]) || null;
+        }
+      }
+      return null;
+    }
+
+    function getPageStatus(link) {
+      return (pageStatuses && pageStatuses[link]) || 'active';
+    }
+
+    function showGate(kind, title, message, reason) {
+      isPageReady = false;
+      if (initLoadingTimer) {
+        clearTimeout(initLoadingTimer);
+        initLoadingTimer = null;
+      }
+      if (dailyLoadingTimer) {
+        clearTimeout(dailyLoadingTimer);
+        dailyLoadingTimer = null;
+      }
+      if (dailySalesListener) {
+        try { dailySalesListener(); } catch (e) { console.warn('[DailySales] Could not stop allocation listener:', e.message); }
+        dailySalesListener = null;
+      }
+      if (dailyReturnStatusListener) {
+        dailyReturnStatusListener();
+        dailyReturnStatusListener = null;
+      }
+      if (staffListListener) {
+        staffListListener();
+        staffListListener = null;
+      }
+      if (initLoading) initLoading.style.display = 'none';
+      if (contentEl) contentEl.style.display = 'none';
+      gateEl.style.display = 'block';
+      const configs = {
+        blocked:     { bg: 'linear-gradient(135deg, #ef4444, #dc2626)', icon: 'fa-ban' },
+        inactive:    { bg: 'linear-gradient(135deg, #6b7280, #4b5563)', icon: 'fa-eye-slash' },
+        maintenance: { bg: 'linear-gradient(135deg, #f59e0b, #d97706)', icon: 'fa-tools' }
+      };
+      const cfg = configs[kind] || configs.blocked;
+      gateIcon.style.background = cfg.bg;
+      gateIcon.innerHTML = '<i class="fas ' + cfg.icon + '"></i>';
+      gateTitle.textContent = title;
+      gateMessage.textContent = message;
+      if (reason) { gateReason.style.display = 'block'; gateReason.innerHTML = reason; }
+      else gateReason.style.display = 'none';
+    }
+
+    function enforceGate() {
+      const status = getPageStatus(PAGE_LINK);
+      if (status === 'blocked') { showGate('blocked', 'Page Blocked', 'This page has been blocked by an administrator.', 'Status: <strong>Blocked</strong>'); return false; }
+      if (status === 'inactive') { showGate('inactive', 'Page Inactive', 'This page is currently inactive.', 'Status: <strong>Inactive</strong>'); return false; }
+      if (status === 'maintenance') { showGate('maintenance', 'Under Maintenance', 'This page is temporarily unavailable.', 'Status: <strong>Maintenance</strong>'); return false; }
+
+      permissions = resolvePermissions();
+      if (!permissions) { showGate('blocked', 'Not in Menu', 'This page is not part of your role\'s menu.', 'Role: <strong>' + escapeHtml(currentRole) + '</strong>'); return false; }
+      if (!permissions.view) { showGate('blocked', 'No View Permission', 'Your role does not have view permission for this page.', 'Role: <strong>' + escapeHtml(currentRole) + '</strong>'); return false; }
+
+      return true;
+    }
+
+    function clearLegacyDailySalesCache() {
+      try {
+        const keys = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const key = localStorage.key(i);
+          if (key && key.indexOf('daily_sales_cache_') === 0) keys.push(key);
+        }
+        keys.forEach(key => localStorage.removeItem(key));
+      } catch (error) {
+        console.warn('[DailySales] Could not clear legacy local cache:', error.message || error);
+      }
+    }
+
+    function offlineSafeWrite(writePromise, opts) {
+      opts = opts || {};
+      const timeoutMs = opts.timeoutMs || (navigator.onLine ? 5000 : 1500);
+      return new Promise((resolve, reject) => {
+        let settled = false;
+        let watchdog = null;
+        const finish = (result) => { if (settled) return; settled = true; if (watchdog) clearTimeout(watchdog); resolve(result); };
+        const fail = (err) => { if (settled) return; settled = true; if (watchdog) clearTimeout(watchdog); reject(err); };
+        watchdog = setTimeout(() => finish({ offline: true }), timeoutMs);
+        Promise.resolve(writePromise).then(value => finish({ offline: false, value }), err => fail(err));
+      });
+    }
+
+    function applyRoleUI() {
+      if (!currentRole) return;
+      isReadOnly = false;
+      readonlyBanner.classList.remove('active');
+      roleBadge.classList.remove('badge-readonly');
+
+      if (currentRole === 'ceo') {
+        roleBadge.innerHTML = '<i class="fas fa-user-shield"></i> CEO';
+      } else if (currentRole === 'admin') {
+        roleBadge.innerHTML = '<i class="fas fa-user-shield"></i> Admin';
+      } else if (currentRole === 'project manager') {
+        roleBadge.innerHTML = '<i class="fas fa-user-tie"></i> Project Manager';
+      } else if (currentRole === 'manager') {
+        roleBadge.innerHTML = '<i class="fas fa-user-cog"></i> Manager';
+      } else if (SALES_MANAGER_ROLES.includes(currentRole)) {
+        roleBadge.innerHTML = '<i class="fas fa-user-tie"></i> Sales Manager';
+      } else if (currentRole === 'cashier') {
+        roleBadge.innerHTML = '<i class="fas fa-cash-register"></i> Cashier';
+      } else if (currentRole === 'accountant') {
+        roleBadge.innerHTML = '<i class="fas fa-calculator"></i> Accountant';
+      } else {
+        roleBadge.innerHTML = '<i class="fas fa-user"></i> ' + escapeHtml(currentRole);
+      }
+
+      if (PRIVILEGED_ROLES.includes(currentRole)) {
+        isAdminView = true;
+        staffSelectorContainer.style.display = 'flex';
+      } else {
+        isAdminView = false;
+        staffSelectorContainer.style.display = 'none';
+      }
+    }
+
+    function applyProductsSnapshot(snap) {
+        const fresh = {};
+        const tempArr = [];
+        snap.forEach(doc => {
+          const d = doc.data() || {};
+          tempArr.push({
+            id: doc.id,
+            name: d.name || doc.id,
+            network: d.network || '',
+            image: d.image || '',
+            sellingPrice: d.sellingPrice || 0,
+            costPrice: d.costPrice || 0,
+            order: d.order || 999
+          });
+        });
+
+        tempArr.sort((a, b) => (a.order || 999) - (b.order || 999));
+        tempArr.forEach(p => { fresh[p.id] = p; });
+        productsMap = fresh;
+        if (currentStockData) renderTable(currentStockData);
+    }
+
+    async function loadProductsCache() {
+      try {
+        const cachedSnapshot = await window.DB.getProducts().get({ source: 'cache' });
+        applyProductsSnapshot(cachedSnapshot);
+      } catch (error) {
+        console.warn('[DailySales] Cached products unavailable:', error.message || error);
+      }
+
+      if (navigator.onLine) {
+        window.DB.getProducts().get({ source: 'server' })
+          .then(applyProductsSnapshot)
+          .catch(error => console.warn('[DailySales] Product sync unavailable:', error.message || error));
+      }
+    }
+
+    function getProductDisplay(productId) {
+      const p = productsMap[productId];
+      if (!p) return { name: productId, network: '', image: '', sellingPrice: 0, costPrice: 0 };
+      return p;
+    }
+
+    function getImageForProduct(product) {
+      if (product.image && product.image.trim() !== '') return product.image;
+      const net = (product.network || '').toLowerCase();
+      return networkImgFallback[net] || 'https://via.placeholder.com/40';
+    }
+
+    function sortStaffList(list) {
+      return list.sort((a, b) => {
+        if (a.sellingStatus === 'active' && b.sellingStatus !== 'active') return -1;
+        if (a.sellingStatus !== 'active' && b.sellingStatus === 'active') return 1;
+        return a.fullName.localeCompare(b.fullName);
+      });
+    }
+
+    function renderStaffSelect() {
+      staffSelect.innerHTML = '<option value="' + ALL_MANAGERS_ID + '">All Sales Managers</option>';
+      allStaffUsers.forEach(u => {
+        const opt = document.createElement('option');
+        opt.value = u.id;
+        opt.textContent = `${u.sellingStatus === 'active' ? '🟢' : '🔴'} ${u.fullName} (${u.role})`;
+        staffSelect.appendChild(opt);
+      });
+      staffSelect.value = viewingUserId || ALL_MANAGERS_ID;
+      updateStaffStatusDisplay(staffSelect.value);
+    }
+
+    function loadStaffList() {
+      function applyStaffSnapshot(snap) {
+        allStaffUsers = [];
+        snap.forEach(doc => {
+          const d = doc.data() || {};
+          const rawRole = (d.role || '').toLowerCase();
+          if (rawRole === 'customer') return;
+
+          const sectionRole = (d[currentSectionRoleKey] || '').toLowerCase();
+          if (sectionRole !== 'sales manager') return;
+
+          allStaffUsers.push({
+            id: doc.id,
+            fullName: d.fullName || 'Unnamed',
+            email: d.email || '',
+            role: sectionRole || 'sales manager',
+            sellingStatus: d.sellingStatus || 'inactive',
+            profilePicture: d.profilePicture || d.profileImage || null
+          });
+        });
+        sortStaffList(allStaffUsers);
+        renderStaffSelect();
+      }
+
+      try {
+        if (staffListListener) {
+          staffListListener();
+          staffListListener = null;
+        }
+        staffListListener = window.DB.getUsers().onSnapshot(
+          { includeMetadataChanges: true },
+          snap => {
+            if (snap.metadata && snap.metadata.fromCache && snap.empty && navigator.onLine) return;
+            applyStaffSnapshot(snap);
+          },
+          error => console.warn('[DailySales] Staff list listener unavailable:', error.message || error)
+        );
+      } catch (error) {
+        console.warn('[DailySales] Staff list listener unavailable:', error.message || error);
+      }
+    }
+
+    function updateStaffStatusDisplay(userId) {
+      if (userId === ALL_MANAGERS_ID) {
+        staffSellingStatus.innerHTML = '';
+        selectedStaffAvatar.style.display = 'none';
+        return;
+      }
+      const staff = allStaffUsers.find(u => u.id === userId);
+      if (staff) {
+        const statusClass = staff.sellingStatus === 'active' ? 'selling-active' : 'selling-inactive';
+        staffSellingStatus.innerHTML = `<span class="selling-status ${statusClass}">${staff.sellingStatus === 'active' ? 'Active' : 'Inactive'}</span>`;
+        
+        selectedStaffAvatar.style.display = 'flex';
+        if (staff.profilePicture) {
+          selectedStaffAvatar.innerHTML = `<img src="${escapeHtml(staff.profilePicture)}" alt="">`;
+        } else {
+          selectedStaffAvatar.innerHTML = escapeHtml(getInitials(staff.fullName));
+        }
+      } else {
+        staffSellingStatus.innerHTML = '';
+        selectedStaffAvatar.style.display = 'none';
+      }
+    }
+
+    // ============================================================
+    // FIXED: Use DB Getter for Daily Returns
+    // ============================================================
+    async function checkDayCompletionStatus(dateStr, userId) {
+      const requestId = ++dayCompletionRequestId;
+      const isCurrentView = () => requestId === dayCompletionRequestId &&
+        dateSelect.value === dateStr && viewingUserId === userId;
+      if (dailyReturnStatusListener) {
+        dailyReturnStatusListener();
+        dailyReturnStatusListener = null;
+      }
+      const statusFromSnapshot = snapshot => {
+        const statuses = snapshot.docs.map(doc => (doc.data() || {}).status);
+        if (statuses.includes('transferred')) return 'transferred';
+        return statuses.includes('completed') ? 'completed' : null;
+      };
+      if (isCurrentView()) {
+        currentDayCompleted = false;
+        currentDayCompletionKnown = false;
+        currentDayStatus = null;
+        updateDayStatusUI(userId);
+      }
+
+      try {
+        dailyReturnStatusListener = window.DB.getDailyReturns()
+          .where('userId', '==', userId)
+          .where('date', '==', dateStr)
+          .where('status', 'in', ['completed', 'transferred'])
+          .onSnapshot({ includeMetadataChanges: true }, snapshot => {
+            if (!isCurrentView()) return;
+            currentDayStatus = statusFromSnapshot(snapshot);
+            currentDayCompleted = currentDayStatus !== null;
+            currentDayCompletionKnown = true;
+            updateDayStatusUI(userId);
+          }, error => {
+            if (isCurrentView()) {
+              console.warn('[DailySales] Day completion listener unavailable:', error.message || error);
+            }
+          });
+      } catch (error) {
+        console.warn('[DailySales] Day completion listener unavailable:', error.message || error);
+      }
+    }
+
+    function updateDayStatusUI(userId) {
+      if (!currentDayCompletionKnown) {
+        dayStatusBar.classList.remove('active');
+        endDayBtn.style.display = 'none';
+        unlockBalanceBtn.style.display = 'none';
+        return;
+      }
+      dayStatusBar.classList.add('active');
+
+      if (currentDayCompleted) {
+        dayStatusBar.innerHTML = `<i class="fas fa-check-circle" style="color: var(--success); font-size: 1.2rem;"></i><span>Status: <span class="badge-status badge-completed">Completed</span> - Balances have been submitted for this day.</span>`;
+      } else {
+        dayStatusBar.innerHTML = `<i class="fas fa-spinner" style="color: var(--warning); font-size: 1.2rem;"></i><span>Status: <span class="badge-status badge-in-progress">In Progress</span> - Balance has not been submitted.</span>`;
+      }
+
+      const selectedManager = userId && userId !== ALL_MANAGERS_ID;
+      const canManageSelectedManager = PRIVILEGED_ROLES.includes(currentRole) && selectedManager;
+      const canSubmitOwnBalance = SALES_MANAGER_ROLES.includes(currentRole) && currentUser && userId === currentUser.uid;
+      endDayBtn.style.display = !currentDayCompleted && (canManageSelectedManager || canSubmitOwnBalance)
+        ? 'inline-flex'
+        : 'none';
+      unlockBalanceBtn.style.display = currentDayCompleted &&
+        currentDayStatus === 'completed' &&
+        dateSelect.value === getTodayStr() &&
+        PRIVILEGED_ROLES.includes(currentRole) &&
+        selectedManager
+        ? 'inline-flex'
+        : 'none';
+    }
+
+    function getBalanceTarget() {
+      if (PRIVILEGED_ROLES.includes(currentRole)) {
+        const userId = viewingUserId;
+        if (!userId || userId === ALL_MANAGERS_ID) return null;
+        return allStaffUsers.find(user => user.id === userId) || null;
+      }
+      if (SALES_MANAGER_ROLES.includes(currentRole) && currentUser) {
+        return {
+          id: currentUser.uid,
+          fullName: (currentUserData && currentUserData.fullName) || currentUser.email || 'Sales Manager',
+          email: currentUser.email || '',
+          role: currentRole
+        };
+      }
+      return null;
+    }
+
+    function extractStockFromAllocation(managerAllocation) {
+      const result = {};
+      if (!managerAllocation || !managerAllocation.products) return result;
+      const products = managerAllocation.products;
+
+      Object.keys(products).forEach(key => {
+        if (key.endsWith('Balance')) {
+          const pid = key.slice(0, -7);
+          result[pid] = {
+            in: products[pid + 'IN'] || 0,
+            out: products[pid + 'OUT'] || 0,
+            balance: products[key] || 0
+          };
+        }
+      });
+
+      Object.keys(products).forEach(key => {
+        if (key.endsWith('IN')) {
+          const pid = key.slice(0, -2);
+          if (result[pid] === undefined) {
+            const inQty = products[pid + 'IN'] || 0;
+            const outQty = products[pid + 'OUT'] || 0;
+            result[pid] = { in: inQty, out: outQty, balance: inQty - outQty };
+          }
+        }
+      });
+
+      return result;
+    }
+
+    function combineManagerAllocations(allocations) {
+      const combinedProducts = {};
+      Object.keys(allocations || {}).forEach(userId => {
+        const stockData = extractStockFromAllocation(allocations[userId]);
+        Object.keys(stockData).forEach(productId => {
+          const item = stockData[productId];
+          const combined = combinedProducts[productId] || { in: 0, out: 0, balance: 0 };
+          combined.in += Number(item.in) || 0;
+          combined.out += Number(item.out) || 0;
+          combined.balance += Number(item.balance) || 0;
+          combinedProducts[productId] = combined;
+        });
+      });
+
+      const products = {};
+      Object.keys(combinedProducts).forEach(productId => {
+        const item = combinedProducts[productId];
+        products[productId + 'IN'] = item.in;
+        products[productId + 'OUT'] = item.out;
+        products[productId + 'Balance'] = item.balance;
+      });
+      return { products: products };
+    }
+
+    function renderTable(stockData) {
+      salesTableBody.innerHTML = '';
+      errorBlock.style.display = 'none';
+      let totalIN = 0, totalOUT = 0, totalBal = 0;
+      let totalInAmount = 0, totalOutAmount = 0, totalBalAmount = 0;
+
+      const productIds = Object.keys(stockData).sort((a, b) => {
+        const pA = productsMap[a] || { order: 999 };
+        const pB = productsMap[b] || { order: 999 };
+        return (pA.order || 999) - (pB.order || 999);
+      });
+
+      if (productIds.length === 0) {
+        salesTable.style.display = 'none';
+        emptyBlock.style.display = 'block';
+        emptyBlock.querySelector('h3').textContent = 'No stock allocated for this date';
+        emptyBlock.querySelector('p').innerHTML = 'Admin must allocate stock using <strong>Allocate Stock</strong> page first.';
+        updateStats(0, 0, 0, 0, 0, 0);
+        updateDayStatusUI(viewingUserId);
+        return;
+      }
+
+      productIds.forEach(pid => {
+        const { in: inQty, out: outQty, balance } = stockData[pid];
+        totalIN += inQty;
+        totalOUT += outQty;
+        totalBal += balance;
+
+        const product = getProductDisplay(pid);
+        const img = getImageForProduct(product);
+        const unitSelling = product.sellingPrice || 0;
+
+        // Selling price totals for this product
+        const inAmount = inQty * unitSelling;
+        const outAmount = outQty * unitSelling;
+        const balAmount = balance * unitSelling;
+
+        totalInAmount += inAmount;
+        totalOutAmount += outAmount;
+        totalBalAmount += balAmount;
+
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td>
+            <div class="product-cell">
+              <img src="${escapeHtml(img)}" class="product-img" onerror="this.src='https://via.placeholder.com/40'" alt="${escapeHtml(product.name)}">
+              <div>
+                <strong>${escapeHtml(product.name)}</strong><br>
+                <small style="color: var(--text-muted);">${escapeHtml(product.network)} - ${formatNaira(unitSelling)}</small>
+              </div>
+            </div>
+          </td>
+          <td>
+            <span class="badge-qty badge-in">${inQty}</span>
+            <span class="amount-sub">${formatNaira(inAmount)}</span>
+          </td>
+          <td>
+            <span class="badge-qty badge-out">${outQty}</span>
+            <span class="amount-sub">${formatNaira(outAmount)}</span>
+          </td>
+          <td>
+            <span class="badge-qty badge-balance">${balance}</span>
+            <span class="amount-sub">${formatNaira(balAmount)}</span>
+          </td>
+        `;
+        salesTableBody.appendChild(row);
+      });
+
+      updateStats(totalIN, totalOUT, totalBal, totalInAmount, totalOutAmount, totalBalAmount);
+      salesTable.style.display = 'table';
+      emptyBlock.style.display = 'none';
+      updateDayStatusUI(viewingUserId);
+    }
+
+    function updateStats(inVal, outVal, balVal, inAmt, outAmt, balAmt) {
+      totalInEl.textContent = inVal;
+      totalOutEl.textContent = outVal;
+      totalBalanceEl.textContent = balVal;
+      totalInAmountEl.textContent = formatNaira(inAmt);
+      totalOutAmountEl.textContent = formatNaira(outAmt);
+      totalBalanceAmountEl.textContent = formatNaira(balAmt);
+    }
+
+    function loadDailySales(dateStr) {
+      if (!currentUser) return;
+
+      hasReceivedAllocationSnapshot = false;
+      currentStockData = null;
+      currentDayCompletionKnown = false;
+      currentDayCompleted = false;
+      currentDayStatus = null;
+      loadingBlock.style.display = 'block';
+      salesTable.style.display = 'none';
+      emptyBlock.style.display = 'none';
+      errorBlock.style.display = 'none';
+      endDayBtn.style.display = 'none';
+      if (dailyLoadingTimer) {
+        clearTimeout(dailyLoadingTimer);
+        dailyLoadingTimer = null;
+      }
+
+      const userId = viewingUserId || currentUser.uid;
+      const isAllManagers = isAdminView && userId === ALL_MANAGERS_ID;
+      const requestId = ++dailySalesRequestId;
+      let listenerFailed = false;
+
+      if (dailySalesListener) { try { dailySalesListener(); } catch (e) {} dailySalesListener = null; }
+
+      try {
+        dailySalesListener = window.DB.getDailySale(dateStr)
+          .onSnapshot(
+            { includeMetadataChanges: true },
+            doc => {
+              if (requestId !== dailySalesRequestId) return;
+              const fromCache = !!(doc.metadata && doc.metadata.fromCache);
+              if (!doc.exists && fromCache && navigator.onLine) return;
+              hasReceivedAllocationSnapshot = true;
+              if (dailyLoadingTimer) {
+                clearTimeout(dailyLoadingTimer);
+                dailyLoadingTimer = null;
+              }
+              const allocations = doc.exists ? (doc.data() || {}).allocations || {} : {};
+              const managerAllocation = isAllManagers
+                ? combineManagerAllocations(allocations)
+                : allocations[userId];
+              currentStockData = extractStockFromAllocation(managerAllocation);
+              renderTable(currentStockData);
+              loadingBlock.style.display = 'none';
+              const live = !fromCache && navigator.onLine;
+              updateCacheStatus(live ? 'online' : 'offline', live
+                ? 'Live - synced'
+                : (navigator.onLine ? 'Cached data - syncing' : 'Offline - showing cached'));
+            },
+            err => {
+              if (requestId !== dailySalesRequestId) return;
+              listenerFailed = true;
+              if (dailyLoadingTimer) {
+                clearTimeout(dailyLoadingTimer);
+                dailyLoadingTimer = null;
+              }
+              console.warn('[DailySales] listener:', err.message);
+              if (!hasReceivedAllocationSnapshot) errorBlock.style.display = 'block';
+              loadingBlock.style.display = 'none';
+            }
+          );
+      } catch (e) {
+        listenerFailed = true;
+        if (dailyLoadingTimer) {
+          clearTimeout(dailyLoadingTimer);
+          dailyLoadingTimer = null;
+        }
+        console.warn('[DailySales] subscribe failed:', e.message);
+        if (!hasReceivedAllocationSnapshot) errorBlock.style.display = 'block';
+        loadingBlock.style.display = 'none';
+      }
+
+      if (!listenerFailed) {
+        dailyLoadingTimer = setTimeout(() => {
+          dailyLoadingTimer = null;
+          if (requestId !== dailySalesRequestId || hasReceivedAllocationSnapshot) return;
+          loadingBlock.style.display = 'none';
+          salesTable.style.display = 'none';
+          emptyBlock.style.display = 'block';
+          emptyBlock.querySelector('h3').textContent = 'Waiting for sales data';
+          emptyBlock.querySelector('p').textContent = 'Waiting for Firestore cache or a server update...';
+        }, 2000);
+      }
+
+      if (!isAllManagers) {
+        checkDayCompletionStatus(dateStr, userId);
+      } else {
+        dayCompletionRequestId++;
+        if (dailyReturnStatusListener) {
+          dailyReturnStatusListener();
+          dailyReturnStatusListener = null;
+        }
+      }
+    }
+
+    function addEndDaySideEffects(batch, targetUserId, attendanceDoc, timestamp) {
+      batch.update(window.DB.getUser(targetUserId), {
+        sellingStatus: 'inactive',
+        updatedAt: timestamp
+      });
+      batch.update(attendanceDoc.ref, {
+        closingStatus: 'attended',
+        closingTime: timestamp,
+        closingApprovedAt: timestamp,
+        closingApprovedBy: 'system',
+        closingApprovedByName: 'Daily Sales System',
+        approvedBy: 'system',
+        approvedByName: 'Daily Sales System',
+        updatedAt: timestamp
+      });
+    }
+
+    async function endDay(event) {
+      event.preventDefault();
+      if (confirmEndDayBtn.disabled) return;
+      if (!currentUser || !currentUserData) return;
+      if (!endDayPassword.value) {
+        endDayPassword.focus();
+        return;
+      }
+      if (!currentUser.email || !window.firebase || !window.firebase.auth) {
+        showToast('Your account cannot be verified with a password.', 'error');
+        return;
+      }
+      const targetManager = getBalanceTarget();
+      if (!targetManager) {
+        showToast('Select one Sales Manager before submitting a balance.', 'warning');
+        return;
+      }
+
+      const dateStr = dateSelect.value || getTodayStr();
+      const targetUserId = targetManager.id;
+      const targetIsCurrentUser = targetUserId === currentUser.uid;
+      const targetName = targetManager.fullName || targetManager.email || 'Sales Manager';
+
+      confirmEndDayBtn.disabled = true;
+      const orig = confirmEndDayBtn.innerHTML;
+      confirmEndDayBtn.innerHTML = '<span class="loading-spinner" style="width:16px;height:16px;border-width:2px;margin-right:6px;"></span> Verifying...';
+
+      try {
+        const credential = window.firebase.auth.EmailAuthProvider.credential(
+          currentUser.email,
+          endDayPassword.value
+        );
+        await currentUser.reauthenticateWithCredential(credential);
+        confirmEndDayBtn.innerHTML = '<span class="loading-spinner" style="width:16px;height:16px;border-width:2px;margin-right:6px;"></span> Submitting...';
+
+        const [pendingAllocations, attendanceSnapshot, existingReturns, docSnap] = await Promise.all([
+          window.DB.getStockAllocationLogs()
+            .where('salesManagerId', '==', targetUserId)
+            .where('status', '==', 'pending')
+            .limit(1)
+            .get({ source: 'server' }),
+          window.DB.getAttendance()
+            .where('userId', '==', targetUserId)
+            .where('date', '==', dateStr)
+            .get({ source: 'server' }),
+          window.DB.getDailyReturns()
+            .where('userId', '==', targetUserId)
+            .where('date', '==', dateStr)
+            .get({ source: 'server' }),
+          window.DB.getDailySale(dateStr).get()
+        ]);
+        if (!pendingAllocations.empty) {
+          showToast(targetIsCurrentUser
+            ? 'You have a pending stock allocation. Confirm it before submitting your balance.'
+            : targetName + ' has a pending stock allocation. Confirm it before submitting the balance.',
+          'warning');
+          return;
+        }
+
+        const attendanceDoc = attendanceSnapshot.docs.find(doc => {
+          const attendance = doc.data() || {};
+          return attendance.openingStatus === 'attended' && attendance.closingStatus !== 'attended';
+        }) || attendanceSnapshot.docs.find(doc => {
+          const attendance = doc.data() || {};
+          return attendance.openingStatus === 'attended';
+        });
+        if (!attendanceDoc) {
+          throw new Error('No approved opening attendance was found for ' + targetName + ' on this date.');
+        }
+
+        const alreadySubmitted = existingReturns.docs.find(doc =>
+          ['completed', 'transferred'].includes((doc.data() || {}).status)
+        );
+        if (alreadySubmitted) {
+          const batch = window.DB._firestore.batch();
+          addEndDaySideEffects(batch, targetUserId, attendanceDoc, window.DB.serverTimestamp());
+          await batch.commit();
+          if (targetIsCurrentUser) currentUserData.sellingStatus = 'inactive';
+          const staffMember = allStaffUsers.find(user => user.id === targetUserId);
+          if (staffMember) staffMember.sellingStatus = 'inactive';
+          currentDayCompleted = true;
+          currentDayCompletionKnown = true;
+          currentDayStatus = (alreadySubmitted.data() || {}).status || 'completed';
+          endDayModal.classList.remove('active');
+          updateDayStatusUI(targetUserId);
+          if (isAdminView) renderStaffSelect();
+          showToast('The existing submission was confirmed; selling is inactive and clock-out is recorded.', 'success');
+          return;
+        }
+        const unlockedReturn = existingReturns.docs.find(doc => (doc.data() || {}).status === 'unlocked');
+
+        if (!docSnap.exists) { showToast('No allocation data for this date', 'error'); return; }
+
+        const data = docSnap.data() || {};
+        const allocations = data.allocations || {};
+        const managerAllocation = allocations[targetUserId];
+        
+        if (!managerAllocation || !managerAllocation.products) { showToast('No products found for ' + targetName + ' on this date.', 'error'); return; }
+
+        const stockData = extractStockFromAllocation(managerAllocation);
+        if (Object.keys(stockData).length === 0) { showToast('No products found for ' + targetName + ' on this date.', 'error'); return; }
+
+        const balances = {};
+        Object.keys(stockData).forEach(pid => {
+          const product = getProductDisplay(pid);
+          balances[pid] = {
+            productName: product.name,
+            network: product.network,
+            in: stockData[pid].in,
+            out: stockData[pid].out,
+            balance: stockData[pid].balance,
+            sellingPrice: product.sellingPrice || 0
+          };
+        });
+
+        const dailyReturnRef = unlockedReturn
+          ? unlockedReturn.ref
+          : window.DB.getDailyReturns().doc(targetUserId + '_' + dateStr);
+        const batch = window.DB._firestore.batch();
+        const submissionTimestamp = window.DB.serverTimestamp();
+        batch.set(dailyReturnRef, {
+          userId: targetUserId,
+          userFullName: targetManager.fullName || currentUserData.fullName || currentUser.email,
+          userEmail: targetManager.email || (targetIsCurrentUser ? currentUser.email : ''),
+          userRole: targetManager.role || (targetIsCurrentUser ? currentRole : 'sales manager'),
+          date: dateStr,
+          balances: balances,
+          submittedAt: submissionTimestamp,
+          status: 'completed'
+        });
+        addEndDaySideEffects(batch, targetUserId, attendanceDoc, submissionTimestamp);
+        await batch.commit();
+
+        if (targetIsCurrentUser) currentUserData.sellingStatus = 'inactive';
+        const staffMember = allStaffUsers.find(user => user.id === targetUserId);
+        if (staffMember) staffMember.sellingStatus = 'inactive';
+
+        showToast('Balance submitted for ' + targetName + '. Clock-out attendance approved.', 'success');
+
+        endDayModal.classList.remove('active');
+        currentDayCompleted = true;
+        currentDayCompletionKnown = true;
+        currentDayStatus = 'completed';
+        updateDayStatusUI(targetUserId);
+
+        if (isAdminView) {
+          renderStaffSelect();
+          updateStaffStatusDisplay(targetUserId);
+        }
+        loadDailySales(dateStr);
+      } catch (error) {
+        console.error('[DailySales] endDay error:', error);
+        const invalidPassword = ['auth/wrong-password', 'auth/invalid-credential', 'auth/user-mismatch']
+          .includes(error.code);
+        showToast(invalidPassword ? 'Incorrect account password.' : 'Error: ' + (error.message || error), 'error');
+      } finally {
+        endDayPassword.value = '';
+        confirmEndDayBtn.disabled = false;
+        confirmEndDayBtn.innerHTML = orig;
+      }
+    }
+
+    async function undoBalanceSubmission(event) {
+      event.preventDefault();
+      if (!PRIVILEGED_ROLES.includes(currentRole)) {
+        showToast('You do not have permission to undo balance submissions.', 'error');
+        return;
+      }
+      if (dateSelect.value !== getTodayStr()) {
+        showToast('Only today\'s balance submission can be undone.', 'warning');
+        return;
+      }
+      const submittedDate = dateSelect.value;
+
+      const targetManager = getBalanceTarget();
+      if (!targetManager) {
+        showToast('Select one Sales Manager before undoing a submission.', 'warning');
+        return;
+      }
+      if (!unlockPassword.value) {
+        unlockPassword.focus();
+        return;
+      }
+      if (!currentUser.email || !window.firebase || !window.firebase.auth) {
+        showToast('Your account cannot be verified with a password.', 'error');
+        return;
+      }
+
+      confirmUnlockBalanceBtn.disabled = true;
+      const originalLabel = confirmUnlockBalanceBtn.innerHTML;
+      confirmUnlockBalanceBtn.innerHTML = '<span class="loading-spinner" style="width:16px;height:16px;border-width:2px;margin-right:6px;"></span> Verifying...';
+
+      try {
+        const credential = window.firebase.auth.EmailAuthProvider.credential(
+          currentUser.email,
+          unlockPassword.value
+        );
+        await currentUser.reauthenticateWithCredential(credential);
+        confirmUnlockBalanceBtn.innerHTML = '<span class="loading-spinner" style="width:16px;height:16px;border-width:2px;margin-right:6px;"></span> Undoing...';
+
+        const [dayReturns, attendanceSnapshot] = await Promise.all([
+          window.DB.getDailyReturns()
+            .where('userId', '==', targetManager.id)
+            .where('date', '==', submittedDate)
+            .get({ source: 'server' }),
+          window.DB.getAttendance()
+            .where('userId', '==', targetManager.id)
+            .where('date', '==', submittedDate)
+            .get({ source: 'server' })
+        ]);
+        if (dayReturns.docs.some(doc => (doc.data() || {}).status === 'transferred')) {
+          throw new Error('Transferred balances cannot be undone here.');
+        }
+        const completedReturns = dayReturns.docs.filter(doc => (doc.data() || {}).status === 'completed');
+        if (completedReturns.length === 0) {
+          throw new Error('No completed balance was found to undo. Transferred balances cannot be undone here.');
+        }
+
+        const attendanceDoc = attendanceSnapshot.docs.find(doc => {
+          const record = doc.data() || {};
+          return record.openingStatus === 'attended' && record.closingStatus === 'attended';
+        });
+        if (!attendanceDoc) {
+          throw new Error('The manager\'s approved clock-out attendance could not be found.');
+        }
+
+        const userRef = window.DB.getUser(targetManager.id);
+        const firestore = window.DB._firestore;
+        await firestore.runTransaction(async transaction => {
+          const [returnSnapshots, attendanceRecordSnapshot, userSnapshot] = await Promise.all([
+            Promise.all(completedReturns.map(doc => transaction.get(doc.ref))),
+            transaction.get(attendanceDoc.ref),
+            transaction.get(userRef)
+          ]);
+          returnSnapshots.forEach(returnSnapshot => {
+            const returnData = returnSnapshot.exists ? returnSnapshot.data() || {} : {};
+            if (!returnSnapshot.exists || returnData.status !== 'completed' ||
+                returnData.userId !== targetManager.id || returnData.date !== submittedDate) {
+              throw new Error('This balance submission has changed. Refresh and try again.');
+            }
+          });
+          if (!attendanceRecordSnapshot.exists) {
+            throw new Error('The manager\'s attendance record no longer exists.');
+          }
+          if (!userSnapshot.exists) {
+            throw new Error('The manager account no longer exists.');
+          }
+
+          const attendance = attendanceRecordSnapshot.data() || {};
+          if (attendance.userId !== targetManager.id || attendance.date !== submittedDate ||
+              attendance.openingStatus !== 'attended' || attendance.closingStatus !== 'attended') {
+            throw new Error('The approved clock-out has changed. Refresh and try again.');
+          }
+
+          completedReturns.forEach(doc => transaction.delete(doc.ref));
+          transaction.update(attendanceDoc.ref, {
+            closingStatus: 'none',
+            closingTime: null,
+            closingApprovedAt: null,
+            closingApprovedBy: null,
+            closingApprovedByName: null,
+            approvedBy: attendance.openingApprovedBy || null,
+            approvedByName: attendance.openingApprovedByName || null,
+            updatedAt: window.DB.serverTimestamp()
+          });
+          transaction.update(userRef, {
+            sellingStatus: 'active',
+            updatedAt: window.DB.serverTimestamp()
+          });
+        });
+
+        if (targetManager.id === currentUser.uid) currentUserData.sellingStatus = 'active';
+        const staffMember = allStaffUsers.find(user => user.id === targetManager.id);
+        if (staffMember) staffMember.sellingStatus = 'active';
+        currentDayCompleted = false;
+        currentDayCompletionKnown = true;
+        currentDayStatus = null;
+        updateDayStatusUI(targetManager.id);
+        unlockBalanceModal.classList.remove('active');
+        unlockPassword.value = '';
+        showToast('Submission undone for ' + (targetManager.fullName || 'the Sales Manager') + '. Selling is active and the day is back in progress.', 'success');
+        if (isAdminView) {
+          renderStaffSelect();
+          updateStaffStatusDisplay(targetManager.id);
+        }
+        loadDailySales(submittedDate);
+      } catch (error) {
+        console.error('[DailySales] undo submission failed:', error);
+        const invalidPassword = ['auth/wrong-password', 'auth/invalid-credential', 'auth/user-mismatch']
+          .includes(error.code);
+        showToast(invalidPassword ? 'Incorrect account password.' : 'Unable to undo submission: ' + (error.message || error), 'error');
+      } finally {
+        confirmUnlockBalanceBtn.disabled = false;
+        confirmUnlockBalanceBtn.innerHTML = originalLabel;
+      }
+    }
+
+    async function initApp() {
+      initLoading.style.display = 'block';
+      initLoading.classList.remove('timed-out');
+      clearLegacyDailySalesCache();
+      initLoadingTimer = setTimeout(() => {
+        initLoading.classList.add('timed-out');
+        const message = initLoading.querySelector('p');
+        if (message) message.textContent = 'Still connecting. Waiting for Firestore access data...';
+      }, 2000);
+
+      const ready = await waitForReady(15000);
+      if (!ready) {
+        showGate('blocked', 'Firebase Not Ready', 'The application could not initialize in time.', null);
+        return;
+      }
+
+      const getterError = verifyGetters();
+      if (getterError) {
+        showGate('blocked', 'DB Not Ready', getterError, null);
+        return;
+      }
+
+      window.firebaseAuth.onAuthStateChanged(async (user) => {
+        if (!user) { window.location.href = 'login.html'; return; }
+        currentUser = user;
+
+        try {
+          const authData = JSON.parse(localStorage.getItem('authData') || '{}');
+          currentSection = authData.section || 'general';
+        } catch (e) { currentSection = 'general'; }
+
+        currentSectionRoleKey = currentSection.toString().replace(/\s+/g, '').replace(/[^\w]/g, '').toLowerCase() + 'role';
+
+        const [userData] = await Promise.all([
+          loadCurrentUserData(user),
+          hydrateAccessCache()
+        ]);
+        if (!userData) {
+          showGate('blocked', navigator.onLine ? 'Load Error' : 'Offline Access Unavailable',
+            navigator.onLine ? 'Could not load your user profile.' : 'Saved user data is not available. Reconnect and try again.', null);
+          return;
+        }
+        applyCurrentUserData(userData);
+
+        if (!ALLOWED_ROLES.includes(currentRole)) {
+          showGate('blocked', 'Access Denied', 'You do not have permission to view daily sales.', 'Role: <strong>' + escapeHtml(currentRole) + '</strong>');
+          return;
+        }
+
+        if ((menuConfig === null || pageStatuses === null) && navigator.onLine) {
+          await refreshAccessFromServer(user);
+        }
+        if (!ALLOWED_ROLES.includes(currentRole)) {
+          showGate('blocked', 'Access Denied', 'You do not have permission to view daily sales.', 'Role: <strong>' + escapeHtml(currentRole) + '</strong>');
+          return;
+        }
+        if (menuConfig === null || pageStatuses === null) {
+          showGate('blocked', 'Offline Access Unavailable',
+            'Saved access settings are not available. Reconnect and try again.', null);
+          return;
+        }
+        if (!enforceGate()) return;
+
+        applyRoleUI();
+        dateSelect.value = getTodayStr();
+        viewingUserId = isAdminView ? ALL_MANAGERS_ID : currentUser.uid;
+        loadProductsCache();
+        if (isAdminView) loadStaffList();
+        loadDailySales(dateSelect.value);
+        gateEl.style.display = 'none';
+        contentEl.style.display = 'block';
+        if (initLoadingTimer) {
+          clearTimeout(initLoadingTimer);
+          initLoadingTimer = null;
+        }
+        initLoading.style.display = 'none';
+        initLoading.classList.remove('timed-out');
+        isPageReady = true;
+        hasInitialized = true;
+        updateCacheStatus(
+          navigator.onLine ? '' : 'offline',
+          navigator.onLine ? 'Loading cached data and syncing...' : 'Offline - loading Firestore cache'
+        );
+
+        if (navigator.onLine) refreshAccessFromServer(user);
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadDateBtn.addEventListener('click', () => loadDailySales(dateSelect.value || getTodayStr()));
+      resetDateBtn.addEventListener('click', () => { dateSelect.value = getTodayStr(); loadDailySales(dateSelect.value); });
+
+      staffSelect.addEventListener('change', () => {
+        viewingUserId = staffSelect.value || (isAdminView ? ALL_MANAGERS_ID : currentUser.uid);
+        updateStaffStatusDisplay(viewingUserId);
+        loadDailySales(dateSelect.value);
+      });
+
+      endDayBtn.addEventListener('click', () => {
+        const targetManager = getBalanceTarget();
+        if (!targetManager) {
+          showToast('Select one Sales Manager before submitting a balance.', 'warning');
+          return;
+        }
+        const targetName = targetManager.fullName || 'yourself';
+        endDayModalBody.querySelector('p').textContent = 'Submit balance for ' + targetName + '. This will:';
+        endDayPassword.value = '';
+        endDayModal.classList.add('active');
+        endDayPassword.focus();
+      });
+      const dismissEndDayModal = () => {
+        endDayModal.classList.remove('active');
+        endDayPassword.value = '';
+      };
+      closeEndDayModal.addEventListener('click', dismissEndDayModal);
+      cancelEndDayBtn.addEventListener('click', dismissEndDayModal);
+      endDayForm.addEventListener('submit', endDay);
+      endDayModal.addEventListener('click', (e) => { if (e.target === endDayModal) dismissEndDayModal(); });
+
+      unlockBalanceBtn.addEventListener('click', () => {
+        if (dateSelect.value !== getTodayStr()) {
+          showToast('Only today\'s balance submission can be undone.', 'warning');
+          return;
+        }
+        if (!getBalanceTarget()) {
+          showToast('Select one Sales Manager before undoing a submission.', 'warning');
+          return;
+        }
+        unlockPassword.value = '';
+        unlockBalanceModal.classList.add('active');
+        unlockPassword.focus();
+      });
+      closeUnlockBalanceModal.addEventListener('click', () => {
+        unlockBalanceModal.classList.remove('active');
+        unlockPassword.value = '';
+      });
+      cancelUnlockBalanceBtn.addEventListener('click', () => {
+        unlockBalanceModal.classList.remove('active');
+        unlockPassword.value = '';
+      });
+      unlockBalanceModal.addEventListener('click', event => {
+        if (event.target === unlockBalanceModal) {
+          unlockBalanceModal.classList.remove('active');
+          unlockPassword.value = '';
+        }
+      });
+      unlockBalanceForm.addEventListener('submit', undoBalanceSubmission);
+
+      window.addEventListener('online', () => {
+        updateCacheStatus('', 'Back online - syncing...');
+        if (currentUser && isPageReady) {
+          refreshAccessFromServer(currentUser);
+          loadProductsCache();
+          if (!(isAdminView && viewingUserId === ALL_MANAGERS_ID)) {
+            checkDayCompletionStatus(dateSelect.value || getTodayStr(), viewingUserId || currentUser.uid);
+          }
+        }
+      });
+      window.addEventListener('offline', () => updateCacheStatus('offline', 'Offline - showing cached'));
+
+      window.addEventListener('beforeunload', () => {
+        if (dailySalesListener) { try { dailySalesListener(); } catch (e) {} }
+        if (dailyReturnStatusListener) { try { dailyReturnStatusListener(); } catch (e) {} }
+        if (staffListListener) { try { staffListListener(); } catch (e) {} }
+      });
+
+      initApp();
+    });
+  })();
+  </script>
+</body>
+</html>

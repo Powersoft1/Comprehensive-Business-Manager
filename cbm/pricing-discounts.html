@@ -1,0 +1,1659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Pricing &amp; Discounts - Chindo Communication Ventures</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        /* ============================================================
+           LAYOUT
+           ============================================================ */
+        .main-content {
+            padding: 0 !important;
+            margin: 0 !important;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            background-color: var(--bg-color);
+        }
+
+        .page-wrapper {
+            margin: 20px auto;
+            max-width: 1400px;
+            padding: 0 20px;
+            box-sizing: border-box;
+            width: 100%;
+            flex: 1;
+        }
+
+        .container { width: 100%; }
+
+        /* ============================================================
+           FITTED BUTTONS
+           ============================================================ */
+        .btn,
+        button,
+        [role="button"],
+        .btn-primary,
+        .btn-secondary,
+        .btn-success,
+        .btn-danger,
+        .btn-info,
+        .btn-warning,
+        .btn-sm,
+        .network-tab,
+        .customer-type-tab,
+        .add-rule-btn,
+        .save-btn,
+        .remove-rule-btn {
+            width: auto !important;
+            display: inline-flex !important;
+            align-items: center !important;
+            justify-content: center !important;
+            min-height: unset !important;
+            gap: 8px;
+        }
+
+        /* ============================================================
+           HEADER
+           ============================================================ */
+        .page-header-flex {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 22px;
+        }
+
+        .page-header-flex h1 {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.55rem;
+            color: var(--primary);
+            font-weight: 700;
+            margin: 0;
+            flex-wrap: wrap;
+        }
+
+        .page-header-flex h1 i {
+            background: rgba(220, 38, 38, 0.12);
+            padding: 12px;
+            border-radius: 50%;
+            font-size: 1.4rem;
+        }
+
+        .page-header-flex p {
+            color: var(--text-muted);
+            margin: 6px 0 0 0;
+            font-size: 0.85rem;
+        }
+
+        .badge-admin {
+            font-size: 0.72rem;
+            background: rgba(220, 38, 38, 0.12);
+            color: var(--primary);
+            padding: 5px 12px;
+            border-radius: 60px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .badge-readonly {
+            background: rgba(243, 156, 18, 0.14);
+            color: var(--warning);
+        }
+
+        .badge-live {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.75rem;
+            color: var(--success);
+            background: rgba(46, 204, 113, 0.08);
+            padding: 5px 12px;
+            border-radius: 60px;
+            font-weight: 600;
+        }
+        .badge-live .dot {
+            width: 8px; height: 8px; border-radius: 50%;
+            background: var(--success);
+            animation: livePulse 2s infinite;
+        }
+        @keyframes livePulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.35; }
+        }
+
+        /* ============================================================
+           CACHE STATUS
+           ============================================================ */
+        .cache-status {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-bottom: 12px;
+        }
+        .cache-status.online { color: var(--success); }
+        .cache-status.offline { color: var(--danger); }
+
+        /* ============================================================
+           READ-ONLY BANNER
+           ============================================================ */
+        .readonly-banner {
+            background: linear-gradient(135deg, rgba(243,156,18,0.12), rgba(217,119,6,0.12));
+            border: 1px solid rgba(243,156,18,0.3);
+            border-left: 4px solid var(--warning);
+            color: var(--text-color);
+            padding: 14px 18px;
+            border-radius: var(--radius-md);
+            margin-bottom: 20px;
+            display: none;
+            align-items: center;
+            gap: 12px;
+            font-size: 0.88rem;
+        }
+        .readonly-banner.active { display: flex; }
+        .readonly-banner i {
+            color: var(--warning);
+            font-size: 1.3rem;
+            flex-shrink: 0;
+        }
+
+        /* ============================================================
+           SECTIONS
+           ============================================================ */
+        .section {
+            background: var(--card-bg);
+            border-radius: var(--radius-lg);
+            padding: 25px;
+            box-shadow: var(--shadow);
+            margin-bottom: 24px;
+            border: 1px solid var(--border-color);
+            transition: var(--transition);
+        }
+        .section:hover { box-shadow: var(--shadow-md); }
+
+        .section-title {
+            font-size: 1.25rem;
+            margin: 0 0 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--primary);
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 12px;
+            font-weight: 800;
+        }
+        .section-title i {
+            font-size: 1.1rem;
+            color: var(--primary);
+            background: rgba(220, 38, 38, 0.1);
+            padding: 10px;
+            border-radius: 50%;
+        }
+
+        /* ============================================================
+           DISCOUNT RULES SECTION
+           ============================================================ */
+        .discount-container { margin-top: 4px; }
+
+        .network-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+        }
+
+        .network-tab {
+            padding: 9px 18px;
+            border: 1px solid var(--border-color);
+            border-radius: 40px;
+            background: var(--card-bg);
+            color: var(--text-color);
+            cursor: pointer;
+            transition: var(--transition);
+            font-weight: 600;
+            font-size: 0.85rem;
+            font-family: inherit;
+        }
+        .network-tab:hover:not(.active) {
+            background: var(--bg-color);
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+        .network-tab.active {
+            background: var(--primary);
+            color: #fff;
+            border-color: var(--primary);
+        }
+        .network-tab:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Customer Type Tabs */
+        .customer-type-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            background: var(--bg-color);
+            padding: 12px;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-color);
+        }
+
+        .customer-type-tab {
+            padding: 10px 20px;
+            border: 2px solid transparent;
+            border-radius: var(--radius-md);
+            background: var(--card-bg);
+            color: var(--text-color);
+            cursor: pointer;
+            transition: var(--transition);
+            font-weight: 600;
+            flex: 1 1 auto;
+            min-width: 120px;
+            text-align: center;
+            font-size: 0.85rem;
+            font-family: inherit;
+            box-shadow: var(--shadow-sm);
+        }
+        .customer-type-tab:hover:not(.active) {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+            border-color: var(--primary-light);
+        }
+        .customer-type-tab.active {
+            background: var(--primary);
+            color: #fff;
+            border-color: var(--primary-dark);
+        }
+
+        /* Rules container */
+        .discount-rules-container {
+            min-height: 180px;
+            margin-bottom: 18px;
+            background: var(--bg-color);
+            padding: 18px;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-color);
+        }
+
+        .discount-rule {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 12px;
+            padding: 14px;
+            background: var(--card-bg);
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border-color);
+            flex-wrap: wrap;
+        }
+
+        .discount-rule-header {
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 14px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .discount-input {
+            padding: 9px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            flex: 1 1 120px;
+            min-width: 80px;
+            font-size: 0.9rem;
+            background: var(--input-bg);
+            color: #000;
+            box-sizing: border-box;
+            font-family: inherit;
+        }
+        .discount-input:focus {
+            border-color: var(--primary);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+        }
+        .discount-input.error {
+            border-color: var(--danger);
+            box-shadow: 0 0 0 2px rgba(231, 76, 60, 0.2);
+        }
+        .discount-input:disabled {
+            background: var(--bg-color);
+            color: var(--text-muted);
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        .discount-rule-text {
+            white-space: nowrap;
+            font-weight: 600;
+            color: var(--text-color);
+            font-size: 0.85rem;
+        }
+
+        .rules-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 18px;
+            flex-wrap: wrap;
+        }
+
+        .add-rule-btn {
+            margin-bottom: 15px;
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 40px;
+            font-weight: 700;
+            font-size: 0.88rem;
+            cursor: pointer;
+            transition: var(--transition);
+            font-family: inherit;
+        }
+        .add-rule-btn:hover:not(:disabled) {
+            background: var(--primary-dark);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 18px rgba(220, 38, 38, 0.3);
+        }
+        .add-rule-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .save-btn {
+            background: var(--success);
+            color: #fff;
+            border: none;
+            padding: 11px 22px;
+            border-radius: 40px;
+            font-weight: 700;
+            font-size: 0.88rem;
+            cursor: pointer;
+            transition: var(--transition);
+            font-family: inherit;
+        }
+        .save-btn:hover:not(:disabled) {
+            background: #16a34a;
+            transform: translateY(-1px);
+        }
+        .save-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .remove-rule-btn {
+            background: rgba(231, 76, 60, 0.1);
+            color: var(--danger);
+            border: none;
+            padding: 8px 12px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: var(--transition);
+            font-family: inherit;
+            font-size: 0.8rem;
+        }
+        .remove-rule-btn:hover:not(:disabled) {
+            background: var(--danger);
+            color: #fff;
+        }
+        .remove-rule-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .cancel-btn {
+            background: var(--bg-color);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            padding: 11px 22px;
+            border-radius: 40px;
+            font-weight: 700;
+            font-size: 0.88rem;
+            cursor: pointer;
+            transition: var(--transition);
+            font-family: inherit;
+        }
+        .cancel-btn:hover:not(:disabled) {
+            background: var(--border-color);
+        }
+
+        .empty-rules {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-muted);
+            background: var(--card-bg);
+            border-radius: var(--radius-md);
+            border: 1px dashed var(--border-color);
+        }
+        .empty-rules i {
+            font-size: 2.5rem;
+            margin-bottom: 12px;
+            color: var(--border-color);
+        }
+        .empty-rules p {
+            font-size: 0.9rem;
+            margin-bottom: 6px;
+        }
+
+        /* Customer Type Badge */
+        .customer-type-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.72rem;
+            font-weight: 700;
+        }
+
+        /* ============================================================
+           MODAL
+           ============================================================ */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(28, 2, 2, 0.55);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+            backdrop-filter: blur(6px);
+        }
+        .modal.open { display: flex; }
+
+        .modal-content {
+            background: var(--card-bg);
+            border-radius: var(--radius-lg);
+            width: 100%;
+            max-width: 500px;
+            box-shadow: var(--shadow-lg);
+            border: 1px solid var(--border-color);
+            animation: modalAppear 0.3s ease-out;
+        }
+        @keyframes modalAppear {
+            from { opacity: 0; transform: translateY(-20px) scale(0.95); }
+            to   { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .modal-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: #fff;
+            border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+        }
+        .modal-header h2 {
+            margin: 0;
+            font-size: 1.05rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .modal-body { padding: 22px; }
+
+        .modal-footer {
+            padding: 16px 20px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .close-modal {
+            background: none;
+            border: none;
+            color: #fff;
+            font-size: 1.5rem;
+            cursor: pointer;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            transition: var(--transition);
+        }
+        .close-modal:hover { background-color: rgba(255, 255, 255, 0.2); }
+
+        .form-group { margin-bottom: 16px; }
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 700;
+            color: var(--text-muted);
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 11px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            font-size: 0.9rem;
+            background: var(--input-bg);
+            color: #000;
+            box-sizing: border-box;
+            font-family: inherit;
+            transition: var(--transition);
+        }
+        .form-control:focus {
+            border-color: var(--primary);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+        }
+
+        /* ============================================================
+           LOADING SPINNER
+           ============================================================ */
+        .loading-spinner {
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            display: inline-block;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ============================================================
+           TOAST
+           ============================================================ */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 12px 24px;
+            border-radius: 60px;
+            color: #fff;
+            font-weight: 500;
+            z-index: 2000;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            box-shadow: var(--shadow-lg);
+            max-width: 92vw;
+            text-align: center;
+            font-size: 0.88rem;
+        }
+        .toast.show { opacity: 1; }
+        .toast.success { background: var(--success); }
+        .toast.error { background: var(--danger); }
+        .toast.warning { background: var(--warning); }
+        .toast.info { background: var(--info); }
+
+        /* ============================================================
+           DARK MODE
+           ============================================================ */
+        body.dark-mode .discount-input,
+        body.dark-mode .form-control {
+            background: #ffffff !important;
+            color: #000000 !important;
+        }
+
+        /* ============================================================
+           PAGE GATE
+           ============================================================ */
+        .pd-gate { max-width: 620px; margin: 60px auto; text-align: center; background: var(--card-bg); border-radius: 20px; padding: 44px 32px; box-shadow: var(--shadow); border: 1px solid var(--border-color); }
+        .pd-gate .pd-gate-icon { width: 96px; height: 96px; border-radius: 50%; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center; font-size: 2.4rem; color: #fff; }
+        .pd-gate.timed-out .pd-gate-icon { display: none; }
+        .pd-gate h2 { margin: 0 0 8px; font-size: 1.3rem; font-weight: 800; color: var(--text-color); }
+        .pd-gate p { margin: 0 0 20px; color: var(--text-muted); font-size: .9rem; line-height: 1.6; }
+        .pd-gate .pd-gate-reason { padding: 12px 16px; border-radius: 10px; background: rgba(220,38,38,.06); border-left: 4px solid #dc2626; text-align: left; font-size: .82rem; color: var(--text-color); margin-bottom: 20px; }
+
+        /* ============================================================
+           RESPONSIVE
+           ============================================================ */
+        @media (max-width: 768px) {
+            .page-wrapper { padding: 0 10px; }
+            .container { padding: 0; }
+            .section { padding: 16px; }
+            .page-header-flex { flex-direction: column; align-items: flex-start; }
+            .page-header-flex h1 { font-size: 1.15rem; }
+            .discount-rule { flex-direction: column; align-items: stretch; gap: 8px; }
+            .discount-rule-text { display: block; }
+            .discount-input { width: 100%; flex: 1 1 100%; }
+            .rules-actions { justify-content: stretch; }
+            .rules-actions button { flex: 1; }
+            .customer-type-tab { min-width: 100%; }
+            .network-tab { flex: 1 1 auto; min-width: 70px; padding: 8px 12px; font-size: 0.78rem; }
+            .remove-rule-btn { align-self: flex-end; }
+        }
+
+        @media (max-width: 480px) {
+            .page-header-flex h1 { font-size: 1rem; }
+            .section { padding: 12px; }
+            .section-title { font-size: 1.05rem; }
+            .discount-rule-header { font-size: 0.85rem; }
+            .toast { font-size: 0.8rem; padding: 10px 18px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container" id="app-container">
+        <main class="main-content">
+            
+            <div id="pd-init-loading" class="pd-gate">
+                <div class="pd-gate-icon" style="background: linear-gradient(135deg, #dc2626, #7f1d1d);">
+                    <i class="fas fa-spinner fa-spin"></i>
+                </div>
+                <h2>Loading...</h2>
+                <p>Checking permissions and page status</p>
+            </div>
+
+            <div id="pd-gate" class="pd-gate" style="display: none;">
+                <div class="pd-gate-icon" id="pd-gate-icon"></div>
+                <h2 id="pd-gate-title"></h2>
+                <p id="pd-gate-message"></p>
+                <div class="pd-gate-reason" id="pd-gate-reason" style="display: none;"></div>
+                <a href="dashboard-menu.html" target="_top" class="btn btn-primary" style="display: inline-flex; color:#fff;">
+                    <i class="fas fa-arrow-left"></i> Back to Dashboard
+                </a>
+            </div>
+
+            <div class="page-wrapper" id="pd-content" style="display: none;">
+                <div class="container">
+
+                    <!-- Header -->
+                    <div class="page-header-flex">
+                        <div>
+                            <h1>
+                                <i class="fas fa-percent"></i>
+                                Pricing &amp; Discounts
+                                <span class="badge-admin" id="role-badge">
+                                    <i class="fas fa-user-shield"></i> Admin
+                                </span>
+                            </h1>
+                            <p>
+                                <i class="fas fa-info-circle"></i>
+                                Manage discount rules per network and customer type. Prices are managed on the Product Management page.
+                            </p>
+                        </div>
+                        <div class="badge-live">
+                            <span class="dot"></span> Real-time
+                        </div>
+                    </div>
+
+                    <!-- Cache status -->
+                    <div class="cache-status" id="cache-status">Initializing...</div>
+
+                    <!-- Read-only banner (for CEO) -->
+                    <div class="readonly-banner" id="readonly-banner">
+                        <i class="fas fa-eye"></i>
+                        <div>
+                            <strong>Read-only view.</strong>
+                            You can view discount rules but cannot modify them. Contact an Admin, Project Manager, or Manager to edit.
+                        </div>
+                    </div>
+
+                    <!-- Discount Rules Section -->
+                    <div class="section">
+                        <h2 class="section-title">
+                            <i class="fas fa-percent"></i> Discount Rules by Customer Type
+                        </h2>
+
+                        <div class="discount-container">
+
+                            <!-- Network Tabs -->
+                            <div class="network-tabs" id="network-tabs">
+                                <button class="network-tab active" data-network="mtn">MTN</button>
+                                <button class="network-tab" data-network="airtel">Airtel</button>
+                                <button class="network-tab" data-network="glo">Glo</button>
+                                <button class="network-tab" data-network="9mobile">9Mobile</button>
+                            </div>
+
+                            <!-- Customer Type Tabs -->
+                            <div class="customer-type-tabs" id="customer-type-tabs">
+                                <!-- Populated dynamically -->
+                            </div>
+
+                            <button class="add-rule-btn" id="add-rule-btn">
+                                <i class="fas fa-plus"></i> Add Discount Rule
+                            </button>
+
+                            <div class="discount-rules-container" id="discount-rules-container">
+                                <div class="empty-rules">
+                                    <i class="fas fa-percent"></i>
+                                    <p>Select a network and customer type to view discount rules</p>
+                                </div>
+                            </div>
+
+                            <div class="rules-actions">
+                                <button class="save-btn" id="save-rules-btn">
+                                    <i class="fas fa-save"></i> Save Rules
+                                </button>
+                                <button class="cancel-btn" id="cancel-rules-btn">
+                                    <i class="fas fa-times"></i> Cancel Changes
+                                </button>
+                            </div>
+
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Admin Verification Modal -->
+    <div class="modal" id="confirmation-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2><i class="fas fa-shield-alt"></i> Admin Verification</h2>
+                <button class="close-modal" id="close-confirmation-modal" aria-label="Close">X</button>
+            </div>
+            <div class="modal-body">
+                <p id="confirmation-message" style="margin-bottom:14px;">Please enter your password to confirm this action:</p>
+                <div class="form-group">
+                    <label for="admin-password">Admin Password *</label>
+                    <input type="password" id="admin-password" class="form-control" required>
+                </div>
+                <div id="admin-verification-error" style="color: var(--danger); margin-top: 10px; display: none;"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="cancel-btn" id="cancel-confirmation-btn">
+                    <i class="fas fa-times"></i> Cancel
+                </button>
+                <button class="save-btn" id="confirm-action-btn">
+                    <i class="fas fa-check"></i> Confirm
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+
+    <!-- App libraries -->
+    <script src="js/common.js"></script>
+    <script src="js/db.js"></script>
+    <script src="js/header-sidebar.js"></script>
+    <script src="js/subscription-guard.js"></script>
+
+    <script>
+    (function () {
+        'use strict';
+
+        // ============================================================
+        // STATE
+        // ============================================================
+        let currentUser      = null;
+        let currentStaff     = null;
+        let effectiveRole    = null;
+        let currentSection   = 'general';
+        let currentSectionRoleKey = 'generalrole';
+        let isReadOnly       = false;
+
+        let menuConfig       = null;
+        let pageStatuses     = null;
+        let permissions      = null;
+
+        let customerTypes    = [];
+        let currentNetwork   = 'mtn';
+        let currentCustomerType = 'customer';
+
+        let discountRules         = {};
+        let originalDiscountRules = {};
+
+        let unsubscribeDiscounts       = null;
+        let unsubscribeCustomerTypes   = null;
+        let hasLoadedDiscountRules     = false;
+        let discountRulesLoadingTimer  = null;
+        let initLoadingTimer           = null;
+
+        let pendingAction        = null;
+
+        // DOM
+        const toast                 = document.getElementById('toast');
+        const cacheStatusEl         = document.getElementById('cache-status');
+        const readonlyBanner        = document.getElementById('readonly-banner');
+        const roleBadge             = document.getElementById('role-badge');
+        const networkTabs           = document.getElementById('network-tabs');
+        const customerTypeTabs      = document.getElementById('customer-type-tabs');
+        const discountRulesContainer = document.getElementById('discount-rules-container');
+        const addRuleBtn            = document.getElementById('add-rule-btn');
+        const saveRulesBtn          = document.getElementById('save-rules-btn');
+        const cancelRulesBtn        = document.getElementById('cancel-rules-btn');
+
+        const initLoading = document.getElementById('pd-init-loading');
+        const gateEl      = document.getElementById('pd-gate');
+        const gateIcon    = document.getElementById('pd-gate-icon');
+        const gateTitle   = document.getElementById('pd-gate-title');
+        const gateMessage = document.getElementById('pd-gate-message');
+        const gateReason  = document.getElementById('pd-gate-reason');
+        const contentEl   = document.getElementById('pd-content');
+
+        // Modal
+        const confirmationModal     = document.getElementById('confirmation-modal');
+        const closeConfirmationBtn  = document.getElementById('close-confirmation-modal');
+        const cancelConfirmationBtn = document.getElementById('cancel-confirmation-btn');
+        const confirmActionBtn      = document.getElementById('confirm-action-btn');
+        const adminPassword         = document.getElementById('admin-password');
+        const confirmationMessage   = document.getElementById('confirmation-message');
+        const adminVerificationError = document.getElementById('admin-verification-error');
+
+        // ============================================================
+        // HELPERS
+        // ============================================================
+        function showToast(message, type) {
+            type = type || 'success';
+            if (typeof window.showToast === 'function') return window.showToast(message, type);
+            toast.textContent = message;
+            toast.className = 'toast ' + type + ' show';
+            clearTimeout(toast._hide);
+            toast._hide = setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        function escapeHtml(str) {
+            if (str === null || str === undefined) return '';
+            return String(str).replace(/[&<>"]/g, function (m) {
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
+                if (m === '"') return '&quot;';
+                return m;
+            });
+        }
+
+        function updateCacheStatus(cls, text) {
+            if (!cacheStatusEl) return;
+            cacheStatusEl.textContent = text;
+            cacheStatusEl.className = 'cache-status ' + (cls || '');
+        }
+
+        function clearLegacyCache() {
+            try {
+                Object.keys(localStorage).forEach(key => {
+                    if (key.indexOf('pricing_discounts_cache_') === 0) localStorage.removeItem(key);
+                });
+            } catch (error) {
+                console.warn('[PricingDiscount] Could not clear legacy page cache:', error.message);
+            }
+        }
+
+        function waitForReady(timeoutMs) {
+            timeoutMs = timeoutMs || 15000;
+            return new Promise(resolve => {
+                const start = Date.now();
+                const t = setInterval(() => {
+                    if (window.firebaseAuth && window.firebaseDb && window.DB) {
+                        clearInterval(t); resolve(true); return;
+                    }
+                    if (Date.now() - start > timeoutMs) { clearInterval(t); resolve(false); }
+                }, 100);
+            });
+        }
+
+        function verifyGetters() {
+            if (!window.DB) return 'window.DB is null.';
+            const required = [
+                'getUser', 'getUsers',
+                'getSetting',
+                'getMenuConfig',
+                'serverTimestamp'
+            ];
+            const missing = required.filter(k => typeof window.DB[k] !== 'function');
+            if (missing.length) return 'Missing DB getters: ' + missing.join(', ');
+            return null;
+        }
+
+        // ============================================================
+        // ROLE RESOLUTION
+        // ============================================================
+        function resolveEffectiveRole(userDocData, section) {
+            const raw = (userDocData && userDocData.role || '').toString().toLowerCase().trim();
+            if (raw && raw !== 'user') {
+                return { rawRole: raw, effectiveRole: raw };
+            }
+            const secKey = (section || 'general').toString()
+                .replace(/\s+/g, '').replace(/[^\w]/g, '').toLowerCase() + 'role';
+            const sectionRole = (userDocData && userDocData[secKey] || '').toString().toLowerCase().trim();
+            return { rawRole: raw || 'user', effectiveRole: sectionRole || 'user' };
+        }
+
+        // ============================================================
+        // MENU CONFIG
+        // ============================================================
+        function expandCombinedRoles(cfg) {
+            const result = {};
+            Object.keys(cfg || {}).forEach(key => {
+                const value = cfg[key];
+                if (typeof key === 'string' && key.indexOf(',') !== -1) {
+                    key.split(',').map(s => s.trim()).filter(Boolean).forEach(role => {
+                        result[role] = JSON.parse(JSON.stringify(value));
+                    });
+                } else result[key] = value;
+            });
+            return result;
+        }
+
+        async function loadMenuConfig() {
+            try {
+                const doc = await window.DB.getMenuConfig().get({ source: 'cache' });
+                if (doc.exists) {
+                    const cfg = (doc.data() || {}).config || {};
+                    menuConfig = expandCombinedRoles(cfg);
+                }
+            } catch (e) {
+                console.warn('[PricingDiscount] Cached menu_config unavailable:', e.message);
+            }
+        }
+
+        async function loadPageStatuses() {
+            try {
+                const doc = await window.DB.getSetting('pageStatuses').get({ source: 'cache' });
+                if (doc.exists) {
+                    pageStatuses = (doc.data() || {}).statuses || {};
+                }
+            } catch (e) {
+                console.warn('[PricingDiscount] Cached pageStatuses unavailable:', e.message);
+            }
+        }
+
+        async function loadCurrentUserData(user) {
+            try {
+                const doc = await window.DB.getUser(user.uid).get({ source: 'cache' });
+                if (doc.exists) return doc.data() || {};
+            } catch (error) {
+                console.warn('[PricingDiscount] Cached user profile unavailable:', error.message);
+            }
+            return null;
+        }
+
+        async function syncAccessFromServer(user) {
+            if (!navigator.onLine || !window.DB) return;
+            const previousRole = effectiveRole;
+            const previousMenu = JSON.stringify(menuConfig || {});
+            const previousStatuses = JSON.stringify(pageStatuses || {});
+            const results = await Promise.all([
+                window.DB.getUser(user.uid).get({ source: 'server' }).catch(error => ({ error: error })),
+                window.DB.getMenuConfig().get({ source: 'server' }).catch(error => ({ error: error })),
+                window.DB.getSetting('pageStatuses').get({ source: 'server' }).catch(error => ({ error: error }))
+            ]);
+            const [userResult, menuResult, statusResult] = results;
+            if (userResult && !userResult.error) {
+                if (!userResult.exists) {
+                    showGate('blocked', 'User Not Found', 'Your user record could not be found.', null);
+                    return;
+                }
+                currentStaff = userResult.data() || {};
+                effectiveRole = resolveEffectiveRole(currentStaff, currentSection).effectiveRole;
+            } else if (userResult && userResult.error) {
+                console.warn('[PricingDiscount] Background user profile sync failed:', userResult.error.message);
+            }
+            if (menuResult && !menuResult.error) {
+                menuConfig = menuResult.exists
+                    ? expandCombinedRoles((menuResult.data() || {}).config || {})
+                    : {};
+            } else if (menuResult && menuResult.error) {
+                console.warn('[PricingDiscount] Background menu config sync failed:', menuResult.error.message);
+            }
+            if (statusResult && !statusResult.error) {
+                pageStatuses = statusResult.exists ? (statusResult.data() || {}).statuses || {} : {};
+            } else if (statusResult && statusResult.error) {
+                console.warn('[PricingDiscount] Background page status sync failed:', statusResult.error.message);
+            }
+
+            const accessChanged = previousRole !== effectiveRole ||
+                previousMenu !== JSON.stringify(menuConfig || {}) ||
+                previousStatuses !== JSON.stringify(pageStatuses || {});
+            if (accessChanged && !enforceGate()) return;
+            if (accessChanged) {
+                applyRoleUI();
+                renderCustomerTypeTabs();
+                renderDiscountRules();
+            }
+        }
+
+        function resolvePermissions() {
+            if (!menuConfig || !effectiveRole) return null;
+            const bottoms = menuConfig[effectiveRole] || [];
+            for (let i = 0; i < bottoms.length; i++) {
+                const tabs = bottoms[i].tabs || [];
+                for (let j = 0; j < tabs.length; j++) {
+                    if (tabs[j].link === 'pricing-discounts.html' || tabs[j].link === 'pricing-discount.html') {
+                        return (tabs[j].permissions && tabs[j].permissions[effectiveRole]) || null;
+                    }
+                }
+            }
+            return null;
+        }
+
+        function getPageStatus(link) {
+            return (pageStatuses && pageStatuses[link]) || 'active';
+        }
+
+        // ============================================================
+        // PAGE GATE
+        // ============================================================
+        function showGate(kind, title, message, reason) {
+            clearTimeout(initLoadingTimer);
+            clearTimeout(discountRulesLoadingTimer);
+            if (unsubscribeDiscounts) { try { unsubscribeDiscounts(); } catch (error) {
+                console.warn('[PricingDiscount] Could not stop discount listener:', error.message);
+            } unsubscribeDiscounts = null; }
+            if (unsubscribeCustomerTypes) { try { unsubscribeCustomerTypes(); } catch (error) {
+                console.warn('[PricingDiscount] Could not stop customer type listener:', error.message);
+            } unsubscribeCustomerTypes = null; }
+            if (initLoading) initLoading.style.display = 'none';
+            if (contentEl) contentEl.style.display = 'none';
+            gateEl.style.display = 'block';
+            const configs = {
+                blocked:     { bg: 'linear-gradient(135deg, #ef4444, #dc2626)', icon: 'fa-ban' },
+                inactive:    { bg: 'linear-gradient(135deg, #6b7280, #4b5563)', icon: 'fa-eye-slash' },
+                maintenance: { bg: 'linear-gradient(135deg, #f59e0b, #d97706)', icon: 'fa-tools' }
+            };
+            const cfg = configs[kind] || configs.blocked;
+            gateIcon.style.background = cfg.bg;
+            gateIcon.innerHTML = '<i class="fas ' + cfg.icon + '"></i>';
+            gateTitle.textContent = title;
+            gateMessage.textContent = message;
+            if (reason) { gateReason.style.display = 'block'; gateReason.innerHTML = reason; }
+            else gateReason.style.display = 'none';
+        }
+
+        function enforceGate() {
+            const PAGE_LINK = 'pricing-discounts.html';
+            const status = getPageStatus(PAGE_LINK);
+            
+            if (status === 'blocked') { showGate('blocked', 'Page Blocked', 'This page has been blocked by an administrator.', 'Status: <strong>Blocked</strong>'); return false; }
+            if (status === 'inactive') { showGate('inactive', 'Page Inactive', 'This page is currently inactive.', 'Status: <strong>Inactive</strong>'); return false; }
+            if (status === 'maintenance') { showGate('maintenance', 'Under Maintenance', 'This page is temporarily unavailable.', 'Status: <strong>Maintenance</strong>'); return false; }
+
+            permissions = resolvePermissions();
+            if (!permissions) {
+                showGate('blocked', 'Not in Menu', 'This page is not part of your role\'s menu.', 'Role: <strong>' + escapeHtml(effectiveRole) + '</strong>');
+                return false;
+            }
+            if (!permissions.view) {
+                showGate('blocked', 'No View Permission', 'Your role does not have view permission for this page.', 'Role: <strong>' + escapeHtml(effectiveRole) + '</strong>');
+                return false;
+            }
+
+            isReadOnly = !(permissions.add || permissions.update);
+            readonlyBanner.classList.toggle('active', isReadOnly);
+
+            return true;
+        }
+
+        function applyRoleUI() {
+            if (!effectiveRole) return;
+            
+            if (isReadOnly) {
+                roleBadge.innerHTML = '<i class="fas fa-eye"></i> ' + escapeHtml(effectiveRole) + ' - Read-only';
+                roleBadge.classList.add('badge-readonly');
+            } else if (effectiveRole === 'admin') {
+                roleBadge.innerHTML = '<i class="fas fa-user-shield"></i> Admin';
+            } else if (effectiveRole === 'project manager') {
+                roleBadge.innerHTML = '<i class="fas fa-user-tie"></i> Project Manager';
+            } else if (effectiveRole === 'manager') {
+                roleBadge.innerHTML = '<i class="fas fa-user-cog"></i> Manager';
+            } else if (effectiveRole === 'ceo') {
+                roleBadge.innerHTML = '<i class="fas fa-user-tie"></i> CEO';
+            } else {
+                roleBadge.innerHTML = '<i class="fas fa-user"></i> ' + escapeHtml(effectiveRole);
+            }
+            applyReadOnlyUI();
+        }
+
+        function applyReadOnlyUI() {
+            if (addRuleBtn) addRuleBtn.disabled = isReadOnly;
+            if (saveRulesBtn) saveRulesBtn.disabled = isReadOnly;
+            if (cancelRulesBtn) cancelRulesBtn.disabled = isReadOnly;
+            document.querySelectorAll('.discount-input').forEach(inp => inp.disabled = isReadOnly);
+            document.querySelectorAll('.remove-rule-btn').forEach(btn => btn.disabled = isReadOnly);
+            document.querySelectorAll('.network-tab').forEach(tab => tab.disabled = isReadOnly);
+            document.querySelectorAll('.customer-type-tab').forEach(tab => tab.disabled = isReadOnly);
+        }
+
+        // ============================================================
+        // RULES SHAPE NORMALIZATION
+        // ============================================================
+        function normalizeRulesShape(rules) {
+            const networks = ['mtn', 'airtel', 'glo', '9mobile'];
+            const out = {};
+            networks.forEach(n => {
+                out[n] = out[n] || {};
+                if (rules[n] && typeof rules[n] === 'object') {
+                    Object.keys(rules[n]).forEach(ct => {
+                        out[n][ct] = Array.isArray(rules[n][ct]) ? rules[n][ct] : [];
+                    });
+                }
+            });
+            return out;
+        }
+
+        function ensureRulesForCustomerType(network, ctId) {
+            if (!discountRules[network]) discountRules[network] = {};
+            if (!Array.isArray(discountRules[network][ctId])) {
+                discountRules[network][ctId] = [];
+            }
+        }
+
+        // ============================================================
+        // CUSTOMER TYPES
+        // ============================================================
+        function loadCustomerTypes() {
+            if (unsubscribeCustomerTypes) { try { unsubscribeCustomerTypes(); } catch (e) {} unsubscribeCustomerTypes = null; }
+
+            try {
+                unsubscribeCustomerTypes = window.DB.getSetting('customerTypes')
+                    .onSnapshot(
+                        { includeMetadataChanges: true },
+                        doc => {
+                            const fromCache = !!(doc.metadata && doc.metadata.fromCache);
+                            if (fromCache && !doc.exists && navigator.onLine) return;
+                            if (doc.exists) {
+                                const data = doc.data() || {};
+                                const loaded = (data.types || []).filter(t => t && t.id && t.name);
+                                if (loaded.length) customerTypes = loaded;
+                            }
+                            if (customerTypes.length === 0) {
+                                customerTypes = [
+                                    { id: 'customer', name: 'Customer' },
+                                    { id: 'regular', name: 'Regular' }
+                                ];
+                            }
+                            // Ensure currentCustomerType is valid
+                            if (!customerTypes.some(t => t.id === currentCustomerType)) {
+                                currentCustomerType = customerTypes[0].id;
+                            }
+                            renderCustomerTypeTabs();
+                            renderDiscountRules();
+                        },
+                        err => {
+                            console.warn('[PricingDiscount] customerTypes listener:', err.message);
+                        }
+                    );
+            } catch (e) {
+                console.warn('[PricingDiscount] subscribe customerTypes failed:', e);
+            }
+        }
+
+        function renderCustomerTypeTabs() {
+            if (!customerTypeTabs) return;
+            customerTypeTabs.innerHTML = '';
+
+            customerTypes.forEach(type => {
+                const tab = document.createElement('button');
+                tab.type = 'button';
+                tab.className = 'customer-type-tab' + (type.id === currentCustomerType ? ' active' : '');
+                tab.setAttribute('data-type', type.id);
+                tab.innerHTML = `<i class="fas fa-tag"></i> ${escapeHtml(type.name)}`;
+
+                tab.addEventListener('click', () => {
+                    if (isReadOnly) return;
+                    document.querySelectorAll('.customer-type-tab').forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+                    currentCustomerType = type.id;
+                    renderDiscountRules();
+                });
+
+                if (isReadOnly) tab.disabled = true;
+                customerTypeTabs.appendChild(tab);
+            });
+        }
+
+        // ============================================================
+        // DISCOUNT RULES - LOAD
+        // ============================================================
+        function loadDiscountRules() {
+            clearTimeout(discountRulesLoadingTimer);
+            if (!hasLoadedDiscountRules) {
+                updateCacheStatus('', 'Loading discount rules from Firestore...');
+                discountRulesLoadingTimer = setTimeout(() => {
+                    if (hasLoadedDiscountRules) return;
+                    updateCacheStatus(navigator.onLine ? '' : 'offline',
+                        'Waiting for Firestore cache or server data...');
+                }, 2000);
+            }
+            if (unsubscribeDiscounts) { try { unsubscribeDiscounts(); } catch (e) {} unsubscribeDiscounts = null; }
+
+            try {
+                unsubscribeDiscounts = window.DB.getSetting('discountRules')
+                    .onSnapshot(
+                        { includeMetadataChanges: true },
+                        doc => {
+                            const fromCache = !!(doc.metadata && doc.metadata.fromCache);
+                            if (fromCache && !doc.exists && navigator.onLine) return;
+                            if (!doc.exists) {
+                                discountRules = normalizeRulesShape({});
+                                originalDiscountRules = JSON.parse(JSON.stringify(discountRules));
+                            } else {
+                                const data = doc.data() || {};
+                                discountRules = normalizeRulesShape(data.rules || {});
+                                originalDiscountRules = JSON.parse(JSON.stringify(discountRules));
+                            }
+                            hasLoadedDiscountRules = true;
+                            clearTimeout(discountRulesLoadingTimer);
+                            renderDiscountRules();
+                            const live = !fromCache && navigator.onLine;
+                            updateCacheStatus(live ? 'online' : (fromCache && !navigator.onLine ? 'offline' : ''),
+                                live ? 'Live - synced' : (fromCache
+                                    ? (navigator.onLine ? 'Showing Firestore cache - syncing...' : 'Offline - showing Firestore cache')
+                                    : 'Synced'));
+                        },
+                        err => {
+                            clearTimeout(discountRulesLoadingTimer);
+                            console.warn('[PricingDiscount] discountRules listener:', err.message);
+                            if (!hasLoadedDiscountRules) {
+                                updateCacheStatus('offline', 'Unable to load discount rules from Firestore.');
+                            }
+                        }
+                    );
+            } catch (e) {
+                clearTimeout(discountRulesLoadingTimer);
+                console.warn('[PricingDiscount] subscribe discountRules failed:', e);
+                if (!hasLoadedDiscountRules) {
+                    updateCacheStatus('offline', 'Unable to load discount rules from Firestore.');
+                }
+            }
+        }
+
+        // ============================================================
+        // DISCOUNT RULES - RENDER
+        // ============================================================
+        function renderDiscountRules() {
+            if (!discountRulesContainer) return;
+            ensureRulesForCustomerType(currentNetwork, currentCustomerType);
+
+            const rules = discountRules[currentNetwork][currentCustomerType] || [];
+            const ctObj = customerTypes.find(t => t.id === currentCustomerType) || { name: currentCustomerType };
+            const ctLabel = escapeHtml(ctObj.name);
+
+            if (rules.length === 0) {
+                discountRulesContainer.innerHTML = `
+                    <div class="empty-rules">
+                        <i class="fas fa-percent"></i>
+                        <p>No discount rules for <strong>${currentNetwork.toUpperCase()}</strong> - <strong>${ctLabel}</strong></p>
+                        <p>Click "Add Discount Rule" to create one.</p>
+                    </div>`;
+                return;
+            }
+
+            let html = `
+                <div class="discount-rule-header">
+                    <i class="fas fa-users"></i>
+                    Discount Rules for ${ctLabel}
+                </div>`;
+
+                        rules.forEach((rule, index) => {
+                html += `
+                    <div class="discount-rule">
+                        <span class="discount-rule-text">If Weighted Qty (NGN 100 = 1 unit) >=</span>
+                        <input type="number" class="discount-input quantity-input"
+                               value="${rule.quantity || ''}" min="1" data-index="${index}"
+                               placeholder="1000" ${isReadOnly ? 'disabled' : ''} required>
+                        <span class="discount-rule-text">Discount = NGN</span>
+                        <input type="number" class="discount-input discount-value-input"
+                               value="${rule.discount || ''}" min="0" step="0.01" data-index="${index}"
+                               placeholder="0.5" ${isReadOnly ? 'disabled' : ''} required>
+                        <span class="discount-rule-text">per unit</span>
+                        <button class="remove-rule-btn" data-index="${index}" ${isReadOnly ? 'disabled' : ''}>
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>`;
+            });
+
+            discountRulesContainer.innerHTML = html;
+
+            // Bind remove buttons
+            discountRulesContainer.querySelectorAll('.remove-rule-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    if (isReadOnly) return;
+                    removeDiscountRule(parseInt(btn.dataset.index, 10));
+                });
+            });
+
+            // Bind input change to sync to discountRules
+            discountRulesContainer.querySelectorAll('.quantity-input').forEach(inp => {
+                inp.addEventListener('input', () => {
+                    const idx = parseInt(inp.dataset.index, 10);
+                    if (discountRules[currentNetwork][currentCustomerType][idx]) {
+                        discountRules[currentNetwork][currentCustomerType][idx].quantity = inp.value;
+                    }
+                });
+            });
+            discountRulesContainer.querySelectorAll('.discount-value-input').forEach(inp => {
+                inp.addEventListener('input', () => {
+                    const idx = parseInt(inp.dataset.index, 10);
+                    if (discountRules[currentNetwork][currentCustomerType][idx]) {
+                        discountRules[currentNetwork][currentCustomerType][idx].discount = inp.value;
+                    }
+                });
+            });
+        }
+
+        // ============================================================
+        // DISCOUNT RULES - ADD / REMOVE
+        // ============================================================
+        function addDiscountRule() {
+            if (isReadOnly) return;
+            ensureRulesForCustomerType(currentNetwork, currentCustomerType);
+            discountRules[currentNetwork][currentCustomerType].push({ quantity: '', discount: '' });
+            renderDiscountRules();
+        }
+
+        function removeDiscountRule(index) {
+            if (isReadOnly) return;
+            if (discountRules[currentNetwork] && Array.isArray(discountRules[currentNetwork][currentCustomerType])) {
+                discountRules[currentNetwork][currentCustomerType].splice(index, 1);
+                renderDiscountRules();
+            }
+        }
+
+        // ============================================================
+        // VALIDATE + SAVE
+        // ============================================================
+        function validateDiscountRules() {
+            ensureRulesForCustomerType(currentNetwork, currentCustomerType);
+            const rules = discountRules[currentNetwork][currentCustomerType] || [];
+
+            if (rules.length === 0) {
+                showToast('No discount rules to save for this customer type', 'warning');
+                return false;
+            }
+
+            let isValid = true;
+            document.querySelectorAll('.discount-input').forEach(inp => inp.classList.remove('error'));
+
+            rules.forEach((rule, index) => {
+                const qInp = document.querySelector(`.quantity-input[data-index="${index}"]`);
+                const dInp = document.querySelector(`.discount-value-input[data-index="${index}"]`);
+
+                if (!qInp || !qInp.value || isNaN(qInp.value) || parseFloat(qInp.value) < 1) {
+                    if (qInp) qInp.classList.add('error');
+                    isValid = false;
+                }
+                if (!dInp || !dInp.value || isNaN(dInp.value) || parseFloat(dInp.value) < 0) {
+                    if (dInp) dInp.classList.add('error');
+                    isValid = false;
+                }
+            });
+
+            if (!isValid) {
+                showToast('Please fill in all discount rule fields with valid values', 'error');
+            }
+            return isValid;
+        }
+
+        function performSaveDiscountRules() {
+            saveRulesBtn.disabled = true;
+            const originalHTML = saveRulesBtn.innerHTML;
+            saveRulesBtn.innerHTML = '<span class="loading-spinner"></span> Saving...';
+
+            const updates = {
+                rules: discountRules,
+                lastUpdated: window.DB.serverTimestamp(),
+                updatedBy: currentUser.email
+            };
+
+            try {
+                const write = window.DB.getSetting('discountRules').set(updates, { merge: true });
+                
+                // Use Firestore's native promise instead of manual offline hack
+                write.then(() => {
+                    originalDiscountRules = JSON.parse(JSON.stringify(discountRules));
+                    showToast('Discount rules saved successfully', 'success');
+                }).catch(err => {
+                    console.error('[PricingDiscount] save failed:', err);
+                    showToast('Error saving discount rules: ' + (err.message || err), 'error');
+                }).finally(() => {
+                    saveRulesBtn.innerHTML = originalHTML;
+                    saveRulesBtn.disabled = false;
+                });
+            } catch (e) {
+                console.error('[PricingDiscount] save threw:', e);
+                showToast('Save failed: ' + (e.message || e), 'error');
+                saveRulesBtn.innerHTML = originalHTML;
+                saveRulesBtn.disabled = false;
+            }
+        }
+
+        function cancelDiscountRulesChanges() {
+            if (isReadOnly) return;
+            discountRules = JSON.parse(JSON.stringify(originalDiscountRules));
+            renderDiscountRules();
+            showToast('Changes to discount rules cancelled', 'warning');
+        }
+
+        // ============================================================
+        // ADMIN VERIFICATION
+        // ============================================================
+        function openAdminModal(message) {
+            confirmationMessage.textContent = message;
+            adminPassword.value = '';
+            adminVerificationError.style.display = 'none';
+            confirmationModal.classList.add('open');
+            setTimeout(() => adminPassword.focus(), 80);
+        }
+
+        function closeAdminModal() {
+            confirmationModal.classList.remove('open');
+            adminPassword.value = '';
+            adminVerificationError.style.display = 'none';
+            pendingAction = null;
+        }
+
+        function confirmAction() {
+            const password = adminPassword.value.trim();
+            if (!password) {
+                adminVerificationError.textContent = 'Please enter your password';
+                adminVerificationError.style.display = 'block';
+                return;
+            }
+
+            confirmActionBtn.disabled = true;
+            const original = confirmActionBtn.innerHTML;
+            confirmActionBtn.innerHTML = '<span class="loading-spinner"></span> Verifying...';
+            adminVerificationError.style.display = 'none';
+
+            const credential = firebase.auth.EmailAuthProvider.credential(currentUser.email, password);
+            currentUser.reauthenticateWithCredential(credential)
+                .then(() => {
+                    confirmationModal.classList.remove('open');
+                    adminPassword.value = '';
+                    if (pendingAction === 'rules') {
+                        performSaveDiscountRules();
+                    }
+                })
+                .catch(err => {
+                    console.error('[PricingDiscount] auth error:', err);
+                    adminVerificationError.textContent = 'Incorrect password. Please try again.';
+                    adminVerificationError.style.display = 'block';
+                })
+                .finally(() => {
+                    confirmActionBtn.innerHTML = original;
+                    confirmActionBtn.disabled = false;
+                    pendingAction = null;
+                });
+        }
+
+        // ============================================================
+        // NETWORK TABS
+        // ============================================================
+        function bindNetworkTabs() {
+            networkTabs.addEventListener('click', e => {
+                const tab = e.target.closest('.network-tab');
+                if (!tab || tab.disabled) return;
+                document.querySelectorAll('.network-tab').forEach(t => t.classList.remove('active'));
+                tab.classList.add('active');
+                currentNetwork = tab.dataset.network;
+                renderDiscountRules();
+            });
+        }
+
+        // ============================================================
+        // INIT
+        // ============================================================
+        async function initApp() {
+            clearLegacyCache();
+            initLoadingTimer = setTimeout(() => {
+                if (initLoading.style.display === 'none') return;
+                initLoading.classList.add('timed-out');
+                initLoading.querySelector('h2').textContent = 'Still loading...';
+                initLoading.querySelector('p').textContent = 'Waiting for Firestore access data.';
+            }, 2000);
+
+            const ready = await waitForReady(15000);
+            if (!ready) {
+                showGate('blocked', 'Firebase Not Ready', 'The application could not initialize in time.', null);
+                return;
+            }
+
+            const getterError = verifyGetters();
+            if (getterError) {
+                showGate('blocked', 'DB Not Ready', getterError, null);
+                return;
+            }
+
+            window.firebaseAuth.onAuthStateChanged(async user => {
+                if (!user) { window.location.href = 'login.html'; return; }
+                currentUser = user;
+
+                try {
+                    const authData = JSON.parse(localStorage.getItem('authData') || '{}');
+                    currentSection = authData.section || 'general';
+                } catch (e) { currentSection = 'general'; }
+                currentSectionRoleKey = currentSection.toString()
+                    .replace(/\s+/g, '').replace(/[^\w]/g, '').toLowerCase() + 'role';
+
+                await Promise.all([loadMenuConfig(), loadPageStatuses()]);
+                currentStaff = await loadCurrentUserData(user);
+
+                if ((!currentStaff || menuConfig === null || pageStatuses === null) && navigator.onLine) {
+                    const results = await Promise.all([
+                        !currentStaff
+                            ? window.DB.getUser(user.uid).get({ source: 'server' }).catch(error => ({ error: error }))
+                            : Promise.resolve(null),
+                        menuConfig === null
+                            ? window.DB.getMenuConfig().get({ source: 'server' }).catch(error => ({ error: error }))
+                            : Promise.resolve(null),
+                        pageStatuses === null
+                            ? window.DB.getSetting('pageStatuses').get({ source: 'server' }).catch(error => ({ error: error }))
+                            : Promise.resolve(null)
+                    ]);
+                    const [userResult, menuResult, statusResult] = results;
+                    if (userResult && !userResult.error && userResult.exists) {
+                        currentStaff = userResult.data() || {};
+                    } else if (userResult && userResult.error) {
+                        console.warn('[PricingDiscount] User profile load failed:', userResult.error.message);
+                    }
+                    if (menuResult && !menuResult.error) {
+                        menuConfig = menuResult.exists
+                            ? expandCombinedRoles((menuResult.data() || {}).config || {})
+                            : {};
+                    } else if (menuResult && menuResult.error) {
+                        console.warn('[PricingDiscount] Menu config load failed:', menuResult.error.message);
+                    }
+                    if (statusResult && !statusResult.error) {
+                        pageStatuses = statusResult.exists ? (statusResult.data() || {}).statuses || {} : {};
+                    } else if (statusResult && statusResult.error) {
+                        console.warn('[PricingDiscount] Page status load failed:', statusResult.error.message);
+                    }
+                }
+
+                if (!currentStaff) {
+                    showGate('blocked', navigator.onLine ? 'Load Error' : 'Offline Access Unavailable',
+                        navigator.onLine ? 'Could not load your user profile.' : 'The Firestore cache does not contain your user profile. Reconnect and try again.', null);
+                    return;
+                }
+                if (menuConfig === null || pageStatuses === null) {
+                    showGate('blocked', 'Access Settings Unavailable',
+                        'Access settings could not be loaded. Check your connection and try again.', null);
+                    return;
+                }
+                const roleInfo = resolveEffectiveRole(currentStaff, currentSection);
+                effectiveRole = roleInfo.effectiveRole;
+
+                if (!enforceGate()) return;
+
+                initLoading.style.display = 'none';
+                initLoading.classList.remove('timed-out');
+                clearTimeout(initLoadingTimer);
+                gateEl.style.display = 'none';
+                contentEl.style.display = 'block';
+
+                applyRoleUI();
+
+                loadCustomerTypes();
+                loadDiscountRules();
+                bindNetworkTabs();
+                if (navigator.onLine) syncAccessFromServer(user);
+            });
+        }
+
+        // ============================================================
+        // EVENTS
+        // ============================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            addRuleBtn.addEventListener('click', addDiscountRule);
+            saveRulesBtn.addEventListener('click', () => {
+                if (isReadOnly) { showToast('Read-only view - cannot modify', 'warning'); return; }
+                if (validateDiscountRules()) {
+                    pendingAction = 'rules';
+                    openAdminModal('Please enter your password to save discount rules:');
+                }
+            });
+            cancelRulesBtn.addEventListener('click', cancelDiscountRulesChanges);
+
+            closeConfirmationBtn.addEventListener('click', closeAdminModal);
+            cancelConfirmationBtn.addEventListener('click', closeAdminModal);
+            confirmActionBtn.addEventListener('click', confirmAction);
+            adminPassword.addEventListener('keyup', e => {
+                if (e.key === 'Enter') confirmAction();
+            });
+            confirmationModal.addEventListener('click', e => {
+                if (e.target === confirmationModal) closeAdminModal();
+            });
+
+            document.addEventListener('keydown', e => {
+                if (e.key === 'Escape' && confirmationModal.classList.contains('open')) closeAdminModal();
+            });
+
+            window.addEventListener('online', () => {
+                updateCacheStatus('online', 'Back online - syncing...');
+                if (currentUser) syncAccessFromServer(currentUser);
+            });
+            window.addEventListener('offline', () => updateCacheStatus('offline',
+                hasLoadedDiscountRules ? 'Offline - showing Firestore cache' : 'Offline - waiting for Firestore cache'));
+
+            window.addEventListener('beforeunload', () => {
+                if (unsubscribeDiscounts) { try { unsubscribeDiscounts(); } catch (e) {} }
+                if (unsubscribeCustomerTypes) { try { unsubscribeCustomerTypes(); } catch (e) {} }
+            });
+
+            initApp();
+        });
+    })();
+    </script>
+</body>
+</html>

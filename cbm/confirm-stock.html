@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+    <title>Confirm Stock - Chindo Communication Ventures</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .main-content { padding: 0 !important; margin: 0 !important; display: flex; flex-direction: column; min-height: 100vh; background-color: var(--bg-color); color: var(--text-color); }
+        .page-wrapper { margin: 20px auto; max-width: 1000px; padding: 0 20px; box-sizing: border-box; width: 100%; flex: 1; display: flex; flex-direction: column; }
+        .container { width: 100%; flex: 1; display: flex; flex-direction: column; }
+
+        .page-title { margin: 20px 0; color: var(--text-color); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+        .page-title h1 { display: flex; align-items: center; gap: 10px; font-size: 1.5rem; color: var(--primary); font-weight: 700; margin: 0; }
+        .page-title h1 i { background: rgba(220, 38, 38, 0.12); padding: 12px; border-radius: 50%; font-size: 1.4rem; }
+
+        .action-bar { background: var(--card-bg); border-radius: var(--radius-md); padding: 16px 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; box-shadow: var(--shadow); border: 1px solid var(--border-color); flex-wrap: wrap; flex-shrink: 0; }
+        .action-bar .info { font-weight: 600; font-size: 0.95rem; }
+        .action-bar .info span { color: var(--primary); font-size: 1.2rem; font-weight: 800; }
+
+        .btn { padding: 10px 20px; border-radius: 8px; border: none; font-weight: 700; cursor: pointer; font-family: inherit; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s; }
+        .btn-primary { background: var(--primary); color: #fff; text-decoration: none; }
+        .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+        .btn-success { background: var(--success); color: #fff; }
+        .btn-success:hover:not(:disabled) { background: #16a34a; }
+        .btn-secondary { background: var(--bg-color); color: var(--text-color); border: 1px solid var(--border-color); }
+        .btn-secondary:hover:not(:disabled) { background: var(--border-color); }
+        .btn-sm { padding: 8px 16px; font-size: 0.85rem; border-radius: 6px; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .btn .btn-spinner { display: none; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.4); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; }
+        .btn.loading .btn-spinner { display: inline-block; }
+        .btn.loading .btn-icon { display: none; }
+        .btn.loading .btn-label { display: none; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        #requests-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            /* Enable scrolling for the cards to keep buttons visible */
+            max-height: calc(100vh - 280px);
+            overflow-y: auto;
+            padding-right: 5px; /* room for scrollbar */
+        }
+
+        .request-card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 14px 16px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; transition: opacity 0.3s ease, transform 0.3s ease; flex-shrink: 0; }
+        .request-card:hover { border-color: var(--primary); box-shadow: var(--shadow-sm); }
+        .request-card.removing { opacity: 0; transform: translateX(-30px); }
+
+        .req-image { width: 48px; height: 48px; border-radius: var(--radius-sm); background: var(--bg-color); display: flex; align-items: center; justify-content: center; overflow: hidden; border: 1px solid var(--border-color); flex-shrink: 0; }
+        .req-image img { width: 100%; height: 100%; object-fit: contain; }
+
+        .request-info { flex: 1; min-width: 200px; }
+        .request-title { font-weight: 700; font-size: 0.98rem; color: var(--text-color); margin-bottom: 4px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .request-meta { font-size: 0.78rem; color: var(--text-muted); display: flex; gap: 15px; flex-wrap: wrap; }
+        .request-meta .meta-item { display: inline-flex; align-items: center; gap: 5px; }
+        .request-meta .meta-item i { font-size: 0.72rem; opacity: 0.7; }
+
+        .network-badge { font-size: 0.62rem; font-weight: 700; padding: 2px 8px; border-radius: 30px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .mtn-badge { background: rgba(255, 204, 0, 0.18); color: #b45309; }
+        .airtel-badge { background: rgba(226, 24, 54, 0.12); color: #b91c1c; }
+        .glo-badge { background: rgba(0, 168, 89, 0.14); color: #15803d; }
+        .mobile9-badge { background: rgba(59, 1, 92, 0.14); color: #3b015c; }
+        .default-badge { background: rgba(107, 114, 128, 0.12); color: #334155; }
+
+        .request-qty { text-align: center; padding: 0 18px; border-left: 1px solid var(--border-color); border-right: 1px solid var(--border-color); flex-shrink: 0; }
+        .request-qty .val { font-size: 1.3rem; font-weight: 800; color: var(--warning); line-height: 1; }
+        .request-qty .lbl { font-size: 0.62rem; text-transform: uppercase; color: var(--text-muted); font-weight: 700; margin-top: 4px; }
+
+        .request-actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+        .empty-state { text-align: center; padding: 60px 20px; background: var(--card-bg); border-radius: var(--radius-lg); border: 1px dashed var(--border-color); }
+        .empty-state i { font-size: 3rem; color: var(--success); margin-bottom: 12px; }
+        .empty-state h3 { color: var(--text-color); margin-bottom: 6px; }
+        .empty-state p { color: var(--text-muted); font-size: 0.9rem; }
+
+        .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: 60px; color: #fff; font-weight: 500; z-index: 2000; opacity: 0; transition: opacity 0.3s; }
+        .toast.show { opacity: 1; }
+        .toast.success { background: var(--success); }
+        .toast.error { background: var(--danger); }
+        .toast.warning { background: var(--warning); color: #201414; }
+
+        .confirm-modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); z-index: 3000; align-items: center; justify-content: center; padding: 16px; }
+        .confirm-modal-overlay.active { display: flex; }
+        .confirm-modal-box { background: var(--card-bg); border-radius: var(--radius-lg); max-width: 460px; width: 100%; box-shadow: var(--shadow-lg); border: 1px solid var(--border-color); overflow: hidden; animation: modalPop 0.2s ease-out; }
+        @keyframes modalPop { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .confirm-modal-header { padding: 16px 20px; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
+        .confirm-modal-header .close-x { cursor: pointer; font-size: 1.2rem; opacity: 0.8; }
+        .confirm-modal-header .close-x:hover { opacity: 1; }
+        .confirm-modal-body { padding: 22px; color: var(--text-color); font-size: 0.9rem; line-height: 1.6; }
+        .confirm-modal-detail { background: var(--bg-color); border-radius: var(--radius-sm); padding: 14px; margin: 14px 0; border: 1px solid var(--border-color); display: flex; align-items: center; gap: 14px; }
+        .confirm-modal-detail .detail-image { width: 56px; height: 56px; border-radius: var(--radius-sm); background: var(--card-bg); border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; }
+        .confirm-modal-detail .detail-image img { width: 100%; height: 100%; object-fit: contain; }
+        .confirm-modal-detail .detail-info { flex: 1; }
+        .confirm-modal-detail .detail-info .d-title { font-weight: 700; font-size: 1rem; margin-bottom: 3px; }
+        .confirm-modal-detail .detail-info .d-qty { font-size: 0.85rem; color: var(--text-muted); }
+        .confirm-modal-detail .detail-info .d-qty strong { color: var(--warning); font-size: 1rem; }
+        .confirm-modal-footer { padding: 16px 20px; display: flex; gap: 10px; justify-content: flex-end; border-top: 1px solid var(--border-color); flex-wrap: wrap; }
+
+        .cs-gate { max-width: 620px; margin: 60px auto; text-align: center; background: var(--card-bg); border-radius: 20px; padding: 44px 32px; box-shadow: var(--shadow); border: 1px solid var(--border-color); color: var(--text-color); }
+        .cs-gate .cs-gate-icon { width: 96px; height: 96px; border-radius: 50%; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center; font-size: 2.4rem; color: #fff; }
+        .cs-gate h2 { margin: 0 0 8px; font-size: 1.3rem; font-weight: 800; color: var(--text-color); }
+        .cs-gate p { margin: 0 0 20px; color: var(--text-muted); font-size: .9rem; }
+        .cs-gate .cs-gate-reason { padding: 12px 16px; border-radius: 10px; background: rgba(220,38,38,.06); border-left: 4px solid #dc2626; text-align: left; font-size: .82rem; color: var(--text-color); margin-bottom: 20px; }
+
+        .cs-readonly-banner { background: linear-gradient(135deg, rgba(243,156,18,.12), rgba(217,119,6,.12)); border: 1px solid rgba(243,156,18,.3); border-left: 4px solid var(--warning); color: var(--text-color); padding: 14px 18px; border-radius: 12px; margin-bottom: 20px; display: none; align-items: center; gap: 12px; font-size: .88rem; }
+        .cs-readonly-banner.active { display: flex; }
+        .cs-readonly-banner i { color: var(--warning); font-size: 1.3rem; flex-shrink: 0; }
+
+        .cs-scope-banner { background: linear-gradient(135deg, rgba(14,165,233,.1), rgba(2,132,199,.1)); border: 1px solid rgba(14,165,233,.3); border-left: 4px solid var(--info); color: var(--text-color); padding: 14px 18px; border-radius: 12px; margin-bottom: 20px; display: flex; align-items: center; gap: 12px; font-size: .88rem; }
+        .cs-scope-banner i { color: var(--info); font-size: 1.3rem; flex-shrink: 0; }
+        .cs-cache-status { color: var(--text-muted); font-size: .75rem; margin: 0 0 10px; }
+        .cs-cache-status.online { color: var(--success); }
+        .cs-cache-status.offline { color: var(--danger); }
+
+        .confirmed-by-chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 20px; font-size: 0.68rem; font-weight: 700; background: rgba(46,204,113,.12); color: var(--success); }
+        .confirmed-by-chip i { font-size: 0.62rem; }
+
+        @media (max-width: 600px) {
+            .page-wrapper { padding: 0 10px; }
+            .container { padding: 0; }
+            #requests-list { max-height: calc(100vh - 320px); }
+            
+            /* Make cards fit and stack nicely on mobile */
+            .request-card { 
+                display: grid; 
+                grid-template-columns: 48px 1fr auto; 
+                gap: 10px; 
+                padding: 12px; 
+            }
+            .req-image { width: 48px; height: 48px; grid-row: span 2; }
+            .request-info { min-width: 0; }
+            .request-qty { 
+                border: none; 
+                padding: 0; 
+                text-align: right; 
+                background: rgba(243,156,18,0.1); 
+                padding: 4px 8px; 
+                border-radius: 6px; 
+                align-self: start; 
+            }
+            .request-qty .val { font-size: 1.1rem; }
+            .request-qty .lbl { font-size: 0.55rem; }
+            .request-actions { 
+                grid-column: 1 / -1; 
+                width: 100%; 
+                margin-top: 4px; 
+            }
+            .request-actions .btn { width: 100%; padding: 10px; font-size: 0.9rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container" id="app-container">
+        <main class="main-content">
+
+            <div id="cs-init-loading" class="cs-gate">
+                <div class="cs-gate-icon" style="background: linear-gradient(135deg, #dc2626, #7f1d1d);"><i class="fas fa-spinner fa-spin"></i></div>
+                <h2>Loading...</h2>
+                <p>Checking permissions and page status</p>
+            </div>
+
+            <div id="cs-gate" class="cs-gate" style="display: none;">
+                <div class="cs-gate-icon" id="cs-gate-icon"></div>
+                <h2 id="cs-gate-title"></h2>
+                <p id="cs-gate-message"></p>
+                <div class="cs-gate-reason" id="cs-gate-reason" style="display: none;"></div>
+                <a href="dashboard-menu.html" class="btn btn-primary" style="display: inline-flex; color:#fff;">
+                    <i class="fas fa-arrow-left"></i> Back to Dashboard
+                </a>
+            </div>
+
+            <div class="page-wrapper" id="cs-content" style="display: none;">
+                <div class="container">
+                    <div class="page-title">
+                        <h1><i class="fas fa-clipboard-check"></i> Confirm Stock</h1>
+                    </div>
+
+                    <div class="cs-readonly-banner" id="cs-readonly-banner">
+                        <i class="fas fa-eye"></i>
+                        <div><strong>Read-only mode.</strong> You can view pending stock but cannot confirm them.</div>
+                    </div>
+
+                    <div class="cs-scope-banner" id="cs-scope-banner">
+                        <i class="fas fa-user-lock"></i>
+                        <div><strong>Section manager access.</strong> These are stock submissions waiting to be added to inventory. Tap <strong>Confirm</strong> to apply each stock update and record your name as the confirmer.</div>
+                    </div>
+
+                    <div class="cs-cache-status" id="cs-cache-status">Loading saved data...</div>
+
+                    <div class="action-bar">
+                        <div class="info">You have <span id="pending-count">0</span> pending stock update(s)</div>
+                        <button class="btn btn-success" id="confirm-all-btn" disabled>
+                            <span class="btn-spinner"></span>
+                            <i class="fas fa-check-double btn-icon"></i>
+                            <span class="btn-label">Confirm All</span>
+                        </button>
+                    </div>
+
+                    <div id="requests-list"></div>
+                </div>
+            </div>
+
+            <div id="toast" class="toast"></div>
+        </main>
+    </div>
+
+    <div id="confirm-modal" class="confirm-modal-overlay">
+        <div class="confirm-modal-box">
+            <div class="confirm-modal-header">
+                <span><i class="fas fa-exclamation-triangle"></i> Confirm Stock</span>
+                <i class="fas fa-times close-x" id="confirm-modal-close"></i>
+            </div>
+            <div class="confirm-modal-body" id="confirm-modal-body"></div>
+            <div class="confirm-modal-footer">
+                <button class="btn btn-secondary" id="confirm-modal-cancel">Cancel</button>
+                <button class="btn btn-success" id="confirm-modal-ok">
+                    <span class="btn-spinner"></span>
+                    <i class="fas fa-check btn-icon"></i>
+                    <span class="btn-label">Confirm</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+
+    <script src="js/common.js"></script>
+    <script src="js/db.js"></script>
+    <script src="js/header-sidebar.js"></script>
+    <script src="js/subscription-guard.js"></script>
+
+    <script>
+    (function () {
+        'use strict';
+
+        const PAGE_LINK = 'confirm-stock.html';
+        const PROJECT_MANAGER_ROLE = 'project manager';
+        const REQUIRED_RAW_ROLE     = 'user';
+        const REQUIRED_SECTION_ROLE = 'manager';
+        const CONFIRM_TRANSACTION_CHUNK_SIZE = 200;
+
+        let currentUser = null;
+        let currentAdminDoc = null;
+        let rawRole = null;
+        let effectiveRole = null;
+        let currentSection = 'general';
+        let currentSectionRoleKey = 'generalrole';
+        let menuConfig = null;
+        let pageStatuses = null;
+        let permissions = null;
+        let isViewOnly = false;
+
+        let pendingRequests = [];
+        let productMap = {};
+        let userMap = {};
+        let unsubscribeRequests = null;
+        let unsubscribeProducts = null;
+        let unsubscribeUsers = null;
+        let isProcessing = false;
+        let pendingConfirmRequests = null;
+        let requestDataReady = false;
+        let dataListenersStarted = false;
+        let hasServerData = false;
+        let hasCachedData = false;
+
+        const requestInFlight = new Set();
+        const locallyConfirmed = new Set();
+
+        // DOM
+        const listEl = document.getElementById('requests-list');
+        const pendingCountEl = document.getElementById('pending-count');
+        const confirmAllBtn = document.getElementById('confirm-all-btn');
+        const toast = document.getElementById('toast');
+
+        const initLoading = document.getElementById('cs-init-loading');
+        const gateEl      = document.getElementById('cs-gate');
+        const cacheStatusEl = document.getElementById('cs-cache-status');
+        const gateIcon    = document.getElementById('cs-gate-icon');
+        const gateTitle   = document.getElementById('cs-gate-title');
+        const gateMessage = document.getElementById('cs-gate-message');
+        const gateReason  = document.getElementById('cs-gate-reason');
+        const contentEl   = document.getElementById('cs-content');
+        const readonlyBanner = document.getElementById('cs-readonly-banner');
+
+        const confirmModal = document.getElementById('confirm-modal');
+        const confirmModalBody = document.getElementById('confirm-modal-body');
+        const confirmModalOk = document.getElementById('confirm-modal-ok');
+        const confirmModalCancel = document.getElementById('confirm-modal-cancel');
+        const confirmModalClose = document.getElementById('confirm-modal-close');
+
+        const networkImages = {
+            mtn: "https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEhL5cW0gtxBm6tr7tN055e7p3I-wRY9lNP0RqftFYtXLUVaN5aB9DUrCC16gsX12WvkmwQ0v8jo9t6F6aXqEo3T2tBCAtbskp4Ij3yfFwbilkNvZV-iQ6Owv1X4AdqTeiVEyj3oO5IEI7jaAMP-bVhORhi3nBXtXTqkR8NctIB6OFUea6O0jmPV31-5tp0/s225/download.png",
+            airtel: "https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEjZUxvrRaMMUxO_wSvsAdjJp7cn6udQ48qxU1N321GR1AN4FXZeNqkpkMrZwQ7REwG6bVESxD0O8tVr5B7Ox3fIXdhHQFL9sGsS7Xr5vuFl64XqKzRCz5pWOS3NW6wWoJBLrhQDINeXqSRSAyx6lS1K4rDZ8_I-lSrvWP0Bmk7R_rb8sMTs56kcEcXcMSw/s316/images%20(2).jpeg",
+            glo: "https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEhDqFNSR67H2UNajSyzd7l2cPgMv2vTYdOcsHwbOgRjuAb273KdIGlMqV5BzC9Vs08-20Q4hrqaQZ-jAy6DUMBZTvmi8aL_tD-xwfnT9PDD-66tLQV1LPo02YTCW4_BSY34uVOv7TPS1FyXt8944gu8JxYMG3wu_33Fd61ynVH26EJqUNtMMEg32scGzMY/s200/images%20(3).jpeg",
+            '9mobile': "https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEg6Sc03VzmtP97MpQE1paIF_WZRZkPDSD5jmURVe9NLUr9wG0bvWkdZ3yzrX8jWESF2Q-JD0bpcN0jp4ql81RHe7YllXMB65S4g6r7Fnyi5AxUGXXRuV8aFNQaNn8yutm6fP352u49wQSw0NvKyO32_xt64s0z5VTlKXTrukrCn7aHNCQHqkHt2t3Tj0mY/s316/images%20(4).jpeg"
+        };
+
+        // ============================================================
+        // HELPERS
+        // ============================================================
+        function showToast(msg, type='success') {
+            toast.textContent = msg;
+            toast.className = 'toast ' + type + ' show';
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/[&<>"]/g, m => m === '&' ? '&amp;' : m === '<' ? '&lt;' : m === '>' ? '&gt;' : '&quot;');
+        }
+
+        function waitForReady(timeoutMs) {
+            return new Promise(resolve => {
+                const start = Date.now();
+                const t = setInterval(() => {
+                    if (window.firebaseAuth && window.firebaseDb && window.DB) { clearInterval(t); resolve(true); return; }
+                    if (Date.now() - start > timeoutMs) { clearInterval(t); resolve(false); }
+                }, 100);
+            });
+        }
+
+        function cacheKey(kind) {
+            let softwareId = '_';
+            let section = currentSection || 'general';
+            try {
+                const authData = JSON.parse(localStorage.getItem('authData') || '{}');
+                softwareId = authData.softwareId || localStorage.getItem('selectedSoftwareId') || '_';
+                section = currentSection || authData.section || localStorage.getItem('selectedSection') || 'general';
+                if (softwareId === '_' && typeof window.getSelectedSoftwareId === 'function') {
+                    softwareId = window.getSelectedSoftwareId() || '_';
+                }
+            } catch (e) {
+                console.warn('[ConfirmStock] Could not read cache context:', e);
+            }
+            return 'confirm_stock_cache_' + encodeURIComponent(softwareId) + '_' +
+                encodeURIComponent(section) + '_' + kind;
+        }
+
+        function saveCache(kind, data) {
+            try {
+                localStorage.setItem(cacheKey(kind), JSON.stringify({ savedAt: Date.now(), data }));
+                hasCachedData = true;
+            } catch (e) {
+                console.warn('[ConfirmStock] Could not save ' + kind + ' cache:', e);
+            }
+        }
+
+        function readCache(kind) {
+            try {
+                const raw = localStorage.getItem(cacheKey(kind));
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                return parsed && Object.prototype.hasOwnProperty.call(parsed, 'data') ? parsed.data : null;
+            } catch (e) {
+                console.warn('[ConfirmStock] Could not read ' + kind + ' cache:', e);
+                return null;
+            }
+        }
+
+        function timestampToMillis(value) {
+            if (value == null) return null;
+            if (typeof value.toMillis === 'function') return value.toMillis();
+            if (typeof value.toDate === 'function') return value.toDate().getTime();
+            if (typeof value.seconds === 'number') {
+                return value.seconds * 1000 + Math.floor((value.nanoseconds || 0) / 1000000);
+            }
+            const date = new Date(value);
+            return Number.isNaN(date.getTime()) ? null : date.getTime();
+        }
+
+        function hydrateDataCache() {
+            const cachedProducts = readCache('products');
+            if (Array.isArray(cachedProducts)) {
+                productMap = {};
+                cachedProducts.forEach(product => {
+                    if (product && product.id) productMap[product.id] = product;
+                });
+            }
+
+            const cachedUsers = readCache('users');
+            if (cachedUsers && typeof cachedUsers === 'object' && !Array.isArray(cachedUsers)) {
+                userMap = cachedUsers;
+            }
+
+            const cachedRequests = readCache('requests');
+            if (Array.isArray(cachedRequests)) {
+                pendingRequests = cachedRequests.filter(request =>
+                    request && request.status === 'pending' && request.source === 'stock_management'
+                );
+            }
+
+            hasCachedData = Array.isArray(cachedProducts) || Array.isArray(cachedRequests) ||
+                !!(cachedUsers && typeof cachedUsers === 'object');
+            return hasCachedData;
+        }
+
+        function updateCacheStatus() {
+            if (!cacheStatusEl) return;
+            if (!navigator.onLine) {
+                cacheStatusEl.textContent = hasCachedData
+                    ? 'Offline - showing saved data'
+                    : 'Offline - no saved data';
+                cacheStatusEl.className = 'cs-cache-status offline';
+            } else if (hasServerData) {
+                cacheStatusEl.textContent = 'Live - synced';
+                cacheStatusEl.className = 'cs-cache-status online';
+            } else {
+                cacheStatusEl.textContent = 'Saved data - syncing';
+                cacheStatusEl.className = 'cs-cache-status';
+            }
+        }
+
+        function verifyGetters() {
+            if (!window.DB) return 'window.DB is null.';
+            const required = [
+                'getStockMovements', 'getStockMovement',
+                'getProduct', 'getProducts',
+                'getUsers', 'getUser',
+                'getMenuConfig', 'getSetting',
+                'serverTimestamp', 'increment'
+            ];
+            const missing = required.filter(k => typeof window.DB[k] !== 'function');
+            if (missing.length) return 'Missing DB getters: ' + missing.join(', ');
+            return null;
+        }
+
+        function getNetworkBadgeClass(network) {
+            const n = (network || '').toLowerCase();
+            if (n === 'mtn') return 'mtn-badge';
+            if (n === 'airtel') return 'airtel-badge';
+            if (n === 'glo') return 'glo-badge';
+            if (n === '9mobile') return 'mobile9-badge';
+            return 'default-badge';
+        }
+
+        function getProductById(productId) {
+            return productMap[productId] || null;
+        }
+
+        function getProductImage(req) {
+            const prod = getProductById(req.productId);
+            if (prod && prod.image && prod.image.trim() !== '') return prod.image;
+            const net = ((prod && prod.network) || '').toLowerCase();
+            return networkImages[net] || 'https://via.placeholder.com/48?text=?';
+        }
+
+        function getProductNetwork(req) {
+            const prod = getProductById(req.productId);
+            return ((prod && prod.network) || '').toLowerCase();
+        }
+
+        function getUserDisplayName(uid) {
+            if (!uid) return 'Unknown';
+            if (currentUser && uid === currentUser.uid) {
+                return (currentAdminDoc && currentAdminDoc.fullName) || currentUser.email || 'You';
+            }
+            const u = userMap[uid];
+            return (u && (u.fullName || u.email)) || uid.substring(0, 8);
+        }
+
+        function resolveEffectiveRole(userDocData, section) {
+            const raw = (userDocData && userDocData.role || '').toString().toLowerCase().trim();
+            if (raw && raw !== 'user') return { rawRole: raw, effectiveRole: raw };
+            const secKey = (section || 'general').toString().replace(/\s+/g, '').replace(/[^\w]/g, '').toLowerCase() + 'role';
+            const sectionRole = (userDocData && userDocData[secKey] || '').toString().toLowerCase().trim();
+            return { rawRole: raw || 'user', effectiveRole: sectionRole || 'user' };
+        }
+
+        function expandCombinedRoles(cfg) {
+            const result = {};
+            Object.keys(cfg || {}).forEach(key => {
+                const value = cfg[key];
+                if (typeof key === 'string' && key.indexOf(',') !== -1) {
+                    key.split(',').map(s => s.trim()).filter(Boolean).forEach(role => { result[role] = JSON.parse(JSON.stringify(value)); });
+                } else result[key] = value;
+            });
+            return result;
+        }
+
+        function saveCachedAdminDoc(uid, data) {
+            const cachedData = {};
+            Object.keys(data || {}).forEach(key => {
+                if (key === 'fullName' || key === 'selectedSection' || /role$/i.test(key)) {
+                    cachedData[key] = data[key];
+                }
+            });
+            saveCache('admin_' + uid, cachedData);
+        }
+
+        async function loadCurrentAdminDoc(user) {
+            const cached = readCache('admin_' + user.uid);
+            if (cached && typeof cached === 'object' && Object.keys(cached).length) return cached;
+
+            const userRef = window.DB.getUser(user.uid);
+            try {
+                const doc = await userRef.get({ source: 'cache' });
+                if (doc.exists) {
+                    const data = doc.data() || {};
+                    saveCachedAdminDoc(user.uid, data);
+                    return data;
+                }
+            } catch (e) {
+                console.warn('[ConfirmStock] Cached user profile unavailable:', e);
+            }
+
+            if (navigator.onLine) {
+                try {
+                    const doc = await userRef.get({ source: 'server' });
+                    if (doc.exists) {
+                        const data = doc.data() || {};
+                        saveCachedAdminDoc(user.uid, data);
+                        return data;
+                    }
+                } catch (e) {
+                    console.warn('[ConfirmStock] User profile sync unavailable:', e);
+                }
+            }
+            return {};
+        }
+
+        async function loadMenuConfig() {
+            const cached = readCache('menuConfig');
+            if (cached && typeof cached === 'object') {
+                menuConfig = cached;
+                return;
+            }
+            try {
+                const doc = await window.DB.getMenuConfig().get({ source: 'cache' });
+                if (doc.exists) {
+                    menuConfig = expandCombinedRoles((doc.data() || {}).config || {});
+                    saveCache('menuConfig', menuConfig);
+                    return;
+                }
+            } catch (e) {
+                console.warn('[ConfirmStock] Cached menu config unavailable:', e);
+            }
+            if (navigator.onLine) {
+                try {
+                    const doc = await window.DB.getMenuConfig().get({ source: 'server' });
+                    menuConfig = doc.exists ? expandCombinedRoles((doc.data() || {}).config || {}) : {};
+                    saveCache('menuConfig', menuConfig);
+                    return;
+                } catch (e) {
+                    console.warn('[ConfirmStock] Menu config sync unavailable:', e);
+                }
+            }
+            menuConfig = {};
+        }
+
+        async function loadPageStatuses() {
+            const cached = readCache('pageStatuses');
+            if (cached && typeof cached === 'object') {
+                pageStatuses = cached;
+                return;
+            }
+            try {
+                const doc = await window.DB.getSetting('pageStatuses').get({ source: 'cache' });
+                if (doc.exists) {
+                    pageStatuses = (doc.data() || {}).statuses || {};
+                    saveCache('pageStatuses', pageStatuses);
+                    return;
+                }
+            } catch (e) {
+                console.warn('[ConfirmStock] Cached page status unavailable:', e);
+            }
+            if (navigator.onLine) {
+                try {
+                    const doc = await window.DB.getSetting('pageStatuses').get({ source: 'server' });
+                    pageStatuses = doc.exists ? (doc.data() || {}).statuses || {} : {};
+                    saveCache('pageStatuses', pageStatuses);
+                    return;
+                } catch (e) {
+                    console.warn('[ConfirmStock] Page status sync unavailable:', e);
+                }
+            }
+            pageStatuses = {};
+        }
+
+        function resolvePermissions() {
+            if (!menuConfig || !effectiveRole) return null;
+            const bottoms = menuConfig[effectiveRole] || [];
+            for (let i = 0; i < bottoms.length; i++) {
+                const tabs = bottoms[i].tabs || [];
+                for (let j = 0; j < tabs.length; j++) {
+                    if (tabs[j].link === PAGE_LINK) return (tabs[j].permissions && tabs[j].permissions[effectiveRole]) || null;
+                }
+            }
+            return null;
+        }
+
+        function getPageStatus(link) {
+            return (pageStatuses && pageStatuses[link]) || 'active';
+        }
+
+        function showGate(kind, title, message, reason) {
+            if (initLoading) initLoading.style.display = 'none';
+            if (contentEl) contentEl.style.display = 'none';
+            gateEl.style.display = 'block';
+            const configs = {
+                blocked:     { bg: 'linear-gradient(135deg, #ef4444, #dc2626)', icon: 'fa-ban' },
+                inactive:    { bg: 'linear-gradient(135deg, #6b7280, #4b5563)', icon: 'fa-eye-slash' },
+                maintenance: { bg: 'linear-gradient(135deg, #f59e0b, #d97706)', icon: 'fa-tools' }
+            };
+            const cfg = configs[kind] || configs.blocked;
+            gateIcon.style.background = cfg.bg;
+            gateIcon.innerHTML = '<i class="fas ' + cfg.icon + '"></i>';
+            gateTitle.textContent = title;
+            gateMessage.textContent = message;
+            if (reason) { gateReason.style.display = 'block'; gateReason.innerHTML = reason; }
+            else gateReason.style.display = 'none';
+        }
+
+        // Project managers use their global role; section managers use their section role.
+        function enforceRoleGate() {
+            if (rawRole === PROJECT_MANAGER_ROLE) return true;
+
+            if (rawRole !== REQUIRED_RAW_ROLE) {
+                showGate('blocked', 'Access Denied',
+                    'Only section managers and project managers can access this page.',
+                    'Role: <strong>' + escapeHtml(rawRole || 'none') + '</strong> - Required: <strong>' + REQUIRED_RAW_ROLE + '</strong> or project manager');
+                return false;
+            }
+            const sectionRoleValue = (currentAdminDoc && currentAdminDoc[currentSectionRoleKey] || '').toString().toLowerCase().trim();
+            if (sectionRoleValue !== REQUIRED_SECTION_ROLE) {
+                showGate('blocked', 'Access Denied',
+                    'Only section managers and project managers can access this page.',
+                    'Section Role (' + escapeHtml(currentSection) + '): <strong>' + escapeHtml(sectionRoleValue || 'none') + '</strong> - Required: <strong>' + REQUIRED_SECTION_ROLE + '</strong> or project manager');
+                return false;
+            }
+            return true;
+        }
+
+        function enforceMenuGate() {
+            const status = getPageStatus(PAGE_LINK);
+            if (status === 'blocked') { showGate('blocked', 'Page Blocked', 'This page has been blocked by an administrator.', 'Status: <strong>Blocked</strong> - Page: <code>' + PAGE_LINK + '</code>'); return false; }
+            if (status === 'inactive') { showGate('inactive', 'Page Inactive', 'This page is currently inactive.', 'Status: <strong>Inactive</strong> - Page: <code>' + PAGE_LINK + '</code>'); return false; }
+            if (status === 'maintenance') { showGate('maintenance', 'Under Maintenance', 'This page is temporarily unavailable.', 'Status: <strong>Maintenance</strong> - Page: <code>' + PAGE_LINK + '</code>'); return false; }
+
+            permissions = resolvePermissions();
+            if (!permissions) {
+                showGate('blocked', 'Not in Menu',
+                    'This page is not part of your role\'s menu.',
+                    'Role: <strong>' + escapeHtml(effectiveRole) + '</strong> - Page: <code>' + PAGE_LINK + '</code>');
+                return false;
+            }
+            if (!permissions.view) {
+                showGate('blocked', 'No View Permission',
+                    'Your role does not have view permission for this page.',
+                    'Role: <strong>' + escapeHtml(effectiveRole) + '</strong> - view: false');
+                return false;
+            }
+
+            isViewOnly = !(permissions.update || permissions.add);
+            return true;
+        }
+
+        function stopDataListeners() {
+            [unsubscribeRequests, unsubscribeProducts, unsubscribeUsers].forEach(unsubscribe => {
+                if (!unsubscribe) return;
+                try { unsubscribe(); } catch (e) {
+                    console.warn('[ConfirmStock] Listener cleanup failed:', e);
+                }
+            });
+            unsubscribeRequests = null;
+            unsubscribeProducts = null;
+            unsubscribeUsers = null;
+            dataListenersStarted = false;
+        }
+
+        function showAuthorizedContent() {
+            if (!enforceRoleGate() || !enforceMenuGate()) {
+                stopDataListeners();
+                return false;
+            }
+
+            initLoading.style.display = 'none';
+            gateEl.style.display = 'none';
+            contentEl.style.display = 'block';
+            readonlyBanner.classList.toggle('active', isViewOnly);
+            renderRequests();
+            startDataListeners();
+            return true;
+        }
+
+        async function syncAccessFromServer(user) {
+            if (!navigator.onLine || !window.DB) return;
+
+            const userRead = window.DB.getUser(user.uid).get({ source: 'server' })
+                .then(doc => ({ ok: true, doc }))
+                .catch(error => ({ ok: false, error }));
+            const menuRead = window.DB.getMenuConfig().get({ source: 'server' })
+                .then(doc => ({ ok: true, doc }))
+                .catch(error => ({ ok: false, error }));
+            const statusRead = window.DB.getSetting('pageStatuses').get({ source: 'server' })
+                .then(doc => ({ ok: true, doc }))
+                .catch(error => ({ ok: false, error }));
+
+            const results = await Promise.all([userRead, menuRead, statusRead]);
+            const userResult = results[0];
+            const menuResult = results[1];
+            const statusResult = results[2];
+
+            if (userResult.ok) {
+                if (!userResult.doc.exists) {
+                    stopDataListeners();
+                    showGate('blocked', 'User Profile Missing', 'Your account profile could not be found.', null);
+                    return;
+                }
+                currentAdminDoc = userResult.doc.data() || {};
+                saveCachedAdminDoc(user.uid, currentAdminDoc);
+            } else {
+                console.warn('[ConfirmStock] User profile sync unavailable:', userResult.error);
+            }
+
+            if (menuResult.ok) {
+                menuConfig = menuResult.doc.exists
+                    ? expandCombinedRoles((menuResult.doc.data() || {}).config || {})
+                    : {};
+                saveCache('menuConfig', menuConfig);
+            } else {
+                console.warn('[ConfirmStock] Menu config sync unavailable:', menuResult.error);
+            }
+
+            if (statusResult.ok) {
+                pageStatuses = statusResult.doc.exists
+                    ? (statusResult.doc.data() || {}).statuses || {}
+                    : {};
+                saveCache('pageStatuses', pageStatuses);
+            } else {
+                console.warn('[ConfirmStock] Page status sync unavailable:', statusResult.error);
+            }
+
+            const roleInfo = resolveEffectiveRole(currentAdminDoc, currentSection);
+            rawRole = roleInfo.rawRole;
+            effectiveRole = roleInfo.effectiveRole;
+            showAuthorizedContent();
+        }
+
+        // ============================================================
+        // FIRESTORE LISTENERS
+        // ============================================================
+        function listenToProducts() {
+            if (unsubscribeProducts) unsubscribeProducts();
+            unsubscribeProducts = window.DB.getProducts()
+                .limit(500)
+                .onSnapshot({ includeMetadataChanges: true }, snapshot => {
+                    if (snapshot.empty && snapshot.metadata.fromCache && Object.keys(productMap).length) return;
+                    productMap = {};
+                    snapshot.forEach(doc => {
+                        productMap[doc.id] = { id: doc.id, ...doc.data() };
+                    });
+                    saveCache('products', Object.keys(productMap).map(id => productMap[id]));
+                    renderRequests();
+                }, err => console.warn('[ConfirmStock] Products listener failed:', err));
+        }
+
+        function listenToUsers() {
+            if (unsubscribeUsers) unsubscribeUsers();
+            unsubscribeUsers = window.DB.getUsers()
+                .limit(1000)
+                .onSnapshot({ includeMetadataChanges: true }, snapshot => {
+                    if (snapshot.empty && snapshot.metadata.fromCache && Object.keys(userMap).length) return;
+                    userMap = {};
+                    snapshot.forEach(doc => {
+                        const d = doc.data() || {};
+                        userMap[doc.id] = {
+                            fullName: d.fullName || '',
+                            email: d.email || '',
+                            role: d.role || ''
+                        };
+                    });
+                    saveCache('users', userMap);
+                    renderRequests();
+                }, err => console.warn('[ConfirmStock] Users listener failed:', err));
+        }
+
+        function listenToRequests() {
+            if (unsubscribeRequests) unsubscribeRequests();
+            requestDataReady = false;
+            renderRequests();
+            
+            // Use the composite index when available, then fall back to a
+            // single-field query with the source filter applied locally.
+            unsubscribeRequests = window.DB.getStockMovements()
+                .where('status', '==', 'pending')
+                .where('source', '==', 'stock_management')
+                .orderBy('timestamp', 'asc')
+                .onSnapshot({ includeMetadataChanges: true }, snapshot => {
+                    applyRequestSnapshot(snapshot, false);
+                }, err => {
+                    if (isIndexRequiredError(err)) {
+                        console.warn('[ConfirmStock] Composite index unavailable; using client-side source filtering:', err.message);
+                        listenToRequestsWithManualFilter();
+                        return;
+                    }
+                    handleRequestListenerError(err);
+                });
+        }
+
+        function listenToRequestsWithManualFilter() {
+            if (unsubscribeRequests) {
+                try { unsubscribeRequests(); } catch (e) {
+                    console.warn('[ConfirmStock] Could not stop indexed request listener:', e.message);
+                }
+            }
+            requestDataReady = false;
+            renderRequests();
+            unsubscribeRequests = window.DB.getStockMovements()
+                .where('status', '==', 'pending')
+                .onSnapshot({ includeMetadataChanges: true }, snapshot => {
+                    applyRequestSnapshot(snapshot, true);
+                }, handleRequestListenerError);
+        }
+
+        function applyRequestSnapshot(snapshot, filterSourceLocally) {
+            const fromCache = !!(snapshot.metadata && snapshot.metadata.fromCache);
+            requestDataReady = !navigator.onLine || !fromCache;
+            if (navigator.onLine && !fromCache) hasServerData = true;
+            updateCacheStatus();
+
+            if (snapshot.empty && fromCache && pendingRequests.length) {
+                renderRequests();
+                return;
+            }
+
+            const requestDocs = snapshot.docs.filter(doc => {
+                const data = doc.data() || {};
+                return data.source === 'stock_management' &&
+                    (!filterSourceLocally || Object.prototype.hasOwnProperty.call(data, 'timestamp'));
+            });
+            pendingRequests = [];
+            requestDocs.forEach(doc => {
+                if (locallyConfirmed.has(doc.id)) return;
+                const data = doc.data() || {};
+                pendingRequests.push({
+                    id: doc.id,
+                    ...data,
+                    timestamp: timestampToMillis(data.timestamp)
+                });
+            });
+            pendingRequests.sort((a, b) => {
+                if (a.timestamp === null) return b.timestamp === null ? 0 : -1;
+                if (b.timestamp === null) return 1;
+                return a.timestamp - b.timestamp;
+            });
+
+            const presentIds = new Set(requestDocs.map(doc => doc.id));
+            locallyConfirmed.forEach(id => { if (!presentIds.has(id)) locallyConfirmed.delete(id); });
+            saveCache('requests', pendingRequests);
+            renderRequests();
+        }
+
+        function isIndexRequiredError(error) {
+            const code = (error && error.code || '').toString().toLowerCase();
+            const message = (error && error.message || '').toString().toLowerCase();
+            return code.indexOf('failed-precondition') !== -1 &&
+                (message.indexOf('index') !== -1 || message.indexOf('requires an index') !== -1);
+        }
+
+        function isQuotaExceededError(error) {
+            const code = (error && error.code || '').toString().toLowerCase();
+            const message = (error && error.message || '').toString().toLowerCase();
+            return code.indexOf('resource-exhausted') !== -1 ||
+                code.indexOf('quota-exceeded') !== -1 ||
+                (message.indexOf('quota') !== -1 && message.indexOf('exceed') !== -1);
+        }
+
+        function handleRequestListenerError(error) {
+            console.error('[Requests listener]', error);
+            requestDataReady = false;
+            hasServerData = false;
+            dataListenersStarted = false;
+            updateCacheStatus();
+            renderRequests();
+            showToast(
+                isQuotaExceededError(error)
+                    ? 'Firestore quota exceeded. Try again after the quota resets.'
+                    : 'Could not load pending stock requests: ' + (error.message || error),
+                'error'
+            );
+        }
+
+        function startDataListeners() {
+            if (dataListenersStarted) return;
+            try {
+                listenToProducts();
+                listenToUsers();
+                listenToRequests();
+                dataListenersStarted = true;
+            } catch (e) {
+                console.error('[ConfirmStock] Could not start data listeners:', e);
+            }
+        }
+
+        // ============================================================
+        // RENDER
+        // ============================================================
+        function canConfirmRequests() {
+            return navigator.onLine && requestDataReady && !isViewOnly && !isProcessing;
+        }
+
+        function renderRequests() {
+            if (pendingRequests.length === 0) {
+                listEl.innerHTML = '<div class="empty-state"><i class="fas fa-check-circle"></i><h3>All caught up!</h3><p>No pending stock updates.</p></div>';
+                pendingCountEl.textContent = '0';
+                confirmAllBtn.disabled = true;
+                if (confirmModal.classList.contains('active')) confirmModalOk.disabled = true;
+                confirmAllBtn.classList.remove('loading');
+                return;
+            }
+
+            pendingCountEl.textContent = pendingRequests.length;
+            confirmAllBtn.disabled = !canConfirmRequests();
+            if (confirmModal.classList.contains('active')) {
+                confirmModalOk.disabled = !canConfirmRequests();
+            }
+
+            const canInteract = canConfirmRequests();
+
+            listEl.innerHTML = pendingRequests.map(req => {
+                const prod = getProductById(req.productId);
+                const requestDate = req.timestamp == null ? null : new Date(req.timestamp);
+                const dateStr = requestDate && !Number.isNaN(requestDate.getTime())
+                    ? requestDate.toLocaleString()
+                    : 'Just now';
+                const net = getProductNetwork(req);
+                const netLabel = net ? net.charAt(0).toUpperCase() + net.slice(1) : 'General';
+                const productName = (prod && prod.name) || req.productName || 'Unknown Product';
+                const inFlight = requestInFlight.has(req.id);
+                const submitterName = req.adminName || getUserDisplayName(req.adminId) || 'Submitter';
+
+                return `
+                    <div class="request-card" data-req-id="${escapeHtml(req.id)}">
+                        <div class="req-image">
+                            <img src="${escapeHtml(getProductImage(req))}" alt="${escapeHtml(productName)}" onerror="this.src='https://via.placeholder.com/48?text=?'">
+                        </div>
+                        <div class="request-info">
+                            <div class="request-title">
+                                ${escapeHtml(productName)}
+                                <span class="network-badge ${getNetworkBadgeClass(net)}">${escapeHtml(netLabel)}</span>
+                            </div>
+                            <div class="request-meta">
+                                <span class="meta-item"><i class="fas fa-user"></i> ${escapeHtml(submitterName)}</span>
+                                <span class="meta-item"><i class="fas fa-clock"></i> ${dateStr}</span>
+                                <span class="meta-item"><i class="fas fa-box"></i> ${req.previousStock || 0} -> ${req.newStock || 0}</span>
+                            </div>
+                        </div>
+                        <div class="request-qty">
+                            <div class="val">+${req.quantityChanged}</div>
+                            <div class="lbl">Added</div>
+                        </div>
+                        <div class="request-actions">
+                            <button class="btn btn-sm btn-success confirm-single-btn ${inFlight ? 'loading' : ''}"
+                                    data-id="${escapeHtml(req.id)}"
+                                    ${(!canInteract || inFlight) ? 'disabled' : ''}>
+                                <span class="btn-spinner"></span>
+                                <i class="fas fa-check btn-icon"></i>
+                                <span class="btn-label">${inFlight ? 'Confirming...' : 'Confirm'}</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            if (!isViewOnly) {
+                listEl.querySelectorAll('.confirm-single-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        const id = e.currentTarget.dataset.id;
+                        if (requestInFlight.has(id) || !canConfirmRequests()) return;
+                        const req = pendingRequests.find(r => r.id === id);
+                        if (req) openConfirmModal([req]);
+                    });
+                });
+            }
+        }
+
+        function removeCardFromList(requestId) {
+            const card = listEl.querySelector('.request-card[data-req-id="' + requestId.replace(/"/g, '\\"') + '"]');
+            if (card) {
+                card.classList.add('removing');
+                setTimeout(() => {
+                    card.remove();
+                    if (!listEl.querySelector('.request-card')) {
+                        listEl.innerHTML = '<div class="empty-state"><i class="fas fa-check-circle"></i><h3>All caught up!</h3><p>No pending stock updates.</p></div>';
+                        pendingCountEl.textContent = '0';
+                        confirmAllBtn.disabled = true;
+                    } else {
+                        pendingCountEl.textContent = String(listEl.querySelectorAll('.request-card').length);
+                    }
+                }, 320);
+            }
+        }
+
+        // ============================================================
+        // CONFIRM MODAL
+        // ============================================================
+        function openConfirmModal(reqs) {
+            if (!reqs || reqs.length === 0 || isViewOnly) return;
+            if (!canConfirmRequests()) {
+                showToast(
+                    !navigator.onLine
+                        ? 'Connect to the internet before confirming stock.'
+                        : 'Waiting for the latest pending stock status.',
+                    'warning'
+                );
+                return;
+            }
+
+            pendingConfirmRequests = reqs;
+            const isBulk = reqs.length > 1;
+            const totalQty = reqs.reduce((sum, r) => sum + (r.quantityChanged || 0), 0);
+
+            const confirmerName = (currentAdminDoc && currentAdminDoc.fullName) || currentUser.email || 'You';
+
+            let bodyHTML = `
+                <p>Are you sure you want to confirm ${isBulk ? 'these <strong>' + reqs.length + '</strong> stock updates' : 'this stock update'}? <br><small style="color:var(--text-muted)">The product stock will be incremented immediately.</small></p>
+                <div style="display:flex;align-items:center;gap:8px;padding:10px 12px;background:rgba(46,204,113,.06);border:1px solid rgba(46,204,113,.2);border-radius:8px;margin-bottom:14px;">
+                    <span class="confirmed-by-chip"><i class="fas fa-check-circle"></i> Confirmed By</span>
+                    <strong style="color:var(--text-color);font-size:0.9rem;">${escapeHtml(confirmerName)}</strong>
+                </div>
+            `;
+
+            if (isBulk) {
+                bodyHTML += `<div style="max-height: 220px; overflow-y: auto; margin: 12px 0; padding-right: 6px;">`;
+                reqs.forEach(r => {
+                    const prod = getProductById(r.productId);
+                    const productName = (prod && prod.name) || r.productName || 'Unknown';
+                    bodyHTML += `
+                        <div class="confirm-modal-detail">
+                            <div class="detail-image">
+                                <img src="${escapeHtml(getProductImage(r))}" alt="${escapeHtml(productName)}" onerror="this.src='https://via.placeholder.com/56?text=?'">
+                            </div>
+                            <div class="detail-info">
+                                <div class="d-title">${escapeHtml(productName)}</div>
+                                <div class="d-qty">Added: <strong>+${r.quantityChanged}</strong></div>
+                            </div>
+                        </div>
+                    `;
+                });
+                bodyHTML += `</div>`;
+                bodyHTML += `<div style="text-align: right; font-weight: 700; font-size: 1rem; padding-top: 8px; border-top: 1px solid var(--border-color);">Total: <span style="color: var(--warning);">+${totalQty}</span> units</div>`;
+            } else {
+                const r = reqs[0];
+                const prod = getProductById(r.productId);
+                const productName = (prod && prod.name) || r.productName || 'Unknown';
+                bodyHTML += `
+                    <div class="confirm-modal-detail">
+                        <div class="detail-image">
+                            <img src="${escapeHtml(getProductImage(r))}" alt="${escapeHtml(productName)}" onerror="this.src='https://via.placeholder.com/56?text=?'">
+                        </div>
+                        <div class="detail-info">
+                            <div class="d-title">${escapeHtml(productName)}</div>
+                            <div class="d-qty">Added: <strong>+${r.quantityChanged}</strong></div>
+                        </div>
+                    </div>
+                `;
+            }
+
+            confirmModalBody.innerHTML = bodyHTML;
+            confirmModalOk.classList.remove('loading');
+            confirmModalOk.disabled = !canConfirmRequests();
+            confirmModal.classList.add('active');
+        }
+
+        function closeConfirmModal() {
+            confirmModal.classList.remove('active');
+            confirmModalOk.classList.remove('loading');
+            confirmModalOk.disabled = false;
+            pendingConfirmRequests = null;
+        }
+
+        confirmModalOk.addEventListener('click', () => {
+            const reqs = pendingConfirmRequests;
+            if (!reqs || reqs.length === 0) return;
+            if (confirmModalOk.classList.contains('loading')) return;
+            if (!canConfirmRequests()) {
+                showToast('Connect and sync before confirming stock.', 'warning');
+                closeConfirmModal();
+                return;
+            }
+
+            confirmModalOk.classList.add('loading');
+            confirmModalOk.disabled = true;
+
+            const captured = reqs;
+            setTimeout(() => {
+                closeConfirmModal();
+                executeConfirm(captured);
+            }, 220);
+        });
+
+        confirmModalCancel.addEventListener('click', closeConfirmModal);
+        confirmModalClose.addEventListener('click', closeConfirmModal);
+        confirmModal.addEventListener('click', (e) => { if (e.target === confirmModal) closeConfirmModal(); });
+
+        // ============================================================
+        // EXECUTE CONFIRM - transactional, writes confirmedBy
+        // ============================================================
+        async function executeConfirm(reqs) {
+            if (isProcessing || reqs.length === 0 || isViewOnly) return;
+            if (!canConfirmRequests()) {
+                showToast('Connect and sync before confirming stock.', 'warning');
+                return;
+            }
+
+            isProcessing = true;
+            reqs.forEach(r => requestInFlight.add(r.id));
+            renderRequests();
+            if (!confirmAllBtn.classList.contains('loading')) {
+                confirmAllBtn.classList.add('loading');
+                confirmAllBtn.disabled = true;
+            }
+
+            let confirmedCount = 0;
+            try {
+                const confirmerName = (currentAdminDoc && currentAdminDoc.fullName) || currentUser.email || '';
+
+                for (let start = 0; start < reqs.length; start += CONFIRM_TRANSACTION_CHUNK_SIZE) {
+                    const chunk = reqs.slice(start, start + CONFIRM_TRANSACTION_CHUNK_SIZE);
+                    await confirmRequestChunk(chunk, confirmerName);
+
+                    chunk.forEach(request => {
+                        locallyConfirmed.add(request.id);
+                        requestInFlight.delete(request.id);
+                    });
+                    confirmedCount += chunk.length;
+                    pendingRequests = pendingRequests.filter(request => !locallyConfirmed.has(request.id));
+                    saveCache('requests', pendingRequests);
+                }
+
+                showToast(
+                    reqs.length === 1
+                        ? 'Stock update confirmed - inventory incremented'
+                        : `${confirmedCount} stock updates confirmed - inventory incremented`,
+                    'success'
+                );
+            } catch (err) {
+                console.error('[ConfirmStock] confirmation failed:', err);
+                reqs.forEach(r => requestInFlight.delete(r.id));
+                const reason = isQuotaExceededError(err)
+                    ? 'Firestore quota exceeded. Wait for quota to recover before retrying.'
+                    : (err.message || err);
+                const progress = confirmedCount > 0
+                    ? confirmedCount + ' of ' + reqs.length + ' requests were confirmed. '
+                    : '';
+                showToast(progress + 'Failed to confirm remaining stock: ' + reason, 'error');
+            } finally {
+                isProcessing = false;
+                confirmAllBtn.classList.remove('loading');
+                renderRequests();
+            }
+        }
+
+        async function confirmRequestChunk(reqs, confirmerName) {
+            await window.DB._firestore.runTransaction(async tx => {
+                const entries = [];
+                for (const req of reqs) {
+                    const ref = window.DB.getStockMovement(req.id);
+                    const snap = await tx.get(ref);
+                    const data = snap.exists ? (snap.data() || {}) : null;
+                    if (!data) throw new Error('Stock record no longer exists');
+                    if (data.status !== 'pending') throw new Error('Stock record already processed');
+                    entries.push({ req, ref });
+                }
+
+                entries.forEach(entry => {
+                    tx.update(entry.ref, {
+                        status: 'completed',
+                        confirmedAt: window.DB.serverTimestamp(),
+                        confirmedBy: currentUser.uid,
+                        confirmedByName: confirmerName
+                    });
+                    tx.update(window.DB.getProduct(entry.req.productId), {
+                        stock: window.DB.increment(entry.req.quantityChanged),
+                        updatedAt: window.DB.serverTimestamp()
+                    });
+                });
+            });
+        }
+
+        // ============================================================
+        // INIT
+        // ============================================================
+        async function init() {
+            initLoading.style.display = 'block';
+            gateEl.style.display = 'none';
+            contentEl.style.display = 'none';
+
+            const ready = await waitForReady(15000);
+            if (!ready) { showGate('blocked', 'Firebase Not Ready', 'The application could not initialize in time.', null); return; }
+
+            const getterError = verifyGetters();
+            if (getterError) { showGate('blocked', 'DB Not Ready', getterError, null); return; }
+
+            window.firebaseAuth.onAuthStateChanged(async user => {
+                if (!user) return window.location.href = 'login.html';
+                currentUser = user;
+
+                try {
+                    const authData = JSON.parse(localStorage.getItem('authData') || '{}');
+                    currentSection = authData.section || 'general';
+                } catch (e) { currentSection = 'general'; }
+
+                currentSectionRoleKey = (currentSection || 'general').toString()
+                    .replace(/\s+/g, '').replace(/[^\w]/g, '').toLowerCase() + 'role';
+
+                hydrateDataCache();
+                updateCacheStatus();
+
+                const loadedAccess = await Promise.all([
+                    loadCurrentAdminDoc(user),
+                    loadMenuConfig(),
+                    loadPageStatuses()
+                ]);
+                currentAdminDoc = loadedAccess[0];
+                hasCachedData = hasCachedData ||
+                    !!(currentAdminDoc && Object.keys(currentAdminDoc).length) ||
+                    readCache('menuConfig') !== null ||
+                    readCache('pageStatuses') !== null;
+                updateCacheStatus();
+
+                const roleInfo = resolveEffectiveRole(currentAdminDoc, currentSection);
+                rawRole = roleInfo.rawRole;
+                effectiveRole = roleInfo.effectiveRole;
+
+                const hasCachedAccess = !!(currentAdminDoc && Object.keys(currentAdminDoc).length) &&
+                    readCache('menuConfig') !== null &&
+                    readCache('pageStatuses') !== null;
+                if (!navigator.onLine && !hasCachedAccess) {
+                    showGate('blocked', 'Offline Access Unavailable',
+                        'Saved access settings are not available. Connect to the internet and try again.', null);
+                    return;
+                }
+
+                showAuthorizedContent();
+                if (navigator.onLine) syncAccessFromServer(user);
+            });
+
+            confirmAllBtn.addEventListener('click', () => {
+                if (pendingRequests.length > 0 && canConfirmRequests()) {
+                    openConfirmModal([...pendingRequests]);
+                }
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            init();
+            window.addEventListener('online', () => {
+                hasServerData = false;
+                requestDataReady = false;
+                updateCacheStatus();
+                renderRequests();
+                if (currentUser) {
+                    if (contentEl.style.display === 'block') startDataListeners();
+                    syncAccessFromServer(currentUser);
+                }
+            });
+            window.addEventListener('offline', () => {
+                updateCacheStatus();
+                renderRequests();
+            });
+            window.addEventListener('beforeunload', stopDataListeners);
+        });
+    })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,1659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Allocate Stock to Sales Managers | Admin | Chindo Communication Ventures</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .main-content { padding: 0 !important; margin: 0 !important; display: flex; flex-direction: column; min-height: 100vh; background-color: var(--bg-color); color: var(--text-color); }
+        .page-wrapper { margin: 20px auto; max-width: 1400px; padding: 0 20px; box-sizing: border-box; width: 100%; flex: 1; }
+        .container { width: 100%; }
+
+        .btn, button, [role="button"], .reset-btn, .btn-add, .btn-bulk-add, .btn-primary, .btn-secondary, .btn-success, .btn-danger, .btn-info, .btn-warning {
+            width: auto !important; display: inline-flex !important; align-items: center !important;
+            justify-content: center !important; min-height: unset !important; gap: 8px;
+        }
+
+        .page-header-flex { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 22px; }
+        .page-header-flex h1 { display: flex; align-items: center; gap: 12px; font-size: 1.55rem; color: var(--primary); font-weight: 700; margin: 0; flex-wrap: wrap; }
+        .page-header-flex h1 i { background: rgba(220, 38, 38, 0.12); padding: 12px; border-radius: 50%; font-size: 1.4rem; }
+        .page-header-flex p { color: var(--text-muted); margin: 6px 0 0 0; font-size: 0.85rem; display: flex; align-items: center; gap: 6px; }
+        .badge-admin { font-size: 0.72rem; background: rgba(220, 38, 38, 0.12); color: var(--primary); padding: 5px 12px; border-radius: 60px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; display: inline-flex; align-items: center; gap: 5px; }
+        .badge-readonly { background: rgba(243, 156, 18, 0.14); color: var(--warning); }
+        .pending-allocation-badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 20px; font-size: .68rem; font-weight: 700; background: rgba(245,158,11,.15); color: var(--warning); }
+
+        .readonly-banner { background: linear-gradient(135deg, rgba(243,156,18,0.12), rgba(217,119,6,0.12)); border: 1px solid rgba(243,156,18,0.3); border-left: 4px solid var(--warning); color: var(--text-color); padding: 14px 18px; border-radius: var(--radius-md); margin-bottom: 20px; display: none; align-items: center; gap: 12px; font-size: 0.88rem; }
+        .readonly-banner.active { display: flex; }
+        .readonly-banner i { color: var(--warning); font-size: 1.3rem; flex-shrink: 0; }
+
+        .cache-status { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 12px; }
+        .cache-status.online { color: var(--success); }
+        .cache-status.offline { color: var(--danger); }
+
+        .filters-bar { background: var(--card-bg); border-radius: var(--radius-md); padding: 16px 20px; margin-bottom: 20px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; box-shadow: var(--shadow); border: 1px solid var(--border-color); }
+        .search-box { flex: 1 1 240px; min-width: 220px; position: relative; }
+        .search-box i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
+        .search-box input { width: 100%; padding: 11px 12px 11px 42px; border: 1px solid var(--border-color); border-radius: 40px; font-size: 0.9rem; background: var(--input-bg); color: var(--text-color); box-sizing: border-box; }
+        .search-box input:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15); }
+        .reset-btn { background: var(--bg-color); border: 1px solid var(--border-color); color: var(--text-color); padding: 10px 20px; border-radius: 40px; cursor: pointer; font-weight: 600; font-size: 0.9rem; transition: var(--transition); font-family: inherit; }
+        .reset-btn:hover { background: var(--border-color); }
+
+        .sales-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(520px, 1fr)); gap: 20px; margin-top: 10px; }
+        .manager-card { background: var(--card-bg); border-radius: var(--radius-lg); box-shadow: var(--shadow); overflow: hidden; border: 1px solid var(--border-color); display: flex; flex-direction: column; }
+
+        .card-header { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff; padding: 14px 18px; cursor: pointer; user-select: none; transition: var(--transition); }
+        .card-header:hover { background: linear-gradient(135deg, var(--primary-dark), #5a0f06); }
+        
+        /* --- Card Header User Layout --- */
+        .card-header-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+        .card-user-info { display: flex; align-items: center; gap: 12px; min-width: 0; }
+        
+        .user-avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 0.9rem;
+            color: #fff;
+            background: rgba(255, 255, 255, 0.2);
+            flex-shrink: 0;
+            overflow: hidden;
+            border: 2px solid rgba(255,255,255,.4);
+            box-shadow: 0 2px 6px rgba(0,0,0,.15);
+            backdrop-filter: blur(4px);
+        }
+        .user-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        
+        .user-details { display: flex; flex-direction: column; min-width: 0; }
+        .user-name-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .user-name { font-size: 1.02rem; font-weight: 700; color: #fff; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .user-email { font-size: 0.75rem; opacity: 0.85; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        
+        .role-tag { font-size: 0.66rem; background: rgba(255, 255, 255, 0.22); padding: 3px 10px; border-radius: 30px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; white-space: nowrap; }
+        
+        .toggle-icon-wrap { display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; background: rgba(255,255,255,0.1); flex-shrink: 0; transition: transform 0.3s ease; }
+        .card-header.collapsed .toggle-icon-wrap { transform: rotate(-90deg); }
+        
+        .header-meta { font-size: 0.7rem; margin-top: 10px; display: flex; gap: 12px; flex-wrap: wrap; opacity: 0.92; border-top: 1px solid rgba(255,255,255,0.15); padding-top: 8px; }
+        .header-meta i { margin-right: 4px; }
+
+        .card-body { padding: 16px 18px; transition: all 0.3s ease; flex: 1; display: flex; flex-direction: column; }
+        .card-body.collapsed { display: none; }
+
+        .info-row { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 0.82rem; color: var(--text-muted); }
+
+        .table-wrapper { overflow-x: auto; -webkit-overflow-scrolling: touch; width: 100%; margin: 10px 0; border-radius: var(--radius-md); border: 1px solid var(--border-color); }
+        .stock-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; table-layout: fixed; }
+        .stock-table th:nth-child(1), .stock-table td:nth-child(1) { width: 55%; }
+        .stock-table th:nth-child(2), .stock-table td:nth-child(2) { width: 20%; text-align: center; }
+        .stock-table th:nth-child(3), .stock-table td:nth-child(3) { width: 25%; }
+        .stock-table th, .stock-table td { padding: 8px 8px; border-bottom: 1px solid var(--border-color); text-align: left; vertical-align: middle; box-sizing: border-box; }
+        .stock-table th { background: var(--table-header-bg); color: var(--primary); font-weight: 700; font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .stock-table td { white-space: normal; word-break: break-word; color: var(--text-color); overflow: hidden; }
+
+        .product-image { width: 30px; height: 30px; border-radius: 6px; object-fit: cover; background: var(--bg-color); flex-shrink: 0; }
+        .product-info-cell { display: flex; align-items: center; gap: 8px; min-width: 0; overflow: hidden; }
+        .product-info-cell > div { min-width: 0; overflow: hidden; }
+        .product-name { font-weight: 700; font-size: 0.8rem; color: var(--text-color); line-height: 1.2; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .product-meta { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; font-size: 0.62rem; color: var(--text-muted); overflow: hidden; }
+        .stock-available { color: var(--success); font-weight: 700; }
+        .network-badge { font-size: 0.55rem; padding: 1px 6px; border-radius: 20px; display: inline-block; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
+        .network-mtn { background: rgba(255,204,0,0.18); color: #b45309; }
+        .network-airtel { background: rgba(226,24,54,0.12); color: #b91c1c; }
+        .network-glo { background: rgba(0,168,89,0.14); color: #15803d; }
+        .network-9mobile { background: rgba(59,1,92,0.14); color: #4c1d95; }
+        .network-other { background: rgba(107,114,128,0.12); color: #334155; }
+
+        .current-stock-badge { background: rgba(220, 38, 38, 0.08); padding: 3px 9px; border-radius: 16px; font-size: 0.78rem; font-weight: 700; color: var(--primary); display: inline-block; min-width: 26px; text-align: center; }
+
+        .add-stock-row { display: flex; gap: 4px; align-items: center; }
+        .qty-input { width: 100%; padding: 6px 4px; border: 1.5px solid var(--border-color); border-radius: 6px; text-align: center; background: var(--input-bg); color: var(--text-color); font-size: 0.82rem; font-weight: 600; box-sizing: border-box; transition: var(--transition); min-width: 0; }
+        .qty-input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12); }
+        .qty-input.filled { border-color: var(--success); background: rgba(46, 204, 113, 0.06); color: var(--success); }
+        .qty-input:disabled { background: var(--bg-color); color: var(--text-muted); cursor: not-allowed; opacity: 0.7; }
+
+        .stock-warning { display: block; margin-top: 3px; font-size: 0.65rem; color: var(--warning); }
+        .stock-empty { display: block; margin-top: 3px; font-size: 0.65rem; color: var(--danger); }
+
+        .card-bulk-footer { margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--border-color); display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .bulk-summary { font-size: 0.8rem; color: var(--text-muted); display: flex; align-items: center; gap: 6px; }
+        .bulk-summary strong { color: var(--primary); font-size: 0.95rem; }
+        .btn-bulk-add { background: linear-gradient(135deg, #16a34a, var(--success)); color: #fff; border: none; padding: 10px 22px; border-radius: 60px; font-weight: 700; font-size: 0.85rem; cursor: pointer; transition: var(--transition); font-family: inherit; white-space: nowrap; box-shadow: 0 4px 14px rgba(46, 204, 113, 0.25); }
+        .btn-bulk-add:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(46, 204, 113, 0.35); }
+        .btn-bulk-add:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+
+        .empty-state { text-align: center; padding: 60px 30px; background: var(--card-bg); border-radius: var(--radius-lg); color: var(--text-muted); border: 1px solid var(--border-color); grid-column: 1 / -1; }
+        .empty-state i { font-size: 3rem; margin-bottom: 12px; color: var(--border-color); }
+        .empty-state h3 { margin-bottom: 8px; color: var(--text-color); }
+
+        .loading-spinner { display: inline-block; width: 20px; height: 20px; border: 3px solid rgba(255, 255, 255, 0.3); border-top-color: #fff; border-radius: 50%; animation: spin 0.6s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(28, 2, 2, 0.55); backdrop-filter: blur(6px); z-index: 3000; align-items: center; justify-content: center; padding: 16px; }
+        .modal-overlay.active { display: flex; }
+        .modal-card { background: var(--card-bg); max-width: 500px; width: 100%; border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-lg); border: 1px solid var(--border-color); max-height: 90vh; display: flex; flex-direction: column; animation: modalPop 0.2s ease-out; }
+        @keyframes modalPop { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .modal-header { padding: 16px 20px; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff; font-weight: 700; font-size: 1rem; display: flex; justify-content: space-between; align-items: center; }
+        .modal-header i.close-x { cursor: pointer; font-size: 1.1rem; opacity: 0.8; }
+        .modal-header i.close-x:hover { opacity: 1; }
+        .modal-body { padding: 20px; font-size: 0.9rem; line-height: 1.55; color: var(--text-color); overflow-y: auto; }
+        .modal-body p { margin-bottom: 12px; }
+        .modal-body ul { margin: 10px 0; padding-left: 20px; }
+        .modal-body ul li { margin-bottom: 5px; }
+        .modal-body ul li strong { color: var(--primary); }
+        .modal-body .preview-list { max-height: 200px; overflow-y: auto; background: var(--bg-color); padding: 10px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); }
+        .modal-footer { padding: 14px 20px 20px; display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; border-top: 1px solid var(--border-color); }
+        .modal-btn { padding: 10px 22px; border-radius: 60px; border: none; font-weight: 700; cursor: pointer; font-family: inherit; transition: var(--transition); font-size: 0.88rem; }
+        .modal-btn.cancel { background: var(--bg-color); color: var(--text-color); border: 1px solid var(--border-color); }
+        .modal-btn.cancel:hover { background: var(--border-color); }
+        .modal-btn.confirm { background: var(--success); color: #fff; }
+        .modal-btn.confirm:hover:not(:disabled) { background: #16a34a; }
+        .modal-btn.confirm:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        .toast-message { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: var(--dark); color: #fff; padding: 12px 24px; border-radius: 60px; font-weight: 500; z-index: 3500; opacity: 0; transition: opacity 0.25s ease; pointer-events: none; box-shadow: var(--shadow-lg); max-width: 92vw; font-size: 0.88rem; text-align: center; }
+        .toast-message.show { opacity: 1; }
+        .toast-message.success { background: var(--success); }
+        .toast-message.error { background: var(--danger); }
+        .toast-message.warning { background: var(--warning); color: #201414; }
+        .toast-message.info { background: var(--info); }
+
+        .as-gate { max-width: 620px; margin: 60px auto; text-align: center; background: var(--card-bg); border-radius: 20px; padding: 44px 32px; box-shadow: var(--shadow); border: 1px solid var(--border-color); color: var(--text-color); }
+        .as-gate .as-gate-icon { width: 96px; height: 96px; border-radius: 50%; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center; font-size: 2.4rem; color: #fff; }
+        .as-gate h2 { margin: 0 0 8px; font-size: 1.3rem; font-weight: 800; color: var(--text-color); }
+        .as-gate p { margin: 0 0 20px; color: var(--text-muted); font-size: .9rem; line-height: 1.6; }
+        .as-gate .as-gate-reason { padding: 12px 16px; border-radius: 10px; background: rgba(220,38,38,.06); border-left: 4px solid #dc2626; text-align: left; font-size: .82rem; color: var(--text-color); margin-bottom: 20px; }
+
+        body.dark-mode .qty-input, body.dark-mode .search-box input { background: #ffffff !important; color: #000000 !important; }
+
+        @media (max-width: 1100px) { .sales-grid { grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)); } }
+        @media (max-width: 768px) {
+            .page-wrapper { padding: 0 8px; }
+            .sales-grid { grid-template-columns: 1fr; gap: 10px; }
+            .container { padding: 10px 0; }
+            .card-header { padding: 12px 14px; }
+            .user-name { font-size: 0.92rem; }
+            .user-avatar { width: 36px; height: 36px; font-size: 0.8rem; }
+            .card-body { padding: 12px; }
+            .card-bulk-footer { flex-direction: column; align-items: stretch; }
+            .btn-bulk-add { width: 100% !important; justify-content: center; }
+            .page-header-flex h1 { font-size: 1.15rem; }
+            .page-header-flex { flex-direction: column; align-items: flex-start; }
+            .stock-table { font-size: 0.74rem; }
+            .stock-table th, .stock-table td { padding: 6px 5px; }
+            .stock-table th { font-size: 0.58rem; letter-spacing: 0.2px; }
+            .product-image { width: 26px; height: 26px; }
+            .product-name { font-size: 0.74rem; }
+            .product-meta { font-size: 0.58rem; }
+            .network-badge { font-size: 0.5rem; padding: 1px 5px; }
+            .current-stock-badge { font-size: 0.7rem; padding: 2px 7px; min-width: 22px; }
+            .qty-input { font-size: 0.76rem; padding: 5px 3px; }
+            .stock-table th:nth-child(1), .stock-table td:nth-child(1) { width: 50%; }
+            .stock-table th:nth-child(2), .stock-table td:nth-child(2) { width: 20%; }
+            .stock-table th:nth-child(3), .stock-table td:nth-child(3) { width: 30%; }
+        }
+        @media (max-width: 480px) {
+            .page-wrapper { padding: 0 6px; }
+            .page-header-flex h1 { font-size: 1rem; }
+            .page-header-flex h1 i { padding: 8px; font-size: 1.1rem; }
+            .info-row { font-size: 0.72rem; }
+            .stock-table { font-size: 0.7rem; }
+            .stock-table th, .stock-table td { padding: 5px 4px; }
+            .stock-table th { font-size: 0.54rem; }
+            .product-image { width: 24px; height: 24px; }
+            .product-name { font-size: 0.7rem; }
+            .product-meta { font-size: 0.55rem; gap: 3px; }
+            .current-stock-badge { font-size: 0.66rem; padding: 2px 6px; }
+            .qty-input { font-size: 0.72rem; padding: 4px 2px; }
+            .bulk-summary { font-size: 0.72rem; }
+            .btn-bulk-add { padding: 9px 16px; font-size: 0.8rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container" id="app-container">
+        <main class="main-content">
+
+            <div id="as-init-loading" class="as-gate">
+                <div class="as-gate-icon" style="background: linear-gradient(135deg, #dc2626, #7f1d1d);"><i class="fas fa-spinner fa-spin"></i></div>
+                <h2>Loading...</h2>
+                <p>Checking permissions and page status</p>
+            </div>
+
+            <div id="as-gate" class="as-gate" style="display: none;">
+                <div class="as-gate-icon" id="as-gate-icon"></div>
+                <h2 id="as-gate-title"></h2>
+                <p id="as-gate-message"></p>
+                <div class="as-gate-reason" id="as-gate-reason" style="display: none;"></div>
+                <a href="dashboard-menu.html" target="_top" class="btn btn-primary" style="display: inline-flex; color:#fff;">
+                    <i class="fas fa-arrow-left"></i> Back to Dashboard
+                </a>
+            </div>
+
+            <div class="page-wrapper" id="as-content" style="display: none;">
+                <div class="container">
+                    <div class="page-header-flex">
+                        <div>
+                            <h1>
+                                <i class="fas fa-truck-loading"></i>
+                                Allocate Stock to Sales Managers
+                                <span class="badge-admin" id="role-badge"><i class="fas fa-user-shield"></i> Admin</span>
+                            </h1>
+                            <p><i class="fas fa-info-circle"></i> Stock is deducted from main inventory. Seller balances update on confirmation.</p>
+                        </div>
+                    </div>
+
+                    <div class="cache-status" id="cache-status">Initializing...</div>
+
+                    <div id="allocation-date-control" style="display:none; margin-bottom:16px; padding:14px 18px; border:1px solid var(--border-color); border-radius:var(--radius-md); background:var(--card-bg);">
+                        <label for="allocation-date" style="display:block; margin-bottom:6px; color:var(--text-color); font-weight:600;">Allocation date</label>
+                        <input type="date" id="allocation-date" style="padding:9px 12px; border:1px solid var(--border-color); border-radius:var(--radius-sm); background:var(--input-bg); color:var(--text-color); font:inherit;">
+                        <div id="allocation-date-help" style="margin-top:6px; color:var(--text-muted); font-size:.8rem;">Choose the business date for this allocation.</div>
+                    </div>
+
+                    <div class="readonly-banner" id="readonly-banner">
+                        <i class="fas fa-eye"></i>
+                        <div><strong>Read-only view.</strong> You can view allocations but cannot modify them. Contact an Admin, Project Manager, or Manager to allocate stock.</div>
+                    </div>
+
+                    <div class="filters-bar">
+                        <div class="search-box">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="searchManager" placeholder="Search sales manager by name or email...">
+                        </div>
+                        <button class="reset-btn" id="resetSearch"><i class="fas fa-undo-alt"></i> Reset</button>
+                    </div>
+
+                    <div id="managersGrid" class="sales-grid">
+                        <div class="empty-state">
+                            <i class="fas fa-spinner fa-pulse"></i>
+                            <h3>Loading sales managers...</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div id="toastMsg" class="toast-message"></div>
+        </main>
+    </div>
+
+    <div id="confirmation-modal" class="modal-overlay">
+        <div class="modal-card">
+            <div class="modal-header">
+                <span><i class="fas fa-check-circle"></i> Confirm Allocation</span>
+                <i class="fas fa-times close-x" id="close-confirmation-modal"></i>
+            </div>
+            <div class="modal-body" id="confirmation-body"><p>Are you sure you want to allocate stock?</p></div>
+            <div class="modal-footer">
+                <button class="modal-btn cancel" id="cancel-confirmation-btn">Cancel</button>
+                <button class="modal-btn confirm" id="confirm-action-btn"><i class="fas fa-check"></i> Confirm Allocation</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+    <script src="js/common.js"></script>
+    <script src="js/db.js"></script>
+    <script src="js/idempotent-transaction.js"></script>
+    <script src="js/backdating-date.js"></script>
+    <script src="js/header-sidebar.js"></script>
+    <script src="js/subscription-guard.js"></script>
+
+    <script>
+(function () {
+    'use strict';
+
+    const PAGE_LINK = 'allocate-stock.html';
+
+    let currentUser = null, currentAdminDoc = null, effectiveRole = null, currentSection = 'general';
+    let currentSectionRoleKey = 'generalrole';
+    let menuConfig = null, pageStatuses = null, permissions = null;
+    let canAdd = false, canUpdate = false, canDelete = false, isReadOnly = false;
+    let allowBackdating = true;
+    let backdatingSettingsReady = false;
+    let isAllocationConfirmationOpen = false;
+    let isSubmittingAllocation = false;
+    let latestCheckoutDate = '';
+    let checkoutDateReady = false;
+
+    let salesManagers = [], products = [];
+    let todayDocId = null;
+    let todayAllocations = { allocations: {} };
+    let unsubscribeManagers = null, unsubscribeProducts = null, unsubscribeDailyAlloc = null, unsubscribePendingAllocations = null, unsubscribeOrderSettings = null, unsubscribeCheckoutDate = null;
+    let pendingAllocationManagers = new Set();
+    let pendingAllocationStatusReady = false, hasPendingAllocationSnapshot = false;
+    const managerCardUiState = new Map();
+    let dailyAllocationReady = false;
+    let dataListenersStarted = false;
+    let dailyEnsureStarted = false;
+    let initLoadingTimer = null;
+    let dataLoadingTimer = null;
+    let hasManagersSnapshot = false;
+    let hasProductsSnapshot = false;
+
+    const managersGrid        = document.getElementById('managersGrid');
+    const searchInput         = document.getElementById('searchManager');
+    const resetBtn            = document.getElementById('resetSearch');
+    const toastMsg            = document.getElementById('toastMsg');
+    const cacheStatusEl       = document.getElementById('cache-status');
+    const allocationDateControl = document.getElementById('allocation-date-control');
+    const allocationDateInput = document.getElementById('allocation-date');
+    const allocationDateHelp = document.getElementById('allocation-date-help');
+    const readonlyBanner      = document.getElementById('readonly-banner');
+    const roleBadge           = document.getElementById('role-badge');
+    const confirmationModal   = document.getElementById('confirmation-modal');
+    const confirmationBody    = document.getElementById('confirmation-body');
+    const closeConfirmationBtn = document.getElementById('close-confirmation-modal');
+    const cancelConfirmationBtn = document.getElementById('cancel-confirmation-btn');
+    const confirmActionBtn    = document.getElementById('confirm-action-btn');
+
+    const initLoading = document.getElementById('as-init-loading');
+    const gateEl      = document.getElementById('as-gate');
+    const gateIcon    = document.getElementById('as-gate-icon');
+    const gateTitle   = document.getElementById('as-gate-title');
+    const gateMessage = document.getElementById('as-gate-message');
+    const gateReason  = document.getElementById('as-gate-reason');
+    const contentEl   = document.getElementById('as-content');
+
+    const NETWORK_IMAGES = {
+        mtn: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhL5cW0gtxBm6tr7tN055e7p3I-wRY9lNP0RqftFYtXLUVaN5aB9DUrCC16gsX12WvkmwQ0v8jo9t6F6aXqEo3T2tBCAtbskp4Ij3yfFwbilkNvZV-iQ6Owv1X4AdqTeiVEyj3oO5IEI7jaAMP-bVhORhi3nBXtXTqkR8NctIB6OFUea6O0jmPV31-5tp0/s225/download.png",
+        airtel: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjZUxvrRaMMUxO_wSvsAdjJp7cn6udQ48qxU1N321GR1AN4FXZeNqkpkMrZwQ7REwG6bVESxD0O8tVr5B7Ox3fIXdhHQFL9sGsS7Xr5vuFl64XqKzRCz5pWOS3NW6wWoJBLrhQDINeXqSRSAyx6lS1K4rDZ8_I-lSrvWP0Bmk7R_rb8sMTs56kcEcXcMSw/s316/images%20(2).jpeg",
+        glo: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhDqFNSR67H2UNajSyzd7l2cPgMv2vTYdOcsHwbOgRjuAb273KdIGlMqV5BzC9Vs08-20Q4hrqaQZ-jAy6DUMBZTvmi8aL_tD-xwfnT9PDD-66tLQV1LPo02YTCW4_BSY34uVOv7TPS1FyXt8944gu8JxYMG3wu_33Fd61ynVH26EJqUNtMMEg32scGzMY/s200/images%20(3).jpeg",
+        '9mobile': "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEg6Sc03VzmtP97MpQE1paIF_WZRZkPDSD5jmURVe9NLUr9wG0bvWkdZ3yzrX8jWESF2Q-JD0bpcN0jp4ql81RHe7YllXMB65S4g6r7Fnyi5AxUGXXRuV8aFNQaNn8yutm6fP352u49wQSw0NvKyO32_xt64s0z5VTlKXTrukrCn7aHNCQHqkHt2t3Tj0mY/s316/images%20(4).jpeg"
+    };
+
+    function showToast(message, type) {
+        type = type || 'success';
+        if (typeof window.showToast === 'function') return window.showToast(message, type);
+        toastMsg.textContent = message;
+        toastMsg.className = 'toast-message ' + type + ' show';
+        clearTimeout(toastMsg._hide);
+        toastMsg._hide = setTimeout(() => toastMsg.classList.remove('show'), 3200);
+    }
+
+    function escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str).replace(/[&<>"]/g, function (m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            if (m === '"') return '&quot;';
+            return m;
+        });
+    }
+
+    function formatNaira(amount) {
+        if (!amount || amount === 0) return '';
+        return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: 0 }).format(amount);
+    }
+
+    function formatAmountFull(amount) {
+        if (!amount && amount !== 0) return '₦0';
+        return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: 0 }).format(amount || 0);
+    }
+
+    function getTodayDocId() {
+    // Use the SAME source of truth as daily-sales.html / admin-sales.html
+    // so allocate-stock and daily-sales agree on "today".
+    return new Date().toISOString().split('T')[0];
+}
+
+    function updateAllocationDateControl() {
+        const today = getTodayDocId();
+        const minDate = window.BackdatingDate.nextDate(latestCheckoutDate);
+        const currentDateCheckedOut = window.BackdatingDate.isCurrentDateCheckedOut(latestCheckoutDate);
+        allocationDateInput.max = today;
+        if (minDate) allocationDateInput.min = minDate;
+        else allocationDateInput.removeAttribute('min');
+        allocationDateControl.style.display = allowBackdating && backdatingSettingsReady ? 'block' : 'none';
+        allocationDateInput.disabled = isSubmittingAllocation || currentDateCheckedOut || !allowBackdating || !backdatingSettingsReady || !checkoutDateReady ||
+            (!!minDate && minDate > today);
+        allocationDateHelp.textContent = !allowBackdating
+            ? 'Backdating is disabled. Allocations will use today\'s date.'
+            : currentDateCheckedOut
+                ? 'Transactions are blocked because today is already checked out.'
+            : !backdatingSettingsReady
+                ? 'Loading backdating settings.'
+            : !checkoutDateReady
+                ? 'Checking saved checkout history before enabling date selection.'
+                : minDate && minDate > today
+                    ? 'The latest checkout is saved for today; no date can be selected.'
+                    : minDate
+                        ? 'Choose a date after the latest saved checkout (' + latestCheckoutDate + ').'
+                        : 'Choose the business date for this allocation.';
+    }
+
+    function setupCheckoutDateListener() {
+        if (unsubscribeCheckoutDate) unsubscribeCheckoutDate();
+        unsubscribeCheckoutDate = window.BackdatingDate.subscribe(function (checkoutState) {
+            latestCheckoutDate = checkoutState.latestDate;
+            checkoutDateReady = checkoutState.ready;
+            updateAllocationDateControl();
+        }, function (error) {
+            checkoutDateReady = false;
+            updateAllocationDateControl();
+            console.error('[AllocStock] Saved checkout date listener failed:', error);
+            showToast('Could not load saved checkout history: ' + error.message, 'error');
+        });
+    }
+
+    function setupBackdatingSettingListener() {
+        if (unsubscribeOrderSettings) unsubscribeOrderSettings();
+        unsubscribeOrderSettings = window.DB.getSetting('orderPlacement').onSnapshot(
+            { includeMetadataChanges: true },
+            doc => {
+                if (doc.metadata && doc.metadata.fromCache && !doc.exists && navigator.onLine) return;
+                const settings = doc.exists ? doc.data() || {} : {};
+                allowBackdating = settings.allowBackdating !== false;
+                backdatingSettingsReady = !!(doc.metadata && !doc.metadata.fromCache);
+                if (!allocationDateInput.value) allocationDateInput.value = todayDocId || getTodayDocId();
+                if (!allowBackdating) {
+                    allocationDateInput.value = getTodayDocId();
+                    if (todayDocId !== getTodayDocId()) loadAllocationDate(getTodayDocId());
+                }
+                updateAllocationDateControl();
+            },
+            error => console.warn('[AllocStock] Backdating setting listener failed:', error.message || error)
+        );
+    }
+
+    function getInitials(name) {
+        if (!name) return 'U';
+        const parts = name.trim().split(/\s+/);
+        if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
+        return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
+    }
+
+    function getNetworkClass(network) {
+        const n = (network || '').toLowerCase();
+        if (n === 'mtn') return 'network-mtn';
+        if (n === 'airtel') return 'network-airtel';
+        if (n === 'glo') return 'network-glo';
+        if (n === '9mobile') return 'network-9mobile';
+        return 'network-other';
+    }
+
+    function getRoleBadge(role) {
+        const map = {
+            'admin': 'Admin', 'project manager': 'Project Manager', 'manager': 'Manager', 'ceo': 'CEO',
+            'sales manager': 'Sales Manager', 'sales_manager': 'Sales Manager',
+            'cashier': 'Cashier', 'accountant': 'Accountant'
+        };
+        return map[role] || role || 'Staff';
+    }
+
+    function updateCacheStatus(cls, text) {
+        if (!cacheStatusEl) return;
+        cacheStatusEl.textContent = text;
+        cacheStatusEl.className = 'cache-status ' + (cls || '');
+    }
+
+    function waitForReady(timeoutMs) {
+        timeoutMs = timeoutMs || 15000;
+        return new Promise(resolve => {
+            const start = Date.now();
+            const t = setInterval(() => {
+                if (window.firebaseAuth && window.firebaseDb && window.DB) { clearInterval(t); resolve(true); return; }
+                if (Date.now() - start > timeoutMs) { clearInterval(t); resolve(false); }
+            }, 100);
+        });
+    }
+
+    function verifyGetters() {
+        if (!window.DB) return 'window.DB is null.';
+        const required = [
+            'getProducts', 'getProduct',
+            'getUsers', 'getUser',
+            'getMenuConfig', 'getSetting',
+            'getDailySale', 'getFinanceCheckups',
+            'getStockMovement',
+            'getStockAllocationLog', 'getStockAllocationLogs',
+            'serverTimestamp', 'increment'
+        ];
+        const missing = required.filter(k => typeof window.DB[k] !== 'function');
+        if (missing.length) return 'Missing DB getters: ' + missing.join(', ');
+        return null;
+    }
+
+    function resolveEffectiveRole(userDocData, section) {
+        const raw = (userDocData && userDocData.role || '').toString().toLowerCase().trim();
+        if (raw && raw !== 'user') return { rawRole: raw, effectiveRole: raw };
+        const secKey = (section || 'general').toString().replace(/\s+/g, '').replace(/[^\w]/g, '').toLowerCase() + 'role';
+        const sectionRole = (userDocData && userDocData[secKey] || '').toString().toLowerCase().trim();
+        return { rawRole: raw || 'user', effectiveRole: sectionRole || 'user' };
+    }
+
+    function expandCombinedRoles(cfg) {
+        const result = {};
+        Object.keys(cfg || {}).forEach(key => {
+            const value = cfg[key];
+            if (typeof key === 'string' && key.indexOf(',') !== -1) {
+                key.split(',').map(s => s.trim()).filter(Boolean).forEach(role => { result[role] = JSON.parse(JSON.stringify(value)); });
+            } else result[key] = value;
+        });
+        return result;
+    }
+
+    async function loadMenuConfig(forceServer) {
+        if (!forceServer) {
+            try {
+                const cachedDoc = await window.DB.getMenuConfig().get({ source: 'cache' });
+                if (cachedDoc.exists) {
+                    menuConfig = expandCombinedRoles((cachedDoc.data() || {}).config || {});
+                    return;
+                }
+            } catch (error) {
+                console.warn('[AllocStock] Firestore menu cache unavailable:', error.message || error);
+            }
+        }
+        if (!navigator.onLine) {
+            if (!menuConfig) menuConfig = null;
+            return;
+        }
+        try {
+            const doc = await window.DB.getMenuConfig().get({ source: 'server' });
+            menuConfig = doc.exists ? expandCombinedRoles((doc.data() || {}).config || {}) : {};
+        } catch (error) {
+            console.warn('[AllocStock] Menu config server sync unavailable:', error.message || error);
+            if (!menuConfig) menuConfig = null;
+        }
+    }
+
+    async function loadPageStatuses(forceServer) {
+        if (!forceServer) {
+            try {
+                const cachedDoc = await window.DB.getSetting('pageStatuses').get({ source: 'cache' });
+                if (cachedDoc.exists) {
+                    pageStatuses = (cachedDoc.data() || {}).statuses || {};
+                    return;
+                }
+                if (!navigator.onLine) pageStatuses = null;
+            } catch (error) {
+                console.warn('[AllocStock] Firestore page status cache unavailable:', error.message || error);
+            }
+        }
+        if (!navigator.onLine) {
+            if (!pageStatuses) pageStatuses = null;
+            return;
+        }
+        try {
+            const doc = await window.DB.getSetting('pageStatuses').get({ source: 'server' });
+            pageStatuses = doc.exists ? (doc.data() || {}).statuses || {} : {};
+        } catch (error) {
+            console.warn('[AllocStock] Page status server sync unavailable:', error.message || error);
+            if (!pageStatuses) pageStatuses = null;
+        }
+    }
+
+    function resolvePermissions() {
+        if (!menuConfig || !effectiveRole) return null;
+        const bottoms = menuConfig[effectiveRole] || [];
+        for (let i = 0; i < bottoms.length; i++) {
+            const tabs = bottoms[i].tabs || [];
+            for (let j = 0; j < tabs.length; j++) {
+                if (tabs[j].link === PAGE_LINK) return (tabs[j].permissions && tabs[j].permissions[effectiveRole]) || null;
+            }
+        }
+        return null;
+    }
+
+    function getPageStatus(link) { return String((pageStatuses && pageStatuses[link]) || 'active').toLowerCase(); }
+
+    function showGate(kind, title, message, reason) {
+        stopDataListeners();
+        clearTimeout(initLoadingTimer);
+        initLoadingTimer = null;
+        canAdd = false;
+        canUpdate = false;
+        canDelete = false;
+        isReadOnly = true;
+        if (initLoading) initLoading.style.display = 'none';
+        if (contentEl) contentEl.style.display = 'none';
+        gateEl.style.display = 'block';
+        const configs = {
+            blocked:     { bg: 'linear-gradient(135deg, #ef4444, #dc2626)', icon: 'fa-ban' },
+            inactive:    { bg: 'linear-gradient(135deg, #6b7280, #4b5563)', icon: 'fa-eye-slash' },
+            maintenance: { bg: 'linear-gradient(135deg, #f59e0b, #d97706)', icon: 'fa-tools' }
+        };
+        const cfg = configs[kind] || configs.blocked;
+        gateIcon.style.background = cfg.bg;
+        gateIcon.innerHTML = '<i class="fas ' + cfg.icon + '"></i>';
+        gateTitle.textContent = title;
+        gateMessage.textContent = message;
+        if (reason) { gateReason.style.display = 'block'; gateReason.innerHTML = reason; }
+        else gateReason.style.display = 'none';
+    }
+
+    function enforceGate() {
+        const status = getPageStatus(PAGE_LINK);
+        if (status === 'blocked') { showGate('blocked', 'Page Blocked', 'This page has been blocked by an administrator.', 'Status: <strong>Blocked</strong>'); return false; }
+        if (status === 'inactive') { showGate('inactive', 'Page Inactive', 'This page is currently inactive.', 'Status: <strong>Inactive</strong>'); return false; }
+        if (status === 'maintenance') { showGate('maintenance', 'Under Maintenance', 'This page is temporarily unavailable.', 'Status: <strong>Maintenance</strong>'); return false; }
+
+        permissions = resolvePermissions();
+        if (!permissions) { showGate('blocked', 'Not in Menu', 'This page is not part of your role\'s menu.', 'Role: <strong>' + escapeHtml(effectiveRole) + '</strong>'); return false; }
+        if (!permissions.view) { showGate('blocked', 'No View Permission', 'Your role does not have view permission for this page.', 'Role: <strong>' + escapeHtml(effectiveRole) + '</strong>'); return false; }
+
+        canAdd = !!permissions.add;
+        canUpdate = !!permissions.update;
+        canDelete = !!permissions.delete;
+        isReadOnly = !(canAdd || canUpdate || canDelete);
+        return true;
+    }
+
+    function applyRoleUI() {
+        roleBadge.classList.toggle('badge-readonly', isReadOnly);
+        if (isReadOnly) {
+            readonlyBanner.classList.add('active');
+            roleBadge.innerHTML = '<i class="fas fa-eye"></i> Read-Only';
+        } else {
+            readonlyBanner.classList.remove('active');
+            roleBadge.innerHTML = '<i class="fas fa-user-shield"></i> ' + getRoleBadge(effectiveRole);
+        }
+    }
+
+    function offlineSafeWrite(writePromise, opts) {
+        opts = opts || {};
+        const timeoutMs = opts.timeoutMs || (navigator.onLine ? 5000 : 1500);
+        return new Promise((resolve, reject) => {
+            let settled = false;
+            let watchdogTimer = null;
+            const finish = (result) => { if (settled) return; settled = true; if (watchdogTimer) clearTimeout(watchdogTimer); resolve(result); };
+            const fail = (err) => { if (settled) return; settled = true; if (watchdogTimer) clearTimeout(watchdogTimer); reject(err); };
+            watchdogTimer = setTimeout(() => finish({ offline: true }), timeoutMs);
+            Promise.resolve(writePromise).then(value => finish({ offline: false, value }), err => fail(err));
+        });
+    }
+
+    function clearLegacyCache() {
+        try {
+            Object.keys(localStorage).forEach(key => {
+                if (key.indexOf('alloc_stock_cache_') === 0) localStorage.removeItem(key);
+            });
+        } catch (error) {
+            console.warn('[AllocStock] Could not clear legacy page cache:', error);
+        }
+    }
+
+    async function loadCurrentAdminDoc(user) {
+        try {
+            const cachedDoc = await window.DB.getUser(user.uid).get({ source: 'cache' });
+            if (cachedDoc.exists) return cachedDoc.data() || {};
+        } catch (error) {
+            console.warn('[AllocStock] Firestore user cache unavailable:', error.message || error);
+        }
+        if (!navigator.onLine) return null;
+        try {
+            const serverDoc = await window.DB.getUser(user.uid).get({ source: 'server' });
+            return serverDoc.exists ? serverDoc.data() || {} : null;
+        } catch (error) {
+            console.warn('[AllocStock] User profile server sync unavailable:', error.message || error);
+            return null;
+        }
+    }
+
+    function updateInitialLoadingState() {
+        if (hasManagersSnapshot || hasProductsSnapshot) {
+            clearTimeout(dataLoadingTimer);
+            dataLoadingTimer = null;
+            return;
+        }
+        if (!dataLoadingTimer) {
+            dataLoadingTimer = setTimeout(() => {
+                if (hasManagersSnapshot || hasProductsSnapshot) return;
+                managersGrid.innerHTML = '<div class="empty-state"><i class="fas fa-database"></i><h3>Waiting for Firestore cache or server data...</h3></div>';
+            }, 2000);
+        }
+    }
+
+    async function ensureDailyAllocationDoc(dateDocId) {
+        const selectedDocId = dateDocId || todayDocId || getTodayDocId();
+        const docRef = window.DB.getDailySale(selectedDocId);
+        dailyAllocationReady = false;
+        try {
+            const cachedSnap = await docRef.get({ source: 'cache' });
+            if (cachedSnap.exists) {
+                if (todayDocId === selectedDocId) {
+                    todayAllocations = cachedSnap.data() || { allocations: {} };
+                    if (!todayAllocations.allocations) todayAllocations.allocations = {};
+                    dailyAllocationReady = true;
+                    renderManagersList();
+                }
+                return;
+            }
+        } catch (error) {
+            console.warn('[AllocStock] Firestore daily allocation cache unavailable:', error.message || error);
+        }
+
+        if (!navigator.onLine) {
+            if (todayDocId === selectedDocId) {
+                if (!todayAllocations || !todayAllocations.allocations) todayAllocations = { allocations: {} };
+                dailyAllocationReady = true;
+                renderManagersList();
+            }
+            return;
+        }
+        try {
+            const snap = await docRef.get({ source: 'server' });
+            if (!snap.exists) {
+                const write = docRef.set({
+                    date: selectedDocId,
+                    createdAt: window.DB.serverTimestamp(),
+                    allocations: {}
+                });
+                const result = await offlineSafeWrite(write);
+                if (result.offline) console.log('[AllocStock] dailySales doc queued offline for', selectedDocId);
+                if (todayDocId === selectedDocId) todayAllocations = { allocations: {} };
+                return;
+            }
+            if (todayDocId === selectedDocId) {
+                todayAllocations = snap.data() || { allocations: {} };
+                if (!todayAllocations.allocations) todayAllocations.allocations = {};
+            }
+        } catch (error) {
+            console.warn('[AllocStock] ensureDailyAllocationDoc failed:', error.message || error);
+            if (todayDocId === selectedDocId && (!todayAllocations || !todayAllocations.allocations)) {
+                todayAllocations = { allocations: {} };
+            }
+        } finally {
+            if (todayDocId === selectedDocId) {
+                dailyAllocationReady = true;
+                renderManagersList();
+            }
+        }
+    }
+
+    async function loadAllocationDate(dateDocId) {
+        todayDocId = dateDocId;
+        allocationDateInput.value = dateDocId;
+        todayAllocations = { allocations: {} };
+        dailyAllocationReady = false;
+        if (unsubscribeDailyAlloc) {
+            try { unsubscribeDailyAlloc(); } catch (error) { console.warn('[AllocStock] Daily allocation listener cleanup failed:', error); }
+            unsubscribeDailyAlloc = null;
+        }
+        renderManagersList();
+        await ensureDailyAllocationDoc(dateDocId);
+        if (todayDocId === dateDocId && dataListenersStarted) subscribeDailyAllocation();
+    }
+
+    function subscribeDailyAllocation() {
+        if (unsubscribeDailyAlloc) { try { unsubscribeDailyAlloc(); } catch (e) {} unsubscribeDailyAlloc = null; }
+        const subscribedDocId = todayDocId;
+        try {
+            unsubscribeDailyAlloc = window.DB.getDailySale(subscribedDocId)
+                .onSnapshot({ includeMetadataChanges: true }, snap => {
+                    if (todayDocId !== subscribedDocId) return;
+                    const fromCache = !!(snap.metadata && snap.metadata.fromCache);
+                    if (!snap.exists) {
+                        if (fromCache && navigator.onLine) {
+                            return;
+                        }
+                        todayAllocations = { allocations: {} };
+                    } else {
+                        const data = snap.data() || {};
+                        todayAllocations = data;
+                        if (!todayAllocations.allocations) todayAllocations.allocations = {};
+                    }
+                    renderManagersList();
+                    const live = !fromCache && navigator.onLine;
+                    updateCacheStatus(live ? 'online' : (fromCache && navigator.onLine ? '' : 'offline'),
+                        live ? 'Live - synced' : (fromCache && navigator.onLine
+                            ? 'Firestore cache - syncing'
+                            : (fromCache ? 'Offline - showing Firestore cache' : 'Synced')));
+                }, err => { console.warn('[AllocStock] dailyAlloc listener:', err.message); });
+        } catch (e) { console.warn('[AllocStock] dailyAlloc subscribe failed:', e); }
+    }
+
+    function subscribeManagers() {
+        if (unsubscribeManagers) { try { unsubscribeManagers(); } catch (e) {} unsubscribeManagers = null; }
+        try {
+            unsubscribeManagers = window.DB.getUsers()
+                .where('sellingStatus', '==', 'active')
+                .onSnapshot({ includeMetadataChanges: true }, snapshot => {
+                    const fromCache = !!(snapshot.metadata && snapshot.metadata.fromCache);
+                    if (snapshot.empty && fromCache && navigator.onLine && !hasManagersSnapshot) return;
+                    if (snapshot.empty && fromCache && salesManagers.length > 0) return;
+                    salesManagers = [];
+                    snapshot.forEach(doc => {
+                        const data = doc.data() || {};
+                        const rawRole = (data.role || '').toString().toLowerCase().trim();
+                        if (rawRole !== 'user') return;
+                        const sectionRole = (data[currentSectionRoleKey] || '').toString().toLowerCase().trim();
+                        if (sectionRole !== 'sales manager') return;
+                        const sellingStatus = (data.sellingStatus || '').toString().toLowerCase();
+                        if (sellingStatus !== 'active') return;
+                        salesManagers.push({
+                            id: doc.id,
+                            fullName: data.fullName || 'Unnamed',
+                            email: data.email || '',
+                            phone: data.phone || '',
+                            profilePicture: data.profilePicture || data.profileImage || null,
+                            rawRole: rawRole,
+                            sectionRole: sectionRole,
+                            displayRole: sectionRole || 'sales manager'
+                        });
+                    });
+                    hasManagersSnapshot = true;
+                    updateInitialLoadingState();
+                    renderManagersList();
+                }, err => { console.warn('[AllocStock] managers listener:', err.message); });
+        } catch (e) { console.warn('[AllocStock] managers subscribe failed:', e); }
+    }
+
+    function subscribeProducts() {
+        if (unsubscribeProducts) { try { unsubscribeProducts(); } catch (e) {} unsubscribeProducts = null; }
+        try {
+            unsubscribeProducts = window.DB.getProducts()
+                .where('status', '==', 'active')
+                .onSnapshot({ includeMetadataChanges: true }, snapshot => {
+                    const fromCache = !!(snapshot.metadata && snapshot.metadata.fromCache);
+                    if (snapshot.empty && fromCache && navigator.onLine && !hasProductsSnapshot) return;
+                    if (snapshot.empty && fromCache && products.length > 0) return;
+                    products = [];
+                    snapshot.forEach(doc => {
+                        const data = doc.data() || {};
+                        products.push({
+                            id: doc.id,
+                            name: data.name || 'Unnamed',
+                            network: data.network || 'other',
+                            denomination: data.denomination || 0,
+                            sellingPrice: data.sellingPrice || 0,
+                            costPrice: data.costPrice || 0,
+                            stock: typeof data.stock === 'number' ? data.stock : 0,
+                            image: data.image || NETWORK_IMAGES[data.network] || null,
+                            order: data.order || 999
+                        });
+                    });
+                    products.sort((a, b) => (a.order || 999) - (b.order || 999));
+                    hasProductsSnapshot = true;
+                    updateInitialLoadingState();
+                    renderManagersList();
+                }, err => { console.warn('[AllocStock] products listener:', err.message); });
+        } catch (e) { console.warn('[AllocStock] products subscribe failed:', e); }
+    }
+
+    function subscribePendingAllocations() {
+        if (unsubscribePendingAllocations) {
+            try { unsubscribePendingAllocations(); } catch (e) {}
+            unsubscribePendingAllocations = null;
+        }
+        pendingAllocationStatusReady = !navigator.onLine && hasPendingAllocationSnapshot;
+        renderManagersList();
+        try {
+            unsubscribePendingAllocations = window.DB.getStockAllocationLogs()
+                .where('status', '==', 'pending')
+                .onSnapshot({ includeMetadataChanges: true }, snapshot => {
+                    const fromCache = !!(snapshot.metadata && snapshot.metadata.fromCache);
+                    if (fromCache) {
+                        if (!hasPendingAllocationSnapshot) pendingAllocationManagers = new Set();
+                        snapshot.forEach(doc => {
+                            const data = doc.data() || {};
+                            if (data.salesManagerId) pendingAllocationManagers.add(data.salesManagerId);
+                        });
+                        pendingAllocationStatusReady = !navigator.onLine && hasPendingAllocationSnapshot;
+                        renderManagersList();
+                        return;
+                    }
+
+                    pendingAllocationManagers = new Set();
+                    snapshot.forEach(doc => {
+                        const data = doc.data() || {};
+                        if (data.salesManagerId) pendingAllocationManagers.add(data.salesManagerId);
+                    });
+                    hasPendingAllocationSnapshot = true;
+                    pendingAllocationStatusReady = true;
+                    renderManagersList();
+                }, err => {
+                    console.error('[AllocStock] Pending allocation listener failed:', err);
+                    pendingAllocationStatusReady = !navigator.onLine && hasPendingAllocationSnapshot;
+                    dataListenersStarted = false;
+                    renderManagersList();
+                });
+        } catch (e) {
+            console.error('[AllocStock] Pending allocation subscription failed:', e);
+            pendingAllocationStatusReady = !navigator.onLine && hasPendingAllocationSnapshot;
+            dataListenersStarted = false;
+        }
+    }
+
+    function startDataListeners() {
+        if (dataListenersStarted) return;
+        updateInitialLoadingState();
+        try {
+            setupBackdatingSettingListener();
+            setupCheckoutDateListener();
+            subscribeDailyAllocation();
+            subscribeManagers();
+            subscribeProducts();
+            subscribePendingAllocations();
+            dataListenersStarted = true;
+        } catch (e) {
+            console.error('[AllocStock] Could not start data listeners:', e);
+        }
+    }
+
+    function stopDataListeners() {
+        [unsubscribeManagers, unsubscribeProducts, unsubscribeDailyAlloc, unsubscribePendingAllocations, unsubscribeOrderSettings, unsubscribeCheckoutDate].forEach(unsubscribe => {
+            if (!unsubscribe) return;
+            try { unsubscribe(); } catch (e) { console.warn('[AllocStock] Listener cleanup failed:', e); }
+        });
+        unsubscribeManagers = null;
+        unsubscribeProducts = null;
+        unsubscribeDailyAlloc = null;
+        unsubscribePendingAllocations = null;
+        unsubscribeOrderSettings = null;
+        unsubscribeCheckoutDate = null;
+        dataListenersStarted = false;
+        pendingAllocationStatusReady = !navigator.onLine && hasPendingAllocationSnapshot;
+        clearTimeout(dataLoadingTimer);
+        dataLoadingTimer = null;
+    }
+
+    function getSellerStock(managerId, productId) {
+        if (!todayAllocations || !todayAllocations.allocations) return 0;
+        const m = todayAllocations.allocations[managerId];
+        if (!m || !m.products) return 0;
+        return m.products[productId + 'IN'] || 0;
+    }
+
+    function renderManagersList() {
+        const activeElement = document.activeElement;
+        const focusedInput = activeElement && activeElement.classList.contains('qty-input')
+            ? {
+                managerId: activeElement.dataset.managerId,
+                productId: activeElement.dataset.productId
+            }
+            : null;
+        managersGrid.querySelectorAll('.manager-card').forEach(card => {
+            const managerId = card.dataset.managerId;
+            const inputValues = {};
+            card.querySelectorAll('.qty-input').forEach(input => {
+                inputValues[input.dataset.productId] = input.value;
+            });
+            managerCardUiState.set(managerId, {
+                expanded: !card.querySelector('.card-header').classList.contains('collapsed'),
+                inputValues: inputValues
+            });
+        });
+
+        const searchTerm = (searchInput.value || '').toLowerCase().trim();
+        const filtered = salesManagers.filter(m =>
+            (m.fullName || '').toLowerCase().includes(searchTerm) ||
+            (m.email || '').toLowerCase().includes(searchTerm)
+        );
+
+        if (filtered.length === 0) {
+            managersGrid.innerHTML = `<div class="empty-state"><i class="fas fa-users-slash"></i><h3>No active sales managers found</h3><p>${searchTerm ? 'Try adjusting your search.' : 'Activate users via Manage Users, with role=user, section role=sales manager, and selling status=active.'}</p></div>`;
+            return;
+        }
+
+        managersGrid.innerHTML = '';
+
+        filtered.forEach(manager => {
+            const managerAllocations = (todayAllocations.allocations && todayAllocations.allocations[manager.id] && todayAllocations.allocations[manager.id].products) || {};
+            const savedUiState = managerCardUiState.get(manager.id) || { expanded: false, inputValues: {} };
+            const hasPendingAllocation = pendingAllocationManagers.has(manager.id);
+            const allocationLockTitle = hasPendingAllocation
+                ? 'This sales manager has a pending allocation. Confirm it before adding another.'
+                : (!pendingAllocationStatusReady ? 'Checking pending allocation status...' : '');
+
+            const productRows = products.map(prod => {
+                const savedQuantity = savedUiState.inputValues[prod.id] || '';
+                const currentQty = managerAllocations[prod.id + 'IN'] || 0;
+                const outQty     = managerAllocations[prod.id + 'OUT'] || 0;
+                const denomText = prod.denomination ? `₦${prod.denomination}` : '';
+                const priceText = prod.sellingPrice ? formatNaira(prod.sellingPrice) : '';
+                const stockWarning = prod.stock > 0 && prod.stock <= 5 ? `<small class="stock-warning"><i class="fas fa-exclamation-triangle"></i> Only ${prod.stock} left</small>` : '';
+                const stockEmpty = prod.stock <= 0 ? `<small class="stock-empty"><i class="fas fa-times-circle"></i> Out of stock</small>` : '';
+                const disabledAttr = (prod.stock <= 0 || isReadOnly || hasPendingAllocation || !pendingAllocationStatusReady) ? 'disabled' : '';
+                return `<tr>
+                    <td>
+                        <div class="product-info-cell">
+                            <img src="${escapeHtml(prod.image || NETWORK_IMAGES[prod.network] || 'https://via.placeholder.com/30')}" class="product-image" onerror="this.src='https://via.placeholder.com/30'" alt="${escapeHtml(prod.name)}">
+                            <div>
+                                <div class="product-name" title="${escapeHtml(prod.name)}">${escapeHtml(prod.name)}</div>
+                                <div class="product-meta">
+                                    <span class="network-badge ${getNetworkClass(prod.network)}">${escapeHtml(prod.network)}</span>
+                                    ${denomText ? `<span>${denomText}</span>` : ''}
+                                    ${priceText ? `<span>- ${priceText}</span>` : ''}
+                                    <span class="stock-available">Available: ${Math.max(0, prod.stock)}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                    <td style="text-align:center;"><span class="current-stock-badge">${currentQty}</span>${outQty > 0 ? `<br><small style="color:var(--text-muted);font-size:0.6rem;">OUT: ${outQty}</small>` : ''}</td>
+                    <td><div class="add-stock-row"><input type="number" id="qty-${manager.id}-${prod.id}" class="qty-input" placeholder="Qty" title="${escapeHtml(allocationLockTitle)}" min="1" max="${Math.max(0, prod.stock)}" step="1" value="${escapeHtml(savedQuantity)}" data-manager-id="${manager.id}" data-product-id="${prod.id}" ${disabledAttr}></div>${stockWarning}${stockEmpty}</td>
+                </tr>`;
+            }).join('');
+
+            let avatarHtml = '';
+            if (manager.profilePicture) {
+                avatarHtml = `<div class="user-avatar"><img src="${escapeHtml(manager.profilePicture)}" alt="" onerror="this.style.display='none';this.parentNode.textContent='${escapeHtml(getInitials(manager.fullName))}';"></div>`;
+            } else {
+                avatarHtml = `<div class="user-avatar">${escapeHtml(getInitials(manager.fullName))}</div>`;
+            }
+
+            const card = document.createElement('div');
+            card.className = 'manager-card';
+            card.dataset.managerId = manager.id;
+            card.innerHTML = `
+                <div class="card-header ${savedUiState.expanded ? '' : 'collapsed'}">
+                    <div class="card-header-top">
+                        <div class="card-user-info">
+                            ${avatarHtml}
+                            <div class="user-details">
+                                <div class="user-name-row">
+                                    <span class="user-name">${escapeHtml(manager.fullName)}</span>
+                                    <span class="role-tag">${escapeHtml(getRoleBadge(manager.displayRole))}</span>
+                                </div>
+                                <div class="user-email">${escapeHtml(manager.email)}</div>
+                            </div>
+                        </div>
+                        <div class="toggle-icon-wrap">
+                            <i class="fas fa-chevron-down"></i>
+                        </div>
+                    </div>
+                    <div class="header-meta">
+                        <span><i class="fas fa-phone"></i> ${escapeHtml(manager.phone || 'N/A')}</span>
+                        ${hasPendingAllocation ? '<span class="pending-allocation-badge"><i class="fas fa-clock"></i> Pending allocation</span>' : ''}
+                        ${!pendingAllocationStatusReady ? '<span class="pending-allocation-badge"><i class="fas fa-sync fa-spin"></i> Checking pending status</span>' : ''}
+                    </div>
+                </div>
+                <div class="card-body ${savedUiState.expanded ? '' : 'collapsed'}">
+                    <div class="info-row">
+                        <span><i class="fas fa-boxes"></i> Allocated Stock</span>
+                        <span><i class="fas fa-calendar-day"></i> ${todayDocId || '-'}</span>
+                    </div>
+                    <div class="table-wrapper">
+                        <table class="stock-table">
+                            <thead><tr><th>Product</th><th>Allocated</th><th>Add Qty</th></tr></thead>
+                            <tbody>${productRows}</tbody>
+                        </table>
+                    </div>
+                    <div class="card-bulk-footer">
+                        <div class="bulk-summary"><i class="fas fa-cubes"></i> <span><strong class="bulk-count" data-manager-id="${manager.id}">0</strong> product(s) ready</span></div>
+                        <button type="button" class="btn-bulk-add" data-manager-id="${manager.id}" ${isReadOnly || hasPendingAllocation || !pendingAllocationStatusReady ? 'disabled' : ''} title="${escapeHtml(isReadOnly ? 'Read-only' : allocationLockTitle)}">
+                            <i class="fas fa-plus-circle"></i> Add Stock to ${escapeHtml(manager.fullName.split(' ')[0] || 'Seller')}
+                        </button>
+                    </div>
+                </div>`;
+
+            managersGrid.appendChild(card);
+
+            const header = card.querySelector('.card-header');
+            const body   = card.querySelector('.card-body');
+            header.addEventListener('click', (e) => {
+                if (e.target.closest('button') || e.target.closest('input')) return;
+                header.classList.toggle('collapsed');
+                body.classList.toggle('collapsed');
+            });
+
+            card.querySelectorAll('.qty-input').forEach(input => {
+                if (input.value) input.classList.add('filled');
+                input.addEventListener('input', () => {
+                    const val = input.valueAsNumber;
+                    const max = Number(input.max);
+                    input.setCustomValidity(Number.isFinite(val) && val > max
+                        ? `Only ${max} available for this product.`
+                        : '');
+                    if (!isNaN(val) && val > 0) input.classList.add('filled');
+                    else input.classList.remove('filled');
+                    updateBulkCountForManager(manager.id);
+                });
+            });
+            updateBulkCountForManager(manager.id);
+
+            const bulkBtn = card.querySelector('.btn-bulk-add');
+            if (bulkBtn && !isReadOnly) bulkBtn.addEventListener('click', () => handleBulkAddForManager(manager.id));
+        });
+
+        if (focusedInput) {
+            const inputToRestore = Array.from(managersGrid.querySelectorAll('.qty-input')).find(input =>
+                input.dataset.managerId === focusedInput.managerId &&
+                input.dataset.productId === focusedInput.productId
+            );
+            if (inputToRestore && !inputToRestore.disabled) inputToRestore.focus();
+        }
+    }
+
+    function updateBulkCountForManager(managerId) {
+        const card = managersGrid.querySelector(`.manager-card[data-manager-id="${managerId}"]`);
+        if (!card) return;
+        let count = 0;
+        card.querySelectorAll('.qty-input').forEach(inp => {
+            const v = inp.valueAsNumber;
+            if (Number.isFinite(v) && v > 0 && inp.checkValidity()) count++;
+        });
+        const countEl = card.querySelector('.bulk-count');
+        if (countEl) countEl.textContent = String(count);
+    }
+
+    function collectPendingForManager(managerId) {
+        const card = managersGrid.querySelector(`.manager-card[data-manager-id="${managerId}"]`);
+        if (!card) return [];
+        const items = [];
+        card.querySelectorAll('.qty-input').forEach(inp => {
+            const qty = parseInt(inp.value, 10);
+            if (!isNaN(qty) && qty > 0) {
+                const productId = inp.dataset.productId;
+                const prod = products.find(p => p.id === productId);
+                if (prod) {
+                    items.push({
+                        productId: prod.id,
+                        productName: prod.name,
+                        currentStock: typeof prod.stock === 'number' ? prod.stock : 0,
+                        addQty: qty,
+                        unitCost: prod.costPrice || 0,
+                        unitSelling: prod.sellingPrice || 0
+                    });
+                }
+            }
+        });
+        return items;
+    }
+
+    async function handleBulkAddForManager(managerId) {
+        if (isAllocationConfirmationOpen || isSubmittingAllocation) return;
+        if (isReadOnly) { showToast('Read-only view - cannot allocate', 'warning'); return; }
+        const allocationDate = allocationDateInput.value || getTodayDocId();
+        if (!dailyAllocationReady || allocationDate !== todayDocId) {
+            showToast('Wait for the selected allocation date to finish loading.', 'warning');
+            return;
+        }
+        if (allocationDate > getTodayDocId()) {
+            showToast('Allocations cannot be dated in the future.', 'warning');
+            return;
+        }
+        if (!allowBackdating && allocationDate !== getTodayDocId()) {
+            showToast('Backdating is disabled. Choose today\'s date.', 'warning');
+            return;
+        }
+        if (!backdatingSettingsReady && allocationDate !== getTodayDocId()) {
+            showToast('Backdating settings are still loading. Please wait.', 'warning');
+            return;
+        }
+        if (!window.BackdatingDate.isAllowed(allocationDate, latestCheckoutDate, checkoutDateReady)) {
+            showToast('Allocations cannot be dated on or before the latest saved checkout.', 'warning');
+            return;
+        }
+        if (!pendingAllocationStatusReady) {
+            showToast('Checking pending allocations. Please wait a moment.', 'warning');
+            return;
+        }
+        if (pendingAllocationManagers.has(managerId)) {
+            showToast('This sales manager already has a pending allocation. Confirm it before adding another.', 'warning');
+            return;
+        }
+        const manager = salesManagers.find(m => m.id === managerId);
+        if (!manager) { showToast('Sales manager not found', 'error'); return; }
+
+        const card = managersGrid.querySelector(`.manager-card[data-manager-id="${managerId}"]`);
+        const invalidInput = card && Array.from(card.querySelectorAll('.qty-input')).find(input => !input.checkValidity());
+        if (invalidInput) {
+            invalidInput.reportValidity();
+            return;
+        }
+
+        const items = collectPendingForManager(managerId);
+        if (items.length === 0) { showToast('Enter a quantity for at least one product', 'warning'); return; }
+
+        const insufficient = items.filter(i => i.addQty > i.currentStock);
+        if (insufficient.length > 0) {
+            showToast('Insufficient stock for: ' + insufficient.map(i => i.productName).join(', '), 'error');
+            return;
+        }
+
+        let totalCostValue = 0;
+        let totalSellingValue = 0;
+        items.forEach(i => {
+            totalCostValue    += i.unitCost    * i.addQty;
+            totalSellingValue += i.unitSelling * i.addQty;
+        });
+
+        const summaryList = items.map(i => `<li><strong>${escapeHtml(i.productName)}</strong>: allocate <strong>+${i.addQty}</strong> (stock: ${i.currentStock} -> ${i.currentStock - i.addQty})</li>`).join('');
+
+        isAllocationConfirmationOpen = true;
+        let ok;
+        try {
+            ok = await showConfirmDialog(`
+            <p>Allocate stock to <strong>${escapeHtml(manager.fullName)}</strong>?</p>
+            <p><strong>Allocation date:</strong> ${escapeHtml(allocationDate)}</p>
+            <div class="preview-list"><ul>${summaryList}</ul></div>
+            <p style="margin-top:10px; font-size:0.82rem;">
+                <i class="fas fa-info-circle"></i>
+                Cost value: <strong>${formatAmountFull(totalCostValue)}</strong> -
+                Selling value: <strong>${formatAmountFull(totalSellingValue)}</strong>
+            </p>
+            <p style="margin-top:8px;"><i class="fas fa-info-circle"></i> Stock will be <strong>deducted from inventory immediately</strong>. Seller balance updates when the allocation is <strong>confirmed</strong>.</p>
+            `);
+        } catch (error) {
+            showToast('Could not open allocation confirmation: ' + (error.message || error), 'error');
+            return;
+        } finally {
+            isAllocationConfirmationOpen = false;
+        }
+        if (!ok) return;
+        if (todayDocId !== allocationDate || !dailyAllocationReady) {
+            showToast('The selected allocation date changed. Please review and submit again.', 'warning');
+            return;
+        }
+        if (!allowBackdating && allocationDate !== getTodayDocId()) {
+            showToast('Backdating was disabled before this allocation could be submitted.', 'warning');
+            return;
+        }
+        if (!backdatingSettingsReady && allocationDate !== getTodayDocId()) {
+            showToast('Backdating settings are still loading. Please wait.', 'warning');
+            return;
+        }
+        if (!window.BackdatingDate.isAllowed(allocationDate, latestCheckoutDate, checkoutDateReady)) {
+            showToast('The selected date is on or before the latest saved checkout.', 'warning');
+            return;
+        }
+        if (!pendingAllocationStatusReady) {
+            showToast('Pending allocation status changed. Please wait and try again.', 'warning');
+            return;
+        }
+        if (pendingAllocationManagers.has(managerId)) {
+            showToast('This sales manager already has a pending allocation. Confirm it before adding another.', 'warning');
+            renderManagersList();
+            return;
+        }
+
+        confirmActionBtn.disabled = true;
+        isSubmittingAllocation = true;
+        updateAllocationDateControl();
+        const originalHTML = confirmActionBtn.innerHTML;
+        confirmActionBtn.innerHTML = '<span class="loading-spinner"></span> Allocating...';
+
+        try {
+            const result = await executeBulkAllocation(managerId, items, manager, allocationDate);
+            let msg = result.duplicate
+                ? `This allocation was already saved for ${manager.fullName.split(' ')[0]}; stock was not deducted again.`
+                : `Allocated to ${manager.fullName.split(' ')[0]} - ${items.length} product(s) - pending confirmation`;
+            showToast(msg, result.duplicate ? 'info' : 'success');
+            const card = managersGrid.querySelector(`.manager-card[data-manager-id="${managerId}"]`);
+            if (card) {
+                card.querySelectorAll('.qty-input').forEach(inp => { inp.value = ''; inp.classList.remove('filled'); });
+                updateBulkCountForManager(managerId);
+            }
+            const today = getTodayDocId();
+            if (todayDocId !== today) await loadAllocationDate(today);
+            allocationDateInput.value = '';
+            window.IdempotentTransaction.completeOperation(
+                'stock-allocation',
+                currentUser.uid,
+                result.fingerprint,
+                result.operationId
+            );
+        } catch (err) {
+            pendingAllocationManagers.delete(managerId);
+            renderManagersList();
+            console.error('[BulkAllocate]', err);
+            showToast('Allocation could not be confirmed: ' + (err.message || err) +
+                '. Retry with the same quantities to safely check its status.', 'error');
+            if (navigator.onLine) subscribePendingAllocations();
+        } finally {
+            isSubmittingAllocation = false;
+            updateAllocationDateControl();
+            confirmActionBtn.disabled = false;
+            confirmActionBtn.innerHTML = originalHTML;
+            hideConfirmModal();
+        }
+    }
+
+    async function executeBulkAllocation(managerId, items, manager, allocationDate) {
+        if (!allowBackdating && allocationDate !== getTodayDocId()) {
+            throw new Error('Backdating is disabled. Choose today\'s date.');
+        }
+        if (!backdatingSettingsReady && allocationDate !== getTodayDocId()) {
+            throw new Error('Backdating settings are still loading. Please wait.');
+        }
+        if (!window.BackdatingDate.isAllowed(allocationDate, latestCheckoutDate, checkoutDateReady)) {
+            throw new Error('The selected date is on or before the latest saved checkout.');
+        }
+        if (!pendingAllocationStatusReady) throw new Error('Pending allocation status is not ready.');
+        if (pendingAllocationManagers.has(managerId)) {
+            throw new Error('This sales manager already has a pending allocation.');
+        }
+        const allocatorName = (currentAdminDoc && currentAdminDoc.fullName) || currentUser.email;
+        const backdatedTimestamp = allocationDate !== getTodayDocId()
+            ? new Date(allocationDate + 'T12:00:00Z')
+            : null;
+        if (backdatedTimestamp && isNaN(backdatedTimestamp.getTime())) {
+            throw new Error('The selected allocation date is invalid.');
+        }
+        const recordDate = allocationDate;
+        const recordTimestamp = backdatedTimestamp || window.DB.serverTimestamp();
+        const fingerprint = JSON.stringify({
+            managerId: managerId,
+            date: recordDate,
+            items: items.map(item => ({
+                productId: item.productId,
+                quantity: item.addQty,
+                unitCost: item.unitCost,
+                unitSelling: item.unitSelling
+            }))
+        });
+        const operationId = window.IdempotentTransaction.getOperationId(
+            'stock-allocation',
+            currentUser.uid,
+            fingerprint
+        );
+        const records = items.map((item, index) => {
+            const movementRef = window.DB.getStockMovement('SM-' + operationId + '_m_' + index);
+            const allocationRef = window.DB.getStockAllocationLog('ALLOC-' + operationId + '_a_' + index);
+            return {
+                productRef: window.DB.getProduct(item.productId),
+                movementRef: movementRef,
+                movementData: {
+                productId: item.productId,
+                productName: item.productName,
+                previousStock: item.currentStock,
+                quantityChanged: -item.addQty,
+                newStock: item.currentStock - item.addQty,
+                unitCost: item.unitCost,
+                unitSelling: item.unitSelling,
+                totalCostValue: item.unitCost * item.addQty,
+                totalSellingValue: item.unitSelling * item.addQty,
+
+                manager:      currentUser.uid,
+                managerEmail: currentUser.email,
+                managerName:  allocatorName,
+
+                salesManagerId:    managerId,
+                salesManagerName:  manager.fullName,
+                salesManagerEmail: manager.email,
+
+                timestamp: recordTimestamp,
+                date: recordDate,
+                backdated: !!backdatedTimestamp,
+                actionType: 'DEDUCT_STOCK',
+                source: 'allocation',
+                status: 'pending',
+                reason: `Allocated ${item.addQty} units to ${manager.fullName}`
+                },
+                allocationRef: allocationRef,
+                allocationData: {
+                salesManagerId:    managerId,
+                salesManagerName:  manager.fullName,
+                salesManagerEmail: manager.email,
+                salesManagerRole:  manager.displayRole,
+
+                productId:          item.productId,
+                productName:        item.productName,
+                quantityAllocated:  item.addQty,
+                unitCost:           item.unitCost,
+                unitSelling:        item.unitSelling,
+                costValue:          item.unitCost * item.addQty,
+                sellingValue:       item.unitSelling * item.addQty,
+
+                previousSellerStock: getSellerStock(managerId, item.productId),
+                newSellerStock:     getSellerStock(managerId, item.productId) + item.addQty,
+
+                manager:            currentUser.uid,
+                managerEmail:       currentUser.email,
+                managerName:        allocatorName,
+
+                movementId:         movementRef.id,
+
+                timestamp:          recordTimestamp,
+                date:               recordDate,
+                dailyDocId:         allocationDate,
+                backdated:          !!backdatedTimestamp,
+                status:             'pending'
+                }
+            };
+        });
+
+        pendingAllocationManagers.add(managerId);
+        pendingAllocationStatusReady = pendingAllocationStatusReady || hasPendingAllocationSnapshot;
+        renderManagersList();
+        const result = await window.IdempotentTransaction.run(
+            records[0].allocationRef,
+            records[0].allocationData,
+            transaction => {
+                records.forEach((record, index) => {
+                    transaction.update(record.productRef, {
+                        stock: window.DB.increment(-items[index].addQty),
+                        updatedAt: window.DB.serverTimestamp()
+                    });
+                    transaction.set(record.movementRef, record.movementData);
+                    if (index > 0) transaction.set(record.allocationRef, record.allocationData);
+                });
+            }
+        );
+        return {
+            duplicate: result.duplicate,
+            fingerprint: fingerprint,
+            operationId: operationId
+        };
+    }
+
+    function showConfirmDialog(html) {
+        return new Promise(resolve => {
+            confirmationBody.innerHTML = html;
+            confirmationModal.classList.add('active');
+            const onConfirm = () => { cleanup(); resolve(true); };
+            const onCancel  = () => { cleanup(); resolve(false); };
+            const cleanup = () => {
+                confirmActionBtn.removeEventListener('click', onConfirm);
+                cancelConfirmationBtn.removeEventListener('click', onCancel);
+                closeConfirmationBtn.removeEventListener('click', onCancel);
+                confirmationModal.classList.remove('active');
+            };
+            confirmActionBtn.addEventListener('click', onConfirm, { once: true });
+            cancelConfirmationBtn.addEventListener('click', onCancel, { once: true });
+            closeConfirmationBtn.addEventListener('click', onCancel, { once: true });
+        });
+    }
+
+    function hideConfirmModal() { confirmationModal.classList.remove('active'); }
+
+    function showAllocationContent() {
+        if (!enforceGate()) {
+            stopDataListeners();
+            return false;
+        }
+
+        clearTimeout(initLoadingTimer);
+        initLoadingTimer = null;
+        initLoading.style.display = 'none';
+        gateEl.style.display = 'none';
+        contentEl.style.display = 'block';
+        applyRoleUI();
+        renderManagersList();
+        if (!dailyEnsureStarted) {
+            dailyEnsureStarted = true;
+            ensureDailyAllocationDoc().catch(error => {
+                console.warn('[AllocStock] Daily allocation initialization unavailable:', error);
+            });
+        }
+        startDataListeners();
+        updateCacheStatus(navigator.onLine ? '' : 'offline',
+            navigator.onLine ? 'Loading Firestore cache...' : 'Offline - showing Firestore cache');
+        return true;
+    }
+
+    async function refreshAccessFromServer(user) {
+        if (!navigator.onLine || !window.DB || !currentUser || currentUser.uid !== user.uid) return;
+        try {
+            const doc = await window.DB.getUser(user.uid).get({ source: 'server' });
+            if (!currentUser || currentUser.uid !== user.uid) return;
+            if (!doc.exists) {
+                currentAdminDoc = null;
+                showGate('blocked', 'Profile Not Found', 'Your user profile could not be found.', null);
+                return;
+            }
+            currentAdminDoc = doc.data() || {};
+            effectiveRole = resolveEffectiveRole(currentAdminDoc, currentSection).effectiveRole;
+        } catch (error) {
+            console.warn('[AllocStock] User profile server sync unavailable:', error.message || error);
+        }
+
+        try {
+            const doc = await window.DB.getMenuConfig().get({ source: 'server' });
+            if (!currentUser || currentUser.uid !== user.uid) return;
+            menuConfig = doc.exists ? expandCombinedRoles((doc.data() || {}).config || {}) : {};
+        } catch (error) {
+            console.warn('[AllocStock] Menu config server sync unavailable:', error.message || error);
+        }
+
+        try {
+            const doc = await window.DB.getSetting('pageStatuses').get({ source: 'server' });
+            if (!currentUser || currentUser.uid !== user.uid) return;
+            pageStatuses = doc.exists ? (doc.data() || {}).statuses || {} : {};
+        } catch (error) {
+            console.warn('[AllocStock] Page status server sync unavailable:', error.message || error);
+        }
+
+        if (!currentAdminDoc || !menuConfig || !pageStatuses) {
+            console.warn('[AllocStock] Access settings could not be fully refreshed from Firestore.');
+            return;
+        }
+        showAllocationContent();
+    }
+
+    async function initApp() {
+        todayDocId = getTodayDocId();
+        allocationDateInput.value = todayDocId;
+        allocationDateInput.max = todayDocId;
+        allocationDateInput.addEventListener('change', () => {
+            const selectedDate = allocationDateInput.value;
+            const parsedDate = new Date(selectedDate + 'T00:00:00Z');
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(selectedDate) ||
+                isNaN(parsedDate.getTime()) ||
+                parsedDate.toISOString().slice(0, 10) !== selectedDate ||
+                selectedDate > getTodayDocId()) {
+                showToast('Choose a valid allocation date that is not in the future.', 'warning');
+                allocationDateInput.value = todayDocId;
+                return;
+            }
+            if (!allowBackdating && selectedDate !== getTodayDocId()) {
+                showToast('Backdating is disabled. Choose today\'s date.', 'warning');
+                allocationDateInput.value = getTodayDocId();
+                return;
+            }
+            if (!backdatingSettingsReady && selectedDate !== getTodayDocId()) {
+                showToast('Backdating settings are still loading. Please wait.', 'warning');
+                allocationDateInput.value = getTodayDocId();
+                return;
+            }
+            if (!window.BackdatingDate.isAllowed(selectedDate, latestCheckoutDate, checkoutDateReady)) {
+                showToast('Choose a date after the latest saved checkout.', 'warning');
+                allocationDateInput.value = todayDocId;
+                return;
+            }
+            loadAllocationDate(selectedDate).catch(error => {
+                console.error('[AllocStock] Could not load selected allocation date:', error);
+                showToast('Could not load the selected allocation date.', 'error');
+            });
+        });
+        managersGrid.innerHTML = '<div class="empty-state"><i class="fas fa-spinner fa-pulse"></i><h3>Loading...</h3></div>';
+        initLoadingTimer = setTimeout(() => {
+            if (initLoading.style.display === 'none') return;
+            const heading = initLoading.querySelector('h2');
+            const message = initLoading.querySelector('p');
+            const icon = initLoading.querySelector('.as-gate-icon i');
+            if (icon) icon.className = 'fas fa-database';
+            if (heading) heading.textContent = 'Still loading...';
+            if (message) message.textContent = 'Waiting for Firestore access data.';
+        }, 2000);
+        clearLegacyCache();
+
+        const ready = await waitForReady(15000);
+        if (!ready) {
+            showGate('blocked', 'Firebase Not Ready', 'The application could not initialize in time.', null);
+            return;
+        }
+
+        const getterError = verifyGetters();
+        if (getterError) {
+            showGate('blocked', 'DB Not Ready', getterError, null);
+            return;
+        }
+
+        window.firebaseAuth.onAuthStateChanged(async user => {
+            if (!user) { window.location.href = 'login.html'; return; }
+            stopDataListeners();
+            initLoading.style.display = 'block';
+            gateEl.style.display = 'none';
+            contentEl.style.display = 'none';
+            currentUser = user;
+            currentAdminDoc = null;
+            menuConfig = null;
+            pageStatuses = null;
+            effectiveRole = null;
+            salesManagers = [];
+            products = [];
+            todayAllocations = { allocations: {} };
+            pendingAllocationManagers = new Set();
+            pendingAllocationStatusReady = false;
+            hasPendingAllocationSnapshot = false;
+            hasManagersSnapshot = false;
+            hasProductsSnapshot = false;
+            dailyEnsureStarted = false;
+
+            try {
+                const authData = JSON.parse(localStorage.getItem('authData') || '{}');
+                currentSection = authData.section || 'general';
+            } catch (e) { currentSection = 'general'; }
+
+            currentSectionRoleKey = (currentSection || 'general').toString()
+                .replace(/\s+/g, '').replace(/[^\w]/g, '').toLowerCase() + 'role';
+
+            currentAdminDoc = await loadCurrentAdminDoc(user);
+            if (!currentUser || currentUser.uid !== user.uid) return;
+            if (!currentAdminDoc) {
+                showGate('blocked', 'Access Unavailable',
+                    'Your user profile could not be loaded from Firestore.', null);
+                return;
+            }
+            const roleInfo = resolveEffectiveRole(currentAdminDoc, currentSection);
+            effectiveRole = roleInfo.effectiveRole;
+
+            await Promise.all([loadMenuConfig(), loadPageStatuses()]);
+            if (!currentUser || currentUser.uid !== user.uid) return;
+            if (!menuConfig || !pageStatuses) {
+                showGate('blocked', 'Access Unavailable',
+                    'Menu permissions and page status could not be loaded from Firestore.', null);
+                return;
+            }
+            showAllocationContent();
+            refreshAccessFromServer(user).catch(error =>
+                console.warn('[AllocStock] Background access sync failed:', error.message || error));
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        resetBtn.addEventListener('click', () => { searchInput.value = ''; renderManagersList(); });
+        searchInput.addEventListener('input', () => renderManagersList());
+        searchInput.addEventListener('keyup', e => { if (e.key === 'Enter') renderManagersList(); });
+        window.addEventListener('online', () => {
+            pendingAllocationStatusReady = false;
+            renderManagersList();
+            updateCacheStatus('online', 'Back online - syncing access and stock data...');
+            if (currentUser) {
+                refreshAccessFromServer(currentUser).then(() => {
+                    if (contentEl.style.display === 'block') startDataListeners();
+                }).catch(error =>
+                    console.warn('[AllocStock] Reconnect access sync failed:', error.message || error));
+            }
+        });
+        window.addEventListener('offline', () => {
+            pendingAllocationStatusReady = hasPendingAllocationSnapshot;
+            renderManagersList();
+            updateCacheStatus('offline', 'Offline - showing Firestore cache');
+        });
+        window.addEventListener('beforeunload', stopDataListeners);
+        initApp();
+    });
+})();
+</script>
+</body>
+</html>

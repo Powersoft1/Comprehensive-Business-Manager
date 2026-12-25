@@ -1,0 +1,2018 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Stock Allocation History | Chindo Communication Ventures</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .main-content { padding: 0 !important; margin: 0 !important; display: flex; flex-direction: column; min-height: 100vh; background-color: var(--bg-color); }
+        .page-wrapper { margin: 20px auto; max-width: 1400px; padding: 0 20px; box-sizing: border-box; width: 100%; flex: 1; }
+        .container { width: 100%; }
+        .btn, button, [role="button"], .btn-primary, .btn-secondary, .btn-success, .btn-danger, .btn-info, .btn-warning, .pagination-btn { width: auto !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; min-height: unset !important; gap: 8px; }
+
+        .page-header-flex { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 22px; }
+        .page-header-flex h1 { display: flex; align-items: center; gap: 12px; font-size: 1.55rem; color: var(--primary); font-weight: 700; margin: 0; flex-wrap: wrap; }
+        .page-header-flex h1 i { background: rgba(220, 38, 38, 0.12); padding: 12px; border-radius: 50%; font-size: 1.4rem; }
+        .page-header-actions { display: flex; align-items: flex-end; justify-content: flex-end; flex-wrap: nowrap; gap: 8px; }
+        .page-header-actions > .data-mode-select { flex: 0 0 92px; min-width: 0; }
+        .page-header-actions .filter-group { flex: 0 0 112px; width: 112px; min-width: 0; }
+        .page-header-actions .filter-group.custom-date-group { flex-basis: 132px; width: 132px; }
+        .page-header-actions .filter-group label { margin-bottom: 4px; font-size: .64rem; }
+        .page-header-actions .filter-control { padding: 8px 7px; font-size: .78rem; }
+        .page-header-actions #syncBtn { flex: 0 0 auto; padding: 8px 10px; white-space: nowrap; }
+        .badge-admin { font-size: 0.72rem; background: rgba(220, 38, 38, 0.12); color: var(--primary); padding: 5px 12px; border-radius: 60px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; display: inline-flex; align-items: center; gap: 5px; }
+        .badge-staff { background: rgba(52, 152, 219, 0.14); color: var(--info); }
+        .cache-status { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 12px; }
+        .cache-status.online { color: var(--success); }
+        .cache-status.offline { color: var(--danger); }
+
+        /* Stats */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 20px; }
+        .stat-card { background: var(--card-bg); padding: 18px; border-radius: var(--radius-md); box-shadow: var(--shadow); text-align: center; border: 1px solid var(--border-color); }
+        .stat-number { font-size: 1.5rem; font-weight: 800; color: var(--primary); line-height: 1.1; }
+        .stat-label { font-size: 0.75rem; color: var(--text-muted); margin-top: 6px; text-transform: uppercase; letter-spacing: 0.4px; font-weight: 600; }
+        .stat-number.text-warning { color: var(--warning); }
+        .stat-number.text-success { color: var(--success); }
+        .stat-number.text-info { color: var(--info); }
+
+        /* Filters */
+        .filters-section { background: var(--card-bg); border-radius: var(--radius-md); padding: 16px 20px; margin-bottom: 20px; box-shadow: var(--shadow); border: 1px solid var(--border-color); }
+        .filter-toolbar { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; align-items: end; }
+        .filter-group { min-width: 0; }
+        .filter-group label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+        .filter-control { width: 100%; padding: 10px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--input-bg); color: #000; font-size: 0.88rem; font-family: inherit; box-sizing: border-box; }
+        .filter-control:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12); }
+        .filter-group.buttons { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
+        .filter-group.buttons .btn { flex: 0 0 auto; }
+        .advanced-filters { width: 100%; border-top: 1px solid var(--border-color); padding-top: 10px; margin-top: 12px; }
+        .advanced-filters summary { display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text-color); font-weight: 700; font-size: .84rem; list-style: none; }
+        .advanced-filters summary::-webkit-details-marker { display: none; }
+        .advanced-filters summary::after { content: "\f054"; font-family: "Font Awesome 6 Free"; font-weight: 900; margin-left: auto; font-size: 1.1rem; transition: transform .18s ease; }
+        .advanced-filters[open] summary::after { transform: rotate(90deg); }
+        .advanced-filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; padding-top: 12px; }
+        .advanced-filter-field label { display: block; margin-bottom: 5px; font-size: .7rem; font-weight: 700; color: var(--text-muted); }
+        .advanced-filter-field select, .advanced-filter-field input { width: 100%; min-width: 0; padding: 8px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: #fff; color: #000; box-sizing: border-box; }
+        .range-filter { display: flex; gap: 6px; }
+        .range-filter input { min-width: 0; }
+        .range-filter-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; align-items: end; }
+        .data-mode-select { padding: 9px 10px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: #fff; color: #000; color-scheme: light; }
+        .badge-cache-data { display: inline-block; padding: 3px 8px; border-radius: 12px; background: rgba(107,114,128,.16); color: #4b5563; font-size: .68rem; font-weight: 700; text-transform: uppercase; }
+        .badge-live-data { display: inline-block; padding: 3px 8px; border-radius: 12px; background: rgba(46,204,113,.15); color: #15803d; font-size: .68rem; font-weight: 700; text-transform: uppercase; }
+
+        /* Table */
+        .history-container { background: var(--card-bg); border-radius: var(--radius-md); padding: 20px; box-shadow: var(--shadow); border: 1px solid var(--border-color); }
+        .history-table-scroll { width: 100%; max-height: min(65vh, 620px); overflow: auto; overscroll-behavior: contain; }
+        .history-table { width: 100%; border-collapse: collapse; min-width: 820px; }
+        .history-table th, .history-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border-color); vertical-align: middle; }
+        .history-table th { position: sticky; top: 0; z-index: 5; background: var(--table-header-bg); color: var(--primary); font-weight: 700; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; }
+        .sort-button { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; font-weight: inherit; letter-spacing: inherit; text-transform: inherit; cursor: pointer; white-space: nowrap; }
+        .sort-button i { opacity: .48; font-size: .75rem; }
+        .sort-button[aria-sort="ascending"] i, .sort-button[aria-sort="descending"] i { opacity: 1; }
+        .history-table tr:hover { background: var(--table-hover-bg); }
+        .allocation-people-cell { min-width: 150px; }
+        .allocation-people-cell .user-cell { gap: 7px; margin: 3px 0; }
+        .allocation-people-cell .user-avatar { width: 28px; height: 28px; font-size: .62rem; }
+        .allocation-people-cell .user-name { max-width: 145px; font-size: .78rem; }
+        .user-cell { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .user-avatar { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.72rem; color: #fff; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); flex-shrink: 0; overflow: hidden; border: 2px solid rgba(255,255,255,.6); box-shadow: 0 2px 6px rgba(0,0,0,.08); }
+        .user-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .user-avatar.allocator-avatar { background: linear-gradient(135deg, #0ea5e9, #0284c7); }
+        .user-avatar.confirmer-avatar { background: linear-gradient(135deg, #22c55e, #15803d); }
+        .user-details { display: flex; flex-direction: column; min-width: 0; }
+        .user-name { font-weight: 700; font-size: 0.85rem; color: var(--text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
+        .user-email { font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 180px; }
+        .manager-you-tag { background: rgba(46, 204, 113, 0.14); color: var(--success); padding: 2px 8px; border-radius: 10px; font-size: 0.62rem; font-weight: 700; margin-left: 4px; text-transform: uppercase; letter-spacing: 0.3px; }
+
+        .product-cell { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .product-image-wrap { width: 34px; height: 34px; border-radius: var(--radius-sm); background: var(--bg-color); border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; }
+        .product-image-wrap img { width: 100%; height: 100%; object-fit: contain; }
+        .product-details { display: flex; flex-direction: column; min-width: 0; }
+        .product-name { font-weight: 700; font-size: 0.85rem; color: var(--text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
+        .network-badge { display: inline-block; font-size: 0.58rem; font-weight: 800; padding: 1px 7px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.3px; margin-top: 2px; width: fit-content; }
+        .network-mtn { background: rgba(255, 204, 0, 0.18); color: #b45309; }
+        .network-airtel { background: rgba(226, 24, 54, 0.12); color: #b91c1c; }
+        .network-glo { background: rgba(0, 168, 89, 0.14); color: #15803d; }
+        .network-9mobile { background: rgba(59, 1, 92, 0.14); color: #4c1d95; }
+        .network-other { background: rgba(107, 114, 128, 0.12); color: #334155; }
+
+        .qty-badge { background: rgba(220, 38, 38, 0.08); padding: 4px 10px; border-radius: 20px; font-weight: 700; color: var(--primary); display: inline-block; }
+        .amount-cost { color: var(--info); font-weight: 700; white-space: nowrap; }
+        .amount-sell { color: var(--warning); font-weight: 700; white-space: nowrap; }
+
+        .status-pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 20px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; white-space: nowrap; }
+        .status-pill.pending { background: rgba(243, 156, 18, 0.15); color: #d97706; }
+        .status-pill.completed { background: rgba(46, 204, 113, 0.15); color: #16a34a; }
+        .status-pill.cancelled { background: rgba(148, 163, 184, 0.18); color: #64748b; }
+        .mono { font-family: 'Courier New', monospace; font-size: 0.72rem; color: var(--text-muted); }
+        .history-actions { display: flex; align-items: center; gap: 6px; }
+        .allocation-view-btn, .allocation-cancel-btn { padding: 6px 9px; border: 0; border-radius: 7px; color: #fff; font-size: .73rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+        .allocation-view-btn { background: var(--primary); }
+        .allocation-cancel-btn { background: #dc2626; }
+        .allocation-cancel-btn:disabled { opacity: .6; cursor: wait; }
+
+        .empty-state { text-align: center; padding: 60px 20px; color: var(--text-muted); }
+        .empty-state i { font-size: 3rem; margin-bottom: 12px; color: var(--border-color); }
+        .empty-state h3 { margin-bottom: 6px; color: var(--text-color); }
+
+        .loading-spinner { width: 40px; height: 40px; border: 4px solid var(--border-color); border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite; margin: 20px auto; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .pagination-container { position: static; box-sizing: border-box; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; padding: 8px 0 0; margin-top: 8px; border: 0; border-top: 1px solid var(--border-color); border-radius: 0; background: transparent; box-shadow: none; gap: 8px; }
+        .pagination-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .pagination-container .pagination-controls { grid-column: 1; justify-self: start; }
+        .pagination-btn { padding: 8px 12px; border: 1px solid var(--border-color); background: var(--card-bg); color: var(--text-color); border-radius: var(--radius-sm); cursor: pointer; font-size: 0.85rem; transition: var(--transition); }
+        .pagination-btn:hover:not(:disabled) { background: var(--primary); color: white; border-color: var(--primary); }
+        .pagination-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .page-size-selector { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 0.85rem; }
+        .pagination-container .page-size-selector { grid-column: 2; justify-self: center; }
+        .page-size-selector select { width: 54px !important; min-width: 0; padding: 4px 5px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: #fff; color: #000; }
+        .page-info { font-size: 0.85rem; color: var(--text-muted); }
+        .ah-details-overlay { display: none; position: fixed; inset: 0; z-index: 4500; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 23, 42, .62); backdrop-filter: blur(4px); }
+        .ah-details-overlay.active { display: flex; }
+        .ah-details-modal { display: flex; flex-direction: column; width: min(100%, 840px); max-height: 92vh; overflow: hidden; border: 1px solid var(--border-color); border-radius: 18px; background: var(--card-bg); color: var(--text-color); box-shadow: var(--shadow-lg); }
+        .ah-details-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--border-color); }
+        .ah-details-header h2 { margin: 0; font-size: 1.05rem; color: var(--text-color); }
+        .ah-details-close { border: 0; background: transparent; color: var(--text-muted); font-size: 1.5rem; cursor: pointer; }
+        .ah-details-body { flex: 1; min-height: 0; overflow-y: auto; padding: 18px 20px; }
+        .ah-details-hero { display: grid; grid-template-columns: 68px minmax(0, 1fr) auto; align-items: center; gap: 14px; padding: 16px; border: 1px solid var(--border-color); border-radius: 14px; background: var(--bg-color); }
+        .ah-product-image { display: flex; width: 68px; height: 68px; align-items: center; justify-content: center; overflow: hidden; border: 1px solid var(--border-color); border-radius: 13px; background: var(--card-bg); }
+        .ah-product-image img { width: 100%; height: 100%; object-fit: contain; }
+        .ah-product-name { margin: 0; color: var(--text-color); font-size: 1.08rem; font-weight: 800; overflow-wrap: anywhere; }
+        .ah-product-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 5px; color: var(--text-muted); font-size: .76rem; }
+        .ah-product-meta .network-badge { margin: 0; font-size: .64rem; }
+        .ah-detail-badges { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+        .ah-details-section { margin-top: 15px; }
+        .ah-details-section h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; color: var(--text-color); font-size: .83rem; font-weight: 800; }
+        .ah-details-section h3 i { color: var(--primary); }
+        .ah-detail-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 8px; }
+        .ah-detail-metric { min-width: 0; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 10px; background: var(--bg-color); }
+        .ah-detail-label { display: block; margin-bottom: 4px; color: var(--text-muted); font-size: .64rem; font-weight: 700; text-transform: uppercase; }
+        .ah-detail-value { color: var(--text-color); font-size: .86rem; font-weight: 800; overflow-wrap: anywhere; }
+        .ah-detail-value.positive { color: var(--success); }
+        .ah-detail-value.negative { color: var(--danger); }
+        .ah-people-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+        .ah-person { display: flex; min-width: 0; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 11px; background: var(--bg-color); }
+        .ah-person .user-avatar { width: 42px; height: 42px; font-size: .82rem; }
+        .ah-person-info { display: flex; min-width: 0; flex-direction: column; }
+        .ah-person-role { color: var(--text-muted); font-size: .65rem; font-weight: 700; text-transform: uppercase; }
+        .ah-person-name { color: var(--text-color); font-size: .84rem; font-weight: 800; overflow-wrap: anywhere; }
+        .ah-person-email { color: var(--text-muted); font-size: .7rem; overflow-wrap: anywhere; }
+        .ah-details-footer { display: flex; justify-content: flex-end; gap: 9px; padding: 0 20px 16px; }
+        .ah-modal-btn { min-height: 40px; padding: 8px 16px; border: 1px solid var(--border-color); border-radius: 9px; background: var(--bg-color); color: var(--text-color); font: inherit; font-weight: 700; cursor: pointer; }
+        .ah-product-summary { display: flex; flex-wrap: wrap; gap: 3px 8px; margin-top: 3px; color: var(--text-muted); font-size: .68rem; }
+        .ah-details-transaction { margin-top: 10px; }
+        .ah-details-transaction .ah-detail-metrics { grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); gap: 6px; }
+        .ah-details-transaction .ah-detail-metric { padding: 7px 9px; border-radius: 8px; }
+        .ah-details-transaction .ah-detail-label { margin-bottom: 2px; font-size: .59rem; }
+        .ah-details-transaction .ah-detail-value { font-size: .76rem; }
+
+        .ah-gate { max-width: 620px; margin: 60px auto; text-align: center; background: var(--card-bg); border-radius: 20px; padding: 44px 32px; box-shadow: var(--shadow); border: 1px solid var(--border-color); }
+        .ah-gate .ah-gate-icon { width: 96px; height: 96px; border-radius: 50%; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center; font-size: 2.4rem; color: #fff; }
+        .ah-gate h2 { margin: 0 0 8px; font-size: 1.3rem; font-weight: 800; color: var(--text-color); }
+        .ah-gate p { margin: 0 0 20px; color: var(--text-muted); font-size: .9rem; line-height: 1.6; }
+        .ah-gate .ah-gate-reason { padding: 12px 16px; border-radius: 10px; background: rgba(220,38,38,.06); border-left: 4px solid #dc2626; text-align: left; font-size: .82rem; color: var(--text-color); margin-bottom: 20px; }
+
+        body.dark-mode .filter-control, body.dark-mode .page-size-selector select { background: #ffffff !important; color: #000000 !important; }
+
+        @media (max-width: 768px) {
+            .page-wrapper { padding: 0 10px; }
+            .filters-section { padding: 12px; }
+            .filter-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .filter-toolbar > .filter-group:first-child { grid-column: 1 / -1; }
+            .filter-group.buttons { grid-column: 1 / -1; }
+            .filter-group.buttons .btn { flex: 1 1 0; }
+            .advanced-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .page-header-flex { flex-direction: column; align-items: flex-start; }
+            .page-header-flex h1 { font-size: 1.2rem; }
+            .page-header-actions { width: 100%; justify-content: flex-start; gap: 5px; }
+            .page-header-actions > .data-mode-select { flex: 0 1 78px; padding: 8px 5px; font-size: .76rem; }
+            .page-header-actions .filter-group { flex: 1 1 0; width: auto; }
+            .page-header-actions .filter-group.custom-date-group { flex: 1.15 1 0; width: auto; }
+            .page-header-actions .filter-group label { font-size: .57rem; letter-spacing: 0; }
+            .page-header-actions .filter-control { padding: 8px 5px; font-size: .7rem; }
+            .page-header-actions #syncBtn { padding: 8px 7px; font-size: .76rem; }
+            .stats-grid { grid-template-columns: repeat(2, 1fr); }
+            .history-table { min-width: 760px; }
+            .history-container { padding: 12px; }
+            .history-table-scroll { max-height: 60vh; }
+            .pagination-container { grid-template-columns: minmax(0, 1fr); align-items: start; gap: 7px; padding-top: 8px; }
+            .pagination-container .pagination-controls { grid-column: 1; grid-row: 1; display: grid; grid-template-columns: 32px 32px minmax(0, 1fr) 32px 32px; justify-self: stretch; gap: 5px; width: 100%; }
+            .pagination-controls .pagination-btn { padding: 6px; font-size: .75rem; }
+            .page-info { text-align: center; font-size: .72rem; line-height: 1.25; overflow-wrap: anywhere; }
+            .pagination-container .page-size-selector { grid-column: 1; grid-row: 2; justify-self: center; font-size: .78rem; }
+            .page-size-selector select { width: 48px !important; padding: 3px 4px; }
+            .ah-details-body { padding: 14px; }
+            .ah-details-hero { grid-template-columns: 54px minmax(0, 1fr); gap: 10px; padding: 12px; }
+            .ah-product-image { width: 54px; height: 54px; }
+            .ah-detail-badges { grid-column: 1 / -1; justify-content: flex-start; }
+            .ah-details-footer { padding: 0 14px 14px; }
+        }
+        @media (max-width: 380px) {
+            .pagination-controls { grid-template-columns: 28px 28px minmax(0, 1fr) 28px 28px; gap: 3px; }
+            .pagination-controls .pagination-btn { min-width: 0; padding: 5px 2px; }
+            .ah-people-grid { grid-template-columns: 1fr; }
+            .ah-details-body { padding: 10px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container" id="app-container">
+        <main class="main-content">
+
+            <div id="ah-init-loading" class="ah-gate">
+                <div class="ah-gate-icon" style="background: linear-gradient(135deg, #dc2626, #7f1d1d);">
+                    <i class="fas fa-spinner fa-spin"></i>
+                </div>
+                <h2>Loading...</h2>
+                <p>Checking permissions and page status</p>
+            </div>
+            <div id="ah-gate" class="ah-gate" style="display: none;">
+                <div class="ah-gate-icon" id="ah-gate-icon"></div>
+                <h2 id="ah-gate-title"></h2>
+                <p id="ah-gate-message"></p>
+                <div class="ah-gate-reason" id="ah-gate-reason" style="display: none;"></div>
+                <a href="dashboard-menu.html" target="_top" class="btn btn-primary" style="display: inline-flex; color:#fff;">
+                    <i class="fas fa-arrow-left"></i> Back to Dashboard
+                </a>
+            </div>
+
+            <div class="page-wrapper" id="ah-content" style="display: none;">
+                <div class="container">
+
+                    <div class="page-header-flex">
+                        <h1>
+                            <i class="fas fa-history"></i>
+                            Stock Allocation History
+                            <span class="badge-admin" id="role-badge">
+                                <i class="fas fa-user-shield"></i> Admin
+                            </span>
+                        </h1>
+                        <div class="page-header-actions">
+                            <select id="dataMode" class="data-mode-select" aria-label="Allocation data mode">
+                                <option value="live" selected>Live</option>
+                                <option value="cached">Cached</option>
+                            </select>
+                            <div class="filter-group">
+                                <label for="datePreset">Date</label>
+                                <select id="datePreset" class="filter-control">
+                                    <option value="today">Today</option>
+                                    <option value="yesterday">Yesterday</option>
+                                    <option value="custom">Custom date</option>
+                                </select>
+                            </div>
+                            <div class="filter-group custom-date-group" id="customDateGroup" style="display:none;">
+                                <label for="customDate">Custom Date</label>
+                                <input type="date" id="customDate" class="filter-control">
+                            </div>
+                            <button id="syncBtn" class="btn btn-primary" type="button"><i id="syncIcon" class="fas fa-sync-alt"></i> Sync</button>
+                        </div>
+                    </div>
+
+                    <div class="cache-status" id="cache-status">Initializing...</div>
+
+                    <div class="filters-section">
+                        <div class="filter-toolbar">
+                            <div class="filter-group">
+                                <label for="searchFilter">Search</label>
+                                <input id="searchFilter" class="filter-control" type="search" placeholder="Search allocations...">
+                            </div>
+                            <div class="filter-group buttons">
+                                <button id="applyFilters" class="btn btn-primary">
+                                    <i class="fas fa-filter"></i> Apply
+                                </button>
+                                <button id="resetFilters" class="btn btn-secondary">
+                                    <i class="fas fa-undo"></i> Reset
+                                </button>
+                            </div>
+                        </div>
+                        <details class="advanced-filters">
+                            <summary><i class="fas fa-filter" aria-hidden="true"></i> More filters</summary>
+                            <div class="advanced-filter-grid">
+                                <div class="advanced-filter-field"><label for="sellerFilter">Sales Manager</label><select id="sellerFilter"><option value="">All sales managers</option></select></div>
+                                <div class="advanced-filter-field"><label for="productFilter">Product</label><select id="productFilter"><option value="">All products</option></select></div>
+                                <div class="advanced-filter-field"><label for="statusFilter">Status</label><select id="statusFilter" class="filter-control"><option value="all">All statuses</option><option value="pending">Pending</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></div>
+                                <div class="advanced-filter-field"><label for="networkFilter">Network</label><select id="networkFilter"><option value="">All networks</option></select></div>
+                                <div class="advanced-filter-field"><label for="categoryFilter">Category</label><select id="categoryFilter"><option value="">All categories</option></select></div>
+                                <div class="advanced-filter-field"><label for="labelFilter">Label</label><select id="labelFilter"><option value="">All labels</option></select></div>
+                                <div class="advanced-filter-field" id="cachedDateRangeField" style="display:none;">
+                                    <label for="dateRangePreset">Cached date range</label>
+                                    <select id="dateRangePreset">
+                                        <option value="all">All dates</option>
+                                        <option value="today">Today</option>
+                                        <option value="yesterday">Yesterday</option>
+                                        <option value="this-week">This week</option>
+                                        <option value="last-week">Last week</option>
+                                        <option value="this-month">This month</option>
+                                        <option value="last-month">Last month</option>
+                                        <option value="this-year">This year</option>
+                                        <option value="last-year">Last year</option>
+                                        <option value="custom">Custom</option>
+                                    </select>
+                                </div>
+                                <div class="advanced-filter-field range-filter-dates" id="customDateRangeFields" style="display:none;">
+                                    <div><label for="dateRangeStart">From</label><input id="dateRangeStart" type="date"></div>
+                                    <div><label for="dateRangeEnd">To</label><input id="dateRangeEnd" type="date"></div>
+                                </div>
+                                <div class="advanced-filter-field"><label for="sellingMin">Selling value range</label><div class="range-filter"><input id="sellingMin" type="number" min="0" step="any" placeholder="Min"><input id="sellingMax" type="number" min="0" step="any" placeholder="Max"></div></div>
+                                <div class="advanced-filter-field" id="profitFilterField"><label>Profit range</label><div class="range-filter"><input id="profitMin" type="number" step="any" placeholder="Min"><input id="profitMax" type="number" step="any" placeholder="Max"></div></div>
+                                <div class="advanced-filter-field"><label>Quantity range</label><div class="range-filter"><input id="quantityMin" type="number" min="0" step="any" placeholder="Min"><input id="quantityMax" type="number" min="0" step="any" placeholder="Max"></div></div>
+                            </div>
+                        </details>
+                    </div>
+
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-number" id="stat-total">-</div>
+                            <div class="stat-label">Active Allocations</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number text-warning" id="stat-pending">-</div>
+                            <div class="stat-label">Pending</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number text-success" id="stat-completed">-</div>
+                            <div class="stat-label">Completed</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number" id="stat-cancelled">-</div>
+                            <div class="stat-label">Cancelled</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number" id="stat-units">-</div>
+                            <div class="stat-label">Units Allocated</div>
+                        </div>
+                        <div class="stat-card" id="stat-cost-card">
+                            <div class="stat-number text-info" id="stat-cost">-</div>
+                            <div class="stat-label">Cost Value</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-number text-warning" id="stat-selling">-</div>
+                            <div class="stat-label">Selling Value</div>
+                        </div>
+                    </div>
+
+                    <div class="history-container">
+                        <div id="loadingState" style="text-align:center;">
+                            <div class="loading-spinner"></div>
+                        </div>
+
+                        <div class="history-table-scroll" id="historyTableScroll">
+                            <table class="history-table" id="historyTable" style="display:none;">
+                                <thead>
+                                    <tr>
+                                        <th><button class="sort-button" type="button" data-sort="timestamp" aria-sort="descending">Date &amp; Time <i class="fas fa-sort" aria-hidden="true"></i></button></th>
+                                        <th><button class="sort-button" type="button" data-sort="productName" aria-sort="none">Product <i class="fas fa-sort" aria-hidden="true"></i></button></th>
+                                        <th><button class="sort-button" type="button" data-sort="quantityAllocated" aria-sort="none">Allocation <i class="fas fa-sort" aria-hidden="true"></i></button></th>
+                                        <th><button class="sort-button" type="button" data-sort="newSellerStock" aria-sort="none">New Seller Stock <i class="fas fa-sort" aria-hidden="true"></i></button></th>
+                                        <th><button class="sort-button" type="button" data-sort="status" aria-sort="none">Status <i class="fas fa-sort" aria-hidden="true"></i></button></th>
+                                        <th>Users</th>
+                                        <th>Data</th>
+                                        <th>View</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="historyBody"></tbody>
+                            </table>
+                        </div>
+
+                        <div id="emptyState" class="empty-state" style="display:none;">
+                            <i class="fas fa-inbox"></i>
+                            <h3>No allocation records found</h3>
+                        </div>
+
+                        <div class="pagination-container" id="paginationContainer" style="display:none;">
+                            <div class="pagination-controls">
+                                <button class="pagination-btn" id="firstPage" disabled>
+                                    <i class="fas fa-angle-double-left"></i>
+                                </button>
+                                <button class="pagination-btn" id="prevPage" disabled>
+                                    <i class="fas fa-angle-left"></i>
+                                </button>
+                                <span class="page-info" id="pageInfo">Page 1 of 1</span>
+                                <button class="pagination-btn" id="nextPage" disabled>
+                                    <i class="fas fa-angle-right"></i>
+                                </button>
+                                <button class="pagination-btn" id="lastPage" disabled>
+                                    <i class="fas fa-angle-double-right"></i>
+                                </button>
+                            </div>
+                            <div class="page-size-selector">
+                                <label for="pageSize">Show:</label>
+                                <select id="pageSize" class="filter-control">
+                                    <option value="10">10</option>
+                                    <option value="20" selected>20</option>
+                                    <option value="25">25</option>
+                                    <option value="50">50</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div class="ah-details-overlay" id="ah-details-modal" aria-hidden="true">
+        <section class="ah-details-modal" role="dialog" aria-modal="true" aria-labelledby="ah-details-title">
+            <header class="ah-details-header">
+                <h2 id="ah-details-title"><i class="fas fa-boxes-stacked" aria-hidden="true"></i> Allocation Details</h2>
+                <button class="ah-details-close" id="ah-details-close" type="button" aria-label="Close details">&times;</button>
+            </header>
+            <div class="ah-details-body" id="ah-details-body"></div>
+            <footer class="ah-details-footer">
+                <button class="ah-modal-btn" id="ah-details-done" type="button">Close</button>
+            </footer>
+        </section>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+    <script src="js/common.js"></script>
+    <script src="js/db.js"></script>
+    <script src="js/header-sidebar.js"></script>
+    <script src="js/subscription-guard.js"></script>
+
+    <script>
+(function () {
+    'use strict';
+
+    const PRIVILEGED_ROLES = ['admin', 'project manager', 'manager', 'ceo'];
+    const PAGE_LINK = 'allocations-history.html';
+
+    let currentUser = null;
+    let currentUserData = null;
+    let currentRole = null;
+    let effectiveRole = null;
+    let currentSection = 'general';
+
+    let isAdminView = false;
+    let canSeeCost = false;
+
+    let menuConfig = null;
+    let pageStatuses = null;
+    let permissions = null;
+
+    let allAllocations = [];
+    let filteredAllocations = [];
+    let serverSyncedAllocationIds = new Set();
+    let syncingAllocations = false;
+    let allocationRequestVersion = 0;
+    let userMap = {};
+
+    let currentPage = 1;
+    let pageSize = 20;
+    let sortKey = 'timestamp';
+    let sortDirection = -1;
+    let allocationDetailsReturnFocus = null;
+
+    let allocationsUnsubscribe = null;
+    let usersUnsubscribe = null;
+    let productsUnsubscribe = null;
+    let categoriesUnsubscribe = null;
+    let labelsUnsubscribe = null;
+    let productMap = {};
+    let categoryMap = {};
+    let labelMap = {};
+    let allocationsLoadingTimer = null;
+    let initLoadingTimer = null;
+    let hasReceivedAllocations = false;
+    let pageInitialized = false;
+    let accessGateShown = false;
+
+    const networkImages = {
+        mtn: "https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEhL5cW0gtxBm6tr7tN055e7p3I-wRY9lNP0RqftFYtXLUVaN5aB9DUrCC16gsX12WvkmwQ0v8jo9t6F6aXqEo3T2tBCAtbskp4Ij3yfFwbilkNvZV-iQ6Owv1X4AdqTeiVEyj3oO5IEI7jaAMP-bVhORhi3nBXtXTqkR8NctIB6OFUea6O0jmPV31-5tp0/s225/download.png",
+        airtel: "https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEjZUxvrRaMMUxO_wSvsAdjJp7cn6udQ48qxU1N321GR1AN4FXZeNqkpkMrZwQ7REwG6bVESxD0O8tVr5B7Ox3fIXdhHQFL9sGsS7Xr5vuFl64XqKzRCz5pWOS3NW6wWoJBLrhQDINeXqSRSAyx6lS1K4rDZ8_I-lSrvWP0Bmk7R_rb8sMTs56kcEcXcMSw/s316/images%20(2).jpeg",
+        glo: "https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEhDqFNSR67H2UNajSyzd7l2cPgMv2vTYdOcsHwbOgRjuAb273KdIGlMqV5BzC9Vs08-20Q4hrqaQZ-jAy6DUMBZTvmi8aL_tD-xwfnT9PDD-66tLQV1LPo02YTCW4_BSY34uVOv7TPS1FyXt8944gu8JxYMG3wu_33Fd61ynVH26EJqUNtMMEg32scGzMY/s200/images%20(3).jpeg",
+        '9mobile': "https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEg6Sc03VzmtP97MpQE1paIF_WZRZkPDSD5jmURVe9NLUr9wG0bvWkdZ3yzrX8jWESF2Q-JD0bpcN0jp4ql81RHe7YllXMB65S4g6r7Fnyi5AxUGXXRuV8aFNQaNn8yutm6fP352u49wQSw0NvKyO32_xt64s0z5VTlKXTrukrCn7aHNCQHqkHt2t3Tj0mY/s316/images%20(4).jpeg"
+    };
+
+    const historyBody        = document.getElementById('historyBody');
+    const loadingState       = document.getElementById('loadingState');
+    const historyTable       = document.getElementById('historyTable');
+    const emptyState         = document.getElementById('emptyState');
+    const paginationContainer = document.getElementById('paginationContainer');
+
+    const searchFilter       = document.getElementById('searchFilter');
+    const statusFilter       = document.getElementById('statusFilter');
+    const productFilter      = document.getElementById('productFilter');
+    const dataMode           = document.getElementById('dataMode');
+    const datePreset         = document.getElementById('datePreset');
+    const customDate         = document.getElementById('customDate');
+    const customDateGroup    = document.getElementById('customDateGroup');
+    const dateRangePreset    = document.getElementById('dateRangePreset');
+    const cachedDateRangeField = document.getElementById('cachedDateRangeField');
+    const customDateRangeFields = document.getElementById('customDateRangeFields');
+    const dateRangeStart     = document.getElementById('dateRangeStart');
+    const dateRangeEnd       = document.getElementById('dateRangeEnd');
+    const syncBtn            = document.getElementById('syncBtn');
+    const syncIcon           = document.getElementById('syncIcon');
+    const sellerFilter       = document.getElementById('sellerFilter');
+    const networkFilter      = document.getElementById('networkFilter');
+    const categoryFilter     = document.getElementById('categoryFilter');
+    const labelFilter        = document.getElementById('labelFilter');
+    const sellingMin         = document.getElementById('sellingMin');
+    const sellingMax         = document.getElementById('sellingMax');
+    const profitMin          = document.getElementById('profitMin');
+    const profitMax          = document.getElementById('profitMax');
+    const quantityMin        = document.getElementById('quantityMin');
+    const quantityMax        = document.getElementById('quantityMax');
+    const profitFilterField  = document.getElementById('profitFilterField');
+    const applyBtn           = document.getElementById('applyFilters');
+    const resetBtn           = document.getElementById('resetFilters');
+    const pageSizeSelect     = document.getElementById('pageSize');
+    const firstPageBtn       = document.getElementById('firstPage');
+    const prevPageBtn        = document.getElementById('prevPage');
+    const nextPageBtn        = document.getElementById('nextPage');
+    const lastPageBtn        = document.getElementById('lastPage');
+    const pageInfo           = document.getElementById('pageInfo');
+    const detailsModal       = document.getElementById('ah-details-modal');
+    const detailsBody        = document.getElementById('ah-details-body');
+    const detailsClose       = document.getElementById('ah-details-close');
+    const detailsDone        = document.getElementById('ah-details-done');
+
+    const cacheStatusEl      = document.getElementById('cache-status');
+    const roleBadge          = document.getElementById('role-badge');
+
+    const initLoading = document.getElementById('ah-init-loading');
+    const gateEl      = document.getElementById('ah-gate');
+    const gateIcon    = document.getElementById('ah-gate-icon');
+    const gateTitle   = document.getElementById('ah-gate-title');
+    const gateMessage = document.getElementById('ah-gate-message');
+    const gateReason  = document.getElementById('ah-gate-reason');
+    const contentEl   = document.getElementById('ah-content');
+
+    function showToast(message, type) {
+        type = type || 'info';
+        if (typeof window.showToast === 'function') return window.showToast(message, type);
+        const t = document.createElement('div');
+        t.textContent = message;
+        t.style.cssText = 'position:fixed;bottom:30px;left:50%;transform:translateX(-50%);background:#201414;color:#fff;padding:12px 24px;border-radius:60px;z-index:9999;font-weight:500;';
+        document.body.appendChild(t);
+        setTimeout(() => t.remove(), 3000);
+    }
+
+    function escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        return String(str).replace(/[&<>"]/g, function (m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            if (m === '"') return '&quot;';
+            return m;
+        });
+    }
+
+    function formatDate(timestamp) {
+        if (!timestamp) return 'N/A';
+        try {
+            const d = timestamp.toDate ? timestamp.toDate() : new Date(timestamp);
+            if (isNaN(d.getTime())) return 'Invalid';
+            return d.toLocaleString('en-NG', {
+                day: 'numeric', month: 'short', year: 'numeric',
+                hour: '2-digit', minute: '2-digit', hour12: true
+            });
+        } catch (e) { return 'Invalid'; }
+    }
+
+    function formatCurrency(amount) {
+        if (isNaN(amount)) return '₦0';
+        return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: 0 }).format(amount || 0);
+    }
+
+    function updateCacheStatus(cls, text) {
+        if (!cacheStatusEl) return;
+        cacheStatusEl.textContent = text;
+        cacheStatusEl.className = 'cache-status ' + (cls || '');
+    }
+
+    function getInitials(name) {
+        if (!name) return 'U';
+        const parts = name.trim().split(/\s+/);
+        if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
+        return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
+    }
+
+    function getNetworkClass(network) {
+        const n = (network || '').toLowerCase();
+        if (n === 'mtn') return 'network-mtn';
+        if (n === 'airtel') return 'network-airtel';
+        if (n === 'glo') return 'network-glo';
+        if (n === '9mobile') return 'network-9mobile';
+        return 'network-other';
+    }
+
+    function getProductById(productId) {
+        return productMap[productId] || null;
+    }
+
+    function getProductImage(alloc) {
+        const prod = getProductById(alloc.productId);
+        if (prod && prod.image && prod.image.trim() !== '') return prod.image;
+        const net = ((prod && prod.network) || '').toLowerCase();
+        return networkImages[net] || 'https://via.placeholder.com/34?text=?';
+    }
+
+    function getProductNetwork(alloc) {
+        const prod = getProductById(alloc.productId);
+        return ((prod && prod.network) || '').toLowerCase();
+    }
+
+    function waitForReady(timeoutMs) {
+        timeoutMs = timeoutMs || 15000;
+        return new Promise(resolve => {
+            const start = Date.now();
+            const t = setInterval(() => {
+                if (window.firebaseAuth && window.firebaseDb && window.DB) {
+                    clearInterval(t); resolve(true); return;
+                }
+                if (Date.now() - start > timeoutMs) { clearInterval(t); resolve(false); }
+            }, 100);
+        });
+    }
+
+    function verifyGetters() {
+        if (!window.DB) return 'window.DB is null.';
+        const required = [
+            'getUsers', 'getUser',
+            'getProducts', 'getCategories', 'getLabels',
+            'getStockAllocationLogs', 'getStockAllocationLog',
+            'getStockMovement', 'getProduct',
+            'getMenuConfig', 'getSetting', 'increment', 'serverTimestamp'
+        ];
+        const missing = required.filter(k => typeof window.DB[k] !== 'function');
+        if (missing.length) return 'Missing DB getters: ' + missing.join(', ');
+        return null;
+    }
+
+    function clearLegacyCache() {
+        try {
+            Object.keys(localStorage).forEach(key => {
+                if (key.indexOf('alloc_history_cache_') === 0) localStorage.removeItem(key);
+            });
+        } catch (error) {
+            console.warn('[AllocHistory] Could not clear legacy page cache:', error);
+        }
+    }
+
+    async function hydrateFirestoreAccessCache(uid) {
+        const results = await Promise.all([
+            window.DB.getUser(uid).get({ source: 'cache' }),
+            window.DB.getMenuConfig().get({ source: 'cache' }),
+            window.DB.getSetting('pageStatuses').get({ source: 'cache' })
+        ].map(promise => promise.catch(error => {
+            console.warn('[AllocHistory] Access cache unavailable:', error.message || error);
+            return null;
+        })));
+
+        if (!currentUserData && results[0] && results[0].exists) {
+            currentUserData = results[0].data() || {};
+        }
+        if (!menuConfig && results[1] && results[1].exists) {
+            menuConfig = expandCombinedRoles((results[1].data() || {}).config || {});
+        }
+        if (!pageStatuses && results[2] && results[2].exists) {
+            pageStatuses = (results[2].data() || {}).statuses || {};
+        }
+        return !!currentUserData && !!menuConfig && !!pageStatuses;
+    }
+
+
+    function resolveEffectiveRole(userDocData, section) {
+        const raw = (userDocData && userDocData.role || '').toString().toLowerCase().trim();
+        if (raw && raw !== 'user') return { rawRole: raw, effectiveRole: raw };
+        const secKey = (section || 'general').toString().replace(/\s+/g, '').replace(/[^\w]/g, '').toLowerCase() + 'role';
+        const sectionRole = (userDocData && userDocData[secKey] || '').toString().toLowerCase().trim();
+        return { rawRole: raw || 'user', effectiveRole: sectionRole || 'user' };
+    }
+
+    function expandCombinedRoles(cfg) {
+        const result = {};
+        Object.keys(cfg || {}).forEach(key => {
+            const value = cfg[key];
+            if (typeof key === 'string' && key.indexOf(',') !== -1) {
+                key.split(',').map(s => s.trim()).filter(Boolean).forEach(role => {
+                    result[role] = JSON.parse(JSON.stringify(value));
+                });
+            } else result[key] = value;
+        });
+        return result;
+    }
+
+    async function syncAccessFromServer(user) {
+        if (!navigator.onLine) return false;
+        let userProfileMissing = false;
+        let syncSucceeded = false;
+        accessGateShown = false;
+        const results = await Promise.all([
+            window.DB.getUser(user.uid).get({ source: 'server' }).then(doc => ({ kind: 'user', doc }))
+                .catch(error => ({ kind: 'user-error', error })),
+            window.DB.getMenuConfig().get({ source: 'server' }).then(doc => ({ kind: 'menu', doc }))
+                .catch(error => ({ kind: 'menu-error', error })),
+            window.DB.getSetting('pageStatuses').get({ source: 'server' }).then(doc => ({ kind: 'statuses', doc }))
+                .catch(error => ({ kind: 'statuses-error', error }))
+        ]);
+
+        results.forEach(result => {
+            if (result.kind === 'user') {
+                if (!result.doc.exists) {
+                    userProfileMissing = true;
+                    accessGateShown = true;
+                    showGate('blocked', 'User Not Found', 'Your user record could not be found.', null);
+                    return;
+                }
+                currentUserData = result.doc.data() || {};
+                syncSucceeded = true;
+            } else if (result.kind === 'menu') {
+                menuConfig = result.doc.exists
+                    ? expandCombinedRoles((result.doc.data() || {}).config || {})
+                    : {};
+                syncSucceeded = true;
+            } else if (result.kind === 'statuses') {
+                pageStatuses = result.doc.exists ? (result.doc.data() || {}).statuses || {} : {};
+                syncSucceeded = true;
+            } else {
+                console.warn('[AllocHistory] Background access sync failed:', result.error.message || result.error);
+            }
+        });
+
+        if (userProfileMissing) return false;
+        if (!currentUserData || !menuConfig || !pageStatuses) return false;
+        const roleInfo = resolveEffectiveRole(currentUserData, currentSection);
+        currentRole = roleInfo.rawRole;
+        effectiveRole = roleInfo.effectiveRole;
+        if (!enforceGate()) {
+            accessGateShown = true;
+            return false;
+        }
+
+        if (pageInitialized) {
+            gateEl.style.display = 'none';
+            contentEl.style.display = 'block';
+            applyRoleUI();
+            updateStats();
+            applyFilters();
+        } else {
+            showPageContent();
+        }
+        updateCacheStatus(syncSucceeded ? 'online' : 'offline',
+            syncSucceeded ? 'Live - synced' : 'Cached data - sync unavailable');
+        return true;
+    }
+
+    function resolvePermissions() {
+        if (!menuConfig || !effectiveRole) return null;
+        const bottoms = menuConfig[effectiveRole] || [];
+        for (let i = 0; i < bottoms.length; i++) {
+            const tabs = bottoms[i].tabs || [];
+            for (let j = 0; j < tabs.length; j++) {
+                if (tabs[j].link === PAGE_LINK) return (tabs[j].permissions && tabs[j].permissions[effectiveRole]) || null;
+            }
+        }
+        return null;
+    }
+
+    function getPageStatus(link) {
+        return (pageStatuses && pageStatuses[link]) || 'active';
+    }
+
+    function showGate(kind, title, message, reason) {
+        if (initLoadingTimer) {
+            clearTimeout(initLoadingTimer);
+            initLoadingTimer = null;
+        }
+        if (initLoading) initLoading.style.display = 'none';
+        if (allocationsLoadingTimer) {
+            clearTimeout(allocationsLoadingTimer);
+            allocationsLoadingTimer = null;
+        }
+        if (allocationsUnsubscribe) {
+            try { allocationsUnsubscribe(); } catch (error) { console.warn('[AllocHistory] Could not stop allocation listener:', error); }
+            allocationsUnsubscribe = null;
+        }
+        if (usersUnsubscribe) {
+            try { usersUnsubscribe(); } catch (error) { console.warn('[AllocHistory] Could not stop users listener:', error); }
+            usersUnsubscribe = null;
+        }
+        if (productsUnsubscribe) {
+            try { productsUnsubscribe(); } catch (error) { console.warn('[AllocHistory] Could not stop products listener:', error); }
+            productsUnsubscribe = null;
+        }
+        [categoriesUnsubscribe, labelsUnsubscribe].forEach(unsubscribe => {
+            if (unsubscribe) {
+                try { unsubscribe(); } catch (error) {
+                    console.warn('[AllocHistory] Could not stop catalog listener:', error);
+                }
+            }
+        });
+        categoriesUnsubscribe = null;
+        labelsUnsubscribe = null;
+        pageInitialized = false;
+        if (contentEl) contentEl.style.display = 'none';
+        gateEl.style.display = 'block';
+        const configs = {
+            blocked:     { bg: 'linear-gradient(135deg, #ef4444, #dc2626)', icon: 'fa-ban' },
+            inactive:    { bg: 'linear-gradient(135deg, #6b7280, #4b5563)', icon: 'fa-eye-slash' },
+            maintenance: { bg: 'linear-gradient(135deg, #f59e0b, #d97706)', icon: 'fa-tools' }
+        };
+        const cfg = configs[kind] || configs.blocked;
+        gateIcon.style.background = cfg.bg;
+        gateIcon.innerHTML = '<i class="fas ' + cfg.icon + '"></i>';
+        gateTitle.textContent = title;
+        gateMessage.textContent = message;
+        if (reason) { gateReason.style.display = 'block'; gateReason.innerHTML = reason; }
+        else gateReason.style.display = 'none';
+    }
+
+    function enforceGate() {
+        const status = getPageStatus(PAGE_LINK);
+        if (status === 'blocked') {
+            showGate('blocked', 'Page Blocked', 'This page has been blocked by an administrator.', 'Status: <strong>Blocked</strong>');
+            return false;
+        }
+        if (status === 'inactive') {
+            showGate('inactive', 'Page Inactive', 'This page is currently inactive.', 'Status: <strong>Inactive</strong>');
+            return false;
+        }
+        if (status === 'maintenance') {
+            showGate('maintenance', 'Under Maintenance', 'This page is temporarily unavailable.', 'Status: <strong>Maintenance</strong>');
+            return false;
+        }
+
+        permissions = resolvePermissions();
+        if (!permissions) {
+            showGate('blocked', 'Not in Menu', 'This page is not part of your role\'s menu.', 'Role: <strong>' + escapeHtml(effectiveRole) + '</strong>');
+            return false;
+        }
+        if (!permissions.view) {
+            showGate('blocked', 'No View Permission', 'Your role does not have view permission for this page.', 'Role: <strong>' + escapeHtml(effectiveRole) + '</strong>');
+            return false;
+        }
+
+        return true;
+    }
+
+    function applyRoleUI() {
+        if (!effectiveRole) return;
+
+        const roleLabels = {
+            'admin': 'Admin',
+            'project manager': 'Project Manager',
+            'manager': 'Manager',
+            'ceo': 'CEO',
+            'sales manager': 'Sales Manager',
+            'sales_manager': 'Sales Manager',
+            'cashier': 'Cashier',
+            'accountant': 'Accountant'
+        };
+        roleBadge.innerHTML = '<i class="fas fa-user-shield"></i> ' + (roleLabels[effectiveRole] || effectiveRole);
+
+        if (PRIVILEGED_ROLES.indexOf(effectiveRole) !== -1) {
+            isAdminView = true;
+        } else {
+            isAdminView = false;
+        }
+
+        // Only privileged roles can see cost columns & cost value stat
+        canSeeCost = PRIVILEGED_ROLES.indexOf(effectiveRole) !== -1;
+        // Hide cost column headers & any cost cells
+        document.querySelectorAll('.cost-col').forEach(el => {
+            el.style.display = canSeeCost ? '' : 'none';
+        });
+
+        // Hide the cost value stat card
+        const statCostCard = document.getElementById('stat-cost-card');
+        if (statCostCard) statCostCard.style.display = canSeeCost ? '' : 'none';
+        profitFilterField.style.display = canSeeCost ? '' : 'none';
+    }
+
+    function loadUsersCache() {
+        if (usersUnsubscribe) usersUnsubscribe();
+        usersUnsubscribe = window.DB.getUsers()
+            .limit(1000)
+            .onSnapshot({ includeMetadataChanges: true }, snapshot => {
+                if (snapshot.empty && snapshot.metadata.fromCache &&
+                    Object.keys(userMap).length) return;
+                userMap = {};
+
+                snapshot.forEach(doc => {
+                    const d = doc.data() || {};
+                    userMap[doc.id] = {
+                        fullName: d.fullName || '',
+                        email: d.email || '',
+                        role: d.role || '',
+                        profilePicture: d.profilePicture || d.profileImage || null
+                    };
+                });
+
+                renderTable();
+            }, err => {
+                console.warn('[AllocHistory] users listener:', err);
+            });
+    }
+
+    function getUserDisplayName(uid, fallback) {
+        if (!uid) return fallback || '-';
+        if (currentUser && uid === currentUser.uid) {
+            return (currentUserData && currentUserData.fullName) || currentUser.email || 'You';
+        }
+        const u = userMap[uid];
+        if (u && (u.fullName || u.email)) return u.fullName || u.email;
+        return fallback || uid.substring(0, 8);
+    }
+
+    function getAllocationPersonName(name, uid) {
+        if (name) return name;
+        if (currentUser && uid === currentUser.uid && currentUserData && currentUserData.fullName) {
+            return currentUserData.fullName;
+        }
+        return (userMap[uid] && userMap[uid].fullName) || 'Unknown';
+    }
+
+    function getUserAvatarHtml(uid, fallbackName, extraClass) {
+        const u = userMap[uid] || {};
+        const name = u.fullName || fallbackName || 'User';
+        const initials = getInitials(name);
+        const cls = 'user-avatar' + (extraClass ? ' ' + extraClass : '');
+        if (u.profilePicture) {
+            return '<div class="' + cls + '"><img src="' + escapeHtml(u.profilePicture) + '" alt=""></div>';
+        }
+        return '<div class="' + cls + '">' + escapeHtml(initials) + '</div>';
+    }
+
+    function loadProductsCache() {
+        if (productsUnsubscribe) productsUnsubscribe();
+        productsUnsubscribe = window.DB.getProducts()
+            .limit(500)
+            .onSnapshot({ includeMetadataChanges: true }, snapshot => {
+                if (snapshot.empty && snapshot.metadata.fromCache && Object.keys(productMap).length) return;
+                productMap = {};
+                snapshot.forEach(doc => {
+                    productMap[doc.id] = Object.assign({ id: doc.id }, doc.data());
+                });
+                renderTable();
+            }, err => console.warn('[AllocHistory] products listener:', err));
+    }
+
+    function loadCategoryAndLabelNames() {
+        if (categoriesUnsubscribe) categoriesUnsubscribe();
+        if (labelsUnsubscribe) labelsUnsubscribe();
+        const loadCatalog = (getterName, applySnapshot, description, setUnsubscribe) => {
+            const collection = window.DB[getterName]().limit(200);
+            const unsubscribe = collection.onSnapshot({ includeMetadataChanges: true }, snapshot => {
+                if (snapshot.empty && snapshot.metadata.fromCache) return;
+                applySnapshot(snapshot);
+                renderTable();
+            }, error => console.warn('[AllocHistory] ' + description + ' listener:', error));
+            setUnsubscribe(unsubscribe);
+        };
+        loadCatalog('getCategories', snapshot => {
+            categoryMap = {};
+            snapshot.forEach(doc => {
+                const data = doc.data() || {};
+                const name = String(data.name || data.categoryName || '').trim();
+                if (name) categoryMap[doc.id] = name;
+            });
+        }, 'category names', unsubscribe => { categoriesUnsubscribe = unsubscribe; });
+        loadCatalog('getLabels', snapshot => {
+            labelMap = {};
+            snapshot.forEach(doc => {
+                const data = doc.data() || {};
+                const name = String(data.name || data.labelName || data.label || '').trim();
+                if (name) labelMap[doc.id] = name;
+            });
+        }, 'label names', unsubscribe => { labelsUnsubscribe = unsubscribe; });
+    }
+
+    function getAllocationCategoryInfo(product) {
+        const category = product.category && typeof product.category === 'object'
+            ? product.category : null;
+        const categoryName = String(product.categoryName ||
+            (category && (category.name || category.categoryName)) || '').trim();
+        const categoryValue = typeof product.category === 'string' ? product.category : '';
+        const id = String(product.categoryId || (category && category.id) ||
+            (categoryValue && (categoryMap[categoryValue] || isCatalogDocumentId(categoryValue)) ? categoryValue : '') ||
+            (categoryName && (categoryMap[categoryName] || isCatalogDocumentId(categoryName)) ? categoryName : '') || '');
+        const name = categoryMap[id] || categoryMap[categoryValue] || categoryMap[categoryName] ||
+            (!isCatalogDocumentId(categoryName) ? categoryName : '') ||
+            (!isCatalogDocumentId(categoryValue) ? categoryValue : '') || '';
+        return { id: id || name, name: name || (id ? 'Category unavailable' : 'Uncategorized') };
+    }
+
+    function isCatalogDocumentId(value) {
+        return /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z0-9_-]{16,}$/.test(String(value || '').trim());
+    }
+
+    function getAllocationLabelInfo(product) {
+        const values = [].concat(product.label || [], product.labels || [], product.tag || [], product.tags || []);
+        const unique = new Map();
+        values.forEach(value => {
+            const object = value && typeof value === 'object' ? value : null;
+            const labelName = String((object && (object.name || object.labelName ||
+                (typeof object.label === 'string' ? object.label : ''))) ||
+                (typeof value === 'string' ? value : '')).trim();
+            const id = String((object && (object.id || object.labelId)) ||
+                (labelName && isCatalogDocumentId(labelName) ? labelName : '') || '').trim();
+            const key = id || labelName;
+            if (!key) return;
+            const name = labelMap[id] || labelMap[labelName] ||
+                (!isCatalogDocumentId(labelName) ? labelName : '') ||
+                (!isCatalogDocumentId(id) ? id : '') || 'Label unavailable';
+            unique.set(key, { id: key, name: name });
+        });
+        return Array.from(unique.values());
+    }
+
+    function localDateKey(date) {
+        return date.getFullYear() + '-' +
+            String(date.getMonth() + 1).padStart(2, '0') + '-' +
+            String(date.getDate()).padStart(2, '0');
+    }
+
+    function getDateRangeKeys() {
+        if (dataMode.value !== 'cached') return { start: '', end: '' };
+        const preset = dateRangePreset.value;
+        if (preset === 'all') return { start: '', end: '' };
+        if (preset === 'custom') {
+            return { start: dateRangeStart.value, end: dateRangeEnd.value };
+        }
+
+        const today = new Date();
+        const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        const end = new Date(start);
+        if (preset === 'yesterday') {
+            start.setDate(start.getDate() - 1);
+            end.setTime(start.getTime());
+        } else if (preset === 'this-week' || preset === 'last-week') {
+            const daysSinceMonday = (start.getDay() + 6) % 7;
+            start.setDate(start.getDate() - daysSinceMonday);
+            if (preset === 'last-week') start.setDate(start.getDate() - 7);
+            end.setTime(start.getTime());
+            end.setDate(end.getDate() + 6);
+        } else if (preset === 'this-month') {
+            start.setDate(1);
+        } else if (preset === 'last-month') {
+            start.setFullYear(start.getFullYear(), start.getMonth() - 1, 1);
+            end.setTime(start.getTime());
+            end.setMonth(end.getMonth() + 1);
+            end.setDate(0);
+        } else if (preset === 'this-year') {
+            start.setMonth(0, 1);
+        } else if (preset === 'last-year') {
+            start.setFullYear(start.getFullYear() - 1, 0, 1);
+            end.setTime(start.getTime());
+            end.setFullYear(end.getFullYear(), 11, 31);
+        }
+
+        return { start: localDateKey(start), end: localDateKey(end) };
+    }
+
+    function updateDateRangeVisibility() {
+        const cachedMode = dataMode.value === 'cached';
+        cachedDateRangeField.style.display = cachedMode ? '' : 'none';
+        customDateRangeFields.style.display =
+            cachedMode && dateRangePreset.value === 'custom' ? 'grid' : 'none';
+    }
+
+    function getSelectedAllocationDateKey() {
+        const selected = new Date();
+        if (datePreset.value === 'yesterday') selected.setDate(selected.getDate() - 1);
+        return datePreset.value === 'custom' ? customDate.value : localDateKey(selected);
+    }
+
+    function getAllocationDayBounds(dateKey) {
+        const [year, month, day] = dateKey.split('-').map(Number);
+        return {
+            start: new Date(year, month - 1, day),
+            end: new Date(year, month - 1, day + 1)
+        };
+    }
+
+    function getAllocationCachePrefix() {
+        const scope = isAdminView ? 'all' : currentUser.uid;
+        return 'allocation_history_daily_cache_' + currentUser.uid + '_' + scope + '_';
+    }
+
+    function readAllocationCache(dateKey) {
+        try {
+            const raw = localStorage.getItem(getAllocationCachePrefix() + dateKey);
+            return raw ? JSON.parse(raw) : null;
+        } catch (error) {
+            console.warn('[AllocHistory] Could not read daily cache:', error.message || error);
+            return null;
+        }
+    }
+
+    function readAllAllocationCaches() {
+        const prefix = getAllocationCachePrefix();
+        const records = new Map();
+        try {
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                if (!key || !key.startsWith(prefix)) continue;
+                try {
+                    const cache = JSON.parse(localStorage.getItem(key) || '{}');
+                    (Array.isArray(cache.records) ? cache.records : []).forEach(record => {
+                        if (record && record.id) records.set(record.id, Object.assign({}, record, { _cacheStatus: 'cached' }));
+                    });
+                } catch (error) {
+                    console.warn('[AllocHistory] Skipping invalid cache entry:', error.message || error);
+                }
+            }
+        } catch (error) {
+            console.warn('[AllocHistory] Could not read saved allocation caches:', error.message || error);
+        }
+        return Array.from(records.values()).sort((a, b) => {
+            const dateA = a.timestamp?.toDate ? a.timestamp.toDate() : new Date(a.timestamp || 0);
+            const dateB = b.timestamp?.toDate ? b.timestamp.toDate() : new Date(b.timestamp || 0);
+            return dateB - dateA;
+        });
+    }
+
+    function writeAllocationCache(dateKey, records) {
+        try {
+            const serialized = records.map(record => {
+                const copy = Object.assign({}, record);
+                ['timestamp', 'confirmedAt', 'cancelledAt'].forEach(field => {
+                    if (copy[field] && typeof copy[field].toDate === 'function') {
+                        copy[field] = copy[field].toDate().toISOString();
+                    } else if (copy[field] instanceof Date) {
+                        copy[field] = copy[field].toISOString();
+                    }
+                });
+                copy._cacheStatus = undefined;
+                return copy;
+            });
+            localStorage.setItem(getAllocationCachePrefix() + dateKey, JSON.stringify({ records: serialized }));
+        } catch (error) {
+            console.warn('[AllocHistory] Could not save daily cache:', error.message || error);
+        }
+    }
+
+    function setAllocationSyncing(syncing) {
+        syncingAllocations = syncing;
+        syncIcon.className = syncing ? 'fas fa-spinner fa-spin' : 'fas fa-sync-alt';
+        syncBtn.disabled = syncing || dataMode.value === 'cached';
+    }
+
+    function showSelectedDateCache() {
+        if (dataMode.value === 'cached') {
+            loadAllocations(false);
+            return;
+        }
+
+        allocationRequestVersion++;
+        if (allocationsUnsubscribe) {
+            try { allocationsUnsubscribe(); } catch (error) {
+                console.warn('[AllocHistory] Could not stop allocation listener:', error.message || error);
+            }
+            allocationsUnsubscribe = null;
+        }
+        if (allocationsLoadingTimer) clearTimeout(allocationsLoadingTimer);
+        allocationsLoadingTimer = null;
+        setAllocationSyncing(false);
+        serverSyncedAllocationIds.clear();
+
+        const dateKey = getSelectedAllocationDateKey();
+        if (!dateKey) {
+            showToast('Choose a valid allocation date', 'warning');
+            return;
+        }
+
+        const cached = readAllocationCache(dateKey);
+        allAllocations = cached && Array.isArray(cached.records)
+            ? cached.records.map(record => Object.assign({}, record, { _cacheStatus: 'cached' }))
+            : [];
+        hasReceivedAllocations = true;
+        loadingState.style.display = 'none';
+        updateCacheStatus('offline', cached
+            ? 'Cached data - selected day'
+            : 'No cached data for selected day - use Sync to load');
+        applyFilters();
+    }
+
+    function loadAllocations(forceServer) {
+        const requestVersion = ++allocationRequestVersion;
+        if (allocationsUnsubscribe) {
+            try { allocationsUnsubscribe(); } catch (error) {
+                console.warn('[AllocHistory] Could not stop allocation listener:', error.message || error);
+            }
+            allocationsUnsubscribe = null;
+        }
+
+        if (dataMode.value === 'cached') {
+            setAllocationSyncing(false);
+            serverSyncedAllocationIds.clear();
+            allAllocations = readAllAllocationCaches();
+            hasReceivedAllocations = true;
+            loadingState.style.display = 'none';
+            updateCacheStatus('offline', 'Cached - all saved dates');
+            applyFilters();
+            return;
+        }
+
+        const dateKey = getSelectedAllocationDateKey();
+        if (!dateKey) {
+            showToast('Choose a valid allocation date', 'warning');
+            return;
+        }
+        const cached = readAllocationCache(dateKey);
+        if (cached && Array.isArray(cached.records) && !forceServer) {
+            serverSyncedAllocationIds.clear();
+            allAllocations = cached.records.map(record => Object.assign({}, record, { _cacheStatus: 'cached' }));
+            hasReceivedAllocations = true;
+            loadingState.style.display = 'none';
+            updateCacheStatus('offline', 'Cached data - selected day');
+            applyFilters();
+            return;
+        }
+
+        hasReceivedAllocations = false;
+        loadingState.style.display = 'block';
+        historyTable.style.display = 'none';
+        emptyState.style.display = 'none';
+        if (forceServer) setAllocationSyncing(true);
+        if (allocationsLoadingTimer) clearTimeout(allocationsLoadingTimer);
+        allocationsLoadingTimer = setTimeout(() => {
+            if (!hasReceivedAllocations && pageInitialized && requestVersion === allocationRequestVersion) {
+                loadingState.textContent = 'Waiting for allocation history to load...';
+            }
+        }, 2000);
+
+        const missing = verifyGetters();
+        if (missing) {
+            if (allocationsLoadingTimer) clearTimeout(allocationsLoadingTimer);
+            allocationsLoadingTimer = null;
+            loadingState.style.display = 'none';
+            emptyState.style.display = 'block';
+            showToast('DB not ready - ' + missing, 'error');
+            return;
+        }
+
+        try {
+            const bounds = getAllocationDayBounds(dateKey);
+            let query = window.DB.getStockAllocationLogs()
+                .where('timestamp', '>=', bounds.start)
+                .where('timestamp', '<', bounds.end)
+                .orderBy('timestamp', 'desc');
+            allocationsUnsubscribe = query.onSnapshot(
+                    { includeMetadataChanges: true },
+                    snapshot => {
+                        if (requestVersion !== allocationRequestVersion) return;
+                        const fromCache = !!(snapshot.metadata && snapshot.metadata.fromCache);
+                        updateCacheStatus(fromCache ? 'offline' : 'online',
+                            fromCache ? 'Cached data - selected day' : 'Live - synced');
+
+                        if (snapshot.empty && fromCache && navigator.onLine) {
+                            if (allAllocations.length > 0) {
+                                hasReceivedAllocations = true;
+                                if (allocationsLoadingTimer) clearTimeout(allocationsLoadingTimer);
+                                allocationsLoadingTimer = null;
+                                loadingState.style.display = 'none';
+                            }
+                            return;
+                        }
+
+                        allAllocations = [];
+                        serverSyncedAllocationIds.clear();
+                        snapshot.forEach(doc => {
+                            const data = doc.data() || {};
+                            const allocation = {
+                                id: doc.id,
+                                salesManagerId:    data.salesManagerId    || '',
+                                salesManagerName:  data.salesManagerName  || '',
+                                salesManagerEmail: data.salesManagerEmail || '',
+                                productId:         data.productId         || '',
+                                productName:       data.productName       || 'Unknown',
+                                quantityAllocated: data.quantityAllocated || 0,
+                                unitCost:          data.unitCost          || 0,
+                                unitSelling:       data.unitSelling       || 0,
+                                costValue:         data.costValue         || 0,
+                                sellingValue:      data.sellingValue      || 0,
+                                previousSellerStock: data.previousSellerStock || 0,
+                                newSellerStock:    data.newSellerStock    || 0,
+                                movementId:        data.movementId        || '',
+                                manager:      data.manager      || data.adminId    || '',
+                                managerEmail: data.managerEmail || data.adminEmail || '',
+                                managerName:  data.managerName  || data.adminName  || '',
+                                status:          data.status          || 'pending',
+                                confirmedBy:     data.confirmedBy     || '',
+                                confirmedByName: data.confirmedByName || '',
+                                confirmedAt:     data.confirmedAt     || null,
+                                cancelledBy:     data.cancelledBy     || '',
+                                cancelledByName: data.cancelledByName || '',
+                                cancelledAt:     data.cancelledAt     || null,
+                                dailyDocId: data.dailyDocId || '',
+                                timestamp: data.timestamp || null,
+                                date: data.date || '',
+                                _cacheStatus: fromCache ? 'cached' : 'synced'
+                            };
+                            allAllocations.push(allocation);
+                            if (!fromCache) serverSyncedAllocationIds.add(doc.id);
+                        });
+
+                        writeAllocationCache(dateKey, allAllocations);
+                        hasReceivedAllocations = true;
+                        if (!fromCache || !navigator.onLine) setAllocationSyncing(false);
+                        if (allocationsLoadingTimer) clearTimeout(allocationsLoadingTimer);
+                        allocationsLoadingTimer = null;
+                        applyFilters();
+                        loadingState.style.display = 'none';
+
+                    },
+                    error => {
+                        if (requestVersion !== allocationRequestVersion) return;
+                        console.error('[AllocHistory] listener error:', error);
+                        setAllocationSyncing(false);
+                        if (allocationsLoadingTimer) clearTimeout(allocationsLoadingTimer);
+                        allocationsLoadingTimer = null;
+                        if (allAllocations.length > 0) {
+                            updateCacheStatus('offline', navigator.onLine
+                                ? 'Cached data - sync unavailable'
+                                : 'Offline - showing cached');
+                            loadingState.style.display = 'none';
+                            return;
+                        }
+                        loadingState.style.display = 'none';
+                        emptyState.style.display = 'block';
+                        showToast('Error loading allocations: ' + error.message, 'error');
+                    }
+                );
+        } catch (e) {
+            if (requestVersion !== allocationRequestVersion) return;
+            console.warn('[AllocHistory] subscribe failed:', e);
+            setAllocationSyncing(false);
+            if (allocationsLoadingTimer) clearTimeout(allocationsLoadingTimer);
+            allocationsLoadingTimer = null;
+            loadingState.style.display = 'none';
+            emptyState.style.display = 'block';
+        }
+    }
+
+    function getRelevantAllocations() {
+        if (isAdminView) return allAllocations;
+        
+        // Guard: if user isn't loaded yet, return empty array
+        if (!currentUser) return [];
+        
+        return allAllocations.filter(a => a.salesManagerId === currentUser.uid);
+    }
+
+    function getAllocationDate(allocation) {
+        const timestamp = allocation.timestamp;
+        if (!timestamp) return null;
+        const date = timestamp && typeof timestamp.toDate === 'function'
+            ? timestamp.toDate()
+            : timestamp instanceof Date ? timestamp : new Date(timestamp);
+        return Number.isNaN(date.getTime()) ? null : date;
+    }
+
+    function normalizeSearchText(value) {
+        return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    }
+
+    function getAllocationSearchText(allocation) {
+        const product = getProductById(allocation.productId) || {};
+        const date = getAllocationDate(allocation);
+        const isCached = dataMode.value === 'cached' || allocation._cacheStatus === 'cached';
+        return normalizeSearchText([
+            formatDate(allocation.timestamp),
+            date ? localDateKey(date) : '',
+            allocation.productName,
+            allocation.productId,
+            getProductNetwork(allocation),
+            getAllocationCategoryInfo(product).name,
+            getAllocationLabelInfo(product).map(label => label.name).join(' '),
+            allocation.quantityAllocated,
+            allocation.previousSellerStock,
+            allocation.newSellerStock,
+            getAllocationStatusLabel(allocation.status),
+            isCached ? 'cached' : 'live',
+            allocation.salesManagerName,
+            allocation.salesManagerEmail,
+            allocation.salesManagerId,
+            allocation.managerName,
+            allocation.managerEmail,
+            allocation.id,
+            allocation.dailyDocId
+        ].join(' '));
+    }
+
+    function getEffectiveAmounts(alloc) {
+        const prod = getProductById(alloc.productId) || {};
+        const uCost = alloc.unitCost || prod.costPrice || 0;
+        const uSell = alloc.unitSelling || prod.sellingPrice || 0;
+        const cost = alloc.costValue || (uCost * (alloc.quantityAllocated || 0));
+        const selling = alloc.sellingValue || (uSell * (alloc.quantityAllocated || 0));
+        return { unitCost: uCost, unitSelling: uSell, costValue: cost, sellingValue: selling };
+    }
+
+    function isCancelledAllocation(allocation) {
+        return ['cancelled', 'canceled', 'cancled'].includes(String(allocation.status || '').toLowerCase());
+    }
+
+    function getAllocationStatusLabel(status) {
+        if (isCancelledAllocation({ status: status })) return 'Cancelled';
+        if (status === 'completed') return 'Completed';
+        if (status === 'pending') return 'Pending';
+        return status || 'Unknown';
+    }
+
+    function updateStats() {
+        const relevant = filteredAllocations;
+        const active = relevant.filter(a => !isCancelledAllocation(a));
+        document.getElementById('stat-total').textContent = active.length;
+        document.getElementById('stat-pending').textContent = relevant.filter(a => a.status === 'pending').length;
+        document.getElementById('stat-completed').textContent = relevant.filter(a => a.status === 'completed').length;
+        document.getElementById('stat-cancelled').textContent = relevant.filter(isCancelledAllocation).length;
+        document.getElementById('stat-units').textContent = active.reduce((sum, a) => sum + (a.quantityAllocated || 0), 0);
+
+        let totalCost = 0;
+        let totalSelling = 0;
+        active.forEach(a => {
+            const amt = getEffectiveAmounts(a);
+            totalCost += amt.costValue;
+            totalSelling += amt.sellingValue;
+        });
+
+        if (canSeeCost) {
+            document.getElementById('stat-cost').textContent = formatCurrency(totalCost);
+        }
+        document.getElementById('stat-selling').textContent = formatCurrency(totalSelling);
+    }
+
+    function applyFilters() {
+        if (!currentUser) return;
+
+        const searchTerms = normalizeSearchText(searchFilter.value).trim().split(/[\s,;|]+/).filter(Boolean);
+        const statusValue   = statusFilter.value;
+        const selectedSeller = sellerFilter.value;
+        const selectedProduct = productFilter.value;
+        const selectedNetwork = networkFilter.value;
+        const selectedCategory = categoryFilter.value;
+        const selectedLabel = labelFilter.value;
+        const dateRange = getDateRangeKeys();
+        const rangeStart = dateRange.start;
+        const rangeEnd = dateRange.end;
+        const customRange = (value, min, max) => {
+            const amount = Number(value) || 0;
+            return (min.value === '' || amount >= Number(min.value)) &&
+                (max.value === '' || amount <= Number(max.value));
+        };
+        populateAllocationFilterOptions();
+
+        filteredAllocations = getRelevantAllocations().filter(a => {
+            if (selectedSeller && selectedSeller !== String(a.salesManagerId || a.salesManagerName || '')) return false;
+            if (selectedProduct && selectedProduct !== String(a.productId || a.productName || '')) return false;
+
+            if (searchTerms.length) {
+                const searchableText = getAllocationSearchText(a);
+                if (!searchTerms.every(term => searchableText.includes(term))) return false;
+            }
+
+            if (statusValue !== 'all') {
+                if (statusValue === 'cancelled' ? !isCancelledAllocation(a) : a.status !== statusValue) return false;
+            }
+
+            if (rangeStart || rangeEnd) {
+                const date = getAllocationDate(a);
+                if (!date) return false;
+                const dateKey = localDateKey(date);
+                if (rangeStart && dateKey < rangeStart) return false;
+                if (rangeEnd && dateKey > rangeEnd) return false;
+            }
+
+            const product = getProductById(a.productId) || {};
+            const network = (product.network || '').toLowerCase();
+            if (selectedNetwork && network !== selectedNetwork) return false;
+            const category = getAllocationCategoryInfo(product);
+            if (selectedCategory && category.id !== selectedCategory) return false;
+            const labelValues = getAllocationLabelInfo(product).map(label => label.id);
+            if (selectedLabel && !labelValues.includes(selectedLabel)) return false;
+
+            const amounts = getEffectiveAmounts(a);
+            const profit = amounts.sellingValue - amounts.costValue;
+            if (!customRange(amounts.sellingValue, sellingMin, sellingMax)) return false;
+            if (canSeeCost && !customRange(profit, profitMin, profitMax)) return false;
+            if (!customRange(a.quantityAllocated, quantityMin, quantityMax)) return false;
+
+            return true;
+        });
+
+        filteredAllocations.sort((left, right) => {
+            let comparison = 0;
+            if (sortKey === 'timestamp') {
+                comparison = (getAllocationDate(left) || new Date(0)) -
+                    (getAllocationDate(right) || new Date(0));
+            } else if (sortKey === 'productName' || sortKey === 'status') {
+                const leftValue = sortKey === 'status'
+                    ? getAllocationStatusLabel(left.status).toLowerCase()
+                    : String(left.productName || '').toLowerCase();
+                const rightValue = sortKey === 'status'
+                    ? getAllocationStatusLabel(right.status).toLowerCase()
+                    : String(right.productName || '').toLowerCase();
+                comparison = leftValue.localeCompare(rightValue);
+            } else {
+                comparison = (Number(left[sortKey]) || 0) - (Number(right[sortKey]) || 0);
+            }
+            return comparison * sortDirection;
+        });
+
+        currentPage = 1;
+        updateStats();
+        renderTable();
+    }
+
+    function updateSortIndicators() {
+        document.querySelectorAll('.sort-button').forEach(button => {
+            const active = button.dataset.sort === sortKey;
+            button.setAttribute('aria-sort', active
+                ? (sortDirection === 1 ? 'ascending' : 'descending')
+                : 'none');
+            const icon = button.querySelector('i');
+            icon.className = active
+                ? 'fas ' + (sortDirection === 1 ? 'fa-sort-up' : 'fa-sort-down')
+                : 'fas fa-sort';
+        });
+    }
+
+    function populateAllocationFilterOptions() {
+        const sellers = new Map();
+        const products = new Map();
+        const networks = new Map();
+        const categories = new Map();
+        const labels = new Map();
+        getRelevantAllocations().forEach(allocation => {
+            const sellerId = allocation.salesManagerId || allocation.salesManagerName;
+            if (sellerId) sellers.set(String(sellerId), allocation.salesManagerName || sellerId);
+            const productId = allocation.productId || allocation.productName;
+            if (productId) products.set(String(productId), allocation.productName || productId);
+            const product = getProductById(allocation.productId) || {};
+            if (product.network) networks.set(String(product.network).toLowerCase(), String(product.network));
+            const category = getAllocationCategoryInfo(product);
+            if (category.id) categories.set(category.id, category.name);
+            getAllocationLabelInfo(product).forEach(label => labels.set(label.id, label.name));
+        });
+        [
+            [sellerFilter, 'All sales managers', sellers],
+            [productFilter, 'All products', products],
+            [networkFilter, 'All networks', networks],
+            [categoryFilter, 'All categories', categories],
+            [labelFilter, 'All labels', labels]
+        ].forEach(([select, placeholder, options]) => {
+            const selected = select.value;
+            select.innerHTML = '';
+            const allOption = document.createElement('option');
+            allOption.value = '';
+            allOption.textContent = placeholder;
+            select.appendChild(allOption);
+            Array.from(options.entries()).sort((a, b) => a[1].localeCompare(b[1])).forEach(([value, label]) => {
+                const option = document.createElement('option');
+                option.value = value;
+                option.textContent = label;
+                select.appendChild(option);
+            });
+            if (options.has(selected)) select.value = selected;
+        });
+    }
+
+    function renderTable() {
+        const totalPages = Math.ceil(filteredAllocations.length / pageSize) || 1;
+        if (currentPage > totalPages) currentPage = totalPages;
+        const cachedMode = dataMode.value === 'cached';
+        const pageSizeSelector = paginationContainer.querySelector('.page-size-selector');
+        const paginationControls = paginationContainer.querySelector('.pagination-controls');
+        pageSizeSelector.style.display = cachedMode ? 'none' : '';
+        paginationControls.style.display = cachedMode ? 'none' : '';
+        updateSortIndicators();
+
+        if (filteredAllocations.length === 0) {
+            historyTable.style.display = 'none';
+            emptyState.style.display = 'block';
+            paginationContainer.style.display = 'none';
+            return;
+        }
+
+        historyTable.style.display = 'table';
+        emptyState.style.display = 'none';
+        paginationContainer.style.display = '';
+
+        const start = (currentPage - 1) * pageSize;
+        const pageData = cachedMode
+            ? filteredAllocations
+            : filteredAllocations.slice(start, start + pageSize);
+
+        historyBody.innerHTML = pageData.map(allocation => {
+            const network = getProductNetwork(allocation);
+            const networkLabel = network ? network.charAt(0).toUpperCase() + network.slice(1) : 'General';
+            const product = getProductById(allocation.productId) || {};
+            const categoryName = getAllocationCategoryInfo(product).name;
+            const labelNames = getAllocationLabelInfo(product).map(label => label.name);
+            const productCell =
+                '<div class="product-cell">' +
+                    '<div class="product-image-wrap"><img src="' + escapeHtml(getProductImage(allocation)) + '" alt="" onerror="this.onerror=null;this.src=\'https://via.placeholder.com/34?text=?\'"></div>' +
+                    '<div class="product-details">' +
+                        '<div class="product-name">' + escapeHtml(allocation.productName || 'Unknown') + '</div>' +
+                        '<span class="network-badge ' + getNetworkClass(network) + '">' + escapeHtml(networkLabel) + '</span>' +
+                        '<div class="ah-product-summary">' +
+                            '<span>' + escapeHtml(categoryName) + '</span>' +
+                            (labelNames.length ? '<span>' + escapeHtml(labelNames.join(', ')) + '</span>' : '') +
+                        '</div>' +
+                    '</div>' +
+                '</div>';
+            const isCancelled = isCancelledAllocation(allocation);
+            const statusClass = isCancelled ? 'cancelled'
+                : allocation.status === 'completed' ? 'completed'
+                : allocation.status === 'pending' ? 'pending' : '';
+            const cached = cachedMode || allocation._cacheStatus === 'cached';
+            const stockTransition = (Number(allocation.previousSellerStock) || 0) +
+                ' &rarr; ' + (Number(allocation.newSellerStock) || 0);
+            const salesManagerName = getAllocationPersonName(allocation.salesManagerName, allocation.salesManagerId);
+            const allocatorName = getAllocationPersonName(allocation.managerName, allocation.manager);
+
+            return '<tr>' +
+                '<td style="white-space:nowrap;">' + formatDate(allocation.timestamp) + '</td>' +
+                '<td>' + productCell + '</td>' +
+                '<td><span class="qty-badge">+' + (Number(allocation.quantityAllocated) || 0) + '</span></td>' +
+                '<td>' + stockTransition + '</td>' +
+                '<td><span class="status-pill ' + statusClass + '">' + escapeHtml(getAllocationStatusLabel(allocation.status)) + '</span></td>' +
+                '<td class="allocation-people-cell" aria-label="Sales Manager and Allocated By">' +
+                    '<div class="user-cell" aria-label="Sales Manager: ' + escapeHtml(salesManagerName) + '">' +
+                        getUserAvatarHtml(allocation.salesManagerId, salesManagerName, '') +
+                        '<span class="user-name">' + escapeHtml(salesManagerName) + '</span>' +
+                    '</div>' +
+                    '<div class="user-cell" aria-label="Allocated By: ' + escapeHtml(allocatorName) + '">' +
+                        getUserAvatarHtml(allocation.manager, allocatorName, 'allocator-avatar') +
+                        '<span class="user-name">' + escapeHtml(allocatorName) + '</span>' +
+                    '</div>' +
+                '</td>' +
+                '<td>' + (cached
+                    ? '<span class="badge-cache-data">Cached</span>'
+                    : '<span class="badge-live-data">Live</span>') + '</td>' +
+                '<td><button class="allocation-view-btn" data-id="' + escapeHtml(allocation.id) + '" type="button"><i class="fas fa-eye" aria-hidden="true"></i> View</button></td>' +
+            '</tr>';
+        }).join('');
+
+        historyBody.querySelectorAll('.allocation-view-btn').forEach(button => {
+            button.addEventListener('click', () => showAllocationDetails(button.dataset.id, button));
+        });
+
+        const rangeStart = filteredAllocations.length === 0 ? 0 : start + 1;
+        const rangeEnd = cachedMode ? filteredAllocations.length : Math.min(start + pageSize, filteredAllocations.length);
+        pageInfo.textContent = cachedMode
+            ? filteredAllocations.length.toLocaleString() + ' cached records'
+            : 'Page ' + currentPage + ' of ' + totalPages + ' (' + rangeStart + ' - ' + rangeEnd +
+                ' transactions of ' + filteredAllocations.length.toLocaleString() + ')';
+        firstPageBtn.disabled = cachedMode || currentPage <= 1;
+        prevPageBtn.disabled = cachedMode || currentPage <= 1;
+        nextPageBtn.disabled = cachedMode || currentPage >= totalPages;
+        lastPageBtn.disabled = cachedMode || currentPage >= totalPages;
+        paginationContainer.style.display = cachedMode ? 'none' : '';
+    }
+
+    function goToFirst() { currentPage = 1; renderTable(); }
+    function goToPrev() { if (currentPage > 1) { currentPage--; renderTable(); } }
+    function goToNext() {
+        const totalPages = Math.ceil(filteredAllocations.length / pageSize) || 1;
+        if (currentPage < totalPages) { currentPage++; renderTable(); }
+    }
+    function goToLast() { currentPage = Math.ceil(filteredAllocations.length / pageSize) || 1; renderTable(); }
+
+    function showAllocationDetails(allocationId, trigger) {
+        const allocation = allAllocations.find(item => String(item.id) === String(allocationId));
+        if (!allocation) {
+            showToast('Allocation details are no longer available on this page.', 'warning');
+            return;
+        }
+
+        const product = getProductById(allocation.productId) || {};
+        const amounts = getEffectiveAmounts(allocation);
+        const network = getProductNetwork(allocation);
+        const networkLabel = network ? network.charAt(0).toUpperCase() + network.slice(1) : 'General';
+        const category = getAllocationCategoryInfo(product).name;
+        const labels = getAllocationLabelInfo(product).map(label => label.name);
+        const cancelled = isCancelledAllocation(allocation);
+        const status = getAllocationStatusLabel(allocation.status);
+        const statusClass = cancelled ? 'cancelled'
+            : allocation.status === 'completed' ? 'completed'
+            : allocation.status === 'pending' ? 'pending' : '';
+        const isCached = dataMode.value === 'cached' || allocation._cacheStatus === 'cached';
+        const quantity = Number(allocation.quantityAllocated) || 0;
+        const metric = (label, value, tone) =>
+            '<div class="ah-detail-metric">' +
+                '<span class="ah-detail-label">' + escapeHtml(label) + '</span>' +
+                '<strong class="ah-detail-value' + (tone ? ' ' + tone : '') + '">' +
+                    escapeHtml(value === null || value === undefined || value === '' ? '-' : String(value)) +
+                '</strong>' +
+            '</div>';
+        const person = (role, uid, name, email) => {
+            if (!uid && !name && !email) return '';
+            const resolvedEmail = email || (uid && userMap[uid] ? userMap[uid].email : '');
+            const resolvedName = name || getUserDisplayName(uid, resolvedEmail);
+            return '<div class="ah-person">' +
+                getUserAvatarHtml(uid, resolvedName, '') +
+                '<div class="ah-person-info">' +
+                    '<span class="ah-person-role">' + escapeHtml(role) + '</span>' +
+                    '<strong class="ah-person-name">' + escapeHtml(resolvedName) + '</strong>' +
+                    (resolvedEmail ? '<span class="ah-person-email">' + escapeHtml(resolvedEmail) + '</span>' : '') +
+                '</div>' +
+            '</div>';
+        };
+        const actorId = cancelled ? allocation.cancelledBy : allocation.confirmedBy;
+        const actorName = cancelled ? allocation.cancelledByName : allocation.confirmedByName;
+        const actorAt = cancelled ? allocation.cancelledAt : allocation.confirmedAt;
+        const people = [
+            person('Sales manager', allocation.salesManagerId, allocation.salesManagerName, allocation.salesManagerEmail),
+            person('Allocated by', allocation.manager, allocation.managerName, allocation.managerEmail),
+            person(cancelled ? 'Cancelled by' : 'Processed by', actorId, actorName,
+                actorId && userMap[actorId] ? userMap[actorId].email : '')
+        ].filter(Boolean).join('');
+        const financials = [];
+        if (canSeeCost) {
+            financials.push(metric('Unit cost', formatCurrency(amounts.unitCost)));
+            financials.push(metric('Total cost', formatCurrency(amounts.costValue)));
+        }
+        financials.push(metric('Unit selling price', formatCurrency(amounts.unitSelling)));
+        financials.push(metric('Total selling value', formatCurrency(amounts.sellingValue)));
+        if (canSeeCost) {
+            const profit = amounts.sellingValue - amounts.costValue;
+            financials.push(metric('Estimated profit', formatCurrency(profit), profit >= 0 ? 'positive' : 'negative'));
+        }
+        const productImage = escapeHtml(getProductImage(allocation));
+        const productName = escapeHtml(allocation.productName || 'Unknown product');
+        const productId = escapeHtml(allocation.productId || 'No product ID');
+        const source = 'Sales allocation';
+
+        detailsBody.innerHTML =
+            '<div class="ah-details-hero">' +
+                '<div class="ah-product-image"><img src="' + productImage + '" alt="' + productName + '" onerror="this.onerror=null;this.src=\'https://via.placeholder.com/68?text=?\'"></div>' +
+                '<div>' +
+                    '<h3 class="ah-product-name">' + productName + '</h3>' +
+                    '<div class="ah-product-meta">' +
+                        '<span>ID: ' + productId + '</span>' +
+                        '<span>' + escapeHtml(category) + '</span>' +
+                        '<span class="network-badge ' + getNetworkClass(network) + '">' + escapeHtml(networkLabel) + '</span>' +
+                        (labels.length ? '<span>' + escapeHtml(labels.join(', ')) + '</span>' : '') +
+                    '</div>' +
+                '</div>' +
+                '<div class="ah-detail-badges">' +
+                    '<span class="status-pill ' + statusClass + '">' + escapeHtml(status) + '</span>' +
+                    (isCached ? '<span class="badge-cache-data">Cached</span>' : '<span class="badge-live-data">Live</span>') +
+                '</div>' +
+            '</div>' +
+            '<section class="ah-details-section">' +
+                '<h3><i class="fas fa-boxes-stacked" aria-hidden="true"></i> Allocation quantity</h3>' +
+                '<div class="ah-detail-metrics">' +
+                    metric('Quantity allocated', '+' + quantity, 'positive') +
+                    metric('Previous seller stock', Number(allocation.previousSellerStock) || 0) +
+                    metric('New seller stock', Number(allocation.newSellerStock) || 0) +
+                '</div>' +
+            '</section>' +
+            '<section class="ah-details-section">' +
+                '<h3><i class="fas fa-coins" aria-hidden="true"></i> Values</h3>' +
+                '<div class="ah-detail-metrics">' + financials.join('') + '</div>' +
+            '</section>' +
+            (people
+                ? '<section class="ah-details-section"><h3><i class="fas fa-users" aria-hidden="true"></i> People</h3><div class="ah-people-grid">' + people + '</div></section>'
+                : '') +
+            '<section class="ah-details-section ah-details-transaction">' +
+                '<h3><i class="fas fa-circle-info" aria-hidden="true"></i> Transaction</h3>' +
+                '<div class="ah-detail-metrics">' +
+                    metric('Allocation ID', allocation.id) +
+                    metric('Date & time', formatDate(allocation.timestamp)) +
+                    metric('Daily ID', allocation.dailyDocId || '-') +
+                    metric('Processed at', actorAt ? formatDate(actorAt) : '-') +
+                    metric('Source', source) +
+                '</div>' +
+            '</section>';
+
+        allocationDetailsReturnFocus = trigger || document.activeElement;
+        detailsModal.classList.add('active');
+        detailsModal.setAttribute('aria-hidden', 'false');
+        detailsClose.focus();
+    }
+
+    function closeAllocationDetails() {
+        detailsModal.classList.remove('active');
+        detailsModal.setAttribute('aria-hidden', 'true');
+        if (allocationDetailsReturnFocus && allocationDetailsReturnFocus.isConnected) {
+            allocationDetailsReturnFocus.focus();
+        }
+        allocationDetailsReturnFocus = null;
+    }
+
+    function resetFilters() {
+        searchFilter.value = '';
+        statusFilter.value = 'all';
+        sellerFilter.value = '';
+        productFilter.value = '';
+        networkFilter.value = '';
+        categoryFilter.value = '';
+        labelFilter.value = '';
+        sellingMin.value = '';
+        sellingMax.value = '';
+        profitMin.value = '';
+        profitMax.value = '';
+        quantityMin.value = '';
+        quantityMax.value = '';
+        dateRangeStart.value = '';
+        dateRangeEnd.value = '';
+        dateRangePreset.value = 'all';
+        updateDateRangeVisibility();
+        datePreset.value = 'today';
+        customDate.value = localDateKey(new Date());
+        customDateGroup.style.display = 'none';
+        if (dataMode.value === 'live') loadAllocations(false);
+        applyFilters();
+    }
+
+    function showPageContent() {
+        if (pageInitialized) return;
+        pageInitialized = true;
+        if (initLoadingTimer) {
+            clearTimeout(initLoadingTimer);
+            initLoadingTimer = null;
+        }
+        gateEl.style.display = 'none';
+        contentEl.style.display = 'block';
+
+        applyRoleUI();
+        customDate.value = localDateKey(new Date());
+        profitFilterField.style.display = canSeeCost ? '' : 'none';
+        applyFilters();
+        loadingState.textContent = 'Loading allocation history...';
+        updateCacheStatus('offline', navigator.onLine
+            ? 'Loading allocation history...'
+            : 'Offline - loading available data');
+
+        loadUsersCache();
+        loadProductsCache();
+        loadCategoryAndLabelNames();
+        loadAllocations();
+        initLoading.style.display = 'none';
+    }
+
+    async function initApp() {
+        clearLegacyCache();
+        initLoadingTimer = setTimeout(() => {
+            if (initLoading && initLoading.style.display !== 'none') {
+                initLoading.textContent = 'Waiting for saved access settings...';
+            }
+        }, 2000);
+
+        const ready = await waitForReady(15000);
+        if (!ready) {
+            showGate('blocked', 'Firebase Not Ready', 'The application could not initialize in time.', null);
+            return;
+        }
+
+        const getterError = verifyGetters();
+        if (getterError) {
+            showGate('blocked', 'DB Not Ready', getterError, null);
+            return;
+        }
+
+        window.firebaseAuth.onAuthStateChanged(async user => {
+            if (!user) { window.location.href = 'login.html'; return; }
+            currentUser = user;
+            currentUserData = null;
+            menuConfig = null;
+            pageStatuses = null;
+            pageInitialized = false;
+            allAllocations = [];
+            filteredAllocations = [];
+            userMap = {};
+            productMap = {};
+
+            try {
+                const authData = JSON.parse(localStorage.getItem('authData') || '{}');
+                currentSection = authData.section || 'general';
+            } catch (e) { currentSection = 'general'; }
+
+            const hasCachedAccess = await hydrateFirestoreAccessCache(user.uid);
+            if (hasCachedAccess) {
+                const roleInfo = resolveEffectiveRole(currentUserData, currentSection);
+                currentRole = roleInfo.rawRole;
+                effectiveRole = roleInfo.effectiveRole;
+                if (enforceGate()) showPageContent();
+            }
+
+            if (navigator.onLine) {
+                accessGateShown = false;
+                await syncAccessFromServer(user);
+                if (!pageInitialized && !accessGateShown) {
+                    showGate('blocked', 'Access Settings Unavailable',
+                        'Saved access settings are not available. Connect to the internet and try again.', null);
+                }
+            } else if (!pageInitialized) {
+                showGate('blocked', 'Offline Access Unavailable',
+                    'Saved access settings are not available. Connect to the internet and try again.', null);
+            }
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        customDate.value = localDateKey(new Date());
+        dateRangePreset.value = 'all';
+        updateDateRangeVisibility();
+        pageSizeSelect.value = '20';
+        pageSize = 20;
+        applyBtn.addEventListener('click', applyFilters);
+        resetBtn.addEventListener('click', resetFilters);
+        syncBtn.addEventListener('click', () => {
+            if (dataMode.value === 'live') loadAllocations(true);
+        });
+
+        detailsClose.addEventListener('click', closeAllocationDetails);
+        detailsDone.addEventListener('click', closeAllocationDetails);
+        detailsModal.addEventListener('click', event => {
+            if (event.target === detailsModal) closeAllocationDetails();
+        });
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && detailsModal.classList.contains('active')) {
+                closeAllocationDetails();
+            }
+        });
+
+        dataMode.addEventListener('change', () => {
+            allocationRequestVersion++;
+            syncingAllocations = false;
+            setAllocationSyncing(false);
+            updateDateRangeVisibility();
+            serverSyncedAllocationIds.clear();
+            currentPage = 1;
+            if (dataMode.value === 'live') allAllocations = [];
+            loadAllocations(false);
+        });
+
+        datePreset.addEventListener('change', () => {
+            customDateGroup.style.display = datePreset.value === 'custom' ? '' : 'none';
+            currentPage = 1;
+            showSelectedDateCache();
+        });
+
+        customDate.addEventListener('change', () => {
+            if (!customDate.value) return;
+            currentPage = 1;
+            showSelectedDateCache();
+        });
+
+        pageSizeSelect.addEventListener('change', (e) => {
+            pageSize = parseInt(e.target.value) || 20;
+            currentPage = 1;
+            renderTable();
+        });
+
+        firstPageBtn.addEventListener('click', goToFirst);
+        prevPageBtn.addEventListener('click', goToPrev);
+        nextPageBtn.addEventListener('click', goToNext);
+        lastPageBtn.addEventListener('click', goToLast);
+
+        searchFilter.addEventListener('input', applyFilters);
+        statusFilter.addEventListener('change', applyFilters);
+        [sellerFilter, productFilter, networkFilter, categoryFilter, labelFilter].forEach(select =>
+            select.addEventListener('change', applyFilters));
+        [sellingMin, sellingMax, profitMin, profitMax, quantityMin, quantityMax].forEach(input =>
+            input.addEventListener('input', applyFilters));
+        dateRangePreset.addEventListener('change', () => {
+            updateDateRangeVisibility();
+            applyFilters();
+        });
+        [dateRangeStart, dateRangeEnd].forEach(input =>
+            input.addEventListener('change', applyFilters));
+        document.querySelectorAll('.sort-button').forEach(button => {
+            button.addEventListener('click', () => {
+                if (sortKey === button.dataset.sort) {
+                    sortDirection *= -1;
+                } else {
+                    sortKey = button.dataset.sort;
+                    sortDirection = sortKey === 'timestamp' ? -1 : 1;
+                }
+                applyFilters();
+            });
+        });
+
+        window.addEventListener('online', () => {
+            updateCacheStatus('offline', 'Cached data - syncing');
+            if (currentUser) syncAccessFromServer(currentUser);
+        });
+        window.addEventListener('offline', () => updateCacheStatus('offline', 'Offline - showing cached'));
+
+        window.addEventListener('beforeunload', () => {
+            if (allocationsLoadingTimer) clearTimeout(allocationsLoadingTimer);
+            if (initLoadingTimer) clearTimeout(initLoadingTimer);
+            if (allocationsUnsubscribe) { try { allocationsUnsubscribe(); } catch (e) {} }
+            if (usersUnsubscribe)       { try { usersUnsubscribe(); } catch (e) {} }
+            if (productsUnsubscribe)    { try { productsUnsubscribe(); } catch (e) {} }
+            if (categoriesUnsubscribe)  { try { categoriesUnsubscribe(); } catch (e) {} }
+            if (labelsUnsubscribe)      { try { labelsUnsubscribe(); } catch (e) {} }
+        });
+
+        initApp();
+    });
+})();
+</script>
+</body>
+</html>

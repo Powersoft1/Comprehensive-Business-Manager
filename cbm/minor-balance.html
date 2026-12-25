@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Minor Balance - Sales Manager</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        /* Layout */
+        .main-content { padding: 0 !important; margin: 0 !important; display: flex; flex-direction: column; min-height: 100vh; background-color: var(--bg-color); }
+        .page-wrapper { margin: 20px auto; max-width: 1000px; padding: 0 20px; box-sizing: border-box; width: 100%; flex: 1; display: flex; flex-direction: column; }
+        .container { width: 100%; flex: 1; }
+
+        .page-header-flex { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 22px; }
+        .page-header-flex h1 { display: flex; align-items: center; gap: 12px; font-size: 1.55rem; color: var(--primary); font-weight: 700; margin: 0; flex-wrap: wrap; }
+        .page-header-flex h1 i { background: rgba(220, 38, 38, 0.12); padding: 12px; border-radius: 50%; font-size: 1.4rem; }
+        
+        .badge-admin { font-size: 0.72rem; background: rgba(220, 38, 38, 0.12); color: var(--primary); padding: 5px 12px; border-radius: 60px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; display: inline-flex; align-items: center; gap: 5px; }
+        .badge-readonly { background: rgba(243, 156, 18, 0.14); color: var(--warning); }
+
+        .readonly-banner { background: linear-gradient(135deg, rgba(243,156,18,0.12), rgba(217,119,6,0.12)); border: 1px solid rgba(243,156,18,0.3); border-left: 4px solid var(--warning); color: var(--text-color); padding: 14px 18px; border-radius: var(--radius-md); margin-bottom: 20px; display: none; align-items: center; gap: 12px; font-size: 0.88rem; }
+        .readonly-banner.active { display: flex; }
+        .readonly-banner i { color: var(--warning); font-size: 1.3rem; flex-shrink: 0; }
+
+        /* Table */
+        .table-responsive { overflow-x: auto; background: var(--card-bg); border-radius: var(--radius-md); border: 1px solid var(--border-color); box-shadow: var(--shadow); margin-bottom: 20px; }
+        .data-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; min-width: 700px; }
+        .data-table th { background: var(--bg-color); color: var(--text-muted); font-weight: 700; text-transform: uppercase; font-size: 0.7rem; padding: 12px 15px; text-align: left; border-bottom: 1px solid var(--border-color); white-space: nowrap; }
+        .data-table td { padding: 12px 15px; border-bottom: 1px solid var(--border-color); color: var(--text-color); vertical-align: middle; }
+        .data-table tr:hover { background: rgba(0,0,0,0.02); }
+
+        /* Product Cell */
+        .product-cell { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .product-image-wrap { width: 36px; height: 36px; border-radius: var(--radius-sm); background: var(--bg-color); border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0; }
+        .product-image-wrap img { width: 100%; height: 100%; object-fit: contain; }
+        .product-name { font-weight: 700; font-size: 0.85rem; color: var(--text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .product-meta { font-size: 0.72rem; color: var(--text-muted); }
+        
+        .network-badge { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 0.58rem; font-weight: 800; color: #fff; text-transform: uppercase; letter-spacing: 0.3px; width: fit-content; }
+        .network-mtn { background: #ffcc00; color: #000; }
+        .network-airtel { background: #e21836; }
+        .network-glo { background: #00a859; }
+        .network-9mobile { background: #3b015c; }
+
+        /* Stats / Inputs */
+        .badge-in { background: rgba(46, 204, 113, 0.15); color: #16a34a; padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; display: inline-block; }
+        .badge-out { background: rgba(231, 76, 60, 0.15); color: #dc2626; padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; display: inline-block; }
+        .badge-bal { background: rgba(52, 152, 219, 0.15); color: var(--info); padding: 4px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; display: inline-block; }
+        
+        .adj-input { width: 100px; padding: 8px 10px; border: 1.5px solid var(--border-color); border-radius: 8px; font-size: 0.88rem; font-weight: 600; text-align: center; background: var(--input-bg); color: var(--text-color); transition: var(--transition); }
+        .adj-input:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12); }
+        .adj-input.filled { border-color: var(--warning); background: rgba(245, 158, 11, 0.06); font-weight: 800; color: var(--warning); }
+        .adj-input.error { border-color: var(--danger); background: rgba(231, 76, 60, 0.1); }
+        
+        .sold-qty-text { font-size: 0.75rem; color: var(--danger); font-weight: 700; display: block; margin-top: 4px; text-align: center; }
+
+        /* Action Bar */
+        .action-bar { display: flex; justify-content: space-between; align-items: center; background: var(--card-bg); padding: 16px 20px; border-radius: var(--radius-md); border: 1px solid var(--border-color); box-shadow: var(--shadow); flex-wrap: wrap; gap: 15px; }
+        .action-bar .info { font-size: 0.9rem; font-weight: 600; }
+        .btn-adjust { background: var(--success); color: white; border: none; padding: 12px 24px; border-radius: 60px; font-weight: 700; font-size: 0.9rem; cursor: pointer; transition: var(--transition); display: inline-flex; align-items: center; gap: 8px; }
+        .btn-adjust:hover:not(:disabled) { background: #16a34a; transform: translateY(-1px); }
+        .btn-adjust:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        .seller-eligibility-message { display: none; margin-top: 10px; padding: 10px 14px; color: var(--danger); background: rgba(231, 76, 60, .08); border: 1px solid rgba(231, 76, 60, .25); border-radius: var(--radius-md); font-size: .85rem; }
+        
+        .empty-state { text-align: center; padding: 60px 20px; color: var(--text-muted); }
+        .empty-state i { font-size: 3rem; margin-bottom: 12px; color: var(--border-color); }
+        .empty-state h3 { margin-bottom: 6px; color: var(--text-color); }
+        .confirm-modal-content { color: var(--text-color); }
+        .confirm-modal-content p { color: var(--text-color); }
+        #confirm-summary { color: var(--text-color); }
+
+        .toast-message { position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%); background: var(--dark); color: #fff; padding: 12px 24px; border-radius: 60px; font-weight: 500; z-index: 3000; opacity: 0; transition: opacity 0.2s; pointer-events: none; max-width: 92vw; font-size: 0.85rem; text-align: center; }
+        .toast-message.show { opacity: 1; }
+        .toast-message.success { background: var(--success); }
+        .toast-message.error { background: var(--danger); }
+        .toast-message.warning { background: var(--warning); color: #201414; }
+        .toast-message.info { background: var(--info); }
+
+        .realtime-status { position: fixed; bottom: 20px; left: 20px; background: var(--card-bg); padding: 6px 12px; border-radius: 20px; box-shadow: var(--shadow); display: flex; align-items: center; gap: 6px; font-size: 11px; z-index: 1000; border: 1px solid var(--border-color); }
+        .status-dot { width: 8px; height: 8px; border-radius: 50%; background-color: var(--success); animation: pulse 1.5s infinite; }
+        .status-dot.offline { background-color: var(--danger); animation: none; }
+        .status-dot.connecting { background-color: var(--warning); }
+        @keyframes pulse { 0% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(0.8); } 100% { opacity: 1; transform: scale(1); } }
+
+        .mb-gate { max-width: 620px; margin: 60px auto; text-align: center; background: var(--card-bg); border-radius: 20px; padding: 44px 32px; box-shadow: var(--shadow); border: 1px solid var(--border-color); }
+        .mb-gate .mb-gate-icon { width: 96px; height: 96px; border-radius: 50%; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center; font-size: 2.4rem; color: #fff; }
+        .mb-gate.timed-out .mb-gate-icon { display: none; }
+        .mb-gate h2 { margin: 0 0 8px; font-size: 1.3rem; font-weight: 800; color: var(--text-color); }
+        .mb-gate p { margin: 0 0 20px; color: var(--text-muted); font-size: .9rem; line-height: 1.6; }
+        .mb-gate .mb-gate-reason { padding: 12px 16px; border-radius: 10px; background: rgba(220,38,38,.06); border-left: 4px solid #dc2626; text-align: left; font-size: .82rem; color: var(--text-color); margin-bottom: 20px; }
+
+        body.dark-mode .adj-input { background: #ffffff !important; color: #000000 !important; }
+
+        @media (max-width: 768px) {
+            .page-wrapper { padding: 0 10px; }
+            .page-header-flex { flex-direction: column; align-items: flex-start; }
+            .data-table th, .data-table td { padding: 10px 8px; font-size: 0.78rem; }
+            .product-image-wrap { width: 30px; height: 30px; }
+            .product-name { font-size: 0.78rem; }
+            .adj-input { width: 80px; padding: 6px; font-size: 0.8rem; }
+            .action-bar { flex-direction: column; align-items: stretch; }
+            .btn-adjust { width: 100%; justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container" id="app-container">
+        <main class="main-content">
+            
+            <div id="mb-init-loading" class="mb-gate">
+                <div class="mb-gate-icon" style="background: linear-gradient(135deg, #dc2626, #7f1d1d);">
+                    <i class="fas fa-spinner fa-spin"></i>
+                </div>
+                <h2>Loading...</h2>
+                <p>Checking permissions and page status</p>
+            </div>
+
+            <div id="mb-gate" class="mb-gate" style="display: none;">
+                <div class="mb-gate-icon" id="mb-gate-icon"></div>
+                <h2 id="mb-gate-title"></h2>
+                <p id="mb-gate-message"></p>
+                <div class="mb-gate-reason" id="mb-gate-reason" style="display: none;"></div>
+                <a href="dashboard-menu.html" target="_top" class="btn btn-primary" style="display: inline-flex; color:#fff;">
+                    <i class="fas fa-arrow-left"></i> Back to Dashboard
+                </a>
+            </div>
+
+            <div class="page-wrapper" id="mb-content" style="display: none;">
+                <div class="realtime-status" id="realtime-status">
+                    <span class="status-dot" id="status-dot"></span>
+                    <span id="status-text">Connected</span>
+                </div>
+
+                <div class="container">
+                    <div class="page-header-flex">
+                        <h1>
+                            <i class="fas fa-scale-balanced"></i> Minor Balance
+                            <span class="badge-admin" id="role-badge"><i class="fas fa-user-tie"></i> Sales Manager</span>
+                        </h1>
+                    </div>
+
+                    <div id="minor-sale-date-control" style="display:none; margin-bottom:16px; padding:14px 18px; border:1px solid var(--border-color); border-radius:var(--radius-md); background:var(--card-bg);">
+                        <label for="minor-sale-date" style="display:block; margin-bottom:6px; color:var(--text-color); font-weight:600;">Sale date</label>
+                        <input type="date" id="minor-sale-date" disabled style="padding:9px 12px; border:1px solid var(--border-color); border-radius:var(--radius-sm); background:var(--input-bg); color:var(--text-color); font:inherit;">
+                        <div id="minor-sale-date-help" style="margin-top:6px; color:var(--text-muted); font-size:.8rem;">Select the business date for this balance adjustment.</div>
+                    </div>
+
+                    <div class="readonly-banner" id="readonly-banner">
+                        <i class="fas fa-eye"></i>
+                        <div><strong>Read-only view.</strong> You can view your balances but cannot adjust them.</div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="data-table" id="balance-table">
+                            <thead>
+                                <tr>
+                                    <th>Product</th>
+                                    <th>IN (Allocated)</th>
+                                    <th>OUT (Sold)</th>
+                                    <th>Balance</th>
+                                    <th>Adjust (Balance)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="balance-body">
+                                <!-- Rows injected -->
+                            </tbody>
+                        </table>
+                        <div id="empty-state" class="empty-state" style="display:none;">
+                            <i class="fas fa-box-open"></i>
+                            <h3>No stock allocated</h3>
+                            <p>You do not have any stock allocated for today.</p>
+                        </div>
+                    </div>
+
+                    <div class="action-bar">
+                        <div class="info"><i class="fas fa-info-circle"></i> Enter your <strong>actual physical balance</strong> to adjust</div>
+                        <button class="btn-adjust" id="adjust-btn" disabled>
+                            <i class="fas fa-check-circle"></i> Adjust Balances & Complete Sales
+                        </button>
+                    </div>
+                    <div class="seller-eligibility-message" id="seller-eligibility-message" role="status" aria-live="polite"></div>
+                </div>
+            </div>
+            <br><br><br><br><br><br>
+            <div id="toast" class="toast-message"></div>
+        </main>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div id="confirm-modal" class="modal-overlay" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 9999; align-items: center; justify-content: center; padding: 16px;">
+        <div style="background: var(--card-bg); width: 100%; max-width: 460px; border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-lg); border: 1px solid var(--border-color);">
+            <div style="padding: 16px 20px; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff; display: flex; justify-content: space-between; align-items: center;">
+                <h3 style="margin:0; font-size:1.1rem;"><i class="fas fa-check-double"></i> Confirm Adjustments</h3>
+                <button id="close-confirm-modal" style="background:none; border:none; color:#fff; font-size:1.5rem; cursor:pointer;">&times;</button>
+            </div>
+            <div class="confirm-modal-content" style="padding: 20px; font-size: 0.9rem;">
+                <p>Are you sure you want to adjust these balances? This will create sales for the <strong>sold quantities</strong> and update your remaining stock.</p>
+                <div id="confirm-summary" style="margin-top: 15px; padding: 12px; background: var(--bg-color); border-radius: var(--radius-sm); border: 1px solid var(--border-color); max-height: 200px; overflow-y: auto;"></div>
+            </div>
+            <div style="padding: 16px 20px; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; gap: 10px;">
+                <button id="cancel-confirm-btn" style="padding: 10px 20px; border-radius: 8px; border: 1px solid var(--border-color); background: var(--bg-color); color: var(--text-color); font-weight: 700; cursor: pointer;">Cancel</button>
+                <button id="confirm-action-btn" style="padding: 10px 20px; border-radius: 8px; border: none; background: var(--success); color: #fff; font-weight: 700; cursor: pointer;">Confirm & Sell</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+
+    <script src="js/common.js"></script>
+    <script src="js/db.js"></script>
+    <script src="js/idempotent-transaction.js"></script>
+    <script src="js/backdating-date.js"></script>
+    <script src="js/header-sidebar.js"></script>
+    <script src="js/subscription-guard.js"></script>
+
+    <script>
+    (function () {
+        'use strict';
+
+        const PAGE_LINK = 'minor-balance.html';
+
+        let currentUser = null;
+        let currentStaff = null;
+        let effectiveRole = null;
+        let currentSection = 'general';
+        let currentSectionRoleKey = 'generalrole';
+        let isReadOnly = false;
+        let isProcessing = false;
+        let isAccountActive = false;
+        let isSellingActive = false;
+        let userStatusReady = false;
+        let attendanceStatusReady = false;
+        let hasOpenAttendance = false;
+        let dailyReturnStatusReady = false;
+        let hasDailyReturnRecord = false;
+
+        let menuConfig = null;
+        let pageStatuses = null;
+        let permissions = null;
+
+        let currentDate = new Date().toISOString().split('T')[0];
+        let allowBackdating = true;
+        let backdatingSettingsReady = false;
+        let managerAllocation = { products: {} };
+        let globalProducts = [];
+        
+        // Stores the raw input (the "new balance") for each product ID
+        let pendingAdjustments = {}; 
+
+        let menuConfigListener = null;
+        let productsListener = null;
+        let dailyStockListener = null;
+        let orderSettingsListener = null;
+        let checkoutDateListener = null;
+        let userStatusListener = null;
+        let attendanceStatusListener = null;
+        let dailyReturnStatusListener = null;
+        let latestCheckoutDate = '';
+        let checkoutDateReady = false;
+        const realtimeState = { products: null, dailyStock: null, productsError: null, dailyStockError: null };
+        let hasReceivedProductsSnapshot = false;
+        let hasReceivedDailyStockSnapshot = false;
+        let initialProductsReady = false;
+        let initialDailyStockReady = false;
+        let pageInitialized = false;
+        let dataListenersStarted = false;
+        let dataSetupComplete = false;
+        let dataWaitTimedOut = false;
+        let initLoadingTimer = null;
+
+        const networkImages = {
+            mtn: "https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEhL5cW0gtxBm6tr7tN055e7p3I-wRY9lNP0RqftFYtXLUVaN5aB9DUrCC16gsX12WvkmwQ0v8jo9t6F6aXqEo3T2tBCAtbskp4Ij3yfFwbilkNvZV-iQ6Owv1X4AdqTeiVEyj3oO5IEI7jaAMP-bVhORhi3nBXtXTqkR8NctIB6OFUea6O0jmPV31-5tp0/s225/download.png",
+            airtel: "https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEjZUxvrRaMMUxO_wSvsAdjJp7cn6udQ48qxU1N321GR1AN4FXZeNqkpkMrZwQ7REwG6bVESxD0O8tVr5B7Ox3fIXdhHQFL9sGsS7Xr5vuFl64XqKzRCz5pWOS3NW6wWoJBLrhQDINeXqSRSAyx6lS1K4rDZ8_I-lSrvWP0Bmk7R_rb8sMTs56kcEcXcMSw/s316/images%20(2).jpeg",
+            glo: "https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEhDqFNSR67H2UNajSyzd7l2cPgMv2vTYdOcsHwbOgRjuAb273KdIGlMqV5BzC9Vs08-20Q4hrqaQZ-jAy6DUMBZTvmi8aL_tD-xwfnT9PDD-66tLQV1LPo02YTCW4_BSY34uVOv7TPS1FyXt8944gu8JxYMG3wu_33Fd61ynVH26EJqUNtMMEg32scGzMY/s200/images%20(3).jpeg",
+            '9mobile': "https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEg6Sc03VzmtP97MpQE1paIF_WZRZkPDSD5jmURVe9NLUr9wG0bvWkdZ3yzrX8jWESF2Q-JD0bpcN0jp4ql81RHe7YllXMB65S4g6r7Fnyi5AxUGXXRuV8aFNQaNn8yutm6fP352u49wQSw0NvKyO32_xt64s0z5VTlKXTrukrCn7aHNCQHqkHt2t3Tj0mY/s316/images%20(4).jpeg"
+        };
+
+        const initLoading = document.getElementById('mb-init-loading');
+        const gateEl      = document.getElementById('mb-gate');
+        const gateIcon    = document.getElementById('mb-gate-icon');
+        const gateTitle   = document.getElementById('mb-gate-title');
+        const gateMessage = document.getElementById('mb-gate-message');
+        const gateReason  = document.getElementById('mb-gate-reason');
+        const contentEl   = document.getElementById('mb-content');
+        const readonlyBanner = document.getElementById('readonly-banner');
+        const roleBadge = document.getElementById('role-badge');
+        const saleDateControl = document.getElementById('minor-sale-date-control');
+        const saleDateInput = document.getElementById('minor-sale-date');
+        const saleDateHelp = document.getElementById('minor-sale-date-help');
+        
+        const balanceBody = document.getElementById('balance-body');
+        const emptyState = document.getElementById('empty-state');
+        const adjustBtn = document.getElementById('adjust-btn');
+        const sellerEligibilityMessage = document.getElementById('seller-eligibility-message');
+        const toast = document.getElementById('toast');
+        const statusDot = document.getElementById('status-dot');
+        const statusText = document.getElementById('status-text');
+
+        const confirmModal = document.getElementById('confirm-modal');
+        const confirmSummary = document.getElementById('confirm-summary');
+        const closeConfirmModal = document.getElementById('close-confirm-modal');
+        const cancelConfirmBtn = document.getElementById('cancel-confirm-btn');
+        const confirmActionBtn = document.getElementById('confirm-action-btn');
+
+        // ========== UTILS ==========
+        function showToast(message, type) {
+            type = type || 'success';
+            toast.textContent = message;
+            toast.className = `toast-message ${type} show`;
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        function formatCurrency(amount) {
+            if (isNaN(amount)) return '₦0.00';
+            return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: 0 }).format(amount);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/[&<>]/g, function(m) {
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
+                return m;
+            });
+        }
+
+        function getNetworkClass(networkName) {
+            if (!networkName) return '';
+            const name = networkName.toLowerCase();
+            if (name.includes('mtn')) return 'network-mtn';
+            if (name.includes('airtel')) return 'network-airtel';
+            if (name.includes('glo')) return 'network-glo';
+            if (name.includes('9mobile') || name.includes('mobile9')) return 'network-9mobile';
+            return '';
+        }
+
+        function waitForReady(timeoutMs) {
+            timeoutMs = timeoutMs || 15000;
+            return new Promise(resolve => {
+                const start = Date.now();
+                const t = setInterval(() => {
+                    if (window.firebaseAuth && window.firebaseDb && window.DB) { clearInterval(t); resolve(true); return; }
+                    if (Date.now() - start > timeoutMs) { clearInterval(t); resolve(false); }
+                }, 100);
+            });
+        }
+
+        function clearLegacyMinorBalanceCache() {
+            try {
+                const keys = [];
+                for (let i = 0; i < localStorage.length; i++) {
+                    const key = localStorage.key(i);
+                    if (key && key.indexOf('minor_balance_cache_') === 0) keys.push(key);
+                }
+                keys.forEach(key => localStorage.removeItem(key));
+            } catch (error) {
+                console.warn('[MinorBalance] Could not clear legacy local cache:', error.message || error);
+            }
+        }
+
+        function applyCurrentStaff(data) {
+            currentStaff = data || {};
+            const rawRole = (currentStaff.role || '').toLowerCase();
+            const sectionRole = (currentStaff[currentSectionRoleKey] || '').toLowerCase();
+            effectiveRole = rawRole && rawRole !== 'user' ? rawRole : (sectionRole || 'user');
+            isAccountActive = (currentStaff.status || 'active').toString().toLowerCase() === 'active';
+            isSellingActive = (currentStaff.sellingStatus || 'inactive').toString().toLowerCase() === 'active';
+        }
+
+        async function hydrateFirestoreAccessCache(uid) {
+            const results = await Promise.all([
+                window.DB.getUser(uid).get({ source: 'cache' }),
+                window.DB.getMenuConfig().get({ source: 'cache' }),
+                window.DB.getSetting('pageStatuses').get({ source: 'cache' })
+            ].map(promise => promise.catch(error => {
+                console.warn('[MinorBalance] Access cache unavailable:', error.message || error);
+                return null;
+            })));
+
+            if (!currentStaff && results[0] && results[0].exists) {
+                currentStaff = results[0].data() || {};
+                applyCurrentStaff(currentStaff);
+            }
+            if (!menuConfig && results[1]) {
+                menuConfig = results[1].exists
+                    ? expandCombinedRoles((results[1].data() || {}).config || {})
+                    : {};
+            }
+            if (!pageStatuses && results[2]) {
+                pageStatuses = results[2].exists ? (results[2].data() || {}).statuses || {} : {};
+            }
+            return !!currentStaff && !!menuConfig && !!pageStatuses;
+        }
+
+        async function syncAccessFromServer(user) {
+            if (!navigator.onLine) return false;
+            let userMissing = false;
+            const results = await Promise.all([
+                window.DB.getUser(user.uid).get({ source: 'server' })
+                    .then(doc => ({ kind: 'staff', doc }))
+                    .catch(error => ({ kind: 'staff-error', error })),
+                window.DB.getMenuConfig().get({ source: 'server' })
+                    .then(doc => ({ kind: 'menu', doc }))
+                    .catch(error => ({ kind: 'menu-error', error })),
+                window.DB.getSetting('pageStatuses').get({ source: 'server' })
+                    .then(doc => ({ kind: 'statuses', doc }))
+                    .catch(error => ({ kind: 'statuses-error', error }))
+            ]);
+
+            results.forEach(result => {
+                if (result.kind === 'staff') {
+                    if (!result.doc.exists) {
+                        userMissing = true;
+                        showGate('blocked', 'User Not Found', 'Your user record could not be found.', null);
+                        return;
+                    }
+                    currentStaff = result.doc.data() || {};
+                    applyCurrentStaff(currentStaff);
+                } else if (result.kind === 'menu') {
+                    menuConfig = result.doc.exists
+                        ? expandCombinedRoles((result.doc.data() || {}).config || {})
+                        : {};
+                } else if (result.kind === 'statuses') {
+                    pageStatuses = result.doc.exists ? (result.doc.data() || {}).statuses || {} : {};
+                } else {
+                    console.warn('[MinorBalance] Background access sync failed:', result.error.message || result.error);
+                }
+            });
+
+            if (userMissing || !currentStaff || !menuConfig || !pageStatuses) {
+                if (userMissing && dataListenersStarted) stopMinorBalanceListeners();
+                return false;
+            }
+            if (!enforceGate()) {
+                if (dataListenersStarted) stopMinorBalanceListeners();
+                return false;
+            }
+            if (dataSetupComplete && !dataListenersStarted) startMinorBalanceListeners();
+            if (pageInitialized) {
+                gateEl.style.display = 'none';
+                contentEl.style.display = 'block';
+                applyRoleUI();
+                if (!dataListenersStarted) startMinorBalanceListeners();
+            }
+            return true;
+        }
+
+        function stopMinorBalanceListeners() {
+            [productsListener, dailyStockListener, menuConfigListener, orderSettingsListener, checkoutDateListener,
+                userStatusListener, attendanceStatusListener, dailyReturnStatusListener].forEach(unsubscribe => {
+                if (unsubscribe) {
+                    try { unsubscribe(); } catch (error) {
+                        console.warn('[MinorBalance] Could not stop data listener:', error);
+                    }
+                }
+            });
+            productsListener = null;
+            dailyStockListener = null;
+            menuConfigListener = null;
+            orderSettingsListener = null;
+            checkoutDateListener = null;
+            userStatusListener = null;
+            attendanceStatusListener = null;
+            dailyReturnStatusListener = null;
+            dataListenersStarted = false;
+            initialProductsReady = hasReceivedProductsSnapshot;
+            initialDailyStockReady = hasReceivedDailyStockSnapshot;
+        }
+
+        function startMinorBalanceListeners() {
+            if (dataListenersStarted) return;
+            dataListenersStarted = true;
+            setupProductsListener();
+            setupDailyStockListener();
+            setupOrderSettingsListener();
+            setupCheckoutDateListener();
+            setupSellerEligibilityListeners();
+        }
+
+        function showPageContent() {
+            if (initLoadingTimer) {
+                clearTimeout(initLoadingTimer);
+                initLoadingTimer = null;
+            }
+            initLoading.style.display = 'none';
+            gateEl.style.display = 'none';
+            contentEl.style.display = 'block';
+            pageInitialized = true;
+        }
+
+        function showPageWhenDataReady() {
+            if (pageInitialized || ((!initialProductsReady || !initialDailyStockReady) && !dataWaitTimedOut)) return;
+            if (hasReceivedProductsSnapshot && hasReceivedDailyStockSnapshot) {
+                renderBalances();
+            } else {
+                showBalanceDataWaitingState();
+            }
+            showPageContent();
+        }
+
+        function showBalanceDataWaitingState() {
+            const hasError = (!hasReceivedProductsSnapshot && realtimeState.productsError) ||
+                (!hasReceivedDailyStockSnapshot && realtimeState.dailyStockError);
+            balanceBody.innerHTML = '';
+            document.getElementById('balance-table').style.display = 'none';
+            emptyState.style.display = 'block';
+            emptyState.querySelector('h3').textContent = hasError
+                ? 'Balance data unavailable'
+                : 'Waiting for balance data';
+            emptyState.querySelector('p').textContent = hasError
+                ? 'Firestore could not load the balance data. Check your connection and try again.'
+                : 'Waiting for Firestore cache or a server update...';
+            adjustBtn.disabled = true;
+        }
+
+        function renderBalancesWhenAvailable() {
+            if (hasReceivedProductsSnapshot && hasReceivedDailyStockSnapshot) {
+                renderBalances();
+            } else if (pageInitialized) {
+                showBalanceDataWaitingState();
+            }
+        }
+
+        function updateSaleDateControl() {
+            const today = new Date().toISOString().slice(0, 10);
+            const minDate = window.BackdatingDate.nextDate(latestCheckoutDate);
+            const currentDateCheckedOut = window.BackdatingDate.isCurrentDateCheckedOut(latestCheckoutDate);
+            saleDateInput.max = today;
+            if (minDate) saleDateInput.min = minDate;
+            else saleDateInput.removeAttribute('min');
+            saleDateControl.style.display = allowBackdating && backdatingSettingsReady ? 'block' : 'none';
+            saleDateInput.disabled = isProcessing || currentDateCheckedOut || !allowBackdating || !backdatingSettingsReady || !checkoutDateReady ||
+                (!!minDate && minDate > today);
+            saleDateHelp.textContent = !allowBackdating
+                ? 'Backdating is disabled. Balance adjustments will use today\'s date.'
+                : currentDateCheckedOut
+                    ? 'Transactions are blocked because today is already checked out.'
+                : !backdatingSettingsReady
+                    ? 'Loading backdating settings.'
+                : !checkoutDateReady
+                    ? 'Checking saved checkout history before enabling date selection.'
+                    : minDate && minDate > today
+                        ? 'The latest checkout is saved for today; no date can be selected.'
+                        : minDate
+                            ? 'Select a date after the latest saved checkout (' + latestCheckoutDate + ').'
+                            : 'Select the business date for this balance adjustment.';
+        }
+
+        function setupCheckoutDateListener() {
+            if (checkoutDateListener) checkoutDateListener();
+            checkoutDateListener = window.BackdatingDate.subscribe(function (checkoutState) {
+                latestCheckoutDate = checkoutState.latestDate;
+                checkoutDateReady = checkoutState.ready;
+                updateSaleDateControl();
+            }, function (error) {
+                checkoutDateReady = false;
+                updateSaleDateControl();
+                console.error('[MinorBalance] Saved checkout date listener failed:', error);
+                showToast('Could not load saved checkout history: ' + error.message, 'error');
+            });
+        }
+
+        function refreshSellerEligibilityUI() {
+            updateAdjustBtnState();
+            renderBalancesWhenAvailable();
+        }
+
+        function setupSellerEligibilityListeners() {
+            const isServerSnapshot = snapshot => !!(snapshot.metadata && !snapshot.metadata.fromCache);
+
+            if (userStatusListener) userStatusListener();
+            userStatusReady = false;
+            isAccountActive = false;
+            isSellingActive = false;
+            userStatusListener = window.DB.getUser(currentUser.uid).onSnapshot(
+                { includeMetadataChanges: true },
+                snapshot => {
+                    if (snapshot.exists) applyCurrentStaff(snapshot.data() || {});
+                    else {
+                        currentStaff = null;
+                        isAccountActive = false;
+                        isSellingActive = false;
+                    }
+                    userStatusReady = isServerSnapshot(snapshot);
+                    refreshSellerEligibilityUI();
+                },
+                error => {
+                    userStatusReady = false;
+                    isAccountActive = false;
+                    isSellingActive = false;
+                    console.error('[MinorBalance] Seller status listener failed:', error);
+                    showToast('Could not verify your selling status: ' + error.message, 'error');
+                    refreshSellerEligibilityUI();
+                }
+            );
+
+            setupDateEligibilityListeners(currentDate);
+        }
+
+        function setupDateEligibilityListeners(selectedDate) {
+            const date = selectedDate || saleDateInput.value || currentDate;
+            const isCurrentSelection = () => (saleDateInput.value || currentDate) === date;
+            const isServerSnapshot = snapshot => !!(snapshot.metadata && !snapshot.metadata.fromCache);
+
+            if (attendanceStatusListener) attendanceStatusListener();
+            attendanceStatusReady = false;
+            hasOpenAttendance = false;
+            attendanceStatusListener = window.DB.getAttendance()
+                .where('userId', '==', currentUser.uid)
+                .where('date', '==', date)
+                .onSnapshot(
+                    { includeMetadataChanges: true },
+                    snapshot => {
+                        if (!isCurrentSelection()) return;
+                        const clockedOut = snapshot.docs.some(doc =>
+                            (doc.data() || {}).closingStatus === 'attended'
+                        );
+                        hasOpenAttendance = !clockedOut && snapshot.docs.some(doc => {
+                            const attendance = doc.data() || {};
+                            return attendance.openingStatus === 'attended' &&
+                                attendance.closingStatus !== 'attended';
+                        });
+                        attendanceStatusReady = isServerSnapshot(snapshot);
+                        refreshSellerEligibilityUI();
+                    },
+                    error => {
+                        if (!isCurrentSelection()) return;
+                        attendanceStatusReady = false;
+                        hasOpenAttendance = false;
+                        console.error('[MinorBalance] Selected-date attendance listener failed:', error);
+                        showToast('Could not verify attendance for the selected date: ' + error.message, 'error');
+                        refreshSellerEligibilityUI();
+                    }
+                );
+
+            if (dailyReturnStatusListener) dailyReturnStatusListener();
+            dailyReturnStatusReady = false;
+            hasDailyReturnRecord = false;
+            dailyReturnStatusListener = window.DB.getDailyReturns()
+                .doc(currentUser.uid + '_' + date)
+                .onSnapshot(
+                    { includeMetadataChanges: true },
+                    snapshot => {
+                        if (!isCurrentSelection()) return;
+                        hasDailyReturnRecord = snapshot.exists;
+                        dailyReturnStatusReady = isServerSnapshot(snapshot);
+                        refreshSellerEligibilityUI();
+                    },
+                    error => {
+                        if (!isCurrentSelection()) return;
+                        dailyReturnStatusReady = false;
+                        hasDailyReturnRecord = false;
+                        console.error('[MinorBalance] Selected-date daily return listener failed:', error);
+                        showToast('Could not verify the selected date\'s daily balance: ' + error.message, 'error');
+                        refreshSellerEligibilityUI();
+                    }
+                );
+        }
+
+        function setupOrderSettingsListener() {
+            if (orderSettingsListener) orderSettingsListener();
+            orderSettingsListener = window.DB.getSetting('orderPlacement').onSnapshot(
+                { includeMetadataChanges: true },
+                doc => {
+                    if (doc.metadata && doc.metadata.fromCache && !doc.exists && navigator.onLine) return;
+                    const settings = doc.exists ? doc.data() || {} : {};
+                    allowBackdating = settings.allowBackdating !== false;
+                    backdatingSettingsReady = !!(doc.metadata && !doc.metadata.fromCache);
+                    const today = new Date().toISOString().slice(0, 10);
+                    if (!allowBackdating) {
+                        saleDateInput.value = today;
+                        if (currentDate !== today) {
+                            currentDate = today;
+                            managerAllocation = { products: {} };
+                            pendingAdjustments = {};
+                            setupDailyStockListener();
+                            setupDateEligibilityListeners(today);
+                        }
+                    } else if (!saleDateInput.value) {
+                        saleDateInput.value = currentDate;
+                    }
+                    updateSaleDateControl();
+                    updateAdjustBtnState();
+                },
+                error => {
+                    backdatingSettingsReady = false;
+                    console.error('[MinorBalance] Backdating settings listener failed:', error);
+                    showToast('Could not load backdating settings: ' + error.message, 'error');
+                    updateSaleDateControl();
+                    updateAdjustBtnState();
+                }
+            );
+        }
+
+        function formatLocalDate(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return year + '-' + month + '-' + day;
+        }
+
+        async function requireOpenAttendance(date) {
+            const attendanceSnapshot = await window.DB.getAttendance()
+                .where('userId', '==', currentUser.uid)
+                .where('date', '==', date)
+                .get({ source: 'server' });
+            const hasClockedOut = attendanceSnapshot.docs.some(doc =>
+                (doc.data() || {}).closingStatus === 'attended'
+            );
+            const openAttendance = attendanceSnapshot.docs.find(doc => {
+                const attendance = doc.data() || {};
+                return attendance.openingStatus === 'attended' && attendance.closingStatus !== 'attended';
+            });
+            if (hasClockedOut || !openAttendance) {
+                throw new Error('You must be clocked in and not clocked out on the selected date before creating a minor sale.');
+            }
+            return openAttendance.ref;
+        }
+
+        function verifyGetters() {
+            if (!window.DB) return 'window.DB is null.';
+            const required = ['getProducts', 'getProduct', 'getUsers', 'getUser', 'getDailySale', 'getDailyReturns', 'getSaleTransactions', 'getAttendance', 'getFinanceCheckups', 'getSetting', 'serverTimestamp', 'increment'];
+            const missing = required.filter(k => typeof window.DB[k] !== 'function');
+            if (missing.length) return 'Missing DB getters: ' + missing.join(', ');
+            return null;
+        }
+
+        function expandCombinedRoles(cfg) {
+            const result = {};
+            Object.keys(cfg || {}).forEach(key => {
+                const value = cfg[key];
+                if (typeof key === 'string' && key.indexOf(',') !== -1) {
+                    key.split(',').map(s => s.trim()).filter(Boolean).forEach(role => { result[role] = JSON.parse(JSON.stringify(value)); });
+                } else result[key] = value;
+            });
+            return result;
+        }
+
+        function resolvePermissions() {
+            if (!menuConfig || !effectiveRole) return null;
+            const bottoms = menuConfig[effectiveRole] || [];
+            for (let i = 0; i < bottoms.length; i++) {
+                const tabs = bottoms[i].tabs || [];
+                for (let j = 0; j < tabs.length; j++) {
+                    if (tabs[j].link === PAGE_LINK) return (tabs[j].permissions && tabs[j].permissions[effectiveRole]) || null;
+                }
+            }
+            return null;
+        }
+
+        function getPageStatus(link) {
+            return (pageStatuses && pageStatuses[link]) || 'active';
+        }
+
+        function showGate(kind, title, message, reason) {
+            if (initLoadingTimer) {
+                clearTimeout(initLoadingTimer);
+                initLoadingTimer = null;
+            }
+            if (initLoading) initLoading.style.display = 'none';
+            if (contentEl) contentEl.style.display = 'none';
+            gateEl.style.display = 'block';
+            const configs = {
+                blocked:     { bg: 'linear-gradient(135deg, #ef4444, #dc2626)', icon: 'fa-ban' },
+                inactive:    { bg: 'linear-gradient(135deg, #6b7280, #4b5563)', icon: 'fa-eye-slash' },
+                maintenance: { bg: 'linear-gradient(135deg, #f59e0b, #d97706)', icon: 'fa-tools' }
+            };
+            const cfg = configs[kind] || configs.blocked;
+            gateIcon.style.background = cfg.bg;
+            gateIcon.innerHTML = '<i class="fas ' + cfg.icon + '"></i>';
+            gateTitle.textContent = title;
+            gateMessage.textContent = message;
+            if (reason) { gateReason.style.display = 'block'; gateReason.innerHTML = reason; }
+            else gateReason.style.display = 'none';
+        }
+
+        function enforceGate() {
+            const status = getPageStatus(PAGE_LINK);
+            if (status === 'blocked') { showGate('blocked', 'Page Blocked', 'This page has been blocked by an administrator.', 'Status: <strong>Blocked</strong>'); return false; }
+            if (status === 'inactive') { showGate('inactive', 'Page Inactive', 'This page is currently inactive.', 'Status: <strong>Inactive</strong>'); return false; }
+            if (status === 'maintenance') { showGate('maintenance', 'Under Maintenance', 'This page is temporarily unavailable.', 'Status: <strong>Maintenance</strong>'); return false; }
+
+            permissions = resolvePermissions();
+            if (!permissions) { showGate('blocked', 'Not in Menu', 'This page is not part of your role\'s menu.', 'Role: <strong>' + escapeHtml(effectiveRole) + '</strong>'); return false; }
+            if (!permissions.view) { showGate('blocked', 'No View Permission', 'Your role does not have view permission for this page.', 'Role: <strong>' + escapeHtml(effectiveRole) + '</strong>'); return false; }
+
+            isReadOnly = !(permissions.add || permissions.update);
+            readonlyBanner.classList.toggle('active', isReadOnly);
+
+            return true;
+        }
+
+        function applyRoleUI() {
+            if (!effectiveRole) return;
+            if (effectiveRole === 'admin') {
+                roleBadge.innerHTML = '<i class="fas fa-user-shield"></i> Admin';
+            } else if (effectiveRole === 'project manager') {
+                roleBadge.innerHTML = '<i class="fas fa-user-tie"></i> Project Manager';
+            } else if (effectiveRole === 'manager') {
+                roleBadge.innerHTML = '<i class="fas fa-user-cog"></i> Manager';
+            } else if (effectiveRole.includes('sales') || effectiveRole === 'cashier' || effectiveRole === 'accountant') {
+                roleBadge.innerHTML = '<i class="fas fa-user-tie"></i> ' + escapeHtml(effectiveRole.toUpperCase());
+            } else {
+                roleBadge.innerHTML = '<i class="fas fa-user"></i> ' + escapeHtml(effectiveRole);
+            }
+        }
+
+        function updateConnectionStatus() {
+            if (!navigator.onLine || realtimeState.productsError || realtimeState.dailyStockError) {
+                statusDot.className = 'status-dot offline';
+                statusText.textContent = !navigator.onLine ? 'Offline' : 'Live updates unavailable';
+                return;
+            }
+            if (realtimeState.products === null || realtimeState.dailyStock === null) {
+                statusDot.className = 'status-dot connecting';
+                statusText.textContent = 'Connecting to live data...';
+                return;
+            }
+            if (!realtimeState.products || !realtimeState.dailyStock) {
+                statusDot.className = 'status-dot connecting';
+                statusText.textContent = 'Syncing live data...';
+                return;
+            }
+            statusDot.className = 'status-dot';
+            statusText.textContent = 'Live updates connected';
+        }
+
+        // ========== RENDER LOGIC ==========
+                // ========== RENDER LOGIC ==========
+        function renderBalances() {
+            const allocations = managerAllocation.allocations || {};
+            const myAlloc = allocations[currentUser.uid] || { products: {} };
+            const productsData = myAlloc.products || {};
+
+            // 1. Get unique Product IDs from the allocation data
+            let productIds = Object.keys(productsData).map(k => k.replace('Balance', '')).filter((v, i, a) => a.indexOf(v) === i);
+
+            // 2. Sort the Product IDs based on the globalProducts 'order' property
+            productIds.sort((a, b) => {
+                const prodA = globalProducts.find(p => p.id === a) || {};
+                const prodB = globalProducts.find(p => p.id === b) || {};
+                return (prodA.order || 999) - (prodB.order || 999);
+            });
+
+            if (productIds.length === 0) {
+                balanceBody.innerHTML = '';
+                emptyState.style.display = 'block';
+                emptyState.querySelector('h3').textContent = 'No stock allocated';
+                emptyState.querySelector('p').textContent = 'You do not have any stock allocated for today.';
+                document.getElementById('balance-table').style.display = 'none';
+                updateAdjustBtnState();
+                return;
+            }
+
+            emptyState.style.display = 'none';
+            document.getElementById('balance-table').style.display = 'table';
+            balanceBody.innerHTML = '';
+
+            productIds.forEach(pid => {
+                const product = globalProducts.find(p => p.id === pid);
+                if (!product) return;
+
+                const inQty = productsData[pid + 'IN'] || 0;
+                const outQty = productsData[pid + 'OUT'] || 0;
+                const balance = productsData[pid + 'Balance'] || 0;
+                const currentAdj = pendingAdjustments[pid] !== undefined ? pendingAdjustments[pid] : '';
+
+                if (balance <= 0) return; // Skip if no stock left
+
+                const netClass = getNetworkClass(product.network);
+                const imgSrc = product.image || networkImages[product.network] || 'https://via.placeholder.com/36';
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>
+                        <div class="product-cell">
+                            <div class="product-image-wrap"><img src="${imgSrc}" alt="${escapeHtml(product.name)}"></div>
+                            <div>
+                                <div class="product-name">${escapeHtml(product.name)}</div>
+                                <div class="product-meta">
+                                    <span class="network-badge ${netClass}">${escapeHtml(product.network)}</span>
+                                    - ₦${product.denomination}
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                    <td><span class="badge-in">${inQty}</span></td>
+                    <td><span class="badge-out">${outQty}</span></td>
+                    <td><span class="badge-bal">${balance}</span></td>
+                    <td>
+                        <input type="number" class="adj-input ${currentAdj !== '' ? 'filled' : ''}" 
+                               data-id="${pid}" 
+                               data-max="${balance}"
+                               min="0" 
+                               max="${balance}" 
+                               value="${currentAdj}" 
+                               placeholder="New Bal"
+                               ${isReadOnly || getSaleBlockReason() ? 'disabled' : ''}>
+                        <span class="sold-qty-text" id="sold-text-${pid}"></span>
+                    </td>
+                `;
+                balanceBody.appendChild(tr);
+            });
+
+            // Attach listeners
+            if (!isReadOnly) {
+                balanceBody.querySelectorAll('.adj-input').forEach(input => {
+                    input.addEventListener('input', (e) => {
+                        const pid = e.target.dataset.id;
+                        const max = parseInt(e.target.dataset.max, 10);
+                        const valStr = e.target.value;
+                        const val = parseInt(valStr, 10);
+
+                        const soldText = document.getElementById(`sold-text-${pid}`);
+
+                        if (valStr === '') {
+                            delete pendingAdjustments[pid];
+                            e.target.classList.remove('filled', 'error');
+                            if (soldText) soldText.textContent = '';
+                        } else if (isNaN(val) || val < 0) {
+                            e.target.classList.add('error');
+                            e.target.classList.remove('filled');
+                            if (soldText) soldText.textContent = '';
+                        } else if (val > max) {
+                            showToast(`New balance cannot be greater than current balance (${max})`, 'warning');
+                            e.target.value = max;
+                            pendingAdjustments[pid] = max;
+                            e.target.classList.add('filled');
+                            e.target.classList.remove('error');
+                            if (soldText) soldText.textContent = `Sold: 0`; 
+                        } else {
+                            pendingAdjustments[pid] = val;
+                            e.target.classList.add('filled');
+                            e.target.classList.remove('error');
+                            
+                            // Display the sold quantity directly under the input
+                            const soldQty = max - val;
+                            if (soldText) soldText.textContent = `Sold: ${soldQty}`;
+                        }
+                        updateAdjustBtnState();
+                    });
+                });
+            }
+
+            updateAdjustBtnState();
+        }
+
+        function getSaleBlockReason() {
+            if (!userStatusReady) return 'Checking your account status...';
+            if (!isAccountActive) return 'Your account is inactive. Contact an administrator.';
+            if (!isSellingActive) return 'Your selling status is inactive. Contact an administrator.';
+            if (!attendanceStatusReady) return 'Checking attendance for the selected date...';
+            if (!hasOpenAttendance) return 'You must be clocked in and not clocked out on the selected date to make a minor sale.';
+            if (!dailyReturnStatusReady) return 'Checking whether the selected date\'s balance was submitted...';
+            if (hasDailyReturnRecord) return 'A daily balance record already exists for the selected date. Minor sales are blocked.';
+            return '';
+        }
+
+        // Checks if there are any values that result in a sold quantity > 0
+        function updateAdjustBtnState() {
+            let hasValidSales = false;
+            for (const pid in pendingAdjustments) {
+                const val = pendingAdjustments[pid];
+                const input = document.querySelector(`.adj-input[data-id="${pid}"]`);
+                if (input) {
+                    const max = parseInt(input.dataset.max, 10);
+                    if (!isNaN(val) && val >= 0 && val < max) { // Val is valid and LESS than current balance (meaning something was sold)
+                        hasValidSales = true;
+                        break;
+                    }
+                }
+            }
+            const blockReason = isReadOnly ? '' : getSaleBlockReason();
+            sellerEligibilityMessage.textContent = blockReason;
+            sellerEligibilityMessage.style.display = blockReason ? 'block' : 'none';
+            adjustBtn.disabled = !hasValidSales || isReadOnly || isProcessing || !!blockReason;
+        }
+
+        // ========== COMPLETE SALE LOGIC ==========
+        function openConfirmModal() {
+            let html = '';
+            let hasAny = false;
+
+            for (const pid in pendingAdjustments) {
+                const prod = globalProducts.find(p => p.id === pid);
+                if (!prod) continue;
+                
+                const input = document.querySelector(`.adj-input[data-id="${pid}"]`);
+                const max = parseInt(input.dataset.max, 10);
+                const newBal = pendingAdjustments[pid];
+                const soldQty = max - newBal;
+
+                if (soldQty > 0) {
+                    hasAny = true;
+                    html += `<div style="display:flex; justify-content:space-between; margin-bottom:8px; font-size:0.85rem; border-bottom:1px dashed var(--border-color); padding-bottom:4px;">
+                        <div>
+                            <strong>${escapeHtml(prod.name)}</strong><br>
+                            <small style="color:var(--text-muted);">Old: ${max} - New: ${newBal}</small>
+                        </div>
+                        <strong style="color:var(--danger); font-size:1rem;">Sell: ${soldQty}</strong>
+                    </div>`;
+                }
+            }
+
+            if (!hasAny) return;
+
+            confirmSummary.innerHTML = '<p><strong>Sale date:</strong> ' + escapeHtml(currentDate) + '</p>' + html;
+            confirmModal.style.display = 'flex';
+        }
+
+        async function executeAdjustment() {
+            if (isProcessing) return;
+            if (isReadOnly) {
+                showToast('Read-only view: you cannot submit balance sales.', 'warning');
+                return;
+            }
+            const blockReason = getSaleBlockReason();
+            if (blockReason) {
+                showToast(blockReason, 'warning');
+                updateAdjustBtnState();
+                return;
+            }
+            isProcessing = true;
+            const adjustmentsToSubmit = { ...pendingAdjustments };
+            updateSaleDateControl();
+            confirmActionBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+            confirmActionBtn.disabled = true;
+
+            try {
+                const saleDate = saleDateInput.value || currentDate;
+                const todayDate = new Date().toISOString().slice(0, 10);
+                if (saleDate !== currentDate || saleDate > todayDate) {
+                    throw new Error('Wait for the selected sale date and balance to sync.');
+                }
+                if (!allowBackdating && saleDate !== todayDate) {
+                    throw new Error('Backdating is disabled. Choose today\'s date.');
+                }
+                if (!backdatingSettingsReady && saleDate !== todayDate) {
+                    throw new Error('Backdating settings are still loading. Please wait.');
+                }
+                if (!window.BackdatingDate.isAllowed(saleDate, latestCheckoutDate, checkoutDateReady)) {
+                    throw new Error('Sales cannot be recorded on or before the latest saved checkout date.');
+                }
+                const saleTimestamp = saleDate === todayDate
+                    ? window.DB.serverTimestamp()
+                    : new Date(saleDate + 'T12:00:00Z');
+                const attendanceRef = await requireOpenAttendance(saleDate);
+                const staffRef = window.DB.getUser(currentUser.uid);
+                const dailyReturnRef = window.DB.getDailyReturns()
+                    .doc(currentUser.uid + '_' + saleDate);
+                const dailyDocRef = window.DB.getDailySale(currentDate);
+
+                let totalRevenue = 0;
+
+                const saleItems = [];
+                const expectedBalances = {};
+
+                for (const pid in adjustmentsToSubmit) {
+                    const product = globalProducts.find(p => p.id === pid);
+                    if (!product) continue;
+
+                    const input = document.querySelector(`.adj-input[data-id="${pid}"]`);
+                    if (!input) throw new Error('A balance input is no longer available. Refresh and review the balances.');
+                    const max = Number(input.dataset.max);
+                    const newBal = Number(adjustmentsToSubmit[pid]);
+                    if (!Number.isFinite(max) || !Number.isFinite(newBal) || newBal < 0 || newBal > max) {
+                        throw new Error('Enter a valid balance for each product before submitting.');
+                    }
+                    const soldQty = max - newBal;
+
+                    if (soldQty <= 0) continue; // Skip if no sales made
+                    expectedBalances[pid] = max;
+
+                    const price = product.sellingPrice || 0;
+                    const cost = product.costPrice || 0;
+                    const profit = (price - cost) * soldQty;
+
+                    totalRevenue += (price * soldQty);
+
+                    saleItems.push({
+                        id: product.id, network: product.network, name: product.name, denomination: product.denomination,
+                        price: price, customPrice: price, costPrice: cost, quantity: soldQty,
+                        total: price * soldQty, profit: profit, discountAmount: 0
+                    });
+                }
+
+                if (!saleItems.length) throw new Error('No sales to process. Please ensure new balance is less than current balance.');
+
+                const fingerprint = JSON.stringify({
+                    date: saleDate,
+                    items: saleItems.map(item => ({ id: item.id, quantity: item.quantity })),
+                    balances: Object.keys(adjustmentsToSubmit).sort().map(id => ({
+                        id: id,
+                        balance: Number(adjustmentsToSubmit[id])
+                    }))
+                });
+                const operationId = window.IdempotentTransaction.getOperationId(
+                    'minor-balance-sale',
+                    currentUser.uid,
+                    fingerprint
+                );
+                const saleRef = window.DB.getSaleTransactions().doc(operationId);
+                const saleData = {
+                    id: saleRef.id,
+                    items: saleItems,
+                    subtotal: totalRevenue,
+                    discount: 0,
+                    customDiscount: 0,
+                    volumeDiscount: 0,
+                    total: totalRevenue,
+                    notes: 'Automated Sale from Minor Balance adjustment',
+                    soldBy: currentStaff?.fullName || currentUser.email,
+                    soldByUid: currentUser.uid,
+                    staffRole: currentStaff?.role || 'staff',
+                    customer: { id: 'walkin', name: 'Walk-in Customer', type: 'customer', customPricing: {} },
+                    date: saleDate,
+                    userId: currentUser.uid,
+                    createdAt: saleTimestamp,
+                    updatedAt: window.DB.serverTimestamp()
+                };
+
+                const result = await window.IdempotentTransaction.run(saleRef, saleData, async transaction => {
+                    const staffSnapshot = await transaction.get(staffRef);
+                    if (!staffSnapshot.exists) throw new Error('Your account could not be verified.');
+                    const latestStaff = staffSnapshot.data() || {};
+                    if ((latestStaff.status || 'active').toString().toLowerCase() !== 'active') {
+                        throw new Error('Your account is inactive. Contact an administrator.');
+                    }
+                    if ((latestStaff.sellingStatus || 'inactive').toString().toLowerCase() !== 'active') {
+                        throw new Error('Your selling status is inactive. Contact an administrator.');
+                    }
+
+                    const attendanceSnapshot = await transaction.get(attendanceRef);
+                    const attendance = attendanceSnapshot.exists ? attendanceSnapshot.data() || {} : {};
+                    if (!attendanceSnapshot.exists || attendance.openingStatus !== 'attended' ||
+                        attendance.closingStatus === 'attended') {
+                        throw new Error('You must be clocked in and not clocked out on the selected date before creating a minor sale.');
+                    }
+
+                    const dailyReturnSnapshot = await transaction.get(dailyReturnRef);
+                    if (dailyReturnSnapshot.exists) {
+                        throw new Error('A daily balance record already exists for the selected date. Minor sales are blocked.');
+                    }
+
+                    const dailySnap = await transaction.get(dailyDocRef);
+                    if (!dailySnap.exists) throw new Error('Daily record not found');
+
+                    const dailyData = dailySnap.data() || {};
+                    const allocations = { ...(dailyData.allocations || {}) };
+                    const myAlloc = allocations[currentUser.uid] || { products: {} };
+                    const myProducts = { ...(myAlloc.products || {}) };
+
+                    saleItems.forEach(item => {
+                        const expectedBalance = expectedBalances[item.id];
+                        const currentBalance = Number(myProducts[item.id + 'Balance']) || 0;
+                        if (currentBalance !== expectedBalance) {
+                            throw new Error('Sales balances changed while you were submitting. Refresh and review the balances.');
+                        }
+                        myProducts[item.id + 'Balance'] = Number(adjustmentsToSubmit[item.id]);
+                        myProducts[item.id + 'OUT'] =
+                            (Number(myProducts[item.id + 'OUT']) || 0) + item.quantity;
+                    });
+
+                    allocations[currentUser.uid] = {
+                        ...myAlloc,
+                        products: myProducts,
+                        updatedAt: new Date().toISOString()
+                    };
+                    transaction.update(dailyDocRef, {
+                        allocations: allocations,
+                        lastUpdated: window.DB.serverTimestamp()
+                    });
+                });
+                showToast(result.duplicate
+                    ? 'This balance sale was already saved; it was not deducted again.'
+                    : 'Balances adjusted and sales completed successfully',
+                    result.duplicate ? 'info' : 'success');
+                pendingAdjustments = {};
+                confirmModal.style.display = 'none';
+                saleDateInput.value = '';
+                const todayAfterSale = new Date().toISOString().slice(0, 10);
+                if (currentDate !== todayAfterSale) {
+                    currentDate = todayAfterSale;
+                    managerAllocation = { products: {} };
+                    setupDailyStockListener();
+                }
+                setupDateEligibilityListeners(todayAfterSale);
+                window.IdempotentTransaction.completeOperation(
+                    'minor-balance-sale',
+                    currentUser.uid,
+                    fingerprint,
+                    operationId
+                );
+                
+                // Force a re-render to update input values and remove sold text
+                renderBalances();
+
+            } catch (err) {
+                console.error('[MinorBalance] Save failed:', err);
+                showToast('Balance sale could not be confirmed: ' + (err.message || err) +
+                    '. Retry the same adjustment to safely check its status.', 'error');
+            } finally {
+                isProcessing = false;
+                updateSaleDateControl();
+                confirmActionBtn.innerHTML = 'Confirm & Sell';
+                confirmActionBtn.disabled = false;
+                updateAdjustBtnState();
+            }
+        }
+
+        // ========== LISTENERS ==========
+        function setupProductsListener() {
+            if (productsListener) productsListener();
+            realtimeState.products = null;
+            realtimeState.productsError = null;
+            updateConnectionStatus();
+            productsListener = window.DB.getProducts().where('status', '==', 'active').onSnapshot(
+                { includeMetadataChanges: true },
+                snapshot => {
+                    const fromCache = !!snapshot.metadata.fromCache;
+                    hasReceivedProductsSnapshot = true;
+                    globalProducts = [];
+                    snapshot.forEach(doc => {
+                        const p = doc.data();
+                        p.id = doc.id;
+                        globalProducts.push(p);
+                    });
+                    globalProducts.sort((a, b) => (a.order || 999) - (b.order || 999));
+                    initialProductsReady = true;
+                    realtimeState.products = !fromCache;
+                    realtimeState.productsError = null;
+                    updateConnectionStatus();
+                    renderBalancesWhenAvailable();
+                    showPageWhenDataReady();
+                },
+                error => {
+                    console.error('[MinorBalance] Product live listener failed:', error);
+                    realtimeState.products = false;
+                    realtimeState.productsError = error;
+                    initialProductsReady = true;
+                    updateConnectionStatus();
+                    if (!hasReceivedProductsSnapshot) showToast('Live product updates failed: ' + error.message, 'error');
+                    renderBalancesWhenAvailable();
+                    showPageWhenDataReady();
+                }
+            );
+        }
+
+        function setupDailyStockListener() {
+            if (dailyStockListener) dailyStockListener();
+            const subscribedDate = currentDate;
+            realtimeState.dailyStock = null;
+            realtimeState.dailyStockError = null;
+            updateConnectionStatus();
+            dailyStockListener = window.DB.getDailySale(subscribedDate).onSnapshot(
+                { includeMetadataChanges: true },
+                doc => {
+                    if (currentDate !== subscribedDate) return;
+                    const fromCache = !!doc.metadata.fromCache;
+                    hasReceivedDailyStockSnapshot = true;
+                    const newAllocationData = doc.exists ? doc.data() || { allocations: {} } : { allocations: {} };
+                    managerAllocation = newAllocationData;
+                    initialDailyStockReady = true;
+                    realtimeState.dailyStock = !fromCache;
+                    realtimeState.dailyStockError = null;
+                    updateConnectionStatus();
+                    renderBalancesWhenAvailable();
+                    showPageWhenDataReady();
+                },
+                error => {
+                    if (currentDate !== subscribedDate) return;
+                    console.error('[MinorBalance] Daily stock live listener failed:', error);
+                    realtimeState.dailyStock = false;
+                    realtimeState.dailyStockError = error;
+                    initialDailyStockReady = true;
+                    updateConnectionStatus();
+                    if (!hasReceivedDailyStockSnapshot) showToast('Live balance updates failed: ' + error.message, 'error');
+                    renderBalancesWhenAvailable();
+                    showPageWhenDataReady();
+                }
+            );
+        }
+
+        // ========== INIT ==========
+        async function initApp() {
+            initLoading.style.display = 'block';
+            initLoading.classList.remove('timed-out');
+            dataWaitTimedOut = false;
+            clearLegacyMinorBalanceCache();
+            initLoadingTimer = setTimeout(() => {
+                initLoading.classList.add('timed-out');
+                const message = initLoading.querySelector('p');
+                if (message) {
+                    message.textContent = dataSetupComplete
+                        ? 'Waiting for Firestore balance data...'
+                        : 'Still connecting. Waiting for Firestore access data...';
+                }
+                dataWaitTimedOut = true;
+                if (dataSetupComplete) showPageWhenDataReady();
+            }, 2000);
+            const ready = await waitForReady(15000);
+            if (!ready) { showGate('blocked', 'Firebase Not Ready', 'The application could not initialize in time.', null); return; }
+
+            const getterError = verifyGetters();
+            if (getterError) { showGate('blocked', 'DB Not Ready', getterError, null); return; }
+
+            window.firebaseAuth.onAuthStateChanged(async user => {
+                if (!user) { window.location.href = 'login.html'; return; }
+                currentUser = user;
+
+                try {
+                    const authData = JSON.parse(localStorage.getItem('authData') || '{}');
+                    currentSection = authData.section || 'general';
+                } catch (error) {
+                    currentSection = 'general';
+                }
+                currentSectionRoleKey = currentSection.toString()
+                    .replace(/\s+/g, '').replace(/[^\w]/g, '').toLowerCase() + 'role';
+
+                const hasAccessCache = await hydrateFirestoreAccessCache(user.uid);
+
+                if (hasAccessCache) {
+                    applyCurrentStaff(currentStaff);
+                    if (!enforceGate()) return;
+                } else {
+                    const accessReady = await syncAccessFromServer(user);
+                    if (!accessReady) {
+                        if (gateEl.style.display !== 'block') {
+                            showGate('blocked', 'Access Unavailable',
+                                'Your access settings could not be loaded. Reconnect and try again.', null);
+                        }
+                        return;
+                    }
+                }
+
+                gateEl.style.display = 'none';
+                applyRoleUI();
+                initLoading.querySelector('p').textContent = 'Loading Firestore balance data...';
+
+                saleDateInput.value = currentDate;
+                saleDateInput.max = new Date().toISOString().slice(0, 10);
+                saleDateInput.addEventListener('change', () => {
+                    const selectedDate = saleDateInput.value;
+                    const parsedDate = new Date(selectedDate + 'T00:00:00Z');
+                    const today = new Date().toISOString().slice(0, 10);
+                    if (!/^\d{4}-\d{2}-\d{2}$/.test(selectedDate) ||
+                        isNaN(parsedDate.getTime()) ||
+                        parsedDate.toISOString().slice(0, 10) !== selectedDate ||
+                        selectedDate > today) {
+                        showToast('Choose a valid sale date that is not in the future.', 'warning');
+                        saleDateInput.value = currentDate;
+                        return;
+                    }
+                    if (!allowBackdating && selectedDate !== today) {
+                        showToast('Backdating is disabled. Choose today\'s date.', 'warning');
+                        saleDateInput.value = today;
+                        return;
+                    }
+                    if (!backdatingSettingsReady && selectedDate !== today) {
+                        showToast('Backdating settings are still loading. Please wait.', 'warning');
+                        saleDateInput.value = today;
+                        return;
+                    }
+                    if (!window.BackdatingDate.isAllowed(selectedDate, latestCheckoutDate, checkoutDateReady)) {
+                        showToast('Choose a date after the latest saved checkout.', 'warning');
+                        saleDateInput.value = currentDate;
+                        return;
+                    }
+                    if (Object.keys(pendingAdjustments).length) {
+                        showToast('Submit or clear your pending balance adjustments before changing dates.', 'warning');
+                        saleDateInput.value = currentDate;
+                        return;
+                    }
+                    currentDate = selectedDate;
+                    managerAllocation = { products: {} };
+                    hasReceivedDailyStockSnapshot = false;
+                    initialDailyStockReady = false;
+                    setupDateEligibilityListeners(selectedDate);
+                    setupDailyStockListener();
+                    renderBalancesWhenAvailable();
+                });
+                adjustBtn.addEventListener('click', openConfirmModal);
+                closeConfirmModal.addEventListener('click', () => confirmModal.style.display = 'none');
+                cancelConfirmBtn.addEventListener('click', () => confirmModal.style.display = 'none');
+                confirmActionBtn.addEventListener('click', executeAdjustment);
+                confirmModal.addEventListener('click', event => {
+                    if (event.target === confirmModal) confirmModal.style.display = 'none';
+                });
+                window.addEventListener('online', () => {
+                    updateConnectionStatus();
+                    if (currentUser && pageInitialized) {
+                        syncAccessFromServer(currentUser).catch(error =>
+                            console.warn('[MinorBalance] Reconnect access sync failed:', error));
+                    }
+                });
+                window.addEventListener('offline', updateConnectionStatus);
+                window.addEventListener('beforeunload', stopMinorBalanceListeners);
+
+                dataSetupComplete = true;
+                startMinorBalanceListeners();
+                showPageWhenDataReady();
+
+                if (hasAccessCache) {
+                    syncAccessFromServer(user).catch(error =>
+                        console.warn('[MinorBalance] Background access sync failed:', error));
+                }
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', initApp);
+
+    })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,1544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+    <title>Attendance Management - Chindo Communication Ventures</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .main-content { padding: 0 !important; margin: 0 !important; display: flex; flex-direction: column; min-height: 100vh; background-color: var(--bg-color); }
+        .page-wrapper { margin: 20px auto; max-width: 1300px; padding: 0 20px; box-sizing: border-box; width: 100%; flex: 1; display: flex; flex-direction: column; }
+        .container { width: 100%; flex: 1; }
+
+        .page-header-flex { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 22px; }
+        .page-header-flex h1 { display: flex; align-items: center; gap: 12px; font-size: 1.55rem; color: var(--primary); font-weight: 700; margin: 0; flex-wrap: wrap; }
+        .page-header-flex h1 i { background: rgba(220, 38, 38, 0.12); padding: 12px; border-radius: 50%; font-size: 1.4rem; }
+        
+        .badge-admin { font-size: 0.72rem; background: rgba(220, 38, 38, 0.12); color: var(--primary); padding: 5px 12px; border-radius: 60px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; display: inline-flex; align-items: center; gap: 5px; }
+        .badge-readonly { background: rgba(243, 156, 18, 0.14); color: var(--warning); }
+
+        /* Stats Grid */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 22px; }
+        .stat-card { background: var(--card-bg); border-radius: var(--radius-md); padding: 18px; border: 1px solid var(--border-color); box-shadow: var(--shadow); display: flex; align-items: center; gap: 14px; }
+        .stat-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; color: #fff; flex-shrink: 0; }
+        .stat-icon.blue { background: linear-gradient(135deg, #3498db, #2980b9); }
+        .stat-icon.green { background: linear-gradient(135deg, #2ecc71, #27ae60); }
+        .stat-icon.orange { background: linear-gradient(135deg, #f39c12, #d68910); }
+        .stat-icon.red { background: linear-gradient(135deg, #e74c3c, #c0392b); }
+        .stat-info { display: flex; flex-direction: column; }
+        .stat-value { font-size: 1.4rem; font-weight: 800; color: var(--text-color); line-height: 1.1; }
+        .stat-label { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 700; margin-top: 3px; }
+
+        /* Today's Action Card */
+        .today-card { background: var(--card-bg); border-radius: var(--radius-lg); padding: 25px; border: 1px solid var(--border-color); box-shadow: var(--shadow); margin-bottom: 22px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px; }
+        .today-info h3 { margin: 0 0 8px; font-size: 1.2rem; color: var(--text-color); }
+        .today-info p { margin: 0; color: var(--text-muted); font-size: 0.9rem; }
+        .status-badge { display: inline-flex; align-items: center; gap: 5px; padding: 5px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; }
+        .status-none { background: rgba(149, 165, 166, 0.15); color: #7f8c8d; }
+        .status-pending { background: rgba(243, 156, 18, 0.15); color: var(--warning); }
+        .status-attended { background: rgba(46, 204, 113, 0.15); color: var(--success); }
+        .status-expired { background: rgba(231, 76, 60, 0.12); color: var(--danger); }
+        
+        .btn-clock { padding: 12px 24px; border-radius: 8px; border: none; font-weight: 700; font-size: 0.9rem; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: var(--transition); }
+        .btn-clock-in { background: var(--success); color: #fff; }
+        .btn-clock-in:hover { background: #16a34a; transform: translateY(-1px); }
+        .btn-clock-out { background: var(--info); color: #fff; }
+        .btn-clock-out:hover { background: #0284c7; transform: translateY(-1px); }
+        .btn-clock:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+        /* Filters */
+        .filters-section { background: var(--card-bg); border-radius: var(--radius-md); padding: 16px 20px; margin-bottom: 20px; box-shadow: var(--shadow); border: 1px solid var(--border-color); display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+        .filter-group { flex: 1; min-width: 160px; }
+        .filter-group label { display: block; margin-bottom: 5px; font-weight: 600; font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+        .filter-control { width: 100%; padding: 10px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--input-bg); color: #000; font-size: 0.88rem; font-family: inherit; }
+        
+        /* Table */
+        .table-responsive { overflow-x: auto; background: var(--card-bg); border-radius: var(--radius-md); border: 1px solid var(--border-color); box-shadow: var(--shadow); }
+        .data-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; min-width: 900px; }
+        .data-table th { background: var(--bg-color); color: var(--text-muted); font-weight: 700; text-transform: uppercase; font-size: 0.7rem; padding: 12px 15px; text-align: left; border-bottom: 1px solid var(--border-color); white-space: nowrap; }
+        .data-table td { padding: 12px 15px; border-bottom: 1px solid var(--border-color); color: var(--text-color); vertical-align: middle; }
+        .data-table tr:hover { background: rgba(0,0,0,0.02); }
+
+        .user-cell { display: flex; align-items: center; gap: 10px; }
+        .user-avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.7rem; color: #fff; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); flex-shrink: 0; overflow: hidden; }
+        .user-avatar img { width: 100%; height: 100%; object-fit: cover; }
+        .user-details { display: flex; flex-direction: column; }
+        .user-name { font-weight: 700; font-size: 0.85rem; }
+        .user-email { font-size: 0.72rem; color: var(--text-muted); }
+        .user-role-badge { font-size: 0.62rem; background: rgba(220, 38, 38, 0.1); color: var(--primary); padding: 2px 6px; border-radius: 4px; margin-top: 2px; display: inline-block; width: fit-content; text-transform: capitalize; }
+
+        .action-group { display: flex; gap: 5px; flex-wrap: wrap; }
+        .action-btn { padding: 6px 12px; border-radius: var(--radius-sm); border: none; font-weight: 700; font-size: 0.75rem; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: var(--transition); }
+        .action-btn.approve { background: rgba(46, 204, 113, 0.15); color: var(--success); }
+        .action-btn.approve:hover:not(:disabled) { background: var(--success); color: #fff; }
+        .action-btn.clock-in { background: rgba(59, 130, 246, 0.14); color: #2563eb; }
+        .action-btn.clock-in:hover:not(:disabled) { background: #2563eb; color: #fff; }
+        .action-btn.clock-out { background: rgba(245, 158, 11, 0.16); color: #b45309; }
+        .action-btn.clock-out:hover:not(:disabled) { background: #b45309; color: #fff; }
+        .action-btn.reject { background: rgba(231, 76, 60, 0.15); color: var(--danger); }
+        .action-btn.reject:hover:not(:disabled) { background: var(--danger); color: #fff; }
+        .action-btn.revert { background: rgba(124, 58, 237, 0.12); color: #6d28d9; }
+        .action-btn.revert:hover:not(:disabled) { background: #6d28d9; color: #fff; }
+        .action-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* Modals */
+        .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 9999; align-items: center; justify-content: center; padding: 16px; backdrop-filter: blur(4px); }
+        .modal-overlay.active { display: flex; }
+        .modal-card { background: var(--card-bg); width: 100%; max-width: 460px; border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-lg); border: 1px solid var(--border-color); animation: modalPop 0.3s ease-out; }
+        .modal-header { padding: 16px 20px; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff; display: flex; justify-content: space-between; align-items: center; }
+        .modal-header h3 { margin: 0; font-size: 1.1rem; display: flex; align-items: center; gap: 8px; }
+        .close-modal { background: none; border: none; color: #fff; font-size: 1.4rem; cursor: pointer; padding: 0; }
+        .modal-body { padding: 20px; font-size: 0.9rem; color: var(--text-color); line-height: 1.6; text-align: center; }
+        .modal-footer { padding: 16px 20px; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; gap: 10px; }
+        
+        .toast-message { position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%); background: var(--dark); color: #fff; padding: 12px 24px; border-radius: 60px; font-weight: 500; z-index: 9999; opacity: 0; transition: opacity 0.2s; pointer-events: none; max-width: 92vw; font-size: 0.85rem; text-align: center; }
+        .toast-message.show { opacity: 1; }
+        .toast-message.success { background: var(--success); }
+        .toast-message.error { background: var(--danger); }
+        .toast-message.warning { background: var(--warning); color: #201414; }
+
+        /* Page Gate */
+        .att-gate { max-width: 620px; margin: 60px auto; text-align: center; background: var(--card-bg); border-radius: 20px; padding: 44px 32px; box-shadow: var(--shadow); border: 1px solid var(--border-color); }
+        .att-gate .att-gate-icon { width: 96px; height: 96px; border-radius: 50%; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center; font-size: 2.4rem; color: #fff; }
+        .att-gate h2 { margin: 0 0 8px; font-size: 1.3rem; font-weight: 800; color: var(--text-color); }
+        .att-gate p { margin: 0 0 20px; color: var(--text-muted); font-size: .9rem; line-height: 1.6; }
+        .att-gate .att-gate-reason { padding: 12px 16px; border-radius: 10px; background: rgba(220,38,38,.06); border-left: 4px solid #dc2626; text-align: left; font-size: .82rem; color: var(--text-color); margin-bottom: 20px; }
+
+        @media (max-width: 768px) {
+            .page-wrapper { padding: 0 10px; }
+            .today-card { flex-direction: column; align-items: flex-start; }
+            .filters-section { flex-direction: column; align-items: stretch; }
+            .filter-group { width: 100%; }
+            .btn-clock { width: 100%; justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container" id="app-container">
+        <main class="main-content">
+
+            <div id="att-init-loading" class="att-gate">
+                <div class="att-gate-icon" style="background: linear-gradient(135deg, #dc2626, #7f1d1d);">
+                    <i class="fas fa-spinner fa-spin"></i>
+                </div>
+                <h2>Loading…</h2>
+                <p>Checking permissions and page status</p>
+            </div>
+
+            <div id="att-gate" class="att-gate" style="display: none;">
+                <div class="att-gate-icon" id="att-gate-icon"></div>
+                <h2 id="att-gate-title"></h2>
+                <p id="att-gate-message"></p>
+                <div class="att-gate-reason" id="att-gate-reason" style="display: none;"></div>
+                <a href="dashboard-menu.html" class="btn btn-primary" style="display: inline-flex; color:#fff;">
+                    <i class="fas fa-arrow-left"></i> Back to Dashboard
+                </a>
+            </div>
+
+            <div class="page-wrapper" id="att-content" style="display: none;">
+                <div class="container">
+                    
+                    <div class="page-header-flex">
+                        <h1>
+                            <i class="fas fa-calendar-check"></i> Attendance
+                            <span class="badge-admin" id="role-badge"><i class="fas fa-user-tie"></i> Staff</span>
+                        </h1>
+                    </div>
+
+                    <!-- ADMIN ONLY: Stat Cards -->
+                    <div class="stats-grid" id="admin-stats" style="display: none;">
+                        <div class="stat-card">
+                            <div class="stat-icon blue"><i class="fas fa-calendar-day"></i></div>
+                            <div class="stat-info">
+                                <div class="stat-value" id="stat-total-today">0</div>
+                                <div class="stat-label">Today's Staff</div>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon green"><i class="fas fa-check-circle"></i></div>
+                            <div class="stat-info">
+                                <div class="stat-value" id="stat-present">0</div>
+                                <div class="stat-label">Attended</div>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon orange"><i class="fas fa-clock"></i></div>
+                            <div class="stat-info">
+                                <div class="stat-value" id="stat-pending">0</div>
+                                <div class="stat-label">Pending Approval</div>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon red"><i class="fas fa-times-circle"></i></div>
+                            <div class="stat-info">
+                                <div class="stat-value" id="stat-absent">0</div>
+                                <div class="stat-label">Absent</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- STAFF ONLY: Today's Action -->
+                    <div class="today-card" id="staff-today-card" style="display: none;">
+                        <div class="today-info">
+                            <h3>Today's Attendance</h3>
+                            <p id="today-date-display">Date...</p>
+                            <div style="margin-top: 10px;" id="today-status-container">
+                                <span class="status-badge status-none" id="today-status-badge"><i class="fas fa-minus-circle"></i> Not Clocked In</span>
+                            </div>
+                        </div>
+                        <div class="today-actions" style="display: flex; gap: 10px;">
+                            <button class="btn-clock btn-clock-in" id="clock-in-btn" style="display: none;">
+                                <i class="fas fa-sign-in-alt"></i> Clock In (Opening)
+                            </button>
+                            <button class="btn-clock btn-clock-out" id="clock-out-btn" style="display: none;">
+                                <i class="fas fa-sign-out-alt"></i> Clock Out (Closing)
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Filters -->
+                    <div class="filters-section" id="admin-filters" style="display: none;">
+                        <div class="filter-group">
+                            <label>Search Staff</label>
+                            <input type="text" id="search-staff" class="filter-control" placeholder="Name or email...">
+                        </div>
+                        <div class="filter-group">
+                            <label>Role</label>
+                            <select id="filter-role" class="filter-control">
+                                <option value="all">All Roles</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label>Date</label>
+                            <input type="date" id="filter-date" class="filter-control">
+                        </div>
+                        <div class="filter-group">
+                            <label>Status</label>
+                            <select id="filter-status" class="filter-control">
+                                <option value="all">All Statuses</option>
+                                <option value="pending">Pending</option>
+                                <option value="expired">Expired</option>
+                                <option value="attended">Attended</option>
+                                <option value="absent">Absent</option>
+                            </select>
+                        </div>
+                        <div class="filter-group" style="flex: 0 0 auto;">
+                            <button class="btn btn-secondary" id="reset-filters" style="padding: 10px 15px;">Reset</button>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive">
+                        <table class="data-table" id="attendance-table">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Staff</th>
+                                    <th>Role</th>
+                                    <th>Opening Status</th>
+                                    <th>Opening Time</th>
+                                    <th>Closing Status</th>
+                                    <th>Closing Time</th>
+                                    <th class="admin-col" style="display: none;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="attendance-body">
+                                <!-- Rows injected -->
+                            </tbody>
+                        </table>
+                        <div id="empty-state" style="display: none; text-align: center; padding: 40px; color: var(--text-muted);">
+                            <i class="fas fa-calendar-times" style="font-size: 3rem; margin-bottom: 10px; opacity: 0.3;"></i>
+                            <h3>No attendance records found</h3>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+            <div id="toast" class="toast-message"></div>
+        </main>
+    </div>
+
+    <!-- Custom Alert Modal (Force Clock In) -->
+    <div class="modal-overlay" id="custom-alert-modal">
+        <div class="modal-card" style="max-width: 400px;">
+            <div class="modal-header" style="background: linear-gradient(135deg, var(--warning), #d68910);">
+                <h3><i class="fas fa-exclamation-triangle"></i> Attendance Required</h3>
+                <button class="close-modal" onclick="document.getElementById('custom-alert-modal').classList.remove('active')" style="color:#fff;">&times;</button>
+            </div>
+            <div class="modal-body">
+                <i class="fas fa-clock" style="font-size: 3.5rem; color: var(--warning); margin-bottom: 15px;"></i>
+                <h3 style="margin: 0 0 10px; font-size: 1.1rem;">You have not clocked in today!</h3>
+                <p>Please record your opening attendance to proceed with your daily activities.</p>
+            </div>
+            <div class="modal-footer" style="justify-content: center; flex-direction: column; gap: 10px;">
+                <button class="btn btn-primary" id="alert-clock-in-btn" style="width: 100%; padding: 12px; font-size: 0.95rem;">
+                    <i class="fas fa-sign-in-alt"></i> Clock In Now
+                </button>
+                <button class="btn btn-secondary" onclick="document.getElementById('custom-alert-modal').classList.remove('active')" style="width: 100%; padding: 10px;">Dismiss</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div class="modal-overlay" id="confirm-modal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3><i class="fas fa-check-circle"></i> Confirm Action</h3>
+                <button class="close-modal" id="close-confirm-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="confirm-message">Are you sure?</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="cancel-confirm-btn">Cancel</button>
+                <button class="btn btn-success" id="confirm-action-btn">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+
+    <script src="js/common.js"></script>
+    <script src="js/db.js"></script>
+    <script src="js/header-sidebar.js"></script>
+    <script src="js/subscription-guard.js"></script>
+
+    <script>
+    (function () {
+        'use strict';
+
+        const PAGE_LINK = 'attendance.html';
+        const ADMIN_ROLES = ['admin', 'project manager', 'project viewer', 'ceo', 'general manager'];
+
+        let currentUser = null;
+        let currentStaff = null;
+        let effectiveRole = null;
+        let currentSection = 'general';
+        let currentSectionRoleKey = 'generalrole';
+        
+        let isAdminView = false;
+        let isEligibleToClock = false;
+        let isAccountActive = true;
+        
+        let menuConfig = null;
+        let pageStatuses = null;
+        let permissions = null;
+        let isReadOnly = false;
+
+        let globalAttendance = [];
+        let globalUsers = {};
+        let globalUsersRaw = {};
+        let todayRecord = null;
+
+        let attendanceListener = null;
+        let usersListener = null;
+        let expiryCheckTimer = null;
+
+        // DOM Elements
+        const toast = document.getElementById('toast');
+        const roleBadge = document.getElementById('role-badge');
+        const initLoading = document.getElementById('att-init-loading');
+        const gateEl = document.getElementById('att-gate');
+        const gateIcon = document.getElementById('att-gate-icon');
+        const gateTitle = document.getElementById('att-gate-title');
+        const gateMessage = document.getElementById('att-gate-message');
+        const gateReason = document.getElementById('att-gate-reason');
+        const contentEl = document.getElementById('att-content');
+
+        const adminStats = document.getElementById('admin-stats');
+        const staffTodayCard = document.getElementById('staff-today-card');
+        const todayDateDisplay = document.getElementById('today-date-display');
+        const todayStatusBadge = document.getElementById('today-status-badge');
+        const clockInBtn = document.getElementById('clock-in-btn');
+        const clockOutBtn = document.getElementById('clock-out-btn');
+
+        const adminFilters = document.getElementById('admin-filters');
+        const searchStaff = document.getElementById('search-staff');
+        const filterRole = document.getElementById('filter-role');
+        const filterDate = document.getElementById('filter-date');
+        const filterStatus = document.getElementById('filter-status');
+        const resetFilters = document.getElementById('reset-filters');
+
+        const attendanceBody = document.getElementById('attendance-body');
+        const emptyState = document.getElementById('empty-state');
+
+        // Modals
+        const customAlertModal = document.getElementById('custom-alert-modal');
+        const alertClockInBtn = document.getElementById('alert-clock-in-btn');
+        const confirmModal = document.getElementById('confirm-modal');
+        const closeConfirmModal = document.getElementById('close-confirm-modal');
+        const cancelConfirmBtn = document.getElementById('cancel-confirm-btn');
+        const confirmActionBtn = document.getElementById('confirm-action-btn');
+        const confirmMessage = document.getElementById('confirm-message');
+
+        let pendingAction = null;
+        let pendingAdminAttendanceAction = null;
+
+        // ========== UTILS ==========
+        function showToast(message, type) {
+            type = type || 'success';
+            toast.textContent = message;
+            toast.className = `toast-message ${type} show`;
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        function formatTime(timestamp) {
+            if (!timestamp) return '—';
+            try {
+                const millis = getTimestampMillis(timestamp);
+                if (!Number.isFinite(millis)) return '—';
+                const d = new Date(millis);
+                return d.toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit', hour12: true });
+            } catch (e) { return '—'; }
+        }
+
+        function getTimestampMillis(value) {
+            if (!value) return NaN;
+            if (typeof value.toDate === 'function') return value.toDate().getTime();
+            if (typeof value.seconds === 'number') {
+                return value.seconds * 1000 + (typeof value.nanoseconds === 'number' ? value.nanoseconds / 1000000 : 0);
+            }
+            return new Date(value).getTime();
+        }
+
+        function isRequestExpired(record, type) {
+            if (!record) return false;
+            const timestamp = type === 'opening' ? record.openingTime : record.closingTime;
+            const requestedAt = getTimestampMillis(timestamp);
+            return Number.isFinite(requestedAt) && Date.now() - requestedAt > 5 * 60 * 1000;
+        }
+
+        function getEffectiveOpeningStatus(record) {
+            return record && record.openingStatus === 'pending' && isRequestExpired(record, 'opening')
+                ? 'expired'
+                : (record ? record.openingStatus : 'absent');
+        }
+
+        function getTodayStr() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function getAttendanceRecordId(userId, date) {
+            return 'ATT-' + encodeURIComponent(userId) + '-' + date;
+        }
+
+        function getAttendanceRecords(userId, date) {
+            return window.DB.getAttendance()
+                .where('userId', '==', userId)
+                .where('date', '==', date)
+                .get({ source: 'server' });
+        }
+
+        function getInitials(name) {
+            if (!name) return 'U';
+            return name.trim().split(/\s+/).map(w => w.charAt(0)).join('').toUpperCase().substring(0, 2);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/[&<>]/g, m => m === '&' ? '&amp;' : m === '<' ? '&lt;' : m === '>' ? '&gt;' : '&quot;');
+        }
+
+        function waitForReady(timeoutMs) {
+            return new Promise(resolve => {
+                const start = Date.now();
+                const t = setInterval(() => {
+                    if (window.firebaseAuth && window.firebaseDb && window.DB) { clearInterval(t); resolve(true); return; }
+                    if (Date.now() - start > timeoutMs) { clearInterval(t); resolve(false); }
+                }, 100);
+            });
+        }
+
+        function verifyGetters() {
+            if (!window.DB) return 'window.DB is null.';
+            const required = ['getUsers', 'getUser', 'getMenuConfig', 'getSetting', 'getAttendance', 'getAttendanceRecord', 'serverTimestamp'];
+            const missing = required.filter(k => typeof window.DB[k] !== 'function');
+            if (missing.length) return 'Missing DB getters: ' + missing.join(', ');
+            return null;
+        }
+
+        // ========== PERMISSIONS & GATE ==========
+        function expandCombinedRoles(cfg) {
+            const result = {};
+            Object.keys(cfg || {}).forEach(key => {
+                const value = cfg[key];
+                if (typeof key === 'string' && key.indexOf(',') !== -1) {
+                    key.split(',').map(s => s.trim()).filter(Boolean).forEach(role => { result[role] = JSON.parse(JSON.stringify(value)); });
+                } else result[key] = value;
+            });
+            return result;
+        }
+
+        async function loadMenuConfig() {
+            try {
+                const doc = await window.DB.getMenuConfig().get();
+                if (doc.exists) menuConfig = expandCombinedRoles((doc.data() || {}).config || {});
+                else menuConfig = {};
+            } catch (e) { menuConfig = {}; }
+        }
+
+        async function loadPageStatuses() {
+            try {
+                const doc = await window.DB.getSetting('pageStatuses').get();
+                if (doc.exists) pageStatuses = (doc.data() || {}).statuses || {};
+                else pageStatuses = {};
+            } catch (e) { pageStatuses = {}; }
+        }
+
+        function resolvePermissions() {
+            if (!menuConfig || !effectiveRole) return null;
+            const bottoms = menuConfig[effectiveRole] || [];
+            for (let i = 0; i < bottoms.length; i++) {
+                const tabs = bottoms[i].tabs || [];
+                for (let j = 0; j < tabs.length; j++) {
+                    if (tabs[j].link === PAGE_LINK) return (tabs[j].permissions && tabs[j].permissions[effectiveRole]) || null;
+                }
+            }
+            return null;
+        }
+
+        function getPageStatus(link) {
+            return (pageStatuses && pageStatuses[link]) || 'active';
+        }
+
+        function showGate(kind, title, message, reason) {
+            if (initLoading) initLoading.style.display = 'none';
+            if (contentEl) contentEl.style.display = 'none';
+            gateEl.style.display = 'block';
+            const configs = {
+                blocked:     { bg: 'linear-gradient(135deg, #ef4444, #dc2626)', icon: 'fa-ban' },
+                inactive:    { bg: 'linear-gradient(135deg, #6b7280, #4b5563)', icon: 'fa-eye-slash' },
+                maintenance: { bg: 'linear-gradient(135deg, #f59e0b, #d97706)', icon: 'fa-tools' }
+            };
+            const cfg = configs[kind] || configs.blocked;
+            gateIcon.style.background = cfg.bg;
+            gateIcon.innerHTML = '<i class="fas ' + cfg.icon + '"></i>';
+            gateTitle.textContent = title;
+            gateMessage.textContent = message;
+            if (reason) { gateReason.style.display = 'block'; gateReason.innerHTML = reason; }
+            else gateReason.style.display = 'none';
+        }
+
+        function enforceGate() {
+            const status = getPageStatus(PAGE_LINK);
+            if (status === 'blocked') { showGate('blocked', 'Page Blocked', 'This page has been blocked by an administrator.', 'Status: <strong>Blocked</strong>'); return false; }
+            if (status === 'inactive') { showGate('inactive', 'Page Inactive', 'This page is currently inactive.', 'Status: <strong>Inactive</strong>'); return false; }
+            if (status === 'maintenance') { showGate('maintenance', 'Under Maintenance', 'This page is temporarily unavailable.', 'Status: <strong>Maintenance</strong>'); return false; }
+
+            permissions = resolvePermissions();
+            if (!permissions) { showGate('blocked', 'Not in Menu', 'This page is not part of your role\'s menu.', 'Role: <strong>' + escapeHtml(effectiveRole) + '</strong>'); return false; }
+            if (!permissions.view) { showGate('blocked', 'No View Permission', 'Your role does not have view permission for this page.', 'Role: <strong>' + escapeHtml(effectiveRole) + '</strong>'); return false; }
+
+            isReadOnly = !(permissions.add || permissions.update);
+            return true;
+        }
+
+        function applyRoleUI() {
+            const rawRole = (currentStaff.role || '').toLowerCase().trim();
+            const secRole = (currentStaff[currentSectionRoleKey] || '').toLowerCase().trim();
+            
+            if (ADMIN_ROLES.includes(rawRole) || secRole === 'manager') {
+                isAdminView = true;
+                roleBadge.innerHTML = '<i class="fas fa-user-shield"></i> Admin View';
+            } else {
+                isAdminView = false;
+                roleBadge.innerHTML = '<i class="fas fa-user-tie"></i> ' + escapeHtml(effectiveRole.toUpperCase());
+            }
+
+            if (rawRole === 'user' && secRole !== 'manager' && secRole !== 'customer') {
+                isEligibleToClock = true;
+            } else {
+                isEligibleToClock = false;
+            }
+
+            const status = (currentStaff.status || 'active').toLowerCase();
+            isAccountActive = (status === 'active');
+
+            if (isAdminView) {
+                adminStats.style.display = 'grid';
+                adminFilters.style.display = 'flex';
+                staffTodayCard.style.display = 'none';
+                document.querySelectorAll('.admin-col').forEach(el => el.style.display = 'table-cell');
+            } else {
+                adminStats.style.display = 'none';
+                adminFilters.style.display = 'none';
+                document.querySelectorAll('.admin-col').forEach(el => el.style.display = 'none');
+                if (isEligibleToClock) {
+                    staffTodayCard.style.display = 'flex';
+                } else {
+                    staffTodayCard.style.display = 'none';
+                }
+            }
+        }
+
+        // ========== LISTENERS ==========
+        function isActiveAttendanceUser(user) {
+            const role = (user.role || '').toLowerCase().trim();
+            const secRole = (user[currentSectionRoleKey] || '').toLowerCase().trim();
+            const status = (user.status || 'active').toLowerCase().trim();
+            const sections = Array.isArray(user.sections) ? user.sections : [];
+
+            return role === 'user' &&
+                secRole !== 'manager' &&
+                secRole !== 'customer' &&
+                status === 'active' &&
+                sections.indexOf(currentSection) !== -1;
+        }
+
+        function setupUsersListener() {
+            if (usersListener) usersListener();
+            usersListener = window.DB.getUsers().onSnapshot(snapshot => {
+                globalUsers = {};
+                globalUsersRaw = {};
+                snapshot.forEach(doc => {
+                    const d = doc.data() || {};
+                    globalUsers[doc.id] = {
+                        name: d.fullName || d.email || 'Unknown',
+                        email: d.email || '',
+                        role: d.role || 'user',
+                        profilePicture: d.profilePicture || d.profileImage || null
+                    };
+                    globalUsersRaw[doc.id] = d;
+                });
+                populateRoleFilter();
+                renderTable();
+                updateAdminStats();
+            });
+        }
+
+        function populateRoleFilter() {
+            if (!isAdminView) return;
+            const roles = new Set();
+            
+            Object.keys(globalUsersRaw).forEach(uid => {
+                const u = globalUsersRaw[uid];
+                const secRole = (u[currentSectionRoleKey] || '').toLowerCase();
+
+                if (isActiveAttendanceUser(u)) {
+                    if (secRole) roles.add(secRole);
+                }
+            });
+
+            const currentVal = filterRole.value;
+            filterRole.innerHTML = '<option value="all">All Roles</option>';
+            Array.from(roles).sort().forEach(r => {
+                const opt = document.createElement('option');
+                opt.value = r;
+                opt.textContent = r.charAt(0).toUpperCase() + r.slice(1);
+                filterRole.appendChild(opt);
+            });
+            
+            if (roles.has(currentVal)) filterRole.value = currentVal;
+        }
+
+        function setupAttendanceListener() {
+            if (attendanceListener) attendanceListener();
+            attendanceListener = window.DB.getAttendance()
+                .orderBy('date', 'desc')
+                .limit(300)
+                .onSnapshot({ includeMetadataChanges: true }, snapshot => {
+                    globalAttendance = [];
+                    snapshot.forEach(doc => {
+                        globalAttendance.push({ id: doc.id, ...doc.data() });
+                    });
+                    processTodayStatus();
+                    renderTable();
+                    updateAdminStats();
+                }, err => {
+                    console.error('Attendance listener error:', err);
+                    showToast('Error loading attendance data', 'error');
+                });
+        }
+
+        // ========== TODAY'S STATUS LOGIC ==========
+        function processTodayStatus() {
+            if (!currentUser) return;
+            const today = getTodayStr();
+            const todayRecords = globalAttendance.filter(a => a.userId === currentUser.uid && a.date === today);
+            todayRecord = todayRecords.length === 1 ? todayRecords[0] : null;
+
+            if (!isEligibleToClock || isAdminView) return;
+
+            todayDateDisplay.textContent = new Date().toLocaleDateString('en-NG', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+            
+            clockInBtn.style.display = 'none';
+            clockOutBtn.style.display = 'none';
+            clockInBtn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Clock In (Opening)';
+
+            if (todayRecords.length > 1) {
+                todayStatusBadge.className = 'status-badge status-expired';
+                todayStatusBadge.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Duplicate records - contact a manager';
+                return;
+            }
+            
+            if (!todayRecord) {
+                todayStatusBadge.className = 'status-badge status-none';
+                todayStatusBadge.innerHTML = '<i class="fas fa-minus-circle"></i> Not Clocked In';
+                
+                if (isAccountActive) {
+                    clockInBtn.style.display = 'inline-flex';
+                    clockInBtn.disabled = false;
+                    clockInBtn.title = '';
+                } else {
+                    clockInBtn.style.display = 'inline-flex';
+                    clockInBtn.disabled = true;
+                    clockInBtn.title = 'Your account is not active. Contact admin.';
+                }
+                
+                if (!sessionStorage.getItem('attendance_alert_shown')) {
+                    customAlertModal.classList.add('active');
+                    sessionStorage.setItem('attendance_alert_shown', 'true');
+                }
+            } else {
+                if (todayRecord.openingStatus === 'pending' && isRequestExpired(todayRecord, 'opening')) {
+                    todayStatusBadge.className = 'status-badge status-expired';
+                    todayStatusBadge.innerHTML = '<i class="fas fa-hourglass-end"></i> Clock In Expired';
+                    clockInBtn.style.display = 'inline-flex';
+                    clockInBtn.innerHTML = '<i class="fas fa-redo"></i> Clock In Again';
+                    clockInBtn.disabled = !isAccountActive;
+                    clockInBtn.title = isAccountActive ? 'Your previous clock-in request expired. Submit it again.' : 'Your account is not active. Contact admin.';
+                } else if (todayRecord.openingStatus === 'pending') {
+                    todayStatusBadge.className = 'status-badge status-pending';
+                    todayStatusBadge.innerHTML = '<i class="fas fa-clock"></i> Opening Pending Approval';
+                } else if (todayRecord.openingStatus === 'attended') {
+                    todayStatusBadge.className = 'status-badge status-attended';
+                    todayStatusBadge.innerHTML = '<i class="fas fa-check-circle"></i> Clocked In';
+                    
+                    if (!todayRecord.closingStatus || todayRecord.closingStatus === 'none') {
+                        clockOutBtn.style.display = 'inline-flex';
+                    } else if (todayRecord.closingStatus === 'pending') {
+                        clockOutBtn.style.display = 'none';
+                        todayStatusBadge.innerHTML += '<br><span style="font-size:0.65rem;color:var(--warning);margin-top:4px;display:block;">Closing Pending</span>';
+                    } else if (todayRecord.closingStatus === 'attended') {
+                        clockOutBtn.style.display = 'none';
+                        todayStatusBadge.innerHTML += '<br><span style="font-size:0.65rem;color:var(--info);margin-top:4px;display:block;">Day Completed</span>';
+                    }
+                }
+            }
+        }
+
+        // ========== ACTIONS ==========
+        function requestClockIn() {
+            if (!isEligibleToClock) { showToast('You are not eligible for attendance', 'warning'); return; }
+            if (!isAccountActive) { showToast('Your account is inactive. Cannot clock in.', 'error'); return; }
+            if (todayRecord && todayRecord.openingStatus === 'pending' && !isRequestExpired(todayRecord, 'opening')) {
+                showToast('Your clock-in request is still pending approval.', 'warning');
+                return;
+            }
+            if (todayRecord && todayRecord.openingStatus === 'attended') {
+                showToast('You have already clocked in today.', 'warning');
+                return;
+            }
+            
+            pendingAction = 'clock_in';
+            confirmMessage.innerHTML = `Are you sure you want to ${todayRecord ? 'resubmit' : 'clock in for'} <strong>${new Date().toLocaleDateString()}</strong>?<br><small style="color:var(--text-muted);">This will require admin approval.</small>`;
+            confirmModal.classList.add('active');
+            customAlertModal.classList.remove('active');
+        }
+
+        function requestClockOut() {
+            if (!isEligibleToClock) return;
+            
+            pendingAction = 'clock_out';
+            confirmMessage.innerHTML = `Are you sure you want to clock out for today?<br><small style="color:var(--text-muted);">This will require admin approval.</small>`;
+            confirmModal.classList.add('active');
+        }
+
+        function requestAdminAttendanceAction(type, userId, recordId) {
+            if (!isAdminView || isReadOnly || !permissions) return;
+            if (getTodayStr() !== (filterDate.value || getTodayStr())) {
+                showToast("Admin clock actions are available for today's attendance only.", 'warning');
+                return;
+            }
+
+            const user = globalUsersRaw[userId];
+            if (!user || !isActiveAttendanceUser(user)) {
+                showToast('Could not verify this active staff member.', 'error');
+                return;
+            }
+            if (type === 'clock_in' && !recordId && !permissions.add) {
+                showToast('You do not have permission to add attendance records.', 'error');
+                return;
+            }
+            if ((type === 'clock_out' || recordId) && !permissions.update) {
+                showToast('You do not have permission to update attendance records.', 'error');
+                return;
+            }
+
+            const userName = user.fullName || user.email || 'this staff member';
+            pendingAdminAttendanceAction = {
+                type: type,
+                userId: userId,
+                recordId: recordId || null,
+                userName: userName,
+                userEmail: user.email || ''
+            };
+            pendingAction = 'admin_' + type;
+            confirmMessage.innerHTML = type === 'clock_in'
+                ? 'Clock in <strong>' + escapeHtml(userName) + '</strong> for today and approve the attendance now?'
+                : 'Clock out <strong>' + escapeHtml(userName) + '</strong> for today and approve the attendance now?';
+            confirmModal.classList.add('active');
+        }
+
+        function offlineSafeWrite(writePromise, timeoutMs) {
+            return new Promise((resolve, reject) => {
+                let settled = false;
+                const timer = setTimeout(() => {
+                    if (settled) return;
+                    settled = true;
+                    resolve({ offline: true });
+                }, timeoutMs || 1500);
+
+                Promise.resolve(writePromise).then(value => {
+                    if (settled) return;
+                    settled = true;
+                    clearTimeout(timer);
+                    resolve({ offline: false, value });
+                }, error => {
+                    if (settled) return;
+                    settled = true;
+                    clearTimeout(timer);
+                    reject(error);
+                });
+            });
+        }
+
+        async function executeConfirmAction() {
+            if (!pendingAction) return;
+            confirmActionBtn.disabled = true;
+            confirmActionBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+
+            const today = getTodayStr();
+            const batch = window.DB._firestore.batch();
+
+            try {
+                if (pendingAction === 'clock_in') {
+                    const existingRecords = await getAttendanceRecords(currentUser.uid, today);
+                    if (existingRecords.size > 1) {
+                        throw new Error('Multiple attendance records already exist for today. Ask a manager to resolve them before clocking in.');
+                    }
+                    if (existingRecords.size === 1) {
+                        const existingDoc = existingRecords.docs[0];
+                        const existingRecord = existingDoc.data() || {};
+                        if (existingRecord.openingStatus !== 'pending' ||
+                            !isRequestExpired(existingRecord, 'opening')) {
+                            throw new Error('You already have an attendance record for today.');
+                        }
+
+                        batch.update(existingDoc.ref, {
+                            openingTime: window.DB.serverTimestamp(),
+                            updatedAt: window.DB.serverTimestamp()
+                        });
+                        const result = await offlineSafeWrite(batch.commit());
+                        showToast(
+                            'Expired clock-in request resubmitted' + (result.offline ? ' (offline · will sync)' : ''),
+                            result.offline ? 'warning' : 'success'
+                        );
+                        return;
+                    }
+                    const newDocId = getAttendanceRecordId(currentUser.uid, today);
+                    const docRef = window.DB.getAttendanceRecord(newDocId);
+                    const deterministicRecord = await docRef.get({ source: 'server' });
+                    if (deterministicRecord.exists) {
+                        throw new Error('An attendance record already exists for today.');
+                    }
+                    
+                    batch.set(docRef, {
+                        userId: currentUser.uid,
+                        userName: currentStaff.fullName || currentUser.email,
+                        userEmail: currentUser.email,
+                        date: today,
+                        openingStatus: 'pending',
+                        openingTime: window.DB.serverTimestamp(),
+                        closingStatus: 'none',
+                        closingTime: null,
+                        createdAt: window.DB.serverTimestamp(),
+                        updatedAt: window.DB.serverTimestamp()
+                    });
+                    const result = await offlineSafeWrite(batch.commit());
+                    showToast(
+                        'Clock in request sent for approval' + (result.offline ? ' (offline · will sync)' : ''),
+                        result.offline ? 'warning' : 'success'
+                    );
+                } 
+                else if (pendingAction === 'clock_out') {
+                    if (!todayRecord) throw new Error('No attendance record found for today.');
+                    const docRef = window.DB.getAttendanceRecord(todayRecord.id);
+                    batch.update(docRef, {
+                        closingStatus: 'pending',
+                        closingTime: window.DB.serverTimestamp(),
+                        updatedAt: window.DB.serverTimestamp()
+                    });
+                    const result = await offlineSafeWrite(batch.commit());
+                    showToast(
+                        'Clock out request sent for approval' + (result.offline ? ' (offline · will sync)' : ''),
+                        result.offline ? 'warning' : 'success'
+                    );
+                } 
+                else if (pendingAction === 'admin_clock_in' || pendingAction === 'admin_clock_out') {
+                    const action = pendingAdminAttendanceAction;
+                    if (!isAdminView || isReadOnly || !action || action.type !== pendingAction.slice(6)) {
+                        throw new Error('You are not allowed to perform this admin attendance action.');
+                    }
+                    if ((action.type === 'clock_in' && !action.recordId && !permissions.add) ||
+                        ((action.type === 'clock_out' || action.recordId) && !permissions.update)) {
+                        throw new Error('You do not have permission to change this attendance record.');
+                    }
+                    if (getTodayStr() !== (filterDate.value || getTodayStr())) {
+                        throw new Error("Admin clock actions are available for today's attendance only.");
+                    }
+
+                    const staff = globalUsersRaw[action.userId];
+                    if (!staff || !isActiveAttendanceUser(staff)) {
+                        throw new Error('Could not verify this active staff member.');
+                    }
+
+                    const adminName = currentStaff.fullName || currentUser.email;
+                    const timestamp = window.DB.serverTimestamp();
+                    const staffRole = (staff.role || '').toLowerCase().trim();
+                    const staffSectionRole = (staff[currentSectionRoleKey] || '').toLowerCase().trim();
+                    const staffRef = window.DB.getUser(action.userId);
+
+                    if (action.type === 'clock_in') {
+                        if (action.recordId) {
+                            const record = globalAttendance.find(item => item.id === action.recordId);
+                            if (!record || record.userId !== action.userId || record.date !== today ||
+                                record.openingStatus !== 'pending') {
+                                throw new Error('The clock-in request is no longer available.');
+                            }
+                            batch.update(window.DB.getAttendanceRecord(action.recordId), {
+                                openingStatus: 'attended',
+                                openingTime: timestamp,
+                                openingApprovedAt: timestamp,
+                                openingApprovedBy: currentUser.uid,
+                                openingApprovedByName: adminName,
+                                approvedBy: currentUser.uid,
+                                approvedByName: adminName,
+                                updatedAt: timestamp
+                            });
+                        } else {
+                            const existingRecords = await getAttendanceRecords(action.userId, today);
+                            if (existingRecords.size > 1) {
+                                throw new Error('Multiple attendance records already exist for this staff member today.');
+                            }
+                            if (existingRecords.size === 1) {
+                                throw new Error('This staff member already has an attendance record for today.');
+                            }
+
+                            const newDocId = getAttendanceRecordId(action.userId, today);
+                            const newDocRef = window.DB.getAttendanceRecord(newDocId);
+                            const deterministicRecord = await newDocRef.get({ source: 'server' });
+                            if (deterministicRecord.exists) {
+                                throw new Error('An attendance record already exists for this staff member today.');
+                            }
+                            batch.set(newDocRef, {
+                                userId: action.userId,
+                                userName: action.userName,
+                                userEmail: action.userEmail,
+                                date: today,
+                                openingStatus: 'attended',
+                                openingTime: timestamp,
+                                openingApprovedAt: timestamp,
+                                openingApprovedBy: currentUser.uid,
+                                openingApprovedByName: adminName,
+                                closingStatus: 'none',
+                                closingTime: null,
+                                approvedBy: currentUser.uid,
+                                approvedByName: adminName,
+                                createdAt: timestamp,
+                                updatedAt: timestamp
+                            });
+                        }
+
+                        if (staffRole === 'user' && staffSectionRole === 'sales manager') {
+                            batch.update(staffRef, {
+                                sellingStatus: 'active',
+                                updatedAt: timestamp
+                            });
+                        }
+                    } else {
+                        const record = globalAttendance.find(item => item.id === action.recordId);
+                        if (!record || record.userId !== action.userId || record.date !== today ||
+                            record.openingStatus !== 'attended' || record.closingStatus === 'attended' ||
+                            (record.closingStatus && record.closingStatus !== 'none' && record.closingStatus !== 'pending')) {
+                            throw new Error('This staff member cannot be clocked out from the current attendance state.');
+                        }
+
+                        batch.update(window.DB.getAttendanceRecord(action.recordId), {
+                            closingStatus: 'attended',
+                            closingTime: timestamp,
+                            closingApprovedAt: timestamp,
+                            closingApprovedBy: currentUser.uid,
+                            closingApprovedByName: adminName,
+                            approvedBy: currentUser.uid,
+                            approvedByName: adminName,
+                            updatedAt: timestamp
+                        });
+                        if (staffRole === 'user' && staffSectionRole === 'sales manager') {
+                            batch.update(staffRef, {
+                                sellingStatus: 'inactive',
+                                updatedAt: timestamp
+                            });
+                        }
+                    }
+
+                    const result = await offlineSafeWrite(batch.commit());
+                    showToast(
+                        (action.type === 'clock_in' ? 'Staff clocked in and approved' : 'Staff clocked out and approved') +
+                            (result.offline ? ' (offline · will sync)' : ''),
+                        result.offline ? 'warning' : 'success'
+                    );
+                }
+                else if (pendingAction.startsWith('approve_')) {
+                    const parts = pendingAction.split('_'); 
+                    const type = parts[1];
+                    const docId = parts[2];
+                    
+                    const docRef = window.DB.getAttendanceRecord(docId);
+                    const updates = {
+                        updatedAt: window.DB.serverTimestamp(),
+                        approvedBy: currentUser.uid,
+                        approvedByName: currentStaff.fullName || currentUser.email
+                    };
+                    let activateSellingStatus = false;
+                    
+                    if (type === 'opening') {
+                        updates.openingStatus = 'attended';
+                        updates.openingApprovedAt = window.DB.serverTimestamp(); 
+
+                        const attendanceRecord = globalAttendance.find(record => record.id === docId);
+                        if (!attendanceRecord || !attendanceRecord.userId) {
+                            throw new Error('Could not identify the staff member for this attendance request.');
+                        }
+                        const staffRef = window.DB.getUser(attendanceRecord.userId);
+                        let staff = globalUsersRaw[attendanceRecord.userId];
+                        if (!staff && navigator.onLine) {
+                            const staffSnapshot = await staffRef.get({ source: 'server' });
+                            if (staffSnapshot.exists) staff = staffSnapshot.data() || {};
+                        }
+                        if (!staff) {
+                            throw new Error('Could not load the staff member from cached attendance data.');
+                        }
+                        const staffRole = (staff.role || '').toLowerCase().trim();
+                        const staffSectionRole = (staff[currentSectionRoleKey] || '').toLowerCase().trim();
+                        if (staffRole === 'user' && staffSectionRole === 'sales manager') {
+                            batch.update(staffRef, {
+                                sellingStatus: 'active',
+                                updatedAt: window.DB.serverTimestamp()
+                            });
+                            activateSellingStatus = true;
+                        }
+                    } else if (type === 'closing') {
+                        updates.closingStatus = 'attended';
+                        updates.closingApprovedAt = window.DB.serverTimestamp(); 
+                    }
+                    
+                    batch.update(docRef, updates);
+                    const result = await offlineSafeWrite(batch.commit());
+                    showToast(
+                        (activateSellingStatus
+                            ? 'Opening approved and selling status activated'
+                            : `${type.charAt(0).toUpperCase() + type.slice(1)} approved successfully`) +
+                            (result.offline ? ' (offline · will sync)' : ''),
+                        result.offline ? 'warning' : 'success'
+                    );
+                }
+                else if (pendingAction.startsWith('reject_')) {
+                    const parts = pendingAction.split('_');
+                    const type = parts[1];
+                    const docId = parts[2];
+                    
+                    const docRef = window.DB.getAttendanceRecord(docId);
+                    
+                    if (type === 'opening') {
+                        batch.delete(docRef);
+                    } else if (type === 'closing') {
+                        batch.update(docRef, {
+                            closingStatus: 'none',
+                            closingTime: null,
+                            updatedAt: window.DB.serverTimestamp()
+                        });
+                    }
+                    
+                    const result = await offlineSafeWrite(batch.commit());
+                    showToast(
+                        'Request rejected successfully' + (result.offline ? ' (offline · will sync)' : ''),
+                        result.offline ? 'warning' : 'success'
+                    );
+                }
+                else if (pendingAction.startsWith('revert_')) {
+                    const parts = pendingAction.split('_');
+                    const type = parts[1];
+                    const docId = parts.slice(2).join('_');
+                    if (!isAdminView || isReadOnly || !permissions || !permissions.update ||
+                        (type !== 'opening' && type !== 'closing') || !docId) {
+                        throw new Error('You are not allowed to revert this attendance action.');
+                    }
+
+                    const docRef = window.DB.getAttendanceRecord(docId);
+                    const recordSnapshot = await docRef.get({ source: 'server' });
+                    if (!recordSnapshot.exists) {
+                        throw new Error('This attendance record no longer exists.');
+                    }
+
+                    const record = recordSnapshot.data() || {};
+                    const today = getTodayStr();
+                    if (!record.userId || !record.date) {
+                        throw new Error('This attendance record is missing its staff member or date.');
+                    }
+                    if (record.date !== today) {
+                        throw new Error("You can only undo attendance actions for today's record.");
+                    }
+                    if (type === 'opening') {
+                        if (record.openingStatus !== 'attended' ||
+                            (record.closingStatus && record.closingStatus !== 'none')) {
+                            throw new Error('Undo the approved clock-out first, or refresh the attendance list.');
+                        }
+                    } else if (record.openingStatus !== 'attended' || record.closingStatus !== 'attended') {
+                        throw new Error('This approved clock-out is no longer available to undo.');
+                    }
+
+                    let staff = null;
+                    if (record.date === today) {
+                        staff = globalUsersRaw[record.userId];
+                        if (!staff) {
+                            const staffSnapshot = await window.DB.getUser(record.userId).get({ source: 'server' });
+                            if (staffSnapshot.exists) staff = staffSnapshot.data() || {};
+                        }
+                        if (!staff) {
+                            throw new Error('Could not load the staff member to update their selling status.');
+                        }
+                    }
+
+                    const staffRole = (staff && staff.role || '').toLowerCase().trim();
+                    const staffSectionRole = (staff && staff[currentSectionRoleKey] || '').toLowerCase().trim();
+                    const isSalesManager = staffRole === 'user' && staffSectionRole === 'sales manager';
+                    const staffRef = isSalesManager ? window.DB.getUser(record.userId) : null;
+                    const timestamp = window.DB.serverTimestamp();
+
+                    if (type === 'opening') {
+                        batch.delete(docRef);
+                        if (staffRef) {
+                            batch.update(staffRef, { sellingStatus: 'inactive', updatedAt: timestamp });
+                        }
+                    } else {
+                        batch.update(docRef, {
+                            closingStatus: 'none',
+                            closingTime: null,
+                            closingApprovedAt: null,
+                            closingApprovedBy: null,
+                            closingApprovedByName: null,
+                            approvedBy: record.openingApprovedBy || null,
+                            approvedByName: record.openingApprovedByName || null,
+                            updatedAt: timestamp
+                        });
+                        if (staffRef) {
+                            batch.update(staffRef, { sellingStatus: 'active', updatedAt: timestamp });
+                        }
+                    }
+
+                    const result = await offlineSafeWrite(batch.commit());
+                    showToast(
+                        (type === 'opening' ? 'Approved clock-in reverted' : 'Approved clock-out reverted') +
+                            (result.offline ? ' (offline · will sync)' : ''),
+                        result.offline ? 'warning' : 'success'
+                    );
+                }
+            } catch (err) {
+                console.error('[Attendance] Action failed:', err);
+                showToast('Action failed: ' + (err.message || err), 'error');
+            } finally {
+                confirmActionBtn.disabled = false;
+                confirmActionBtn.innerHTML = 'Confirm';
+                confirmModal.classList.remove('active');
+                pendingAction = null;
+                pendingAdminAttendanceAction = null;
+            }
+        }
+
+        // ========== RENDER TABLE & STATS ==========
+        function updateAdminStats() {
+            if (!isAdminView) return;
+            const today = getTodayStr();
+            
+            let eligibleUsersCount = 0;
+            Object.keys(globalUsersRaw).forEach(uid => {
+                const u = globalUsersRaw[uid];
+                if (isActiveAttendanceUser(u)) eligibleUsersCount++;
+            });
+
+            const todayRecords = globalAttendance.filter(a => a.date === today);
+            
+            let attended = 0;
+            let pending = 0;
+            
+            todayRecords.forEach(r => {
+                const u = globalUsersRaw[r.userId];
+                if (!u || !isActiveAttendanceUser(u)) return;
+
+                if (r.openingStatus === 'attended') attended++;
+                if (r.openingStatus === 'pending' && !isRequestExpired(r, 'opening')) pending++;
+            });
+
+            const absent = Math.max(0, eligibleUsersCount - attended - pending);
+
+            document.getElementById('stat-total-today').textContent = eligibleUsersCount;
+            document.getElementById('stat-present').textContent = attended;
+            document.getElementById('stat-pending').textContent = pending;
+            document.getElementById('stat-absent').textContent = absent;
+        }
+
+        function getAdminClockButtonHtml(type, user, recordId) {
+            const isClockIn = type === 'clock_in';
+            const label = isClockIn ? 'Clock In & Approve' : 'Clock Out & Approve';
+            const icon = isClockIn ? 'fa-sign-in-alt' : 'fa-sign-out-alt';
+            return '<button class="action-btn ' + (isClockIn ? 'clock-in' : 'clock-out') + ' btn-admin-clock" data-type="' + type +
+                '" data-user-id="' + escapeHtml(user.id) + '"' +
+                (recordId ? ' data-record-id="' + escapeHtml(recordId) + '"' : '') +
+                '><i class="fas ' + icon + '"></i> ' + label + '</button>';
+        }
+
+        function getRevertAttendanceButtonHtml(type, recordId) {
+            const isClockIn = type === 'opening';
+            const label = isClockIn ? 'Undo Clock In' : 'Undo Clock Out';
+            return '<button class="action-btn revert btn-revert" data-id="' + escapeHtml(recordId) +
+                '" data-type="' + type + '"><i class="fas fa-undo"></i> ' + label + '</button>';
+        }
+
+        function renderTable() {
+            const term = (searchStaff.value || '').toLowerCase();
+            const roleVal = filterRole.value;
+            const dateVal = filterDate.value;
+            const statusVal = filterStatus.value;
+
+            // 1. Get the base list of eligible users for the admin view
+            let baseUsers = [];
+            if (isAdminView) {
+                Object.keys(globalUsersRaw).forEach(uid => {
+                    const u = globalUsersRaw[uid];
+                    const secRole = (u[currentSectionRoleKey] || '').toLowerCase();
+
+                    if (isActiveAttendanceUser(u)) {
+                        baseUsers.push({
+                            id: uid,
+                            name: u.fullName || u.email || 'Unknown',
+                            email: u.email || '',
+                            role: secRole,
+                            profilePicture: u.profilePicture || u.profileImage || null
+                        });
+                    }
+                });
+            }
+
+            // 2. Filter the users
+            if (term) {
+                baseUsers = baseUsers.filter(u => 
+                    u.name.toLowerCase().includes(term) || 
+                    u.email.toLowerCase().includes(term)
+                );
+            }
+            if (roleVal !== 'all') {
+                baseUsers = baseUsers.filter(u => u.role === roleVal);
+            }
+
+            // 3. Merge with attendance data
+            let rowsToRender = [];
+            
+            if (isAdminView) {
+                if (dateVal) {
+                    // If a specific date is selected, show only those with records on that date (or absent if status=absent)
+                    baseUsers.forEach(user => {
+                        const rec = globalAttendance.find(a => a.userId === user.id && a.date === dateVal);
+                        if (statusVal === 'absent' && !rec) {
+                            rowsToRender.push({ user, record: null });
+                        } else if (rec && (statusVal === 'all' || getEffectiveOpeningStatus(rec) === statusVal)) {
+                            rowsToRender.push({ user, record: rec });
+                        } else if (!rec && statusVal === 'all') {
+                            // Show absent if not found and filtering by 'all'
+                            rowsToRender.push({ user, record: null });
+                        }
+                    });
+                } else {
+                    // If no date selected, just show the latest record for each user (which might be today or older)
+                    // Or for simplicity, if no date selected, just show today's records (and mark them absent if missing)
+                    const today = getTodayStr();
+                    baseUsers.forEach(user => {
+                        const rec = globalAttendance.find(a => a.userId === user.id && a.date === today);
+                        if (statusVal === 'absent' && !rec) {
+                            rowsToRender.push({ user, record: null });
+                        } else if (rec && (statusVal === 'all' || getEffectiveOpeningStatus(rec) === statusVal)) {
+                            rowsToRender.push({ user, record: rec });
+                        } else if (!rec && statusVal === 'all') {
+                            rowsToRender.push({ user, record: null });
+                        }
+                    });
+                }
+            } else {
+                // Staff view: show all their history
+                const currentSectionRole = (currentStaff[currentSectionRoleKey] || '').toLowerCase().trim();
+                let filteredHistory = currentSectionRole === 'customer'
+                    ? []
+                    : globalAttendance.filter(a => a.userId === currentUser.uid);
+                if (dateVal) filteredHistory = filteredHistory.filter(a => a.date === dateVal);
+                if (statusVal !== 'all') filteredHistory = filteredHistory.filter(a => getEffectiveOpeningStatus(a) === statusVal);
+                
+                filteredHistory.forEach(rec => {
+                    rowsToRender.push({ 
+                        user: { id: rec.userId, name: rec.userName, email: rec.userEmail, role: '', profilePicture: null }, 
+                        record: rec 
+                    });
+                });
+            }
+
+            if (rowsToRender.length === 0) {
+                attendanceBody.innerHTML = '';
+                emptyState.style.display = 'block';
+                return;
+            }
+
+            emptyState.style.display = 'none';
+            attendanceBody.innerHTML = '';
+
+            rowsToRender.forEach(item => {
+                const { user, record } = item;
+                let dateStr = '—';
+                let openingTime = '—';
+                let closingTime = '—';
+                let openBadge = getStatusBadge('absent');
+                let closeBadge = getStatusBadge('none');
+
+                if (record) {
+                    const dateObj = new Date(record.date);
+                    dateStr = dateObj.toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' });
+                    openingTime = record.openingApprovedAt ? formatTime(record.openingApprovedAt) : '—';
+                    closingTime = record.closingApprovedAt ? formatTime(record.closingApprovedAt) : '—';
+                    openBadge = getStatusBadge(getEffectiveOpeningStatus(record));
+                    closeBadge = getStatusBadge(
+                        record.closingStatus === 'pending' && isRequestExpired(record, 'closing')
+                            ? 'expired'
+                            : (record.closingStatus || 'none')
+                    );
+                } else if (isAdminView) {
+                    dateStr = dateVal || getTodayStr();
+                    const d = new Date(dateStr);
+                    dateStr = d.toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' });
+                }
+
+                let actionBtnHtml = '';
+                const isTodayView = !dateVal || dateVal === getTodayStr();
+                const canAdminClockIn = isAdminView && !isReadOnly && permissions &&
+                    permissions.add && isTodayView;
+                const canAdminUpdateAttendance = isAdminView && !isReadOnly && permissions &&
+                    permissions.update && isTodayView;
+                const canAdminRevertAttendance = isAdminView && !isReadOnly && permissions &&
+                    permissions.update && isTodayView;
+                if (isAdminView && !record) {
+                    actionBtnHtml = canAdminClockIn
+                        ? '<div class="action-group">' + getAdminClockButtonHtml('clock_in', user) + '</div>'
+                        : '<span style="color:var(--text-muted); font-size:0.75rem;">No action needed</span>';
+                } else if (isAdminView && record) {
+                    if (record.openingStatus === 'pending') {
+                        if (isRequestExpired(record, 'opening')) {
+                            actionBtnHtml = `
+                                <div class="action-group">
+                                    ${canAdminUpdateAttendance ? getAdminClockButtonHtml('clock_in', user, record.id) : ''}
+                                    <button class="action-btn reject btn-reject" data-id="${record.id}" data-type="opening"><i class="fas fa-times"></i> Reject</button>
+                                </div>
+                            `;
+                        } else {
+                            actionBtnHtml = `
+                                <div class="action-group">
+                                    ${canAdminUpdateAttendance ? getAdminClockButtonHtml('clock_in', user, record.id) : ''}
+                                    <button class="action-btn clock-in btn-approve" data-id="${record.id}" data-type="opening"><i class="fas fa-check"></i> Approve</button>
+                                    <button class="action-btn reject btn-reject" data-id="${record.id}" data-type="opening"><i class="fas fa-times"></i> Reject</button>
+                                </div>
+                            `;
+                        }
+                    } 
+                    else if (record.openingStatus === 'attended' && record.closingStatus === 'pending') {
+                        if (isRequestExpired(record, 'closing')) {
+                            actionBtnHtml = `
+                                <div class="action-group">
+                                    ${canAdminUpdateAttendance ? getAdminClockButtonHtml('clock_out', user, record.id) : ''}
+                                    <button class="action-btn reject btn-reject" data-id="${record.id}" data-type="closing"><i class="fas fa-times"></i> Reject</button>
+                                </div>
+                            `;
+                        } else {
+                            actionBtnHtml = `
+                                <div class="action-group">
+                                    ${canAdminUpdateAttendance ? getAdminClockButtonHtml('clock_out', user, record.id) : ''}
+                                    <button class="action-btn clock-out btn-approve" data-id="${record.id}" data-type="closing"><i class="fas fa-check"></i> Approve</button>
+                                    <button class="action-btn reject btn-reject" data-id="${record.id}" data-type="closing"><i class="fas fa-times"></i> Reject</button>
+                                </div>
+                            `;
+                        }
+                    } else if (record.openingStatus === 'attended' &&
+                        (!record.closingStatus || record.closingStatus === 'none')) {
+                        actionBtnHtml = '<div class="action-group">' +
+                            (canAdminUpdateAttendance ? getAdminClockButtonHtml('clock_out', user, record.id) : '') +
+                            (canAdminRevertAttendance ? getRevertAttendanceButtonHtml('opening', record.id) : '') +
+                            '</div>';
+                    } else if (record.openingStatus === 'attended' && record.closingStatus === 'attended') {
+                        actionBtnHtml = canAdminRevertAttendance
+                            ? '<div class="action-group">' + getRevertAttendanceButtonHtml('closing', record.id) + '</div>'
+                            : '<span style="color:var(--text-muted); font-size:0.75rem;">No action needed</span>';
+                    } else {
+                        actionBtnHtml = `<span style="color:var(--text-muted); font-size:0.75rem;">No action needed</span>`;
+                    }
+                }
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${dateStr}</td>
+                    <td>
+                        <div class="user-cell">
+                            <div class="user-avatar">${user.profilePicture ? `<img src="${user.profilePicture}">` : getInitials(user.name)}</div>
+                            <div class="user-details">
+                                <span class="user-name">${escapeHtml(user.name)}</span>
+                                <span class="user-email">${escapeHtml(user.email)}</span>
+                            </div>
+                        </div>
+                    </td>
+                    <td><span class="user-role-badge">${escapeHtml(user.role)}</span></td>
+                    <td>${openBadge}</td>
+                    <td>${openingTime}</td>
+                    <td>${closeBadge}</td>
+                    <td>${closingTime}</td>
+                    <td class="admin-col" style="display: ${isAdminView ? 'table-cell' : 'none'};">${actionBtnHtml}</td>
+                `;
+                attendanceBody.appendChild(tr);
+            });
+
+            // Attach listeners
+            attendanceBody.querySelectorAll('.btn-approve').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const id = e.currentTarget.dataset.id;
+                    const type = e.currentTarget.dataset.type;
+                    pendingAction = `approve_${type}_${id}`;
+                    confirmMessage.innerHTML = `Are you sure you want to approve the <strong>${type}</strong> attendance for this staff?`;
+                    confirmModal.classList.add('active');
+                });
+            });
+
+            attendanceBody.querySelectorAll('.btn-admin-clock').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const target = e.currentTarget;
+                    requestAdminAttendanceAction(
+                        target.dataset.type,
+                        target.dataset.userId,
+                        target.dataset.recordId || ''
+                    );
+                });
+            });
+
+            attendanceBody.querySelectorAll('.btn-reject').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const id = e.currentTarget.dataset.id;
+                    const type = e.currentTarget.dataset.type;
+                    pendingAction = `reject_${type}_${id}`;
+                    confirmMessage.innerHTML = `Are you sure you want to reject the <strong>${type}</strong> attendance?<br><small style="color:var(--danger);">This will remove the request.</small>`;
+                    confirmModal.classList.add('active');
+                });
+            });
+
+            attendanceBody.querySelectorAll('.btn-revert').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const id = e.currentTarget.dataset.id;
+                    const type = e.currentTarget.dataset.type;
+                    pendingAction = `revert_${type}_${id}`;
+                    confirmMessage.innerHTML = type === 'opening'
+                        ? 'Undo this approved clock-in? The attendance record will be deleted.'
+                        : 'Undo this approved clock-out? The staff member will return to clocked-in status.';
+                    confirmModal.classList.add('active');
+                });
+            });
+        }
+
+        function getStatusBadge(status) {
+            if (status === 'attended') return `<span class="status-badge status-attended"><i class="fas fa-check-circle"></i> Attended</span>`;
+            if (status === 'pending') return `<span class="status-badge status-pending"><i class="fas fa-clock"></i> Pending</span>`;
+            if (status === 'expired') return `<span class="status-badge status-expired"><i class="fas fa-hourglass-end"></i> Expired</span>`;
+            if (status === 'absent') return `<span class="status-badge status-none" style="color:var(--danger);background:rgba(231,76,60,.1)"><i class="fas fa-times-circle"></i> Absent</span>`;
+            return `<span class="status-badge status-none"><i class="fas fa-minus-circle"></i> —</span>`;
+        }
+
+        // ========== INIT ==========
+        async function initApp() {
+            const ready = await waitForReady(15000);
+            if (!ready) { showGate('blocked', 'Firebase Not Ready', 'The application could not initialize in time.', null); return; }
+
+            const getterError = verifyGetters();
+            if (getterError) { showGate('blocked', 'DB Not Ready', getterError, null); return; }
+
+            window.firebaseAuth.onAuthStateChanged(async (user) => {
+                if (!user) { window.location.href = 'login.html'; return; }
+                currentUser = user;
+
+                try {
+                    const authData = JSON.parse(localStorage.getItem('authData') || '{}');
+                    currentSection = authData.section || 'general';
+                } catch (e) { currentSection = 'general'; }
+
+                currentSectionRoleKey = currentSection.toString().replace(/\s+/g, '').replace(/[^\w]/g, '').toLowerCase() + 'role';
+
+                try {
+                    const doc = await window.DB.getUser(user.uid).get();
+                    if (!doc.exists) { showGate('blocked', 'User Not Found', 'Your user record could not be found.', null); return; }
+                    currentStaff = doc.data();
+                    const rawRole = (currentStaff.role || '').toLowerCase();
+                    const secRole = (currentStaff[currentSectionRoleKey] || '').toLowerCase();
+                    effectiveRole = rawRole !== 'user' ? rawRole : secRole;
+                } catch (e) {
+                    showGate('blocked', 'Load Error', 'Could not load your user profile.', null);
+                    return;
+                }
+
+                await Promise.all([loadMenuConfig(), loadPageStatuses()]);
+                if (!enforceGate()) return;
+
+                initLoading.style.display = 'none';
+                gateEl.style.display = 'none';
+                contentEl.style.display = 'block';
+
+                applyRoleUI();
+                setupUsersListener();
+                setupAttendanceListener();
+
+                // Event Listeners
+                clockInBtn.addEventListener('click', requestClockIn);
+                clockOutBtn.addEventListener('click', requestClockOut);
+                alertClockInBtn.addEventListener('click', requestClockIn);
+                
+                closeConfirmModal.addEventListener('click', () => confirmModal.classList.remove('active'));
+                cancelConfirmBtn.addEventListener('click', () => confirmModal.classList.remove('active'));
+                confirmActionBtn.addEventListener('click', executeConfirmAction);
+                
+                searchStaff.addEventListener('input', renderTable);
+                filterRole.addEventListener('change', renderTable);
+                filterDate.addEventListener('change', renderTable);
+                filterStatus.addEventListener('change', renderTable);
+                resetFilters.addEventListener('click', () => {
+                    searchStaff.value = '';
+                    filterRole.value = 'all';
+                    filterDate.value = '';
+                    filterStatus.value = 'all';
+                    renderTable();
+                });
+
+                filterDate.value = getTodayStr();
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', initApp);
+
+        window.addEventListener('beforeunload', () => {
+            if (attendanceListener) attendanceListener();
+            if (usersListener) usersListener();
+        });
+    })();
+    </script>
+</body>
+</html>

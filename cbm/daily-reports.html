@@ -1,0 +1,1929 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daily Reports - Chindo Communication Ventures</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .main-content { padding: 20px; color: var(--text-color); }
+        .report-page { max-width: 1280px; margin: 0 auto; }
+        .report-header { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap; margin-bottom:20px; }
+        .report-header h1 { margin:0; color:var(--primary); font-size:1.5rem; }
+        .report-header p { color:var(--text-muted); margin:6px 0 0; }
+        .toolbar, .report-card { background:var(--card-bg); border:1px solid var(--border-color); border-radius:var(--radius-md); box-shadow:var(--shadow); }
+        .toolbar { padding:16px; display:flex; align-items:end; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
+        .date-field { display:flex; flex-direction:column; gap:6px; color:var(--text-muted); font-size:.78rem; font-weight:700; }
+        .date-field input { padding:9px 12px; border:1px solid var(--border-color); border-radius:var(--radius-sm); background:var(--input-bg); color:var(--text-color); font:inherit; }
+        .source-status { margin-left:auto; color:var(--text-muted); font-size:.82rem; }
+        .source-status.online { color:var(--success); }
+        .source-status.offline { color:var(--warning); }
+        .tabs { display:flex; gap:8px; overflow-x:auto; margin:0 0 16px; }
+        .tab { border:1px solid var(--border-color); border-radius:var(--radius-sm); padding:10px 16px; background:var(--card-bg); color:var(--text-color); font-weight:700; cursor:pointer; white-space:nowrap; }
+        .tab.active { color:#fff; background:var(--primary); border-color:var(--primary); }
+        .report-card { padding:20px; }
+        .report-card h2 { margin:0 0 6px; font-size:1.1rem; }
+        .report-description { margin:0 0 18px; color:var(--text-muted); font-size:.85rem; }
+        .summary-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin-bottom:20px; }
+        .summary-item { padding:14px; border:1px solid var(--border-color); border-radius:var(--radius-sm); background:var(--bg-color); }
+        .summary-label { color:var(--text-muted); font-size:.7rem; font-weight:700; text-transform:uppercase; }
+        .summary-value { margin-top:5px; font-size:1.2rem; font-weight:800; }
+        .metric-revenue { color:#2563eb !important; font-weight:700; }
+        .metric-discount { color:#ea580c !important; font-weight:700; }
+        .metric-profit { color:#16a34a !important; font-weight:700; }
+        .metric-loss { color:#dc2626 !important; font-weight:700; }
+        .table-wrap { overflow-x:auto; }
+        .report-table { width:100%; border-collapse:collapse; font-size:.82rem; }
+        .report-table th,.report-table td { padding:10px 12px; border-bottom:1px solid var(--border-color); text-align:left; }
+        .report-table th { color:var(--text-muted); font-size:.7rem; text-transform:uppercase; white-space:nowrap; }
+        .product-cell { display:flex; align-items:center; min-width:40px; }
+        .product-image { position:relative; width:34px; height:34px; display:flex; align-items:center; justify-content:center; flex:0 0 34px; overflow:hidden; border:1px solid var(--border-color); border-radius:var(--radius-sm); background:#fff; color:var(--text-muted); }
+        .product-image img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
+        .empty-state,.error-state { padding:30px 12px; text-align:center; color:var(--text-muted); }
+        .error-state { color:var(--danger); }
+        .report-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; border-top:1px solid var(--border-color); padding-top:16px; margin-top:18px; }
+        .generated-info { color:var(--text-muted); font-size:.78rem; }
+        .action-buttons { display:flex; gap:8px; flex-wrap:wrap; }
+        .action-status { flex:1 1 100%; color:var(--warning); font-size:.82rem; }
+        .compare-modal { position:fixed; inset:0; z-index:5000; display:none; align-items:center; justify-content:center; padding:16px; background:rgba(0,0,0,.62); }
+        .compare-modal.active { display:flex; }
+        .compare-dialog { width:min(1100px,100%); max-height:90vh; overflow:auto; background:var(--card-bg); color:var(--text-color); border:1px solid var(--border-color); border-radius:var(--radius-md); box-shadow:var(--shadow-md); padding:20px; }
+        .compare-header,.compare-footer { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+        .compare-header { position:sticky; top:-20px; z-index:1; padding:4px 0 12px; background:var(--card-bg); border-bottom:1px solid var(--border-color); }
+        .compare-header h2 { margin:0; font-size:1.15rem; }
+        .compare-header button { border:0; background:none; color:var(--text-color); font-size:1.2rem; cursor:pointer; }
+        .compare-result { padding:12px; margin:14px 0; border-radius:var(--radius-sm); background:var(--bg-color); border:1px solid var(--border-color); }
+        .compare-result.changed { color:var(--warning); border-color:var(--warning); }
+        .compare-result.same { color:var(--success); border-color:var(--success); }
+        .compare-section { margin:18px 0; }
+        .compare-section h3 { margin:0 0 10px; font-size:.95rem; }
+        .compare-table { width:100%; border-collapse:collapse; font-size:.8rem; }
+        .compare-table th,.compare-table td { padding:9px; border-bottom:1px solid var(--border-color); text-align:left; vertical-align:top; }
+        .compare-table th { color:var(--text-muted); font-size:.68rem; text-transform:uppercase; }
+        .compare-detail { min-width:180px; line-height:1.5; }
+        .compare-footer { border-top:1px solid var(--border-color); padding-top:14px; margin-top:18px; }
+        .compare-help { color:var(--text-muted); font-size:.78rem; }
+        .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; }
+        .action-confirm-modal { position:fixed; inset:0; z-index:6000; display:none; align-items:center; justify-content:center; padding:16px; background:rgba(15,23,42,.62); }
+        .action-confirm-modal.active { display:flex; }
+        .action-confirm-dialog { width:min(440px,100%); padding:22px; background:var(--card-bg); color:var(--text-color); border:1px solid var(--border-color); border-radius:16px; box-shadow:0 24px 70px rgba(0,0,0,.28); }
+        .action-confirm-dialog h2 { margin:0 0 10px; font-size:1.15rem; }
+        .action-confirm-dialog p { margin:0; color:var(--text-muted); line-height:1.55; }
+        .action-confirm-actions { display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap; margin-top:22px; }
+        .gate { max-width:620px; margin:60px auto; padding:36px 24px; text-align:center; background:var(--card-bg); border:1px solid var(--border-color); border-radius:var(--radius-md); color:var(--text-color); }
+        .gate h2 { margin-top:0; }
+        @media(max-width:600px) { .main-content{padding:12px}.report-card{padding:14px}.source-status{width:100%;margin-left:0}.compare-dialog{padding:14px}.compare-table th,.compare-table td{padding:7px} }
+    </style>
+</head>
+<body>
+    <div class="app-container" id="app-container">
+        <main class="main-content">
+            <section id="loading" class="gate"><h2><i class="fas fa-spinner fa-spin"></i> Loading daily reports</h2></section>
+            <section id="gate" class="gate" style="display:none">
+                <h2 id="gate-title">Access unavailable</h2><p id="gate-message"></p>
+                <a href="dashboard-menu.html" class="btn btn-primary"><i class="fas fa-arrow-left"></i> Back to Dashboard</a>
+            </section>
+            <div class="report-page" id="content" style="display:none">
+                <header class="report-header">
+                    <div><h1><i class="fas fa-file-alt"></i> Daily Reports</h1><p>Review and generate dated sales, customer, manager, and inventory reports.</p></div>
+                    <span id="role-badge" class="badge"></span>
+                </header>
+                <div class="toolbar">
+                    <label class="date-field" for="report-date">Report date
+                        <input type="date" id="report-date">
+                    </label>
+                    <button class="btn btn-secondary" id="refresh-btn"><i class="fas fa-sync-alt"></i> Load date</button>
+                    <button class="btn btn-primary" id="generate-all-btn"><i class="fas fa-layer-group"></i> Generate all 6 reports</button>
+                    <button class="btn btn-secondary" id="compare-all-btn" style="display:none"><i class="fas fa-code-compare"></i> Compare all saved</button>
+                    <span class="source-status" id="source-status" aria-live="polite"></span>
+                </div>
+                <div class="tabs" role="tablist" aria-label="Daily report type">
+                    <button class="tab active" role="tab" aria-selected="true" data-report="sales"><i class="fas fa-cash-register"></i> Sales</button>
+                    <button class="tab" role="tab" aria-selected="false" data-report="customerSales"><i class="fas fa-users"></i> Customers</button>
+                    <button class="tab" role="tab" aria-selected="false" data-report="salesManagers"><i class="fas fa-user-tie"></i> Sales Managers</button>
+                    <button class="tab" role="tab" aria-selected="false" data-report="stockAdditions"><i class="fas fa-truck-loading"></i> Stock Addition</button>
+                    <button class="tab" role="tab" aria-selected="false" data-report="stockAllocations"><i class="fas fa-boxes"></i> Stock Allocation</button>
+                    <button class="tab" role="tab" aria-selected="false" data-report="attendance"><i class="fas fa-user-check"></i> Attendance</button>
+                </div>
+                <section class="report-card" aria-live="polite">
+                    <h2 id="report-title">Sales summary</h2>
+                    <p class="report-description" id="report-description"></p>
+                    <div id="report-body"><div class="empty-state"><i class="fas fa-spinner fa-spin"></i> Loading transactions...</div></div>
+                    <footer class="report-footer">
+                        <span class="generated-info" id="generated-info"></span>
+                        <div class="action-buttons">
+                            <button class="btn btn-secondary" id="compare-btn" style="display:none"><i class="fas fa-code-compare"></i> Compare saved and live</button>
+                            <button class="btn btn-primary" id="generate-btn"><i class="fas fa-save"></i> Generate daily report</button>
+                        </div>
+                        <div class="action-status" id="action-status" role="status"></div>
+                    </footer>
+                </section>
+            </div>
+            <div class="compare-modal" id="compare-modal" role="dialog" aria-modal="true" aria-labelledby="compare-title">
+                <section class="compare-dialog">
+                    <header class="compare-header">
+                        <h2 id="compare-title">Compare saved report with live transactions</h2>
+                        <button type="button" id="close-compare" aria-label="Close comparison">&times;</button>
+                    </header>
+                    <div id="compare-content"><div class="empty-state"><i class="fas fa-spinner fa-spin"></i> Loading comparison...</div></div>
+                    <footer class="compare-footer">
+                        <span class="compare-help" id="compare-help"></span>
+                        <div class="action-buttons">
+                            <button class="btn btn-secondary" type="button" id="cancel-compare">Close</button>
+                            <button class="btn btn-primary" type="button" id="compare-regenerate-btn" disabled><i class="fas fa-save"></i> Regenerate saved report</button>
+                        </div>
+                    </footer>
+                </section>
+            </div>
+            <div class="action-confirm-modal" id="action-confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="action-confirm-title" aria-describedby="action-confirm-message">
+                <section class="action-confirm-dialog">
+                    <h2 id="action-confirm-title">Confirm action</h2>
+                    <p id="action-confirm-message"></p>
+                    <div class="action-confirm-actions">
+                        <button class="btn btn-secondary" type="button" id="action-confirm-cancel">Cancel</button>
+                        <button class="btn btn-primary" type="button" id="action-confirm-accept">Continue</button>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+    <script src="js/common.js"></script>
+    <script src="js/db.js"></script>
+    <script src="js/backdating-date.js"></script>
+    <script src="js/header-sidebar.js"></script>
+    <script src="js/subscription-guard.js"></script>
+    <script>
+    (function () {
+        'use strict';
+        const PAGE_LINK = 'daily-reports.html';
+        const MANAGEMENT_ROLES = ['admin', 'project manager', 'manager', 'ceo', 'general manager'];
+        const REPORT_TYPES = ['sales', 'customerSales', 'salesManagers', 'stockAdditions', 'stockAllocations', 'attendance'];
+        const NETWORK_IMAGES = {
+            mtn: 'https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEhL5cW0gtxBm6tr7tN055e7p3I-wRY9lNP0RqftFYtXLUVaN5aB9DUrCC16gsX12WvkmwQ0v8jo9t6F6aXqEo3T2tBCAtbskp4Ij3yfFwbilkNvZV-iQ6Owv1X4AdqTeiVEyj3oO5IEI7jaAMP-bVhORhi3nBXtXTqkR8NctIB6OFUea6O0jmPV31-5tp0/s225/download.png',
+            airtel: 'https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEjZUxvrRaMMUxO_wSvsAdjJp7cn6udQ48qxU1N321GR1AN4FXZeNqkpkMrZwQ7REwG6bVESxD0O8tVr5B7Ox3fIXdhHQFL9sGsS7Xr5vuFl64XqKzRCz5pWOS3NW6wWoJBLrhQDINeXqSRSAyx6lS1K4rDZ8_I-lSrvWP0Bmk7R_rb8sMTs56kcEcXcMSw/s316/images%20(2).jpeg',
+            glo: 'https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEhDqFNSR67H2UNajSyzd7l2cPgMv2vTYdOcsHwbOgRjuAb273KdIGlMqV5BzC9Vs08-20Q4hrqaQZ-jAy6DUMBZTvmi8aL_tD-xwfnT9PDD-66tLQV1LPo02YTCW4_BSY34uVOv7TPS1FyXt8944gu8JxYMG3wu_33Fd61ynVH26EJqUNtMMEg32scGzMY/s200/images%20(3).jpeg',
+            '9mobile': 'https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEg6Sc03VzmtP97MpQE1paIF_WZRZkPDSD5jmURVe9NLUr9wG0bvWkdZ3yzrX8jWESF2Q-JD0bpcN0jp4ql81RHe7YllXMB65S4g6r7Fnyi5AxUGXXRuV8aFNQaNn8yutm6fP352u49wQSw0NvKyO32_xt64s0z5VTlKXTrukrCn7aHNCQHqkHt2t3Tj0mY/s316/images%20(4).jpeg'
+        };
+        const TITLES = {
+            sales: 'Sales summary',
+            customerSales: 'Sales by customer',
+            salesManagers: 'Sales by sales manager',
+            attendance: 'Attendance report',
+            stockAdditions: 'Stock addition summary',
+            stockAllocations: 'Stock allocation summary'
+        };
+        const loadingEl = document.getElementById('loading');
+        const gateEl = document.getElementById('gate');
+        const contentEl = document.getElementById('content');
+        const dateInput = document.getElementById('report-date');
+        const reportBody = document.getElementById('report-body');
+        const statusEl = document.getElementById('source-status');
+        const generateBtn = document.getElementById('generate-btn');
+        const generateAllBtn = document.getElementById('generate-all-btn');
+        const compareBtn = document.getElementById('compare-btn');
+        const compareAllBtn = document.getElementById('compare-all-btn');
+        const compareModal = document.getElementById('compare-modal');
+        const actionConfirmModal = document.getElementById('action-confirm-modal');
+        const actionConfirmTitle = document.getElementById('action-confirm-title');
+        const actionConfirmMessage = document.getElementById('action-confirm-message');
+        const actionConfirmCancel = document.getElementById('action-confirm-cancel');
+        const actionConfirmAccept = document.getElementById('action-confirm-accept');
+        const compareContent = document.getElementById('compare-content');
+        const compareRegenerateBtn = document.getElementById('compare-regenerate-btn');
+        const actionStatus = document.getElementById('action-status');
+        const compareHelp = document.getElementById('compare-help');
+        let currentUser = null;
+        let currentRole = 'user';
+        let currentSection = 'general';
+        let currentType = 'sales';
+        let currentReport = null;
+        let currentPayload = null;
+        let currentSavedPayload = null;
+        let comparisonContext = null;
+        let allComparisonContext = null;
+        let currentAdminDoc = null;
+        let menuConfig = null;
+        let pageStatuses = null;
+        let productMap = {};
+        let canGenerate = false;
+        let pageInitialized = false;
+        let loadVersion = 0;
+        let latestCheckoutDate = '';
+        let checkoutDateReady = false;
+        let isSavingReports = false;
+        let confirmResolver = null;
+
+        function escapeHtml(value) {
+            return String(value == null ? '' : value).replace(/[&<>"']/g, function (char) {
+                return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char];
+            });
+        }
+        function confirmAction(message, title, acceptLabel) {
+            if (confirmResolver) return Promise.resolve(false);
+            actionConfirmTitle.textContent = title || 'Confirm action';
+            actionConfirmMessage.textContent = message;
+            actionConfirmAccept.textContent = acceptLabel || 'Continue';
+            actionConfirmModal.classList.add('active');
+            actionConfirmCancel.focus();
+            return new Promise(function (resolve) {
+                confirmResolver = resolve;
+            });
+        }
+        function finishConfirmAction(accepted) {
+            if (!confirmResolver) return;
+            const resolve = confirmResolver;
+            confirmResolver = null;
+            actionConfirmModal.classList.remove('active');
+            resolve(accepted);
+        }
+        function amount(value) {
+            return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', maximumFractionDigits: 2 }).format(Number(value) || 0);
+        }
+        function number(value) { return new Intl.NumberFormat('en-NG').format(Number(value) || 0); }
+        function normalizeReportNumber(value) {
+            if (typeof value === 'number') return Number.isFinite(value) ? value : value;
+            if (typeof value !== 'string' || !value.trim() || value.trim() === 'N/A') return value;
+            const parsed = Number(value);
+            if (Number.isFinite(parsed)) return parsed;
+            const currencyValue = Number(value.replace(/[^0-9.-]/g, ''));
+            return Number.isFinite(currencyValue) ? currencyValue : value;
+        }
+        function cacheKey(kind) {
+            let softwareId = '_';
+            try {
+                const authData = JSON.parse(localStorage.getItem('authData') || '{}');
+                softwareId = authData.softwareId || localStorage.getItem('selectedSoftwareId') || '_';
+                currentSection = authData.section || currentSection;
+            } catch (error) {
+                console.warn('[DailyReports] Could not read cache context:', error);
+            }
+            return 'daily_reports_cache_' + encodeURIComponent(softwareId) + '_' +
+                encodeURIComponent(currentSection || 'general') + '_' +
+                encodeURIComponent((currentUser && currentUser.uid) || '_') + '_' + kind;
+        }
+        function cacheSafeValue(value) {
+            if (value && typeof value.toDate === 'function') return value.toDate().toISOString();
+            if (value instanceof Date) return value.toISOString();
+            if (Array.isArray(value)) return value.map(cacheSafeValue);
+            if (value && typeof value === 'object') {
+                const result = {};
+                Object.keys(value).forEach(function (key) { result[key] = cacheSafeValue(value[key]); });
+                return result;
+            }
+            return value;
+        }
+        function saveCache(kind, data) {
+            try {
+                localStorage.setItem(cacheKey(kind), JSON.stringify({ savedAt: Date.now(), data: cacheSafeValue(data) }));
+            } catch (error) {
+                console.warn('[DailyReports] Could not save ' + kind + ' cache:', error);
+            }
+        }
+        function readCache(kind) {
+            try {
+                const raw = localStorage.getItem(cacheKey(kind));
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                return parsed && Object.prototype.hasOwnProperty.call(parsed, 'data') ? parsed.data : null;
+            } catch (error) {
+                console.warn('[DailyReports] Could not read ' + kind + ' cache:', error);
+                return null;
+            }
+        }
+        function updateCacheStatus(state, message) {
+            statusEl.textContent = message;
+            statusEl.className = 'source-status ' + (state || '');
+        }
+        function reportDateBlockReason(date) {
+            if (!date) return 'Select a report date before saving.';
+            if (!checkoutDateReady) return 'Waiting for the saved checkout date before allowing report changes.';
+            if (!window.BackdatingDate || typeof window.BackdatingDate.isAllowed !== 'function' ||
+                !window.BackdatingDate.isAllowed(date, latestCheckoutDate, checkoutDateReady)) {
+                if (latestCheckoutDate && date <= latestCheckoutDate) {
+                    return 'Reports cannot be generated or regenerated on or before the latest saved checkout (' + latestCheckoutDate + ').';
+                }
+                return 'Reports can only be generated or regenerated for an allowed business date.';
+            }
+            return '';
+        }
+        function hasAllSavedReports(report) {
+            return REPORT_TYPES.every(function (type) {
+                return report && report[type] && report[type].summary && Array.isArray(report[type].rows);
+            });
+        }
+        function updateReportControls() {
+            const dateBlock = reportDateBlockReason(dateInput.value);
+            const pending = currentPayload ? pendingCount(currentPayload, currentType) : 0;
+            generateBtn.disabled = isSavingReports || !canGenerate || !navigator.onLine ||
+                !currentPayload || pending > 0 || !!dateBlock;
+            generateAllBtn.disabled = isSavingReports || !canGenerate || !navigator.onLine ||
+                !pageInitialized || !!dateBlock;
+            generateAllBtn.style.display = canGenerate ? '' : 'none';
+            compareAllBtn.style.display = hasAllSavedReports(currentReport) ? '' : 'none';
+            compareAllBtn.disabled = isSavingReports || !navigator.onLine;
+            if (comparisonContext) {
+                compareRegenerateBtn.disabled = isSavingReports || !comparisonContext.hasDifferences ||
+                    !canGenerate || !navigator.onLine || comparisonContext.pending > 0 || !!dateBlock;
+                if (dateBlock) compareHelp.textContent = dateBlock;
+            } else if (allComparisonContext) {
+                compareRegenerateBtn.disabled = isSavingReports || !allComparisonContext.hasDifferences ||
+                    !canGenerate || !navigator.onLine || allComparisonContext.pending || !!dateBlock;
+                if (dateBlock) compareHelp.textContent = dateBlock;
+            }
+            if (dateBlock) actionStatus.textContent = dateBlock;
+            else if (pending > 0) actionStatus.textContent =
+                pending + ' pending transaction(s) found for this day. Resolve them before generating the report.';
+        }
+        function setupCheckoutDateListener() {
+            if (!window.BackdatingDate || typeof window.BackdatingDate.subscribe !== 'function') {
+                checkoutDateReady = false;
+                actionStatus.textContent = 'Saved checkout history is unavailable; report changes are disabled.';
+                console.error('[DailyReports] Saved checkout date tracking is unavailable.');
+                updateReportControls();
+                return;
+            }
+            try {
+                window.BackdatingDate.subscribe(function (state) {
+                    latestCheckoutDate = state.latestDate;
+                    checkoutDateReady = state.ready;
+                    updateReportControls();
+                }, function (error) {
+                    checkoutDateReady = false;
+                    actionStatus.textContent = 'Could not load saved checkout history; report changes are disabled.';
+                    console.error('[DailyReports] Saved checkout date listener failed:', error);
+                    updateReportControls();
+                });
+            } catch (error) {
+                checkoutDateReady = false;
+                actionStatus.textContent = 'Could not load saved checkout history; report changes are disabled.';
+                console.error('[DailyReports] Could not start checkout date tracking:', error);
+                updateReportControls();
+            }
+        }
+        function resolveEffectiveRole(doc, section) {
+            const role = String(doc && doc.role || '').trim().toLowerCase();
+            if (role && role !== 'user') return role;
+            const sectionRole = (section || 'general').replace(/\s+/g, '').replace(/[^\w]/g, '').toLowerCase() + 'role';
+            return String(doc && doc[sectionRole] || 'user').trim().toLowerCase();
+        }
+        function saveCachedAdminDoc(uid, data) {
+            const cached = {};
+            Object.keys(data || {}).forEach(function (key) {
+                if (key === 'fullName' || key === 'selectedSection' || /role$/i.test(key)) cached[key] = data[key];
+            });
+            saveCache('admin_' + uid, cached);
+        }
+        function getProduct(productId) {
+            return productMap[String(productId || '')] || {};
+        }
+        function enrichPayload(payload) {
+            if (!payload || !Array.isArray(payload.rows)) return payload;
+            const hasProductColumn = (payload.columns || []).some(function (column) {
+                return (typeof column === 'string' ? column : column.key) === 'product';
+            });
+            if (!hasProductColumn) return payload;
+            payload.rows.forEach(function (row) {
+                if (!row || Array.isArray(row)) return;
+                const product = getProduct(row.productId);
+                row.product = row.product || product.name || row.productName || 'Unknown product';
+                row.network = row.network || product.network || '';
+                row.image = row.image || product.image || '';
+            });
+            return payload;
+        }
+        function loadCachedProducts() {
+            const cached = readCache('products');
+            productMap = cached && typeof cached === 'object' ? cached : {};
+        }
+        function applyProductSnapshot(snapshot) {
+            const nextProducts = {};
+            snapshot.forEach(function (doc) {
+                const data = doc.data() || {};
+                nextProducts[doc.id] = {
+                    id: doc.id,
+                    name: data.name || '',
+                    network: data.network || '',
+                    image: data.image || ''
+                };
+            });
+            if (snapshot.empty && Object.keys(productMap).length) return;
+            productMap = nextProducts;
+            saveCache('products', productMap);
+            if (currentPayload) {
+                enrichPayload(currentPayload);
+                renderPayload(currentPayload, currentType, currentSavedPayload);
+            }
+        }
+        async function hydrateProductCache() {
+            try {
+                const snapshot = await window.DB.getProducts().limit(500).get({ source: 'cache' });
+                applyProductSnapshot(snapshot);
+            } catch (error) {
+                console.warn('[DailyReports] Product cache unavailable:', error.message || error);
+            }
+        }
+        async function syncProductsFromServer() {
+            if (!navigator.onLine) return;
+            try {
+                const snapshot = await window.DB.getProducts().limit(500).get({ source: 'server' });
+                applyProductSnapshot(snapshot);
+            } catch (error) {
+                console.warn('[DailyReports] Product sync unavailable:', error.message || error);
+            }
+        }
+        function hydrateLocalAccessCache(uid) {
+            currentAdminDoc = readCache('admin_' + uid);
+            menuConfig = readCache('menuConfig');
+            pageStatuses = readCache('pageStatuses');
+            return !!currentAdminDoc && typeof currentAdminDoc === 'object' &&
+                !!menuConfig && typeof menuConfig === 'object' &&
+                !!pageStatuses && typeof pageStatuses === 'object';
+        }
+        async function hydrateFirestoreAccessCache(uid) {
+            const refs = [
+                window.DB.getUser(uid).get({ source: 'cache' }),
+                window.DB.getMenuConfig().get({ source: 'cache' }),
+                window.DB.getSetting('pageStatuses').get({ source: 'cache' })
+            ];
+            const results = await Promise.all(refs.map(function (promise) {
+                return promise.catch(function (error) {
+                    console.warn('[DailyReports] Access cache unavailable:', error.message || error);
+                    return null;
+                });
+            }));
+            if (!currentAdminDoc && results[0] && results[0].exists) {
+                currentAdminDoc = results[0].data() || {};
+                saveCachedAdminDoc(uid, currentAdminDoc);
+            }
+            if (!menuConfig && results[1]) {
+                menuConfig = results[1].exists
+                    ? expandRoles((results[1].data() || {}).config || {})
+                    : {};
+                saveCache('menuConfig', menuConfig);
+            }
+            if (!pageStatuses && results[2]) {
+                pageStatuses = results[2].exists ? (results[2].data() || {}).statuses || {} : {};
+                saveCache('pageStatuses', pageStatuses);
+            }
+            return !!currentAdminDoc && !!menuConfig && !!pageStatuses;
+        }
+        function todayKey() {
+            const now = new Date();
+            return now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+        }
+        function showGate(title, message) {
+            loadingEl.style.display = 'none';
+            contentEl.style.display = 'none';
+            gateEl.style.display = 'block';
+            document.getElementById('gate-title').textContent = title;
+            document.getElementById('gate-message').textContent = message;
+        }
+        function setLoading(message) {
+            statusEl.textContent = message;
+            reportBody.innerHTML = '<div class="empty-state"><i class="fas fa-spinner fa-spin"></i> Loading transactions...</div>';
+            generateBtn.disabled = true;
+            compareBtn.disabled = true;
+            actionStatus.textContent = '';
+            currentPayload = null;
+        }
+        function showError(error) {
+            reportBody.innerHTML = '<div class="error-state"><i class="fas fa-exclamation-circle"></i> ' + escapeHtml(error.message || error) + '</div>';
+            statusEl.textContent = 'Could not load this date';
+            generateBtn.disabled = true;
+            compareBtn.disabled = true;
+        }
+        function expandRoles(config) {
+            const expanded = {};
+            Object.keys(config || {}).forEach(function (key) {
+                if (key.indexOf(',') === -1) expanded[key] = config[key];
+                else key.split(',').forEach(function (role) { expanded[role.trim()] = config[key]; });
+            });
+            return expanded;
+        }
+        function pagePermission(menuConfig) {
+            const menus = menuConfig[currentRole] || [];
+            for (let i = 0; i < menus.length; i++) {
+                const tabs = menus[i].tabs || [];
+                for (let j = 0; j < tabs.length; j++) {
+                    if (tabs[j].link === PAGE_LINK) return tabs[j].permissions && tabs[j].permissions[currentRole];
+                }
+            }
+            return null;
+        }
+        function getDateValue(value) {
+            if (!value) return null;
+            if (value && typeof value.toDate === 'function') return value.toDate();
+            if (value instanceof Date) return value;
+            const date = new Date(value);
+            return Number.isNaN(date.getTime()) ? null : date;
+        }
+        function transactionDate(data) {
+            return data && typeof data.date === 'string' ? data.date.slice(0, 10) : '';
+        }
+        function totalSummary(values) {
+            return '<div class="summary-grid">' + values.map(function (item) {
+                return '<div class="summary-item"><div class="summary-label">' + escapeHtml(item[0]) +
+                    '</div><div class="summary-value ' + (item[2] || '') + '">' + escapeHtml(item[1]) + '</div></div>';
+            }).join('') + '</div>';
+        }
+        function metricTone(key, value) {
+            if (key === 'discount') return 'metric-discount';
+            if (key === 'revenue' || /SalesRevenue$/.test(key)) return 'metric-revenue';
+            if (key === 'profit') {
+                const numericValue = typeof value === 'number'
+                    ? value
+                    : Number(String(value == null ? '' : value).replace(/[^0-9.-]/g, ''));
+                return numericValue < 0 ? 'metric-loss' : 'metric-profit';
+            }
+            return '';
+        }
+        function renderTable(headers, rows) {
+            if (!rows.length) return '<div class="empty-state"><i class="fas fa-inbox"></i><p>No report rows found for this date.</p></div>';
+            const countFields = ['quantity', 'saleCount', 'itemsSold'];
+            const amountFields = ['revenue', 'discount', 'cost', 'profit', 'costValue', 'sellingValue'];
+            return '<div class="table-wrap"><table class="report-table"><thead><tr>' +
+                headers.map(function (head) { return '<th>' + escapeHtml(typeof head === 'string' ? head : head.label) + '</th>'; }).join('') +
+                '</tr></thead><tbody>' + rows.map(function (row) {
+                    return '<tr>' + headers.map(function (head, index) {
+                        const key = typeof head === 'string' ? head : head.key;
+                        const value = Array.isArray(row) ? row[index] : row[key];
+                        const tone = metricTone(key, row && !Array.isArray(row) && key === 'profit'
+                            ? (row.profitValue !== undefined ? row.profitValue : value)
+                            : value);
+                        const displayValue = countFields.indexOf(key) !== -1
+                            ? number(reportNumber(value))
+                            : amountFields.indexOf(key) !== -1 && value !== 'N/A'
+                                ? amount(reportNumber(value))
+                                : value;
+                        return '<td' + (tone ? ' class="' + tone + '"' : '') + '>' + (key === 'product' && !Array.isArray(row)
+                            ? renderProductCell(row)
+                            : escapeHtml(displayValue)) + '</td>';
+                    }).join('') + '</tr>';
+                }).join('') + '</tbody></table></div>';
+        }
+        function renderProductCell(row) {
+            const name = row.product || 'Unknown product';
+            const image = row.image || '';
+            return '<div class="product-cell"><span class="product-image" role="img" aria-label="' +
+                escapeHtml(name) + '"><i class="fas fa-box" aria-hidden="true"></i>' +
+                (image ? '<img src="' + escapeHtml(image) + '" alt="" onerror="this.style.display=\'none\'">' : '') +
+                '</span></div>';
+        }
+        function salesCategory(sale) {
+            const source = String(sale.saleSource || '').toLowerCase();
+            const notes = String(sale.notes || '').toLowerCase();
+            return source.indexOf('admin') !== -1 ? 'admin'
+                : source.indexOf('minor') !== -1 || notes.indexOf('automated sale from minor balance') === 0 ? 'minor' : '';
+        }
+        function saleMetrics(sale) {
+            const items = Array.isArray(sale.items) ? sale.items : [];
+            const hasNumber = function (value) {
+                return value !== undefined && value !== null && value !== '' && Number.isFinite(Number(value));
+            };
+            const itemRevenue = items.map(function (item) {
+                if (hasNumber(item.total)) return Number(item.total);
+                return (Number(item.customPrice || item.price) || 0) * (Number(item.quantity) || 0);
+            });
+            const itemRevenueTotal = itemRevenue.reduce(function (sum, revenue) { return sum + revenue; }, 0);
+            const itemQuantityTotal = items.reduce(function (sum, item) {
+                return sum + (Number(item.quantity) || 0);
+            }, 0);
+            const itemCost = items.reduce(function (sum, item) {
+                return sum + (Number(item.costPrice) || 0) * (Number(item.quantity) || 0);
+            }, 0);
+            const itemProfit = items.reduce(function (sum, item) {
+                if (hasNumber(item.profit)) return sum + Number(item.profit);
+                const quantity = Number(item.quantity) || 0;
+                return sum + ((Number(item.customPrice || item.price) || 0) -
+                    (Number(item.costPrice) || 0)) * quantity;
+            }, 0);
+            return {
+                items: items,
+                hasNumber: hasNumber,
+                itemRevenue: itemRevenue,
+                itemRevenueTotal: itemRevenueTotal,
+                itemQuantityTotal: itemQuantityTotal,
+                revenue: Number(sale.total) || 0,
+                discount: Number(sale.discount) || 0,
+                cost: hasNumber(sale.totalCost) ? Number(sale.totalCost) : itemCost,
+                profit: hasNumber(sale.totalProfit) ? Number(sale.totalProfit) : itemProfit
+            };
+        }
+        function buildSales(docs, date) {
+            const sales = docs.map(function (doc) { return Object.assign({ id: doc.id }, doc.data() || {}); })
+                .filter(function (sale) { return sale.date === date; });
+            const byProduct = {};
+            const summary = {
+                saleCount: 0, itemsSold: 0, revenue: 0, discount: 0, cost: 0, profit: 0,
+                minorSalesCount: 0, minorSalesRevenue: 0,
+                adminSalesCount: 0, adminSalesRevenue: 0
+            };
+            sales.forEach(function (sale) {
+                const category = salesCategory(sale);
+                if (!category) return;
+                const metrics = saleMetrics(sale);
+                const items = metrics.items;
+                summary.saleCount++;
+                const saleRevenue = metrics.revenue;
+                const revenueScale = metrics.itemRevenueTotal ? saleRevenue / metrics.itemRevenueTotal : 1;
+                summary.revenue += metrics.revenue;
+                summary.discount += metrics.discount;
+                summary.cost += metrics.cost;
+                summary.profit += metrics.profit;
+                if (category === 'admin') {
+                    summary.adminSalesCount++;
+                    summary.adminSalesRevenue += saleRevenue;
+                } else {
+                    summary.minorSalesCount++;
+                    summary.minorSalesRevenue += saleRevenue;
+                }
+                items.forEach(function (item, index) {
+                    const id = item.id || item.productId || item.name || 'unknown';
+                    const key = String(id);
+                    if (!byProduct[key]) byProduct[key] = {
+                        key: key,
+                        productId: String(id),
+                        product: item.name || id,
+                        network: item.network || '',
+                        quantity: 0, revenue: 0, cost: 0, profit: 0
+                    };
+                    const product = byProduct[key];
+                    const quantity = Number(item.quantity) || 0;
+                    product.quantity += quantity;
+                    product.revenue += metrics.itemRevenueTotal
+                        ? metrics.itemRevenue[index] * revenueScale
+                        : metrics.itemQuantityTotal
+                            ? saleRevenue * quantity / metrics.itemQuantityTotal
+                            : 0;
+                    product.cost += (Number(item.costPrice) || 0) * quantity;
+                    product.profit += metrics.hasNumber(item.profit)
+                        ? Number(item.profit)
+                        : ((Number(item.customPrice || item.price) || 0) -
+                            (Number(item.costPrice) || 0)) * quantity;
+                    summary.itemsSold += quantity;
+                });
+            });
+            const products = Object.keys(byProduct).map(function (id) { return byProduct[id]; })
+                .sort(function (a, b) { return a.key.localeCompare(b.key); });
+            return {
+                summary: summary,
+                rows: products.map(function (p) {
+                    return {
+                        key: p.key, productId: p.productId, product: p.product, network: p.network,
+                        quantity: p.quantity, revenue: p.revenue,
+                        cost: p.cost, profit: p.profit, profitValue: p.profit
+                    };
+                }),
+                columns: [
+                    { key: 'product', label: 'Product' }, { key: 'quantity', label: 'Quantity sold' },
+                    { key: 'revenue', label: 'Revenue' },
+                    { key: 'cost', label: 'Cost' }, { key: 'profit', label: 'Profit' }
+                ]
+            };
+        }
+        function buildSalesBreakdown(docs, date, type) {
+            const isCustomerReport = type === 'customerSales';
+            const entityField = isCustomerReport ? 'customer' : 'salesManager';
+            const entityLabel = isCustomerReport ? 'Customer' : 'Sales manager';
+            const groups = Object.create(null);
+            const summary = {
+                entityCount: 0, saleCount: 0, itemsSold: 0,
+                revenue: 0, discount: 0, cost: 0, profit: 0
+            };
+            docs.forEach(function (doc) {
+                const sale = Object.assign({ id: doc.id }, doc.data() || {});
+                if (sale.date !== date) return;
+
+                let entityId;
+                let entityName;
+                if (isCustomerReport) {
+                    const customer = sale.customer && typeof sale.customer === 'object' ? sale.customer : {};
+                    entityId = customer.id || sale.customerId || '';
+                    entityName = customer.name || sale.customerName ||
+                        (typeof sale.customer === 'string' ? sale.customer : '') ||
+                        (entityId ? 'Customer ' + entityId : 'Walk-in Customer');
+                } else {
+                    entityId = sale.salesManagerId || sale.soldByUid || sale.userId || sale.managerId || '';
+                    entityName = sale.salesManagerName || sale.soldBy || sale.managerName ||
+                        sale.sellerName || sale.soldByEmail ||
+                        (entityId ? 'Sales manager ' + entityId : 'Unknown sales manager');
+                }
+
+                const normalizedName = String(entityName).trim().toLowerCase();
+                const groupKey = entityId
+                    ? 'id:' + String(entityId)
+                    : 'name:' + (normalizedName || 'unknown');
+                const metrics = saleMetrics(sale);
+                if (!groups[groupKey]) {
+                    groups[groupKey] = {
+                        key: groupKey,
+                        [entityField]: entityName,
+                        saleCount: 0,
+                        itemsSold: 0,
+                        revenue: 0,
+                        discount: 0,
+                        cost: 0,
+                        profit: 0
+                    };
+                }
+                const group = groups[groupKey];
+                group.saleCount++;
+                group.itemsSold += metrics.itemQuantityTotal;
+                group.revenue += metrics.revenue;
+                group.discount += metrics.discount;
+                group.cost += metrics.cost;
+                group.profit += metrics.profit;
+                summary.saleCount++;
+                summary.itemsSold += metrics.itemQuantityTotal;
+                summary.revenue += metrics.revenue;
+                summary.discount += metrics.discount;
+                summary.cost += metrics.cost;
+                summary.profit += metrics.profit;
+            });
+
+            const rows = Object.keys(groups).map(function (key) { return groups[key]; })
+                .sort(function (a, b) {
+                    return b.revenue - a.revenue ||
+                        String(a[entityField]).localeCompare(String(b[entityField]));
+                });
+            summary.entityCount = rows.length;
+            return {
+                summary: summary,
+                rows: rows,
+                columns: [
+                    { key: entityField, label: entityLabel },
+                    { key: 'saleCount', label: 'Sales' },
+                    { key: 'itemsSold', label: 'Items sold' },
+                    { key: 'revenue', label: 'Revenue' },
+                    { key: 'discount', label: 'Discounts' },
+                    { key: 'cost', label: 'Cost' },
+                    { key: 'profit', label: 'Profit' }
+                ]
+            };
+        }
+        function attendanceRequestStatus(record, type) {
+            if (!record) return type === 'opening' ? 'absent' : 'none';
+            const status = record[type + 'Status'] || 'none';
+            if (status !== 'pending') return status;
+            const value = record[type + 'Time'];
+            if (value == null) return status;
+            const requestedAt = value && typeof value.toDate === 'function'
+                ? value.toDate().getTime()
+                : value && typeof value.seconds === 'number'
+                    ? value.seconds * 1000
+                    : new Date(value).getTime();
+            return Number.isFinite(requestedAt) && Date.now() - requestedAt > 5 * 60 * 1000
+                ? 'expired'
+                : status;
+        }
+        function attendanceTime(value) {
+            const date = getDateValue(value);
+            return date
+                ? date.toLocaleTimeString('en-NG', { hour: '2-digit', minute: '2-digit', hour12: true })
+                : '-';
+        }
+        function buildAttendance(userDocs, attendanceDocs, date) {
+            const sectionRoleKey = String(currentSection || 'general')
+                .replace(/\s+/g, '').replace(/[^\w]/g, '').toLowerCase() + 'role';
+            const recordsByUser = Object.create(null);
+            attendanceDocs.forEach(function (doc) {
+                const record = Object.assign({ id: doc.id }, doc.data() || {});
+                if (record.date === date && record.userId && !recordsByUser[record.userId]) {
+                    recordsByUser[record.userId] = record;
+                }
+            });
+            const users = userDocs.map(function (doc) {
+                return { id: doc.id, data: doc.data() || {} };
+            }).filter(function (user) {
+                const data = user.data;
+                const role = String(data.role || '').trim().toLowerCase();
+                const sectionRole = String(data[sectionRoleKey] || '').trim().toLowerCase();
+                const status = String(data.status || 'active').trim().toLowerCase();
+                const sections = Array.isArray(data.sections) ? data.sections : [];
+                return role === 'user' && sectionRole !== 'manager' && sectionRole !== 'customer' &&
+                    status === 'active' && sections.indexOf(currentSection) !== -1;
+            }).sort(function (a, b) {
+                return String(a.data.fullName || a.data.email || '')
+                    .localeCompare(String(b.data.fullName || b.data.email || ''));
+            });
+            const summary = {
+                staffCount: users.length,
+                attendedCount: 0,
+                absentCount: 0,
+                pendingCount: 0,
+                expiredCount: 0,
+                clockedOutCount: 0
+            };
+            const rows = users.map(function (user) {
+                const data = user.data;
+                const record = recordsByUser[user.id] || null;
+                const openingStatus = attendanceRequestStatus(record, 'opening');
+                const closingStatus = attendanceRequestStatus(record, 'closing');
+                if (openingStatus === 'attended') summary.attendedCount++;
+                else if (openingStatus === 'pending') summary.pendingCount++;
+                else if (openingStatus === 'expired') summary.expiredCount++;
+                else summary.absentCount++;
+                if (closingStatus === 'attended') summary.clockedOutCount++;
+                return {
+                    key: user.id,
+                    staff: data.fullName || data.email || 'Unknown',
+                    email: data.email || '',
+                    sectionRole: data[sectionRoleKey] || 'user',
+                    openingStatus: openingStatus,
+                    openingTime: record
+                        ? attendanceTime(record.openingApprovedAt || record.openingTime)
+                        : '-',
+                    closingStatus: closingStatus,
+                    closingTime: record
+                        ? attendanceTime(record.closingApprovedAt || record.closingTime)
+                        : '-'
+                };
+            });
+            return {
+                summary: summary,
+                rows: rows,
+                columns: [
+                    { key: 'staff', label: 'Staff member' },
+                    { key: 'email', label: 'Email' },
+                    { key: 'sectionRole', label: 'Section role' },
+                    { key: 'openingStatus', label: 'Clock-in status' },
+                    { key: 'openingTime', label: 'Clock-in time' },
+                    { key: 'closingStatus', label: 'Clock-out status' },
+                    { key: 'closingTime', label: 'Clock-out time' }
+                ]
+            };
+        }
+        function buildStockAdditions(docs, date) {
+            const allMovements = docs.map(function (doc) { return Object.assign({ id: doc.id }, doc.data() || {}); })
+                .filter(function (movement) { return movement.source === 'stock_management'; });
+            const movements = allMovements.filter(function (movement) {
+                return movement.status === 'completed' && transactionDate(movement) === date;
+            });
+            const pendingTransactions = allMovements.filter(function (movement) {
+                return movement.status === 'pending' && transactionDate(movement) === date;
+            });
+            const summary = {
+                transactionCount: movements.length, unitsAdded: 0, costValue: 0, sellingValue: 0,
+                pendingTransactions: pendingTransactions.length
+            };
+            movements.forEach(function (item) {
+                summary.unitsAdded += Math.max(0, Number(item.quantityChanged) || 0);
+                summary.costValue += Number(item.totalCostValue) || 0;
+                summary.sellingValue += Number(item.totalSellingValue) || 0;
+            });
+            const products = {};
+            movements.forEach(function (item) {
+                const productId = String(item.productId || item.productName || 'unknown');
+                const product = getProduct(item.productId);
+                if (!products[productId]) products[productId] = {
+                    key: productId,
+                    productId: String(item.productId || ''),
+                    product: item.productName || product.name || item.productId || 'Unknown',
+                    network: product.network || item.network || '',
+                    unitsAdded: 0,
+                    costValue: 0,
+                    sellingValue: 0
+                };
+                products[productId].unitsAdded += Math.max(0, Number(item.quantityChanged) || 0);
+                products[productId].costValue += Number(item.totalCostValue) || 0;
+                products[productId].sellingValue += Number(item.totalSellingValue) || 0;
+            });
+            const rows = Object.keys(products).sort().map(function (key) {
+                const product = products[key];
+                return {
+                    key: product.key,
+                    productId: product.productId,
+                    product: product.product,
+                    network: product.network,
+                    quantity: product.unitsAdded,
+                    costValue: product.costValue,
+                    sellingValue: product.sellingValue
+                };
+            });
+            return {
+                summary: summary,
+                rows: rows,
+                columns: [
+                    { key: 'product', label: 'Product' }, { key: 'quantity', label: 'Total units added' },
+                    { key: 'costValue', label: 'Total cost' }, { key: 'sellingValue', label: 'Total price' }
+                ]
+            };
+        }
+        function buildAllocations(docs, date) {
+            const allocations = docs.map(function (doc) { return Object.assign({ id: doc.id }, doc.data() || {}); })
+                .filter(function (item) { return transactionDate(item) === date; });
+            const summary = {
+                allocationCount: allocations.length, unitsAllocated: 0, costValue: 0, sellingValue: 0,
+                pendingCount: 0, pendingTransactions: 0
+            };
+            allocations.forEach(function (item) {
+                summary.unitsAllocated += Number(item.quantityAllocated) || 0;
+                summary.costValue += Number(item.costValue) || 0;
+                summary.sellingValue += Number(item.sellingValue) || 0;
+                if (item.status === 'pending') {
+                    summary.pendingCount++;
+                    summary.pendingTransactions++;
+                }
+            });
+            const products = {};
+            allocations.forEach(function (item) {
+                const productId = String(item.productId || item.productName || 'unknown');
+                const product = getProduct(item.productId);
+                if (!products[productId]) products[productId] = {
+                    key: productId,
+                    productId: String(item.productId || ''),
+                    product: item.productName || product.name || item.productId || 'Unknown',
+                    network: product.network || item.network || '',
+                    unitsAllocated: 0,
+                    costValue: 0,
+                    sellingValue: 0
+                };
+                products[productId].unitsAllocated += Number(item.quantityAllocated) || 0;
+                products[productId].costValue += Number(item.costValue) || 0;
+                products[productId].sellingValue += Number(item.sellingValue) || 0;
+            });
+            return {
+                summary: summary,
+                rows: Object.keys(products).sort().map(function (key) {
+                    const product = products[key];
+                    return {
+                        key: product.key,
+                        productId: product.productId,
+                        product: product.product,
+                        network: product.network,
+                        quantity: product.unitsAllocated,
+                        costValue: product.costValue,
+                        sellingValue: product.sellingValue
+                    };
+                }),
+                columns: [
+                    { key: 'product', label: 'Product' }, { key: 'quantity', label: 'Total units allocated' },
+                    { key: 'costValue', label: 'Total cost' }, { key: 'sellingValue', label: 'Total price' }
+                ]
+            };
+        }
+        function summarize(payload, type) {
+            const s = payload.summary;
+            if (type === 'sales') return [
+                ['saleCount', 'Sales', false], ['itemsSold', 'Items sold', false],
+                ['revenue', 'Revenue', true], ['discount', 'Discounts', true],
+                ['cost', 'Cost', true], ['profit', 'Profit', true],
+                ['minorSalesCount', 'Minor sales', false], ['minorSalesRevenue', 'Minor sales revenue', true],
+                ['adminSalesCount', 'Admin sales', false], ['adminSalesRevenue', 'Admin sales revenue', true]
+            ].map(function (entry) { return { key: entry[0], label: entry[1], raw: Number(s[entry[0]]) || 0, money: entry[2] }; });
+            if (type === 'customerSales' || type === 'salesManagers') return [
+                ['entityCount', type === 'customerSales' ? 'Customers' : 'Sales managers', false],
+                ['saleCount', 'Sales', false], ['itemsSold', 'Items sold', false],
+                ['revenue', 'Revenue', true], ['discount', 'Discounts', true],
+                ['cost', 'Cost', true], ['profit', 'Profit', true]
+            ].map(function (entry) { return { key: entry[0], label: entry[1], raw: Number(s[entry[0]]) || 0, money: entry[2] }; });
+            if (type === 'attendance') return [
+                ['staffCount', 'Eligible staff', false],
+                ['attendedCount', 'Clocked in', false],
+                ['absentCount', 'Absent', false],
+                ['pendingCount', 'Pending clock-in', false],
+                ['expiredCount', 'Expired requests', false],
+                ['clockedOutCount', 'Clocked out', false]
+            ].map(function (entry) { return { key: entry[0], label: entry[1], raw: Number(s[entry[0]]) || 0, money: false }; });
+            if (type === 'stockAdditions') return [
+                ['transactionCount', 'Confirmed additions', false], ['unitsAdded', 'Units added', false],
+                ['costValue', 'Cost value', true], ['sellingValue', 'Selling value', true],
+                ['pendingTransactions', 'Pending additions', false]
+            ].map(function (entry) { return { key: entry[0], label: entry[1], raw: Number(s[entry[0]]) || 0, money: entry[2] }; });
+            return [
+                ['allocationCount', 'Allocation lines', false], ['unitsAllocated', 'Units allocated', false],
+                ['pendingTransactions', 'Pending allocations', false],
+                ['costValue', 'Cost value', true], ['sellingValue', 'Selling value', true]
+            ].map(function (entry) { return { key: entry[0], label: entry[1], raw: Number(s[entry[0]]) || 0, money: entry[2] }; });
+        }
+        function formatMetric(metric, value) {
+            return metric.money ? amount(value) : number(value);
+        }
+        function pendingCount(payload, type) {
+            if (!payload || !payload.summary) return 0;
+            return Number(payload.summary.pendingTransactions) ||
+                (type === 'stockAllocations' ? Number(payload.summary.pendingCount) : 0) || 0;
+        }
+        function reportNumber(value) {
+            if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
+            const parsed = Number(String(value == null ? '' : value).replace(/[^0-9.-]/g, ''));
+            return Number.isFinite(parsed) ? parsed : 0;
+        }
+        function normalizeProductRows(payload, type) {
+            if (type === 'customerSales' || type === 'salesManagers' || type === 'attendance') return payload;
+            const expectedColumns = type === 'sales'
+                ? ['product', 'quantity', 'revenue', 'cost', 'profit']
+                : ['product', 'quantity', 'costValue', 'sellingValue'];
+            const existingColumns = (payload.columns || []).map(function (column) {
+                return typeof column === 'string' ? column : column.key;
+            });
+            if (expectedColumns.length === existingColumns.length &&
+                expectedColumns.every(function (key, index) { return key === existingColumns[index]; })) return payload;
+
+            const products = {};
+            (payload.rows || []).forEach(function (row) {
+                if (!row || Array.isArray(row)) return;
+                const productId = String(row.productId || row.product || 'unknown');
+                if (!products[productId]) products[productId] = {
+                    key: productId,
+                    productId: String(row.productId || ''),
+                    product: row.product || 'Unknown product',
+                    network: row.network || '',
+                    quantity: 0,
+                    revenue: 0,
+                    cost: 0,
+                    profit: 0,
+                    profitAvailable: true,
+                    costValue: 0,
+                    sellingValue: 0,
+                    sellingValueAvailable: true
+                };
+                const product = products[productId];
+                product.quantity += reportNumber(row.quantity);
+                if (type === 'sales') {
+                    product.revenue += reportNumber(row.revenue);
+                    product.cost += reportNumber(row.cost);
+                    if (row.profitValue !== undefined) product.profit += reportNumber(row.profitValue);
+                    else if (row.profit !== undefined) product.profit += reportNumber(row.profit);
+                    else product.profitAvailable = false;
+                } else {
+                    if (row.costValue !== undefined) product.costValue += reportNumber(row.costValue);
+                    else if (row.value !== undefined) product.costValue += reportNumber(row.value);
+                    if (row.sellingValue !== undefined) product.sellingValue += reportNumber(row.sellingValue);
+                    else product.sellingValueAvailable = false;
+                }
+            });
+            payload.rows = Object.keys(products).sort().map(function (key) {
+                const product = products[key];
+                if (type === 'sales') {
+                    return {
+                        key: product.key, productId: product.productId, product: product.product, network: product.network,
+                        quantity: product.quantity, revenue: product.revenue, cost: product.cost,
+                        profit: product.profitAvailable ? product.profit : 'N/A', profitValue: product.profit
+                    };
+                }
+                return {
+                    key: product.key, productId: product.productId, product: product.product, network: product.network,
+                    quantity: product.quantity, costValue: product.costValue,
+                    sellingValue: product.sellingValueAvailable ? product.sellingValue : 'N/A'
+                };
+            });
+            payload.columns = expectedColumns.map(function (key) {
+                const labels = {
+                    product: 'Product',
+                    quantity: type === 'sales' ? 'Quantity sold'
+                        : type === 'stockAdditions' ? 'Total units added' : 'Total units allocated',
+                    revenue: 'Revenue',
+                    cost: 'Cost',
+                    profit: 'Profit',
+                    costValue: 'Total cost',
+                    sellingValue: 'Total price'
+                };
+                return { key: key, label: labels[key] };
+            });
+            return payload;
+        }
+        function renderPayload(payload, type, generatedRecord) {
+            payload = normalizeProductRows(payload, type);
+            const metrics = summarize(payload, type);
+            const pending = pendingCount(payload, type);
+            document.getElementById('report-title').textContent = TITLES[type];
+            document.getElementById('report-description').textContent = generatedRecord
+                ? 'Saved daily report snapshot for ' + dateInput.value + '.'
+                : type === 'customerSales'
+                    ? 'Sales grouped by customer for ' + dateInput.value + '. Generate to save a dated snapshot.'
+                    : type === 'salesManagers'
+                        ? 'Sales grouped by the sales manager or seller recorded on each transaction for ' + dateInput.value + '. Generate to save a dated snapshot.'
+                        : type === 'attendance'
+                            ? 'Attendance for eligible active users in this section on ' + dateInput.value + '. Generate to save a dated snapshot.'
+                            : 'Live transaction summary for ' + dateInput.value + '. Generate to save a dated snapshot.';
+            reportBody.innerHTML = totalSummary(metrics.map(function (metric) {
+                return [metric.label, formatMetric(metric, metric.raw), metricTone(metric.key, metric.raw)];
+            })) + renderTable(payload.columns, payload.rows);
+            currentSavedPayload = generatedRecord || null;
+            if (generatedRecord) {
+                const generatedAt = getDateValue(generatedRecord.generatedAt);
+                document.getElementById('generated-info').textContent = 'Generated' +
+                    (generatedAt ? ' ' + generatedAt.toLocaleString() : '') +
+                    (generatedRecord.generatedByName ? ' by ' + generatedRecord.generatedByName : '');
+                compareBtn.style.display = '';
+                compareBtn.disabled = !navigator.onLine;
+                generateBtn.style.display = 'none';
+                actionStatus.textContent = !navigator.onLine ? 'Connect to compare this saved report with live transactions.' : '';
+            } else {
+                document.getElementById('generated-info').textContent = 'Not generated yet - showing source transactions.';
+                compareBtn.style.display = 'none';
+                generateBtn.style.display = canGenerate ? '' : 'none';
+                generateBtn.innerHTML = '<i class="fas fa-save"></i> Generate daily report';
+                actionStatus.textContent = pending > 0
+                    ? pending + ' pending transaction(s) found for this day. Resolve them before generating the report.'
+                    : '';
+            }
+            updateReportControls();
+        }
+        async function fetchLivePayload(type, date, source) {
+            if (type === 'attendance') {
+                const attendanceResults = await Promise.all([
+                    window.DB.getUsers().get({ source: source || 'server' }),
+                    window.DB.getAttendance().where('date', '==', date).get({ source: source || 'server' })
+                ]);
+                return buildAttendance(attendanceResults[0].docs || [], attendanceResults[1].docs || [], date);
+            }
+            let sourceQuery;
+            if (type === 'sales' || type === 'customerSales' || type === 'salesManagers') {
+                sourceQuery = window.DB.getSaleTransactions().where('date', '==', date);
+            } else if (type === 'stockAdditions') {
+                sourceQuery = window.DB.getStockMovements().where('source', '==', 'stock_management');
+            } else {
+                sourceQuery = window.DB.getStockAllocationLogs();
+            }
+            const snapshot = await sourceQuery.get({ source: source || 'server' });
+            const docs = snapshot.docs || [];
+            const payload = type === 'sales'
+                ? buildSales(docs, date)
+                : type === 'customerSales' || type === 'salesManagers'
+                    ? buildSalesBreakdown(docs, date, type)
+                    : type === 'stockAdditions'
+                    ? buildStockAdditions(docs, date)
+                    : buildAllocations(docs, date);
+            return enrichPayload(payload);
+        }
+        async function fetchAllLivePayloads(date) {
+            const results = await Promise.all([
+                window.DB.getSaleTransactions().where('date', '==', date).get({ source: 'server' }),
+                window.DB.getStockMovements().where('source', '==', 'stock_management').get({ source: 'server' }),
+                window.DB.getStockAllocationLogs().get({ source: 'server' }),
+                window.DB.getUsers().get({ source: 'server' }),
+                window.DB.getAttendance().where('date', '==', date).get({ source: 'server' })
+            ]);
+            const salesDocs = results[0].docs || [];
+            const movementDocs = results[1].docs || [];
+            const allocationDocs = results[2].docs || [];
+            const userDocs = results[3].docs || [];
+            const attendanceDocs = results[4].docs || [];
+            return {
+                sales: enrichPayload(buildSales(salesDocs, date)),
+                customerSales: enrichPayload(buildSalesBreakdown(salesDocs, date, 'customerSales')),
+                salesManagers: enrichPayload(buildSalesBreakdown(salesDocs, date, 'salesManagers')),
+                attendance: buildAttendance(userDocs, attendanceDocs, date),
+                stockAdditions: enrichPayload(buildStockAdditions(movementDocs, date)),
+                stockAllocations: enrichPayload(buildAllocations(allocationDocs, date))
+            };
+        }
+        async function syncDateFromServer(date, type, version) {
+            try {
+                const reportSnap = await window.DB.getDailyReport(date).get({ source: 'server' });
+                const report = reportSnap.exists ? reportSnap.data() || {} : {};
+                saveCache('report_' + date, report);
+                const saved = report[type];
+                if (saved && saved.summary && Array.isArray(saved.rows)) {
+                    if (version === loadVersion && dateInput.value === date && currentType === type) {
+                        currentReport = report;
+                        currentPayload = enrichPayload(saved);
+                        updateCacheStatus('online', 'Saved report synced');
+                        renderPayload(currentPayload, type, currentPayload);
+                    }
+                    return;
+                }
+                const live = await fetchLivePayload(type, date, 'server');
+                saveCache('payload_' + date + '_' + type, live);
+                if (version === loadVersion && dateInput.value === date && currentType === type) {
+                    currentReport = report;
+                    currentPayload = live;
+                    updateCacheStatus('online', 'Live transactions synced');
+                    renderPayload(live, type, null);
+                }
+            } catch (error) {
+                console.warn('[DailyReports] Background report sync unavailable:', error.message || error);
+                if (version === loadVersion && dateInput.value === date && currentType === type) {
+                    updateCacheStatus('offline', navigator.onLine
+                        ? 'Cached data - sync unavailable'
+                        : 'Offline - showing cached data');
+                }
+            }
+        }
+        async function loadDate() {
+            const version = ++loadVersion;
+            const date = dateInput.value;
+            if (!date) {
+                showError(new Error('Select a report date.'));
+                document.getElementById('generated-info').textContent = '';
+                actionStatus.textContent = '';
+                return;
+            }
+            setLoading('Loading selected date...');
+            document.getElementById('generated-info').textContent = '';
+            currentSavedPayload = null;
+            const cachedReport = readCache('report_' + date);
+            currentReport = cachedReport && typeof cachedReport === 'object' ? cachedReport : null;
+            try {
+                if (!currentReport || !currentReport[currentType]) {
+                    const reportSnap = await window.DB.getDailyReport(date).get({ source: 'cache' });
+                    if (reportSnap.exists) {
+                        currentReport = Object.assign({}, currentReport || {}, reportSnap.data() || {});
+                        saveCache('report_' + date, currentReport);
+                    } else if (!currentReport) {
+                        currentReport = {};
+                    }
+                }
+                if (version !== loadVersion) return;
+                const saved = currentReport[currentType];
+                if (saved && saved.summary && Array.isArray(saved.rows)) {
+                    currentPayload = enrichPayload(saved);
+                    updateCacheStatus('offline', navigator.onLine
+                        ? 'Cached report - syncing'
+                        : 'Offline - showing cached report');
+                    renderPayload(currentPayload, currentType, currentPayload);
+                } else {
+                    const cachedPayload = readCache('payload_' + date + '_' + currentType);
+                    if (cachedPayload && cachedPayload.summary && Array.isArray(cachedPayload.rows)) {
+                        currentPayload = enrichPayload(cachedPayload);
+                    } else {
+                        currentPayload = await fetchLivePayload(currentType, date, 'cache');
+                        saveCache('payload_' + date + '_' + currentType, currentPayload);
+                    }
+                    if (version !== loadVersion) return;
+                    updateCacheStatus('offline', navigator.onLine
+                        ? 'Cached transactions - syncing'
+                        : 'Offline - showing cached transactions');
+                    renderPayload(currentPayload, currentType, null);
+                }
+                if (navigator.onLine) syncDateFromServer(date, currentType, version);
+            } catch (error) {
+                if (version === loadVersion) {
+                    showError(error);
+                    if (navigator.onLine) syncDateFromServer(date, currentType, version);
+                }
+                console.error('[DailyReports] Failed to load report data:', error);
+            }
+        }
+        function rowKey(row, columns, index) {
+            if (row && row.key) return String(row.key);
+            return columns.map(function (column, columnIndex) {
+                const key = typeof column === 'string' ? column : column.key;
+                const value = Array.isArray(row) ? row[columnIndex] : row && row[key];
+                return String(value == null ? '' : value);
+            }).join('|') || String(index);
+        }
+        function rowValue(row, column, index) {
+            const key = typeof column === 'string' ? column : column.key;
+            return Array.isArray(row) ? row[index] : row && row[key];
+        }
+        function compareRows(saved, live, columns) {
+            const savedRows = saved.rows || [];
+            const liveRows = live.rows || [];
+            const savedByKey = {};
+            const liveByKey = {};
+            savedRows.forEach(function (row, index) { savedByKey[rowKey(row, columns, index)] = row; });
+            liveRows.forEach(function (row, index) { liveByKey[rowKey(row, columns, index)] = row; });
+            const keys = Array.from(new Set(Object.keys(savedByKey).concat(Object.keys(liveByKey)))).sort();
+            let differences = 0;
+            const rows = keys.map(function (key) {
+                const savedRow = savedByKey[key] || null;
+                const liveRow = liveByKey[key] || null;
+                const savedDetails = columns.map(function (column, index) { return rowValue(savedRow, column, index); });
+                const liveDetails = columns.map(function (column, index) { return rowValue(liveRow, column, index); });
+                let state = 'Unchanged';
+                if (!savedRow) state = 'Added';
+                else if (!liveRow) state = 'Removed';
+                else if (JSON.stringify(savedDetails) !== JSON.stringify(liveDetails)) state = 'Changed';
+                if (state !== 'Unchanged') differences++;
+                const details = function (row) {
+                    if (!row) return '<span class="compare-help">Not present</span>';
+                    return '<div class="compare-detail">' + columns.map(function (column, index) {
+                        const label = typeof column === 'string' ? column : column.label;
+                        const keyName = typeof column === 'string' ? column : column.key;
+                        const value = rowValue(row, column, index);
+                        const tone = metricTone(keyName, keyName === 'profit' && row.profitValue !== undefined
+                            ? row.profitValue
+                            : value);
+                        const renderedValue = keyName === 'product' && !Array.isArray(row)
+                            ? renderProductCell(row)
+                            : '<span class="' + tone + '">' + escapeHtml(value) + '</span>';
+                        return '<div><strong>' + escapeHtml(label) + ':</strong> ' +
+                            renderedValue + '</div>';
+                    }).join('') + '</div>';
+                };
+                const identityColumn = columns.findIndex(function (column) {
+                    const keyName = typeof column === 'string' ? column.toLowerCase() : column.key.toLowerCase();
+                    return keyName === 'product' || keyName.indexOf('product') !== -1;
+                });
+                const identityRow = liveRow || savedRow;
+                const identityValue = identityRow
+                    ? rowValue(identityRow, columns[identityColumn] || columns[0], identityColumn < 0 ? 0 : identityColumn)
+                    : key;
+                const identityCell = identityRow && identityColumn >= 0
+                    ? renderProductCell(identityRow)
+                    : escapeHtml(identityValue);
+                return '<tr><td>' + identityCell + '</td><td>' + details(savedRow) +
+                    '</td><td>' + details(liveRow) + '</td><td>' + escapeHtml(state) + '</td></tr>';
+            });
+            const identityLabel = columns.length
+                ? (typeof columns[0] === 'string' ? columns[0] : columns[0].label)
+                : 'Report row';
+            return {
+                differences: differences,
+                html: '<div class="table-wrap"><table class="compare-table"><thead><tr><th>' + escapeHtml(identityLabel) + '</th>' +
+                    '<th>Saved details</th><th>Live details</th><th>Difference</th></tr></thead><tbody>' +
+                    (rows.length ? rows.join('') : '<tr><td colspan="4">No report rows for this date.</td></tr>') +
+                    '</tbody></table></div>'
+            };
+        }
+        function renderComparison(saved, live, type, date) {
+            const metrics = summarize(live, type);
+            let metricDifferences = 0;
+            const metricRows = metrics.map(function (metric) {
+                const savedValue = Number(saved.summary && saved.summary[metric.key]) || 0;
+                const liveValue = Number(live.summary && live.summary[metric.key]) || 0;
+                const delta = liveValue - savedValue;
+                if (Math.abs(delta) > 0.000001) metricDifferences++;
+                const formattedDelta = metric.money
+                    ? (delta > 0 ? '+' : '') + amount(delta)
+                    : (delta > 0 ? '+' : '') + number(delta);
+                const savedTone = metricTone(metric.key, savedValue);
+                const liveTone = metricTone(metric.key, liveValue);
+                const deltaTone = metricTone(metric.key, delta);
+                return '<tr><td>' + escapeHtml(metric.label) + '</td><td>' +
+                    '<span class="' + savedTone + '">' + escapeHtml(formatMetric(metric, savedValue)) + '</span></td><td>' +
+                    '<span class="' + liveTone + '">' + escapeHtml(formatMetric(metric, liveValue)) + '</span></td><td>' +
+                    '<span class="' + deltaTone + '">' + escapeHtml(formattedDelta) + '</span></td></tr>';
+            });
+            const columns = live.columns || saved.columns || [];
+            const rowComparison = compareRows(saved, live, columns);
+            const hasDifferences = metricDifferences > 0 || rowComparison.differences > 0;
+            const pending = pendingCount(live, type);
+            allComparisonContext = null;
+            comparisonContext = {
+                date: date, type: type, saved: saved, live: live, hasDifferences: hasDifferences, pending: pending
+            };
+            const resultEl = '<div class="compare-result ' + (hasDifferences ? 'changed' : 'same') + '">' +
+                (hasDifferences
+                    ? 'Differences found: ' + metricDifferences + ' changed statistic(s) and ' + rowComparison.differences + ' changed report row(s).'
+                    : 'Saved report matches current transactions. There are no differences.') + '</div>';
+            const detailTitle = type === 'customerSales' ? 'Customer details'
+                : type === 'salesManagers' ? 'Sales manager details'
+                    : type === 'attendance' ? 'Staff attendance details' : 'Products and transaction details';
+            compareContent.innerHTML = resultEl +
+                (pending > 0 ? '<div class="compare-result changed">' + pending +
+                    ' pending transaction(s) exist for this date. Resolve them before regenerating this report.</div>' : '') +
+                '<section class="compare-section"><h3>Statistics - ' + escapeHtml(date) + '</h3>' +
+                '<div class="table-wrap"><table class="compare-table"><thead><tr><th>Statistic</th><th>Saved</th><th>Live</th><th>Difference</th></tr></thead><tbody>' +
+                metricRows.join('') + '</tbody></table></div></section>' +
+                '<section class="compare-section"><h3>' + detailTitle + '</h3>' +
+                rowComparison.html + '</section>';
+            const dateBlock = reportDateBlockReason(date);
+            const allowed = !isSavingReports && hasDifferences && canGenerate && navigator.onLine &&
+                pending === 0 && !dateBlock;
+            compareRegenerateBtn.innerHTML = '<i class="fas fa-save"></i> Regenerate saved report';
+            compareRegenerateBtn.disabled = !allowed;
+            compareHelp.textContent = pending > 0
+                ? 'Regeneration is blocked until all pending transactions for this day are resolved.'
+                : dateBlock
+                    ? dateBlock
+                : !hasDifferences
+                    ? 'No differences to save.'
+                    : !canGenerate
+                        ? 'Your permissions do not allow report generation.'
+                        : !navigator.onLine ? 'Connect to the internet to save changes.' : '';
+        }
+        function renderAllComparison(savedReports, liveReports, date) {
+            let totalMetricDifferences = 0;
+            let totalRowDifferences = 0;
+            let hasPending = false;
+            const sections = REPORT_TYPES.map(function (type) {
+                const saved = savedReports[type];
+                const live = liveReports[type];
+                const metrics = summarize(live, type);
+                const metricRows = metrics.map(function (metric) {
+                    const savedValue = Number(saved.summary && saved.summary[metric.key]) || 0;
+                    const liveValue = Number(live.summary && live.summary[metric.key]) || 0;
+                    const delta = liveValue - savedValue;
+                    if (Math.abs(delta) > 0.000001) totalMetricDifferences++;
+                    return '<tr><td>' + escapeHtml(metric.label) + '</td><td>' +
+                        escapeHtml(formatMetric(metric, savedValue)) + '</td><td>' +
+                        escapeHtml(formatMetric(metric, liveValue)) + '</td><td>' +
+                        escapeHtml((delta > 0 ? '+' : '') + formatMetric(metric, delta)) + '</td></tr>';
+                });
+                const rowComparison = compareRows(saved, live, live.columns || saved.columns || []);
+                totalRowDifferences += rowComparison.differences;
+                const pending = pendingCount(live, type);
+                if (pending > 0) hasPending = true;
+                return '<section class="compare-section"><h3>' + escapeHtml(TITLES[type]) + '</h3>' +
+                    (pending > 0 ? '<div class="compare-result changed">' + pending +
+                        ' pending transaction(s) must be resolved before saving all reports.</div>' : '') +
+                    '<div class="table-wrap"><table class="compare-table"><thead><tr><th>Statistic</th><th>Saved</th><th>Live</th><th>Difference</th></tr></thead><tbody>' +
+                    metricRows.join('') + '</tbody></table></div>' +
+                    rowComparison.html + '</section>';
+            });
+            const hasDifferences = totalMetricDifferences > 0 || totalRowDifferences > 0;
+            allComparisonContext = {
+                date: date,
+                saved: savedReports,
+                live: liveReports,
+                hasDifferences: hasDifferences,
+                pending: hasPending
+            };
+            comparisonContext = null;
+            const dateBlock = reportDateBlockReason(date);
+            compareContent.innerHTML =
+                '<div class="compare-result ' + (hasDifferences ? 'changed' : 'same') + '">' +
+                (hasDifferences
+                    ? 'Differences found: ' + totalMetricDifferences + ' changed statistic(s) and ' +
+                        totalRowDifferences + ' changed report row(s) across all six sections.'
+                    : 'All six saved reports match current transactions.') + '</div>' +
+                sections.join('');
+            compareRegenerateBtn.innerHTML = '<i class="fas fa-save"></i> Regenerate all 6 reports';
+            compareRegenerateBtn.disabled = isSavingReports || !hasDifferences || !canGenerate || !navigator.onLine ||
+                hasPending || !!dateBlock;
+            compareHelp.textContent = hasPending
+                ? 'Resolve all pending stock transactions before regenerating the reports.'
+                : dateBlock
+                    ? dateBlock
+                    : !hasDifferences
+                        ? 'No differences to save.'
+                        : !canGenerate
+                            ? 'Your permissions do not allow report generation.'
+                            : !navigator.onLine ? 'Connect to the internet to save changes.' : '';
+        }
+        async function openComparison() {
+            if (!currentSavedPayload || !navigator.onLine) return;
+            const type = currentType;
+            const date = dateInput.value;
+            const saved = currentSavedPayload;
+            comparisonContext = null;
+            allComparisonContext = null;
+            compareModal.classList.add('active');
+            compareContent.innerHTML = '<div class="empty-state"><i class="fas fa-spinner fa-spin"></i> Loading live transactions...</div>';
+            compareRegenerateBtn.disabled = true;
+            compareHelp.textContent = '';
+            try {
+                const live = await fetchLivePayload(type, date);
+                renderComparison(saved, live, type, date);
+            } catch (error) {
+                compareContent.innerHTML = '<div class="error-state">' + escapeHtml(error.message || error) + '</div>';
+                compareHelp.textContent = 'Could not load live transactions; the saved report was not changed.';
+                console.error('[DailyReports] Failed to compare report:', error);
+            }
+        }
+        async function openAllComparison() {
+            const date = dateInput.value;
+            if (!hasAllSavedReports(currentReport) || !navigator.onLine || !date) return;
+            comparisonContext = null;
+            allComparisonContext = null;
+            compareModal.classList.add('active');
+            compareContent.innerHTML = '<div class="empty-state"><i class="fas fa-spinner fa-spin"></i> Comparing all six report sections...</div>';
+            compareRegenerateBtn.disabled = true;
+            compareHelp.textContent = '';
+            try {
+                const liveReports = await fetchAllLivePayloads(date);
+                renderAllComparison(currentReport, liveReports, date);
+            } catch (error) {
+                compareContent.innerHTML = '<div class="error-state">' + escapeHtml(error.message || error) + '</div>';
+                compareHelp.textContent = 'Could not load live transactions; the saved reports were not changed.';
+                console.error('[DailyReports] Failed to compare all reports:', error);
+            }
+        }
+        function closeComparison() {
+            compareModal.classList.remove('active');
+            comparisonContext = null;
+            allComparisonContext = null;
+        }
+        function safeReportPayload(sourcePayload) {
+            const columns = (sourcePayload.columns || []).map(function (column) {
+                return typeof column === 'string' ? { key: column, label: column } : { key: column.key, label: column.label };
+            });
+            const numericFields = ['quantity', 'saleCount', 'itemsSold', 'revenue', 'discount', 'cost',
+                'profit', 'profitValue', 'costValue', 'sellingValue', 'unitsAdded', 'unitsAllocated'];
+            const rows = (sourcePayload.rows || []).map(function (row, index) {
+                const safeRow = {};
+                if (Array.isArray(row)) {
+                    columns.forEach(function (column, columnIndex) {
+                        const value = row[columnIndex];
+                        if (value !== undefined) safeRow[column.key] = Array.isArray(value) ? JSON.stringify(value)
+                            : numericFields.indexOf(column.key) !== -1 ? normalizeReportNumber(value) : value;
+                    });
+                    safeRow.key = String(index);
+                } else {
+                    Object.keys(row || {}).forEach(function (key) {
+                        const value = row[key];
+                        if (key === 'image') return;
+                        if (value !== undefined) safeRow[key] = Array.isArray(value) ? JSON.stringify(value)
+                            : numericFields.indexOf(key) !== -1 ? normalizeReportNumber(value) : value;
+                    });
+                }
+                return safeRow;
+            });
+            const summary = {};
+            Object.keys(sourcePayload.summary || {}).forEach(function (key) {
+                summary[key] = normalizeReportNumber(sourcePayload.summary[key]);
+            });
+            return {
+                summary: summary,
+                columns: columns,
+                rows: rows,
+                generatedAt: window.DB.serverTimestamp(),
+                generatedByUid: currentUser.uid,
+                generatedByName: currentAdminDoc.fullName || currentUser.email || 'Unknown',
+                generatedByRole: currentRole
+            };
+        }
+        async function saveReport(date, type, sourcePayload) {
+            const dateBlock = reportDateBlockReason(date);
+            if (dateBlock) throw new Error(dateBlock);
+            const ref = window.DB.getDailyReport(date);
+            const payload = safeReportPayload(sourcePayload);
+            await ref.set({
+                date: date,
+                [type]: payload,
+                updatedAt: window.DB.serverTimestamp()
+            }, { merge: true });
+        }
+        async function saveAllReports(date, sourcePayloads) {
+            const dateBlock = reportDateBlockReason(date);
+            if (dateBlock) throw new Error(dateBlock);
+            const reportData = { date: date };
+            const cacheReportData = { date: date };
+            const savedAt = new Date();
+            REPORT_TYPES.forEach(function (type) {
+                if (!sourcePayloads[type]) throw new Error('Missing live data for ' + TITLES[type] + '.');
+                const payload = safeReportPayload(sourcePayloads[type]);
+                reportData[type] = payload;
+                cacheReportData[type] = Object.assign({}, payload, { generatedAt: savedAt });
+            });
+            reportData.updatedAt = window.DB.serverTimestamp();
+            await window.DB.getDailyReport(date).set(reportData, { merge: true });
+            cacheReportData.updatedAt = savedAt;
+            currentReport = Object.assign({}, currentReport || {}, cacheReportData);
+            saveCache('report_' + date, currentReport);
+            REPORT_TYPES.forEach(function (type) {
+                saveCache('payload_' + date + '_' + type, sourcePayloads[type]);
+            });
+        }
+        function pendingReportSections(payloads) {
+            return REPORT_TYPES.filter(function (type) {
+                return pendingCount(payloads[type], type) > 0;
+            });
+        }
+        async function generateReport() {
+            if (isSavingReports) return;
+            if (!canGenerate || !navigator.onLine || !currentPayload || !dateInput.value) {
+                if (typeof window.showToast === 'function') window.showToast('Connect to the internet and load transaction data before generating.', 'warning');
+                return;
+            }
+            const reportDate = dateInput.value;
+            const reportType = currentType;
+            const dateBlock = reportDateBlockReason(reportDate);
+            if (dateBlock) {
+                actionStatus.textContent = dateBlock;
+                return;
+            }
+            const isReplacing = !!(currentReport && currentReport[reportType]);
+            if (!await confirmAction((isReplacing ? 'Replace the saved ' : 'Generate the ') +
+                TITLES[reportType].toLowerCase() + ' for ' + reportDate + '?',
+            isReplacing ? 'Replace saved report?' : 'Generate report?', isReplacing ? 'Replace report' : 'Generate report')) return;
+            isSavingReports = true;
+            actionStatus.textContent = 'Saving ' + TITLES[reportType].toLowerCase() + '...';
+            updateReportControls();
+            generateBtn.disabled = true;
+            generateBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+            try {
+                const live = await fetchLivePayload(reportType, reportDate);
+                const pending = pendingCount(live, reportType);
+                if (reportType !== 'sales' && pending > 0) {
+                    currentPayload = live;
+                    renderPayload(live, reportType, null);
+                    return;
+                }
+                await saveReport(reportDate, reportType, live);
+                if (typeof window.showToast === 'function') window.showToast('Daily report saved.', 'success');
+                await loadDate();
+            } catch (error) {
+                console.error('[DailyReports] Failed to generate report:', error);
+                if (typeof window.showToast === 'function') window.showToast('Could not generate report: ' + (error.message || error), 'error');
+                generateBtn.innerHTML = '<i class="fas fa-save"></i> Generate daily report';
+                actionStatus.textContent = error.message || 'Could not save this report.';
+            } finally {
+                isSavingReports = false;
+                updateReportControls();
+            }
+        }
+        async function generateAllReports() {
+            if (isSavingReports) return;
+            if (!canGenerate || !navigator.onLine || !dateInput.value) return;
+            const reportDate = dateInput.value;
+            const dateBlock = reportDateBlockReason(reportDate);
+            if (dateBlock) {
+                actionStatus.textContent = dateBlock;
+                return;
+            }
+            const replacingAll = hasAllSavedReports(currentReport);
+            if (!await confirmAction((replacingAll ? 'Replace all six saved reports for ' : 'Generate all six reports for ') +
+                reportDate + '?', replacingAll ? 'Replace all saved reports?' : 'Generate all reports?',
+            replacingAll ? 'Replace all' : 'Generate all')) return;
+
+            isSavingReports = true;
+            generateAllBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating reports...';
+            actionStatus.textContent = 'Loading live data for all six report sections...';
+            updateReportControls();
+            try {
+                const liveReports = await fetchAllLivePayloads(reportDate);
+                const pending = pendingReportSections(liveReports);
+                if (pending.length) {
+                    if (currentType in liveReports) {
+                        currentPayload = liveReports[currentType];
+                        renderPayload(currentPayload, currentType, null);
+                    }
+                    actionStatus.textContent = 'Cannot save all reports while pending ' +
+                        pending.map(function (type) { return TITLES[type].toLowerCase(); }).join(' and ') +
+                        ' transactions exist. Resolve them and try again.';
+                    return;
+                }
+                await saveAllReports(reportDate, liveReports);
+                currentPayload = liveReports[currentType];
+                updateCacheStatus('online', 'All six reports saved');
+                renderPayload(currentReport[currentType], currentType, currentReport[currentType]);
+                if (typeof window.showToast === 'function') window.showToast('All six daily reports saved.', 'success');
+            } catch (error) {
+                console.error('[DailyReports] Failed to generate all reports:', error);
+                actionStatus.textContent = error.message || 'Could not save all six reports.';
+                if (typeof window.showToast === 'function') {
+                    window.showToast('Could not generate all reports: ' + (error.message || error), 'error');
+                }
+            } finally {
+                isSavingReports = false;
+                generateAllBtn.innerHTML = '<i class="fas fa-layer-group"></i> Generate all 6 reports';
+                updateReportControls();
+            }
+        }
+        async function regenerateComparedReport() {
+            if (allComparisonContext) {
+                await regenerateAllComparedReports();
+                return;
+            }
+            if (!comparisonContext || compareRegenerateBtn.disabled) return;
+            const previousContext = comparisonContext;
+            if (!previousContext.hasDifferences) return;
+            const dateBlock = reportDateBlockReason(previousContext.date);
+            if (dateBlock) {
+                compareHelp.textContent = dateBlock;
+                compareRegenerateBtn.disabled = true;
+                return;
+            }
+            if (!await confirmAction('Regenerate the saved ' + TITLES[previousContext.type].toLowerCase() +
+                ' for ' + previousContext.date + ' using current transactions?',
+            'Regenerate saved report?', 'Regenerate report')) return;
+            isSavingReports = true;
+            compareRegenerateBtn.disabled = true;
+            compareRegenerateBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Updating...';
+            try {
+                const live = await fetchLivePayload(previousContext.type, previousContext.date);
+                renderComparison(previousContext.saved, live, previousContext.type, previousContext.date);
+                const latestContext = comparisonContext;
+                if (!latestContext || !latestContext.hasDifferences || latestContext.pending > 0) return;
+                compareRegenerateBtn.disabled = true;
+                compareRegenerateBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Updating...';
+                await saveReport(latestContext.date, latestContext.type, latestContext.live);
+                if (typeof window.showToast === 'function') window.showToast('Saved report updated with the latest transactions.', 'success');
+                closeComparison();
+                if (dateInput.value === latestContext.date && currentType === latestContext.type) await loadDate();
+            } catch (error) {
+                console.error('[DailyReports] Failed to regenerate report:', error);
+                if (typeof window.showToast === 'function') window.showToast('Could not update report: ' + (error.message || error), 'error');
+                compareRegenerateBtn.disabled = false;
+                compareRegenerateBtn.innerHTML = '<i class="fas fa-save"></i> Regenerate saved report';
+            } finally {
+                isSavingReports = false;
+                updateReportControls();
+            }
+        }
+        async function regenerateAllComparedReports() {
+            const previousContext = allComparisonContext;
+            if (!previousContext || compareRegenerateBtn.disabled) return;
+            const dateBlock = reportDateBlockReason(previousContext.date);
+            if (dateBlock) {
+                compareHelp.textContent = dateBlock;
+                compareRegenerateBtn.disabled = true;
+                return;
+            }
+            if (!await confirmAction('Regenerate all six saved reports for ' + previousContext.date +
+                ' using current transactions?', 'Regenerate all saved reports?', 'Regenerate all')) return;
+            isSavingReports = true;
+            compareRegenerateBtn.disabled = true;
+            compareRegenerateBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Updating all reports...';
+            try {
+                const liveReports = await fetchAllLivePayloads(previousContext.date);
+                renderAllComparison(previousContext.saved, liveReports, previousContext.date);
+                const latestContext = allComparisonContext;
+                if (!latestContext || !latestContext.hasDifferences || latestContext.pending) return;
+                await saveAllReports(latestContext.date, latestContext.live);
+                if (typeof window.showToast === 'function') {
+                    window.showToast('All six saved reports were updated.', 'success');
+                }
+                closeComparison();
+                if (dateInput.value === latestContext.date) {
+                    currentPayload = liveReports[currentType];
+                    updateCacheStatus('online', 'All six reports saved');
+                    renderPayload(currentReport[currentType], currentType, currentReport[currentType]);
+                }
+            } catch (error) {
+                console.error('[DailyReports] Failed to regenerate all reports:', error);
+                compareHelp.textContent = error.message || 'Could not update all six reports.';
+                if (typeof window.showToast === 'function') {
+                    window.showToast('Could not regenerate all reports: ' + (error.message || error), 'error');
+                }
+            } finally {
+                if (compareModal.classList.contains('active')) {
+                    compareRegenerateBtn.innerHTML = '<i class="fas fa-save"></i> Regenerate all 6 reports';
+                }
+                isSavingReports = false;
+                updateReportControls();
+            }
+        }
+        async function waitForReady() {
+            const startedAt = Date.now();
+            while (Date.now() - startedAt < 15000) {
+                if (window.firebaseAuth && window.DB && window.firebaseDb) return true;
+                await new Promise(function (resolve) { setTimeout(resolve, 100); });
+            }
+            return false;
+        }
+        function enforceGate() {
+            currentRole = resolveEffectiveRole(currentAdminDoc, currentSection);
+            if (MANAGEMENT_ROLES.indexOf(currentRole) === -1) {
+                showGate('Access denied', 'Daily reports are available to management roles only.');
+                return false;
+            }
+            const pageStatus = (pageStatuses && pageStatuses[PAGE_LINK]) || 'active';
+            if (pageStatus !== 'active') {
+                showGate('Page unavailable', 'This page is currently ' + pageStatus + '.');
+                return false;
+            }
+            const permission = pagePermission(menuConfig || {});
+            if (!permission || !permission.view) {
+                showGate('Page not enabled', 'Add Daily Reports to your role menu and enable view permission to use this page.');
+                return false;
+            }
+            canGenerate = !!(permission.add || permission.update);
+            return true;
+        }
+        function showPageContent() {
+            if (!enforceGate()) return false;
+            loadingEl.style.display = 'none';
+            gateEl.style.display = 'none';
+            contentEl.style.display = 'block';
+            document.getElementById('role-badge').textContent = currentRole;
+            if (!pageInitialized) {
+                pageInitialized = true;
+                dateInput.value = todayKey();
+                dateInput.max = todayKey();
+                updateReportControls();
+                loadDate();
+            } else if (currentPayload) {
+                renderPayload(currentPayload, currentType, currentSavedPayload);
+            }
+            return true;
+        }
+        async function refreshAccessFromServer(user) {
+            if (!navigator.onLine || !user) return;
+            const results = await Promise.all([
+                window.DB.getUser(user.uid).get({ source: 'server' })
+                    .then(function (doc) { return { kind: 'user', doc: doc }; })
+                    .catch(function (error) { return { kind: 'user-error', error: error }; }),
+                window.DB.getMenuConfig().get({ source: 'server' })
+                    .then(function (doc) { return { kind: 'menu', doc: doc }; })
+                    .catch(function (error) { return { kind: 'menu-error', error: error }; }),
+                window.DB.getSetting('pageStatuses').get({ source: 'server' })
+                    .then(function (doc) { return { kind: 'statuses', doc: doc }; })
+                    .catch(function (error) { return { kind: 'statuses-error', error: error }; })
+            ]);
+            let serverSuccess = false;
+            let userMissing = false;
+            results.forEach(function (result) {
+                if (result.kind === 'user') {
+                    if (!result.doc.exists) {
+                        userMissing = true;
+                        return;
+                    }
+                    currentAdminDoc = result.doc.data() || {};
+                    saveCachedAdminDoc(user.uid, currentAdminDoc);
+                    serverSuccess = true;
+                } else if (result.kind === 'menu') {
+                    menuConfig = result.doc.exists
+                        ? expandRoles((result.doc.data() || {}).config || {})
+                        : {};
+                    saveCache('menuConfig', menuConfig);
+                    serverSuccess = true;
+                } else if (result.kind === 'statuses') {
+                    pageStatuses = result.doc.exists ? (result.doc.data() || {}).statuses || {} : {};
+                    saveCache('pageStatuses', pageStatuses);
+                    serverSuccess = true;
+                } else {
+                    console.warn('[DailyReports] Background access sync failed:', result.error.message || result.error);
+                }
+            });
+            if (userMissing) {
+                showGate('Profile unavailable', 'Your user profile could not be found.');
+                return;
+            }
+            if (!currentAdminDoc || !menuConfig || !pageStatuses) {
+                if (!pageInitialized) showGate('Access settings unavailable', 'Connect to the internet to load access settings.');
+                return;
+            }
+            showPageContent();
+            if (serverSuccess) updateCacheStatus('online', 'Live data synced');
+            else if (!pageInitialized) updateCacheStatus('offline', 'Using cached access settings');
+        }
+        async function initialize() {
+            if (!await waitForReady()) {
+                showGate('Database unavailable', 'Firebase did not initialize. Refresh the page and try again.');
+                return;
+            }
+            setupCheckoutDateListener();
+            window.firebaseAuth.onAuthStateChanged(async function (user) {
+                if (!user) { window.location.href = 'login.html'; return; }
+                currentUser = user;
+                try { currentSection = (JSON.parse(localStorage.getItem('authData') || '{}').section || 'general'); }
+                catch (error) { currentSection = 'general'; }
+                loadCachedProducts();
+                const hasLocalAccess = hydrateLocalAccessCache(user.uid);
+                if (hasLocalAccess) showPageContent();
+                if (!hasLocalAccess) {
+                    await hydrateFirestoreAccessCache(user.uid);
+                    if (currentAdminDoc && menuConfig && pageStatuses) showPageContent();
+                }
+                hydrateProductCache();
+                if (navigator.onLine) {
+                    refreshAccessFromServer(user).catch(function (error) {
+                        console.error('[DailyReports] Access refresh failed:', error);
+                        if (!pageInitialized) showGate('Unable to load daily reports', error.message || 'An unexpected error occurred.');
+                    });
+                    syncProductsFromServer();
+                } else if (!pageInitialized) {
+                    showGate('Offline access unavailable', 'Saved access settings are not available. Connect and try again.');
+                }
+            });
+        }
+        document.querySelectorAll('.tab').forEach(function (tab) {
+            tab.addEventListener('click', function () {
+                if (currentType === tab.dataset.report) return;
+                closeComparison();
+                currentType = tab.dataset.report;
+                document.querySelectorAll('.tab').forEach(function (item) {
+                    const active = item === tab;
+                    item.classList.toggle('active', active);
+                    item.setAttribute('aria-selected', String(active));
+                });
+                loadDate();
+            });
+        });
+        document.getElementById('refresh-btn').addEventListener('click', loadDate);
+        dateInput.addEventListener('change', function () {
+            updateReportControls();
+            loadDate();
+        });
+        generateBtn.addEventListener('click', generateReport);
+        generateAllBtn.addEventListener('click', generateAllReports);
+        compareBtn.addEventListener('click', openComparison);
+        compareAllBtn.addEventListener('click', openAllComparison);
+        compareRegenerateBtn.addEventListener('click', regenerateComparedReport);
+        document.getElementById('close-compare').addEventListener('click', closeComparison);
+        document.getElementById('cancel-compare').addEventListener('click', closeComparison);
+        actionConfirmCancel.addEventListener('click', function () { finishConfirmAction(false); });
+        actionConfirmAccept.addEventListener('click', function () { finishConfirmAction(true); });
+        actionConfirmModal.addEventListener('click', function (event) {
+            if (event.target === actionConfirmModal) finishConfirmAction(false);
+        });
+        window.addEventListener('online', function () {
+            updateCacheStatus('online', 'Connection restored - syncing');
+            if (currentUser) {
+                refreshAccessFromServer(currentUser).catch(function (error) {
+                    console.error('[DailyReports] Access refresh failed:', error);
+                });
+                syncProductsFromServer();
+            }
+            if (pageInitialized) loadDate();
+        });
+        window.addEventListener('offline', function () {
+            updateCacheStatus('offline', 'Offline - showing cached data');
+            if (currentPayload) renderPayload(currentPayload, currentType, currentSavedPayload);
+        });
+        compareModal.addEventListener('click', function (event) {
+            if (event.target === compareModal) closeComparison();
+        });
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape' && actionConfirmModal.classList.contains('active')) {
+                finishConfirmAction(false);
+                return;
+            }
+            if (event.key === 'Escape' && compareModal.classList.contains('active')) closeComparison();
+        });
+        initialize();
+    })();
+    </script>
+</body>
+</html>

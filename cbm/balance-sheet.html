@@ -1,0 +1,2095 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+    <title>Balance Sheet - Chindo Communication Ventures</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .main-content { padding: 0 !important; margin: 0 !important; display: flex; flex-direction: column; min-height: 100vh; background-color: var(--bg-color); color: var(--text-color); }
+        .page-wrapper { margin: 20px auto; max-width: 850px; padding: 0 20px; box-sizing: border-box; width: 100%; flex: 1; }
+        .container { width: 100%; }
+
+        .btn, button, [role="button"] { width: auto !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; min-height: unset !important; gap: 8px; font-family: inherit; transition: var(--transition); }
+        
+        /* Header */
+        .page-header-flex { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; margin-bottom: 24px; }
+        .page-header-flex h1 { display: flex; align-items: center; gap: 12px; font-size: 1.55rem; color: var(--primary); font-weight: 700; margin: 0; flex-wrap: wrap; }
+        .page-header-flex h1 i { background: rgba(220, 38, 38, 0.12); padding: 12px; border-radius: 50%; font-size: 1.4rem; }
+        .badge-admin { font-size: 0.72rem; background: rgba(220, 38, 38, 0.12); color: var(--primary); padding: 5px 12px; border-radius: 60px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; display: inline-flex; align-items: center; gap: 5px; }
+        .badge-readonly { background: rgba(243, 156, 18, 0.14); color: var(--warning); }
+
+        /* Alert Banners */
+        .readonly-banner, .saved-banner { border-radius: var(--radius-md); padding: 14px 18px; margin-bottom: 20px; display: none; align-items: center; gap: 12px; font-size: 0.88rem; font-weight: 500;}
+        .readonly-banner.active, .saved-banner.active { display: flex; }
+        .readonly-banner { background: linear-gradient(135deg, rgba(243,156,18,0.12), rgba(217,119,6,0.12)); border: 1px solid rgba(243,156,18,0.3); border-left: 4px solid var(--warning); color: var(--text-color); }
+        .readonly-banner i { color: var(--warning); font-size: 1.3rem; }
+        .saved-banner { background: linear-gradient(135deg, rgba(34,197,94,0.12), rgba(21,128,61,0.12)); border: 1px solid rgba(34,197,94,0.3); border-left: 4px solid var(--success); color: var(--text-color); }
+        .saved-banner i { color: var(--success); font-size: 1.3rem; }
+
+        /* Top Controls Card */
+        .controls-card { background: var(--card-bg); border-radius: var(--radius-md); padding: 16px 20px; margin-bottom: 20px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; box-shadow: var(--shadow-sm); border: 1px solid var(--border-color); justify-content: space-between; }
+        .controls-card .date-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .controls-card label { font-size: 0.85rem; font-weight: 600; color: var(--text-muted); }
+        .controls-card input[type="date"] { padding: 8px 12px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); font-size: 0.85rem; background: var(--input-bg); color: var(--text-color); font-family: inherit; outline: none; }
+        .controls-card input[type="date"]:focus { border-color: var(--primary); }
+        .controls-card .status-indicator { font-size: 0.8rem; font-weight: 600; padding: 6px 12px; border-radius: 20px; display: flex; align-items: center; gap: 6px; }
+        .status-saved { background: rgba(34,197,94,0.1); color: var(--success); border: 1px solid rgba(34,197,94,0.2); }
+        .status-draft { background: rgba(243,156,18,0.1); color: var(--warning); border: 1px solid rgba(243,156,18,0.2); }
+        .cache-status { width: 100%; color: var(--text-muted); font-size: 0.75rem; }
+        .cache-status.online { color: var(--success); }
+        .cache-status.offline { color: var(--danger); }
+        .report-requirements { display: none; width: 100%; padding: 10px 12px; border-radius: var(--radius-sm); background: rgba(245,158,11,0.12); border: 1px solid rgba(245,158,11,0.35); color: #92400e; font-size: 0.82rem; }
+        .report-requirements.active { display: block; }
+
+        /* Balance Header Card */
+        .balance-header-card {
+            background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+            color: #fff; border-radius: var(--radius-lg); padding: 24px 30px;
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 20px; box-shadow: var(--shadow-lg); gap: 20px; flex-wrap: wrap;
+            position: relative; overflow: hidden;
+        }
+        .balance-header-card::before { content: ''; position: absolute; right: -20px; top: -20px; width: 150px; height: 150px; background: radial-gradient(circle, rgba(255,255,255,0.1), transparent 70%); border-radius: 50%; pointer-events: none; }
+        .balance-header-card .balance-title { font-size: 1.3rem; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; position: relative; z-index: 1; }
+        .balance-header-card .balance-value-box {
+            background: var(--card-bg); color: var(--text-color);
+            padding: 14px 28px; border-radius: var(--radius-md);
+            font-size: 1.6rem; font-weight: 800; min-width: 220px; text-align: right;
+            border: 2px solid var(--border-color); box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            position: relative; z-index: 1;
+        }
+        .balance-header-card .balance-value-box.negative { color: var(--danger); border-color: rgba(231,76,60,0.4); }
+        .balance-header-card .balance-value-box.positive { color: var(--success); border-color: rgba(46,204,113,0.4); }
+        .balance-header-card .date-display { font-size: 0.95rem; opacity: 0.9; font-weight: 500; text-align: center; width: 100%; margin-bottom: 10px; position: relative; z-index: 1; }
+
+        /* Unified Table */
+        .bs-table-wrapper { background: var(--card-bg); border-radius: var(--radius-md); overflow: hidden; border: 1px solid var(--border-color); box-shadow: var(--shadow-md); margin-bottom: 20px; }
+        .bs-table { width: 100%; border-collapse: collapse; }
+        .bs-table th { background: #1e3a8a; color: #fff; font-weight: 600; padding: 12px 16px; text-align: left; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 2px solid #152e6b; }
+        .bs-table th.col-amount { text-align: right; width: 180px; }
+        .bs-table th.col-inout { text-align: center; width: 130px; }
+        .bs-table td { padding: 10px 16px; border-bottom: 1px solid var(--border-color); font-size: 0.92rem; vertical-align: middle; color: var(--text-color); transition: var(--transition); }
+        
+        .bs-table tr:last-child td { border-bottom: none; }
+        .bs-table tr:hover td { background-color: var(--hover-bg); }
+        
+        .bs-table td.col-amount { text-align: right; font-weight: 600; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .bs-table td.col-inout { text-align: center; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; font-size: 0.75rem; }
+        
+        /* Default Rows Styling (Locked) */
+        .row-default-1 td { background-color: #3b82f6; color: #fff; font-weight: 600; border-color: #2563eb; }
+        .row-default-2 td { background-color: #93c5fd; color: #1e3a8a; font-weight: 600; border-color: #60a5fa; }
+        .row-default-3 td { background-color: #fcd34d; color: #78350f; font-weight: 600; border-color: #fbbf24; }
+        .row-default-4 td { background-color: #fca5a5; color: #7f1d1d; font-weight: 600; border-color: #f87171; }
+        .row-default-5 td { background-color: #dcfce7; color: #166534; font-weight: 600; border-color: #bbf7d0; }
+        .row-order-mtn td { background: rgba(255, 204, 0, 0.18); color: #765900; border-color: rgba(255, 204, 0, 0.35); font-weight: 600; }
+        .row-order-airtel td { background: rgba(226, 24, 54, 0.10); color: #9f1239; border-color: rgba(226, 24, 54, 0.25); font-weight: 600; }
+        .row-order-glo td { background: rgba(0, 168, 89, 0.12); color: #166534; border-color: rgba(0, 168, 89, 0.28); font-weight: 600; }
+        .row-order-9mobile td { background: rgba(59, 1, 92, 0.10); color: #4c1d95; border-color: rgba(59, 1, 92, 0.24); font-weight: 600; }
+        
+        .row-default-1:hover td { background-color: #2563eb; }
+        .row-default-2:hover td { background-color: #60a5fa; }
+        .row-default-3:hover td { background-color: #fbbf24; }
+        .row-default-4:hover td { background-color: #f87171; }
+        .row-default-5:hover td { background-color: #bbf7d0; }
+        .row-order-mtn:hover td { background: rgba(255, 204, 0, 0.28); }
+        .row-order-airtel:hover td { background: rgba(226, 24, 54, 0.17); }
+        .row-order-glo:hover td { background: rgba(0, 168, 89, 0.20); }
+        .row-order-9mobile:hover td { background: rgba(59, 1, 92, 0.17); }
+
+        .badge-in { color: #166534; background-color: #dcfce7; padding: 3px 8px; border-radius: 4px; display: inline-block; }
+        .badge-out { color: #991b1b; background-color: #fee2e2; padding: 3px 8px; border-radius: 4px; display: inline-block; }
+
+        /* Custom Row Inputs */
+        .bs-table input[type="text"], .bs-table input[type="number"] {
+            width: 100%; padding: 8px 12px; border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm); background: var(--input-bg); color: var(--text-color);
+            font-family: inherit; font-size: 0.88rem; box-sizing: border-box;
+        }
+        
+        /* Fixed IN/OUT Select Width */
+        .bs-table select {
+            width: 75px; 
+            padding: 8px 6px; 
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm); 
+            background: var(--input-bg); 
+            color: var(--text-color);
+            font-family: inherit; 
+            font-size: 0.88rem; 
+            font-weight: 700;
+            text-align: center;
+            box-sizing: border-box;
+            cursor: pointer;
+        }
+        .bs-table input:focus, .bs-table select:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1); }
+        .order-amount-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; align-items: center; }
+        .order-amount-field input { grid-column: 1; grid-row: 1; min-width: 0; width: 100%; text-align: right; }
+        .order-amount-source { display: none; grid-column: 1; grid-row: 2; justify-self: end; padding: 2px 6px; border-radius: 999px; background: rgba(245,158,11,0.16); color: #92400e; font-size: 0.62rem; font-weight: 700; line-height: 1.2; }
+        .order-amount-source.active { display: inline-flex; }
+        .order-amount-readonly { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+        .order-amount-controls { display: flex; align-items: center; justify-content: center; gap: 4px; }
+        .order-amount-reset { flex: 0 0 32px; width: 32px !important; min-width: 32px; height: 32px; padding: 4px !important; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: rgba(255,255,255,0.65); color: var(--text-muted); cursor: pointer; }
+        .order-amount-reset:hover:not(:disabled) { color: var(--primary); border-color: var(--primary); background: var(--card-bg); }
+        .order-amount-reset:disabled { opacity: 0.45; cursor: not-allowed; }
+
+        /* Beautiful Read-Only Custom Rows */
+        .row-custom-locked td { background-color: var(--bg-color); color: var(--text-color); font-weight: 500; }
+        .row-custom-locked td.col-amount { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; font-weight: 700; }
+        .row-custom-locked td.col-details { font-weight: 600; }
+
+        /* Actions */
+        .action-bar { display: flex; justify-content: space-between; align-items: center; gap: 15px; flex-wrap: wrap; }
+        .btn-add-row { background: var(--card-bg); border: 1px dashed var(--border-color); color: var(--text-muted); padding: 12px; border-radius: var(--radius-md); font-weight: 600; cursor: pointer; width: 100%; margin-bottom: 20px; transition: var(--transition); }
+        .btn-add-row:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); background: rgba(220,38,38,0.03); }
+        .btn-add-row:disabled { opacity: 0.5; cursor: not-allowed; }
+        
+        .btn-remove-row { background: rgba(231,76,60,0.1); color: var(--danger); border: none; border-radius: var(--radius-sm); width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: var(--transition); flex-shrink: 0;}
+        .btn-remove-row:hover { background: var(--danger); color: #fff; }
+
+        /* Page Gate */
+        .bs-gate { max-width: 620px; margin: 60px auto; text-align: center; background: var(--card-bg); border-radius: 20px; padding: 44px 32px; box-shadow: var(--shadow); border: 1px solid var(--border-color); color: var(--text-color); }
+        .bs-gate .bs-gate-icon { width: 96px; height: 96px; border-radius: 50%; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center; font-size: 2.4rem; color: #fff; }
+        .bs-gate h2 { margin: 0 0 8px; font-size: 1.3rem; font-weight: 800; color: var(--text-color); }
+        .bs-gate p { margin: 0 0 20px; color: var(--text-muted); font-size: .9rem; line-height: 1.6; }
+        .bs-gate .bs-gate-reason { padding: 12px 16px; border-radius: 10px; background: rgba(220,38,38,.06); border-left: 4px solid #dc2626; text-align: left; font-size: .82rem; color: var(--text-color); margin-bottom: 20px; }
+
+        /* Toast & Modal */
+        .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); padding: 12px 24px; border-radius: var(--radius-md); color: white; font-weight: 500; z-index: 2500; opacity: 0; transition: opacity 0.3s ease; box-shadow: var(--shadow-lg); }
+        .toast.show { opacity: 1; }
+        .toast.success { background: var(--success); }
+        .toast.error { background: var(--danger); }
+        .toast.warning { background: var(--warning); }
+
+        .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 2000; align-items: center; justify-content: center; padding: 15px; backdrop-filter: blur(5px); }
+        .modal.open { display: flex; }
+        .modal-content { background: var(--card-bg); border-radius: var(--radius-lg); width: 100%; max-width: 400px; box-shadow: var(--shadow-lg); animation: modalAppear 0.3s ease-out; }
+        .modal-header { padding: 16px 20px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white; border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+        .modal-header h2 { font-size: 1.1rem; margin: 0; display: flex; align-items: center; gap: 8px; }
+        .modal-body { padding: 20px; }
+        .modal-footer { padding: 16px 20px; border-top: 1px solid var(--border-color); display: flex; justify-content: flex-end; gap: 10px; }
+        .close-modal { background: none; border: none; color: white; font-size: 1.5rem; cursor: pointer; }
+        .btn-confirm-delete { background: var(--danger); color: #fff; border: 1px solid var(--danger); padding: 9px 16px; border-radius: var(--radius-sm); font-weight: 600; cursor: pointer; }
+        .btn-confirm-delete:hover { filter: brightness(0.92); }
+        
+        .auth-input { width: 100%; padding: 12px; border: 1px solid var(--border-color); border-radius: 8px; font-family: inherit; font-size: 0.95rem; outline: none; transition: var(--transition); box-sizing: border-box; }
+        .auth-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1); }
+        .auth-warning { display:none; margin-bottom:15px; padding:10px 12px; border-radius:8px; background:rgba(243,156,18,0.12); border-left:4px solid var(--warning); color:var(--text-color); font-size:.85rem; line-height:1.5; }
+
+        @keyframes modalAppear { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+
+        /* Dark Mode Overrides */
+        body.dark-mode .controls-card input[type="date"] { background: #ffffff !important; color: #000000 !important; }
+        body.dark-mode .bs-table input[type="text"], 
+        body.dark-mode .bs-table input[type="number"], 
+        body.dark-mode .bs-table select,
+        body.dark-mode .auth-input { background: #ffffff !important; color: #000000 !important; border-color: #cbd5e1 !important; }
+        
+        body.dark-mode .auth-input::placeholder { color: #64748b !important; opacity: 1; }
+
+        @media (max-width: 600px) {
+            .balance-header-card { flex-direction: column; text-align: center; padding: 20px; gap: 15px; }
+            .balance-header-card .balance-value-box { width: 100%; text-align: center; }
+            .bs-table th.col-amount { width: 110px; }
+            .bs-table th.col-inout { width: 110px; }
+            .bs-table th, .bs-table td { padding: 8px 10px; font-size: 0.82rem; }
+            .action-bar { flex-direction: column; align-items: stretch; }
+            .action-bar .btn { width: 100% !important; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container" id="app-container">
+        <main class="main-content">
+
+            <div id="bs-init-loading" class="bs-gate">
+                <div class="bs-gate-icon" style="background: linear-gradient(135deg, #dc2626, #7f1d1d);">
+                    <i class="fas fa-spinner fa-spin"></i>
+                </div>
+                <h2>Loading...</h2>
+                <p>Checking permissions and page status</p>
+            </div>
+            <div id="bs-gate" class="bs-gate" style="display: none;">
+                <div class="bs-gate-icon" id="bs-gate-icon"></div>
+                <h2 id="bs-gate-title"></h2>
+                <p id="bs-gate-message"></p>
+                <div class="bs-gate-reason" id="bs-gate-reason" style="display: none;"></div>
+                <a href="dashboard-menu.html" class="btn btn-primary" style="display: inline-flex; color:#fff;">
+                    <i class="fas fa-arrow-left"></i> Back to Dashboard
+                </a>
+            </div>
+
+            <div class="page-wrapper" id="bs-content" style="display: none;">
+                <div class="container">
+
+                    <div class="page-header-flex">
+                        <h1>
+                            <i class="fas fa-balance-scale"></i>
+                            Balance Sheet
+                            <span class="badge-admin" id="role-badge"><i class="fas fa-user-shield"></i> Admin</span>
+                        </h1>
+                    </div>
+
+                    <div class="readonly-banner" id="readonly-banner">
+                        <i class="fas fa-eye"></i>
+                        <div><strong>Read-only view.</strong> You can view balance sheets but cannot modify or save entries.</div>
+                    </div>
+
+                    <div class="saved-banner" id="saved-banner">
+                        <i class="fas fa-lock"></i>
+                        <div><strong>Saved & Locked.</strong> This balance sheet has been finalized for this date.</div>
+                        <button class="btn btn-secondary" id="unlock-btn" type="button" style="display:none;margin-left:auto;">
+                            <i class="fas fa-lock-open"></i> Unlock
+                        </button>
+                    </div>
+
+                    <!-- Controls -->
+                    <div class="controls-card">
+                        <div class="date-group">
+                            <label><i class="fas fa-calendar-alt"></i> Date:</label>
+                            <input type="date" id="date-picker">
+                            <button class="btn btn-primary" id="load-date-btn" style="padding: 8px 16px;">
+                                <i class="fas fa-sync-alt"></i> Load
+                            </button>
+                            <button class="btn btn-secondary" id="today-btn" style="padding: 8px 16px;">
+                                <i class="fas fa-calendar-day"></i> Today
+                            </button>
+                        </div>
+                        <div class="status-indicator status-draft" id="status-indicator">
+                            <i class="fas fa-pencil-alt"></i> Draft Mode
+                        </div>
+                        <div class="report-requirements" id="report-requirements" role="status" aria-live="polite"></div>
+                        <div class="cache-status" id="cache-status" role="status" aria-live="polite">Opening saved balance sheet...</div>
+                    </div>
+
+                    <!-- Balance Display -->
+                    <div class="balance-header-card">
+                        <div class="date-display" id="header-date">Today</div>
+                        <div class="balance-title">Balance</div>
+                        <div class="balance-value-box" id="header-balance">₦0</div>
+                    </div>
+
+                    <!-- Table -->
+                    <div class="bs-table-wrapper">
+                        <table class="bs-table">
+                            <thead>
+                                <tr>
+                                    <th>Details</th>
+                                    <th class="col-amount">Amount</th>
+                                    <th class="col-inout">IN/OUT</th>
+                                </tr>
+                            </thead>
+                            <tbody id="balance-table-body">
+                                <tr class="row-default-5">
+                                    <td>Yesterday Balance</td>
+                                    <td class="col-amount" id="row-yesterday-balance-amt">₦0</td>
+                                    <td class="col-inout"><span class="badge-in">IN</span></td>
+                                </tr>
+                                <!-- Default Row 1: Stock -->
+                                <tr class="row-default-1">
+                                    <td>Stock Allocation</td>
+                                    <td class="col-amount" id="row-stock-amt">₦0</td>
+                                    <td class="col-inout"><span class="badge-out">OUT</span></td>
+                                </tr>
+                                <!-- Default Row 2: Sales -->
+                                <tr class="row-default-2">
+                                    <td>Admin Sales</td>
+                                    <td class="col-amount" id="row-sales-amt">₦0</td>
+                                    <td class="col-inout"><span class="badge-in">IN</span></td>
+                                </tr>
+                                <!-- Default Row 3: Minor Sales -->
+                                <tr class="row-default-3">
+                                    <td>Minor Sales</td>
+                                    <td class="col-amount" id="row-minor-amt">₦0</td>
+                                    <td class="col-inout"><span class="badge-in">IN</span></td>
+                                </tr>
+                                <!-- Default Row 4: Discounts -->
+                                <tr class="row-default-4">
+                                    <td>Discounts</td>
+                                    <td class="col-amount" id="row-discount-amt">₦0</td>
+                                    <td class="col-inout"><span class="badge-out">OUT</span></td>
+                                </tr>
+                                <tr class="row-order-mtn">
+                                    <td>MTN Order</td>
+                                    <td class="col-amount" id="row-mtn-order-amt">₦0</td>
+                                    <td class="col-inout"><span class="badge-out">OUT</span></td>
+                                </tr>
+                                <tr class="row-order-airtel">
+                                    <td>Airtel Order</td>
+                                    <td class="col-amount" id="row-airtel-order-amt">₦0</td>
+                                    <td class="col-inout"><span class="badge-out">OUT</span></td>
+                                </tr>
+                                <tr class="row-order-glo">
+                                    <td>Glo Order</td>
+                                    <td class="col-amount" id="row-glo-order-amt">₦0</td>
+                                    <td class="col-inout"><span class="badge-out">OUT</span></td>
+                                </tr>
+                                <tr class="row-order-9mobile">
+                                    <td>9mobile Order</td>
+                                    <td class="col-amount" id="row-9mobile-order-amt">₦0</td>
+                                    <td class="col-inout"><span class="badge-out">OUT</span></td>
+                                </tr>
+                                <!-- Custom Rows will be injected here -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <button class="btn-add-row" id="add-row-btn">
+                        <i class="fas fa-plus-circle"></i> Add Custom Row
+                    </button>
+
+                    <div class="action-bar">
+                        <button class="btn btn-secondary" id="save-draft-btn" type="button" style="padding: 12px 24px; border-radius: 8px;">
+                            <i class="fas fa-file-arrow-down"></i> Save Draft
+                        </button>
+                        <button class="btn btn-success" id="save-btn" style="padding: 12px 24px; border-radius: 8px;">
+                            <i class="fas fa-paper-plane"></i> Submit Balance Sheet
+                        </button>
+                    </div>
+
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Admin Auth Modal -->
+    <div class="modal" id="auth-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="auth-modal-title"><i class="fas fa-shield-alt"></i> Verify Identity</h2>
+                <button class="close-modal" id="close-auth-modal">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="auth-modal-message" style="margin-bottom:15px;font-size:0.9rem;">Enter your password to submit and lock this balance sheet.</p>
+                <div class="auth-warning" id="auth-warning" role="alert">Unlocking permits changes to custom rows. Submit again to relock the balance sheet.</div>
+                <input type="password" id="auth-password" class="auth-input" placeholder="Password">
+                <div id="auth-error" style="color:var(--danger);font-size:0.85rem;margin-top:8px;display:none;"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="cancel-auth-btn">Cancel</button>
+                <button class="btn btn-primary" id="confirm-auth-btn">Verify & Submit</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="delete-row-modal" role="dialog" aria-modal="true" aria-labelledby="delete-row-title" aria-describedby="delete-row-message">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="delete-row-title"><i class="fas fa-trash-alt"></i> Delete custom row?</h2>
+                <button class="close-modal" id="close-delete-row-modal" type="button" aria-label="Close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="delete-row-message">Are you sure you want to delete this custom row? This action cannot be undone.</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="cancel-delete-row-btn" type="button">Cancel</button>
+                <button class="btn-confirm-delete" id="confirm-delete-row-btn" type="button">Delete row</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="reset-order-modal" role="dialog" aria-modal="true" aria-labelledby="reset-order-title" aria-describedby="reset-order-message">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="reset-order-title"><i class="fas fa-rotate-left"></i> Reset order amount?</h2>
+                <button class="close-modal" id="close-reset-order-modal" type="button" aria-label="Close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p id="reset-order-message">Restore this amount from the generated Stock Addition report?</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="cancel-reset-order-btn" type="button">Keep current amount</button>
+                <button class="btn btn-primary" id="confirm-reset-order-btn" type="button">Reset amount</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+
+    <script src="js/common.js"></script>
+    <script src="js/db.js"></script>
+    <script src="js/header-sidebar.js"></script>
+    <script src="js/subscription-guard.js"></script>
+
+    <script>
+    (function () {
+        'use strict';
+
+        const PAGE_LINK = 'balance-sheet.html';
+        
+        // State
+        let currentUser = null;
+        let currentAdminDoc = null;
+        let effectiveRole = null;
+        let currentSection = 'general';
+        let menuConfig = null;
+        let pageStatuses = null;
+        let permissions = null;
+        let isViewOnly = false;
+
+        let currentSelectedDate = new Date().toISOString().split('T')[0];
+        
+        // Generated daily report for the selected date
+        let dailyReportData = null;
+        let salesTransactionsReady = false;
+        let allocationTransactionsReady = false;
+        let cachedSalesAvailable = false;
+        let cachedAllocationsAvailable = false;
+        let cachedDailyReportAvailable = false;
+        let cachedSnapshotAvailable = false;
+        let dailyTransactionLoadError = null;
+        let yesterdayBalance = 0;
+        let yesterdayBalanceReady = false;
+        let yesterdayBalanceLoadError = null;
+        
+        // Balance Data
+        let customRows = []; 
+        let loadedDraft = null;
+        let orderOverrides = {};
+        let isSavedToDB = false; 
+        let savedBalanceSnapshot = null;
+        let isUnlockedForEdit = false;
+        let authAction = 'save';
+        let balanceSnapshotReady = false;
+        let balanceSnapshotLoadError = null;
+
+        // Subscribers
+        let unsubscribeDailyReport = null;
+        let unsubscribeSnapshot = null;
+        let unsubscribeYesterdayBalance = null;
+        let pageInitialized = false;
+
+        // DOM Elements
+        const initLoading = document.getElementById('bs-init-loading');
+        const gateEl = document.getElementById('bs-gate');
+        const gateIcon = document.getElementById('bs-gate-icon');
+        const gateTitle = document.getElementById('bs-gate-title');
+        const gateMessage = document.getElementById('bs-gate-message');
+        const gateReason = document.getElementById('bs-gate-reason');
+        const contentEl = document.getElementById('bs-content');
+        const readonlyBanner = document.getElementById('readonly-banner');
+        const savedBanner = document.getElementById('saved-banner');
+        const roleBadge = document.getElementById('role-badge');
+        const statusIndicator = document.getElementById('status-indicator');
+        const reportRequirementsEl = document.getElementById('report-requirements');
+        const cacheStatusEl = document.getElementById('cache-status');
+        
+        const datePicker = document.getElementById('date-picker');
+        const loadDateBtn = document.getElementById('load-date-btn');
+        const todayBtn = document.getElementById('today-btn');
+        const headerDate = document.getElementById('header-date');
+        const headerBalance = document.getElementById('header-balance');
+        
+        const rowStock = document.getElementById('row-stock-amt');
+        const rowSales = document.getElementById('row-sales-amt');
+        const rowMinor = document.getElementById('row-minor-amt');
+        const rowDiscount = document.getElementById('row-discount-amt');
+        const rowYesterdayBalance = document.getElementById('row-yesterday-balance-amt');
+        const rowMtnOrder = document.getElementById('row-mtn-order-amt');
+        const rowAirtelOrder = document.getElementById('row-airtel-order-amt');
+        const rowGloOrder = document.getElementById('row-glo-order-amt');
+        const row9mobileOrder = document.getElementById('row-9mobile-order-amt');
+        
+        const tbody = document.getElementById('balance-table-body');
+        const addRowBtn = document.getElementById('add-row-btn');
+        const saveDraftBtn = document.getElementById('save-draft-btn');
+        const saveBtn = document.getElementById('save-btn');
+        const unlockBtn = document.getElementById('unlock-btn');
+
+        const authModal = document.getElementById('auth-modal');
+        const authModalTitle = document.getElementById('auth-modal-title');
+        const authModalMessage = document.getElementById('auth-modal-message');
+        const authWarning = document.getElementById('auth-warning');
+        const closeAuthModal = document.getElementById('close-auth-modal');
+        const cancelAuthBtn = document.getElementById('cancel-auth-btn');
+        const confirmAuthBtn = document.getElementById('confirm-auth-btn');
+        const authPassword = document.getElementById('auth-password');
+        const authError = document.getElementById('auth-error');
+        const deleteRowModal = document.getElementById('delete-row-modal');
+        const deleteRowMessage = document.getElementById('delete-row-message');
+        const closeDeleteRowModalBtn = document.getElementById('close-delete-row-modal');
+        const cancelDeleteRowBtn = document.getElementById('cancel-delete-row-btn');
+        const confirmDeleteRowBtn = document.getElementById('confirm-delete-row-btn');
+        let pendingDeleteRowId = null;
+        let deleteRowReturnFocus = null;
+        const resetOrderModal = document.getElementById('reset-order-modal');
+        const resetOrderMessage = document.getElementById('reset-order-message');
+        const closeResetOrderModalBtn = document.getElementById('close-reset-order-modal');
+        const cancelResetOrderBtn = document.getElementById('cancel-reset-order-btn');
+        const confirmResetOrderBtn = document.getElementById('confirm-reset-order-btn');
+        let pendingResetOrderField = null;
+        let resetOrderReturnFocus = null;
+
+        // ============================================================
+        // HELPERS
+        // ============================================================
+        function showToast(message, type = 'success') {
+            if (typeof window.showToast === 'function') return window.showToast(message, type);
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = `toast ${type} show`;
+            clearTimeout(toast._hide);
+            toast._hide = setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str).replace(/[&<>"]/g, m => m === '&' ? '&amp;' : m === '<' ? '&lt;' : m === '>' ? '&gt;' : '&quot;');
+        }
+
+        function formatCurrency(amount) {
+            if (isNaN(amount)) return '₦0';
+            return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: 0 }).format(amount);
+        }
+
+        function waitForReady(timeoutMs = 15000) {
+            return new Promise(resolve => {
+                const start = Date.now();
+                const t = setInterval(() => {
+                    if (window.firebaseAuth && window.firebaseDb && window.DB) { clearInterval(t); resolve(true); return; }
+                    if (Date.now() - start > timeoutMs) { clearInterval(t); resolve(false); }
+                }, 100);
+            });
+        }
+
+        function verifyGetters() {
+            if (!window.DB) return 'window.DB is null.';
+            const required = ['getUser', 'getDailyReport', 'getSetting', 'getMenuConfig', 'getBalanceSheetDoc', 'serverTimestamp', 'deleteField'];
+            const missing = required.filter(k => typeof window.DB[k] !== 'function');
+            return missing.length ? 'Missing DB getters: ' + missing.join(', ') : null;
+        }
+
+        function cacheKey(kind) {
+            let softwareId = '_';
+            let section = currentSection || 'general';
+            try {
+                const authData = JSON.parse(localStorage.getItem('authData') || '{}');
+                softwareId = authData.softwareId || localStorage.getItem('selectedSoftwareId') || '_';
+                section = authData.section || section;
+            } catch (e) {
+                console.warn('[BalanceSheet] Could not read cache context:', e);
+            }
+            return 'balance_sheet_cache_' + encodeURIComponent(softwareId) + '_' +
+                encodeURIComponent(section) + '_' + kind;
+        }
+
+        function saveCache(kind, data) {
+            try {
+                localStorage.setItem(cacheKey(kind), JSON.stringify({ savedAt: Date.now(), data: data }));
+            } catch (e) {
+                console.warn('[BalanceSheet] Could not save ' + kind + ' cache:', e);
+            }
+        }
+
+        function readCache(kind) {
+            try {
+                const raw = localStorage.getItem(cacheKey(kind));
+                if (!raw) return null;
+                const parsed = JSON.parse(raw);
+                return parsed && Object.prototype.hasOwnProperty.call(parsed, 'data') ? parsed.data : null;
+            } catch (e) {
+                console.warn('[BalanceSheet] Could not read ' + kind + ' cache:', e);
+                return null;
+            }
+        }
+
+        function updateCacheStatus(cls, text) {
+            cacheStatusEl.textContent = text;
+            cacheStatusEl.className = 'cache-status ' + (cls || '');
+        }
+
+        function updateSyncStatus(fromCache) {
+            if (fromCache) {
+                updateCacheStatus('offline', navigator.onLine ? 'Cached data - syncing' : 'Offline - showing cached data');
+            } else if (navigator.onLine) {
+                updateCacheStatus('online', 'Live - synced');
+            }
+        }
+
+        function saveCachedAdminDoc(uid, data) {
+            const cachedData = {};
+            Object.keys(data || {}).forEach(key => {
+                if (key === 'fullName' || key === 'selectedSection' || /role$/i.test(key)) cachedData[key] = data[key];
+            });
+            saveCache('admin_' + uid, cachedData);
+        }
+
+        function resolveEffectiveRole(doc, section) {
+            const raw = (doc && doc.role || '').toString().toLowerCase().trim();
+            if (raw && raw !== 'user') return { rawRole: raw, effectiveRole: raw };
+            const secKey = (section || 'general').toString().replace(/\s+/g, '').replace(/[^\w]/g, '').toLowerCase() + 'role';
+            return { rawRole: raw || 'user', effectiveRole: (doc && doc[secKey] || '').toString().toLowerCase().trim() || 'user' };
+        }
+
+        function expandCombinedRoles(cfg) {
+            const result = {};
+            Object.keys(cfg || {}).forEach(key => {
+                const value = cfg[key];
+                if (typeof key === 'string' && key.indexOf(',') !== -1) {
+                    key.split(',').map(s => s.trim()).filter(Boolean).forEach(role => { result[role] = JSON.parse(JSON.stringify(value)); });
+                } else result[key] = value;
+            });
+            return result;
+        }
+
+        function hydrateLocalAccessCache(uid) {
+            currentAdminDoc = readCache('admin_' + uid);
+            menuConfig = readCache('menuConfig');
+            pageStatuses = readCache('pageStatuses');
+            return !!currentAdminDoc && typeof currentAdminDoc === 'object' &&
+                !!menuConfig && typeof menuConfig === 'object' &&
+                !!pageStatuses && typeof pageStatuses === 'object';
+        }
+
+        async function hydrateFirestoreAccessCache(uid) {
+            const refs = [
+                window.DB.getUser(uid).get({ source: 'cache' }),
+                window.DB.getMenuConfig().get({ source: 'cache' }),
+                window.DB.getSetting('pageStatuses').get({ source: 'cache' })
+            ];
+            const results = await Promise.all(refs.map(promise => promise.catch(error => {
+                console.warn('[BalanceSheet] Access cache unavailable:', error.message || error);
+                return null;
+            })));
+
+            if (!currentAdminDoc && results[0] && results[0].exists) {
+                currentAdminDoc = results[0].data() || {};
+                saveCachedAdminDoc(uid, currentAdminDoc);
+            }
+            if (!menuConfig && results[1]) {
+                menuConfig = results[1].exists
+                    ? expandCombinedRoles((results[1].data() || {}).config || {})
+                    : {};
+                saveCache('menuConfig', menuConfig);
+            }
+            if (!pageStatuses && results[2]) {
+                pageStatuses = results[2].exists ? ((results[2].data() || {}).statuses || {}) : {};
+                saveCache('pageStatuses', pageStatuses);
+            }
+
+            return !!currentAdminDoc && !!menuConfig && !!pageStatuses;
+        }
+
+        async function syncAccessFromServer(user) {
+            if (!navigator.onLine) return false;
+            let userProfileMissing = false;
+            let syncSucceeded = false;
+            const results = await Promise.all([
+                window.DB.getUser(user.uid).get({ source: 'server' }).then(doc => ({ kind: 'user', doc }))
+                    .catch(error => ({ kind: 'user-error', error })),
+                window.DB.getMenuConfig().get({ source: 'server' }).then(doc => ({ kind: 'menu', doc }))
+                    .catch(error => ({ kind: 'menu-error', error })),
+                window.DB.getSetting('pageStatuses').get({ source: 'server' }).then(doc => ({ kind: 'statuses', doc }))
+                    .catch(error => ({ kind: 'statuses-error', error }))
+            ]);
+
+            results.forEach(result => {
+                if (result.kind === 'user') {
+                    if (!result.doc.exists) {
+                        userProfileMissing = true;
+                        showGate('blocked', 'User Profile Missing', 'Your account profile could not be found.', null);
+                        return;
+                    }
+                    currentAdminDoc = result.doc.data() || {};
+                    saveCachedAdminDoc(user.uid, currentAdminDoc);
+                    syncSucceeded = true;
+                } else if (result.kind === 'menu') {
+                    menuConfig = result.doc.exists
+                        ? expandCombinedRoles((result.doc.data() || {}).config || {})
+                        : {};
+                    saveCache('menuConfig', menuConfig);
+                    syncSucceeded = true;
+                } else if (result.kind === 'statuses') {
+                    pageStatuses = result.doc.exists ? ((result.doc.data() || {}).statuses || {}) : {};
+                    saveCache('pageStatuses', pageStatuses);
+                    syncSucceeded = true;
+                } else {
+                    console.warn('[BalanceSheet] Background access sync failed:', result.error.message || result.error);
+                }
+            });
+
+            if (userProfileMissing) return false;
+            if (!currentAdminDoc || !menuConfig || !pageStatuses) return false;
+            effectiveRole = resolveEffectiveRole(currentAdminDoc, currentSection).effectiveRole;
+            if (!enforceGate()) return false;
+
+            if (pageInitialized) {
+                gateEl.style.display = 'none';
+                contentEl.style.display = 'block';
+                roleBadge.innerHTML = '<i class="fas fa-user-shield"></i> ' +
+                    escapeHtml(effectiveRole.charAt(0).toUpperCase() + effectiveRole.slice(1));
+                roleBadge.classList.toggle('badge-readonly', isViewOnly);
+                renderCustomRows();
+            } else {
+                showPageContent();
+            }
+            updateCacheStatus(syncSucceeded ? 'online' : 'offline',
+                syncSucceeded ? 'Live - synced' : 'Cached data - sync unavailable');
+            return true;
+        }
+
+        function resolvePermissions() {
+            if (!menuConfig || !effectiveRole) return null;
+            const bottoms = menuConfig[effectiveRole] || [];
+            for (let i = 0; i < bottoms.length; i++) {
+                const tabs = bottoms[i].tabs || [];
+                for (let j = 0; j < tabs.length; j++) {
+                    if (tabs[j].link === PAGE_LINK) return (tabs[j].permissions && tabs[j].permissions[effectiveRole]) || null;
+                }
+            }
+            return null;
+        }
+
+        function getPageStatus(link) {
+            return (pageStatuses && pageStatuses[link]) || 'active';
+        }
+
+        // ============================================================
+        // GATE
+        // ============================================================
+        function showGate(kind, title, message, reason) {
+            if (initLoading) initLoading.style.display = 'none';
+            if (contentEl) contentEl.style.display = 'none';
+            gateEl.style.display = 'block';
+            const configs = {
+                blocked: { bg: 'linear-gradient(135deg, #ef4444, #dc2626)', icon: 'fa-ban' },
+                inactive: { bg: 'linear-gradient(135deg, #6b7280, #4b5563)', icon: 'fa-eye-slash' },
+                maintenance: { bg: 'linear-gradient(135deg, #f59e0b, #d97706)', icon: 'fa-tools' }
+            };
+            const cfg = configs[kind] || configs.blocked;
+            gateIcon.style.background = cfg.bg;
+            gateIcon.innerHTML = '<i class="fas ' + cfg.icon + '"></i>';
+            gateTitle.textContent = title;
+            gateMessage.textContent = message;
+            if (reason) { gateReason.style.display = 'block'; gateReason.innerHTML = reason; }
+            else gateReason.style.display = 'none';
+        }
+
+        function enforceGate() {
+            const status = getPageStatus(PAGE_LINK);
+            if (status === 'blocked') { showGate('blocked', 'Page Blocked', 'This page has been blocked by an administrator.', 'Status: <strong>Blocked</strong>'); return false; }
+            if (status === 'inactive') { showGate('inactive', 'Page Inactive', 'This page is currently inactive.', 'Status: <strong>Inactive</strong>'); return false; }
+            if (status === 'maintenance') { showGate('maintenance', 'Under Maintenance', 'This page is temporarily unavailable.', 'Status: <strong>Maintenance</strong>'); return false; }
+
+            permissions = resolvePermissions();
+            if (!permissions) {
+                showGate('blocked', 'Not in Menu', 'This page is not part of your role\'s menu.', 'Role: <strong>' + escapeHtml(effectiveRole) + '</strong>');
+                return false;
+            }
+            if (!permissions.view) {
+                showGate('blocked', 'No View Permission', 'Your role does not have view permission for this page.', 'Role: <strong>' + escapeHtml(effectiveRole) + '</strong>');
+                return false;
+            }
+
+            isViewOnly = !(permissions.add || permissions.update);
+            return true;
+        }
+
+        // ============================================================
+        // DRAFT & UI STATE HANDLING
+        // ============================================================
+        function getDraftKey(dateStr) {
+            return cacheKey('draft_' + dateStr);
+        }
+
+        function loadDraftData(dateStr = currentSelectedDate) {
+            try {
+                const raw = localStorage.getItem(getDraftKey(dateStr));
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    const data = parsed && Object.prototype.hasOwnProperty.call(parsed, 'data')
+                        ? parsed.data
+                        : parsed;
+                    if (Array.isArray(data)) return { customRows: data };
+                    if (data && typeof data === 'object') return data;
+                }
+
+                const legacyDraft = localStorage.getItem('bs_draft_' + dateStr);
+                if (legacyDraft) {
+                    const rows = JSON.parse(legacyDraft);
+                    if (Array.isArray(rows)) return { customRows: rows };
+                }
+            } catch (e) {
+                console.warn('[BalanceSheet] Could not read draft:', e);
+            }
+            return null;
+        }
+
+        function saveDraft() {
+            if (isBalanceLocked() || isViewOnly) return false;
+            try {
+                let defaultRows = loadedDraft && loadedDraft.defaultRows
+                    ? Object.assign({}, loadedDraft.defaultRows)
+                    : null;
+
+                if (salesTransactionsReady && allocationTransactionsReady && yesterdayBalanceReady &&
+                    !yesterdayBalanceLoadError && !getDailyTransactionLoadError()) {
+                    const transactionTotals = calculateDailyTransactionTotals();
+                    const stock = transactionTotals.stock;
+                    const discounts = transactionTotals.discounts;
+                    defaultRows = {
+                        yesterdayBalance: yesterdayBalance,
+                        stock: stock,
+                        sales: transactionTotals.sales + stock + discounts,
+                        minorSales: transactionTotals.minorSales,
+                        discounts: transactionTotals.discounts,
+                        mtnOrder: transactionTotals.mtnOrder,
+                        airtelOrder: transactionTotals.airtelOrder,
+                        gloOrder: transactionTotals.gloOrder,
+                        nineMobileOrder: transactionTotals.nineMobileOrder
+                    };
+                }
+
+                let totals = null;
+                if (defaultRows && yesterdayBalanceReady && !yesterdayBalanceLoadError) {
+                    defaultRows.yesterdayBalance = yesterdayBalance;
+                }
+                if (defaultRows) {
+                    const hasAdditionRows = dailyReportData && dailyReportData.stockAdditions &&
+                        Array.isArray(dailyReportData.stockAdditions.rows);
+                    if (hasAdditionRows) {
+                        const reportOrders = calculateNetworkOrderCosts();
+                        const orderFields = {
+                            mtnOrder: reportOrders.mtn,
+                            airtelOrder: reportOrders.airtel,
+                            gloOrder: reportOrders.glo,
+                            nineMobileOrder: reportOrders.nineMobile
+                        };
+                        Object.keys(orderFields).forEach(field => {
+                            defaultRows[field] = Object.prototype.hasOwnProperty.call(orderOverrides, field)
+                                ? parseDailyReportNumber(orderOverrides[field]) || 0
+                                : orderFields[field];
+                        });
+                    }
+                    ['mtnOrder', 'airtelOrder', 'gloOrder', 'nineMobileOrder'].forEach(field => {
+                        if (Object.prototype.hasOwnProperty.call(orderOverrides, field)) {
+                            defaultRows[field] = parseDailyReportNumber(orderOverrides[field]) || 0;
+                        }
+                    });
+                    let totalIn = (Number(defaultRows.sales) || 0) + (Number(defaultRows.minorSales) || 0);
+                    totalIn += Number(defaultRows.yesterdayBalance) || 0;
+                    let totalOut = (Number(defaultRows.stock) || 0) + (Number(defaultRows.discounts) || 0) +
+                        (Number(defaultRows.mtnOrder) || 0) + (Number(defaultRows.airtelOrder) || 0) +
+                        (Number(defaultRows.gloOrder) || 0) + (Number(defaultRows.nineMobileOrder) || 0);
+                    customRows.forEach(row => {
+                        const amount = parseFloat(row.amount) || 0;
+                        if (row.type === 'IN') totalIn += amount;
+                        else if (isOutflowType(row.type)) totalOut += amount;
+                    });
+                    totals = { totalIn, totalOut, balance: totalIn - totalOut };
+                }
+
+                const draft = {
+                    date: currentSelectedDate,
+                    customRows: customRows.map(row => Object.assign({}, row)),
+                    orderOverrides: Object.assign({}, orderOverrides),
+                    defaultRows: defaultRows,
+                    totals: totals
+                };
+                localStorage.setItem(getDraftKey(currentSelectedDate), JSON.stringify({
+                    savedAt: Date.now(),
+                    data: draft
+                }));
+                localStorage.removeItem('bs_draft_' + currentSelectedDate);
+                loadedDraft = draft;
+                return true;
+            } catch (e) {
+                console.warn('[BalanceSheet] Could not save draft:', e);
+                return false;
+            }
+        }
+
+        function clearDraft(dateStr = currentSelectedDate) {
+            try {
+                localStorage.removeItem(getDraftKey(dateStr));
+                localStorage.removeItem('bs_draft_' + dateStr);
+                if (dateStr === currentSelectedDate) loadedDraft = null;
+            }
+            catch (e) { console.warn('[BalanceSheet] Could not clear draft:', e); }
+        }
+
+        function isBalanceLocked() {
+            return isSavedToDB && !isUnlockedForEdit;
+        }
+
+        function isOutflowType(type) {
+            return type === 'OUT' || type === 'EXPENSES';
+        }
+
+        function renderOrderAmount(cell, field, label, amount) {
+            const hasManualValue = Object.prototype.hasOwnProperty.call(orderOverrides, field);
+            if (isViewOnly || isBalanceLocked()) {
+                const resetButton = cell.nextElementSibling.querySelector('.order-amount-reset');
+                if (resetButton) resetButton.remove();
+                cell.textContent = '';
+                const wrapper = document.createElement('div');
+                wrapper.className = 'order-amount-readonly';
+                const value = document.createElement('span');
+                value.textContent = formatCurrency(amount);
+                wrapper.appendChild(value);
+                if (hasManualValue) {
+                    const source = document.createElement('span');
+                    source.className = 'order-amount-source active';
+                    source.textContent = 'Manual';
+                    wrapper.appendChild(source);
+                }
+                cell.appendChild(wrapper);
+                return;
+            }
+            let input = cell.querySelector('input');
+            if (!input) {
+                const wrapper = document.createElement('div');
+                wrapper.className = 'order-amount-field';
+                input = document.createElement('input');
+                input.type = 'number';
+                input.min = '0';
+                input.step = '0.01';
+                input.setAttribute('aria-label', label + ' amount');
+                input.title = 'Edit ' + label + ' amount';
+                input.addEventListener('input', function () {
+                    window.__bs_updateOrder(field, input.value);
+                });
+                const source = document.createElement('span');
+                source.className = 'order-amount-source';
+                source.textContent = 'Manual';
+                const resetButton = document.createElement('button');
+                resetButton.type = 'button';
+                resetButton.className = 'order-amount-reset';
+                resetButton.setAttribute('aria-label', 'Reset ' + label + ' to generated report amount');
+                resetButton.title = 'Reset to generated report amount';
+                resetButton.innerHTML = '<i class="fas fa-rotate-left" aria-hidden="true"></i>';
+                resetButton.disabled = !dailyReportData || !dailyReportData.stockAdditions ||
+                    !Array.isArray(dailyReportData.stockAdditions.rows);
+                resetButton.addEventListener('click', function () {
+                    window.__bs_resetOrder(field);
+                });
+                wrapper.appendChild(input);
+                wrapper.appendChild(source);
+                cell.textContent = '';
+                cell.appendChild(wrapper);
+                const inoutCell = cell.nextElementSibling;
+                let controls = inoutCell.querySelector('.order-amount-controls');
+                if (!controls) {
+                    controls = document.createElement('div');
+                    controls.className = 'order-amount-controls';
+                    const badge = inoutCell.querySelector('.badge-out');
+                    if (badge) controls.appendChild(badge);
+                    inoutCell.textContent = '';
+                    inoutCell.appendChild(controls);
+                }
+                controls.appendChild(resetButton);
+            }
+            const source = cell.querySelector('.order-amount-source');
+            if (source) source.classList.toggle('active', hasManualValue);
+            const resetButton = cell.nextElementSibling.querySelector('.order-amount-reset');
+            if (resetButton) resetButton.disabled = !dailyReportData || !dailyReportData.stockAdditions ||
+                !Array.isArray(dailyReportData.stockAdditions.rows);
+            const value = Object.prototype.hasOwnProperty.call(orderOverrides, field)
+                ? orderOverrides[field]
+                : amount;
+            if (document.activeElement !== input) input.value = value == null ? '' : value;
+        }
+
+        function updateUIState() {
+            saveBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Submit Balance Sheet';
+            saveDraftBtn.innerHTML = '<i class="fas fa-file-arrow-down"></i> Save Draft';
+            if (isBalanceLocked()) {
+                savedBanner.classList.add('active');
+                readonlyBanner.classList.remove('active');
+                statusIndicator.className = 'status-indicator status-saved';
+                statusIndicator.innerHTML = '<i class="fas fa-check-circle"></i> Saved & Locked';
+                addRowBtn.style.display = 'none';
+                saveDraftBtn.style.display = 'none';
+                saveBtn.style.display = 'none';
+                saveBtn.disabled = false;
+                unlockBtn.style.display = isViewOnly ? 'none' : 'inline-flex';
+            } else {
+                savedBanner.classList.remove('active');
+                unlockBtn.style.display = 'none';
+                if (isViewOnly) {
+                    readonlyBanner.classList.add('active');
+                } else {
+                    readonlyBanner.classList.remove('active');
+                }
+                if (!balanceSnapshotReady) {
+                    statusIndicator.className = 'status-indicator status-draft';
+                    statusIndicator.innerHTML = balanceSnapshotLoadError
+                        ? '<i class="fas fa-triangle-exclamation"></i> Saved status unavailable'
+                        : '<i class="fas fa-spinner fa-spin"></i> Checking saved status...';
+                    addRowBtn.style.display = 'none';
+                    saveDraftBtn.style.display = isViewOnly ? 'none' : 'inline-flex';
+                    saveBtn.style.display = isViewOnly ? 'none' : 'flex';
+                    saveBtn.disabled = true;
+                    return;
+                }
+                statusIndicator.className = 'status-indicator status-draft';
+                statusIndicator.innerHTML = isUnlockedForEdit
+                    ? '<i class="fas fa-lock-open"></i> Unlocked for editing'
+                    : '<i class="fas fa-pencil-alt"></i> Draft Mode';
+                addRowBtn.style.display = (isViewOnly || customRows.length >= 50) ? 'none' : 'flex';
+                saveDraftBtn.style.display = isViewOnly ? 'none' : 'inline-flex';
+                saveBtn.style.display = isViewOnly ? 'none' : 'flex';
+                saveBtn.disabled = !balanceSnapshotReady ||
+                    !salesTransactionsReady ||
+                    !allocationTransactionsReady ||
+                    !yesterdayBalanceReady ||
+                    !!yesterdayBalanceLoadError ||
+                    !!getDailyTransactionLoadError();
+            }
+        }
+
+        function getDailyReportLoadError(report) {
+            const salesSummary = report && report.sales && report.sales.summary;
+            const allocationSummary = report && report.stockAllocations && report.stockAllocations.summary;
+            const additions = report && report.stockAdditions;
+            const additionsSummary = additions && additions.summary;
+            const requiredValues = [
+                [salesSummary, 'adminSalesRevenue', 'admin sales revenue'],
+                [salesSummary, 'minorSalesRevenue', 'minor sales revenue'],
+                [salesSummary, 'discount', 'discount'],
+                [allocationSummary, 'sellingValue', 'stock allocation selling value'],
+                [additionsSummary, 'costValue', 'stock addition cost value']
+            ];
+            const missing = requiredValues.filter(entry => {
+                const value = entry[0] && entry[0][entry[1]];
+                return value === undefined || value === null || value === '' || !Number.isFinite(parseDailyReportNumber(value));
+            }).map(entry => entry[2]);
+            if (!additions || !Array.isArray(additions.rows) ||
+                additions.rows.some(row => !row || !Number.isFinite(parseDailyReportNumber(row.costValue)))) {
+                missing.push('stock addition product costs');
+            }
+            return missing.length
+                ? new Error('Generate complete daily sales, stock allocation, and stock addition reports. Missing: ' + missing.join(', ') + '.')
+                : null;
+        }
+
+        function parseDailyReportNumber(value) {
+            if (typeof value === 'number') return value;
+            const normalized = String(value == null ? '' : value).replace(/[^0-9.-]/g, '');
+            return normalized ? Number(normalized) : NaN;
+        }
+
+        function updateDailyReportRequirement() {
+            const reportError = dailyTransactionLoadError || getDailyReportLoadError(dailyReportData);
+            if (!reportError) {
+                reportRequirementsEl.textContent = '';
+                reportRequirementsEl.classList.remove('active');
+                return;
+            }
+            reportRequirementsEl.textContent = reportError.message;
+            reportRequirementsEl.classList.add('active');
+        }
+
+        function getDailyTransactionLoadError() {
+            return dailyTransactionLoadError;
+        }
+
+        // ============================================================
+        // LIVE DATA SUBSCRIBERS
+        // ============================================================
+        function subscribeDailyReport(dateStr) {
+            if (unsubscribeDailyReport) unsubscribeDailyReport();
+
+            const start = new Date(dateStr + 'T00:00:00.000Z');
+            if (Number.isNaN(start.getTime())) {
+                dailyTransactionLoadError = new Error('Invalid date selected');
+                salesTransactionsReady = true;
+                allocationTransactionsReady = true;
+                updateDailyReportRequirement();
+                recomputeBalance();
+                updateUIState();
+                return;
+            }
+
+            salesTransactionsReady = cachedSalesAvailable;
+            allocationTransactionsReady = cachedAllocationsAvailable;
+            dailyTransactionLoadError = cachedDailyReportAvailable
+                ? getDailyReportLoadError(dailyReportData)
+                : null;
+            updateDailyReportRequirement();
+            recomputeBalance();
+
+            unsubscribeDailyReport = window.DB.getDailyReport(dateStr)
+                .onSnapshot({ includeMetadataChanges: true }, snapshot => {
+                    if (currentSelectedDate !== dateStr) return;
+                    updateSyncStatus(snapshot.metadata.fromCache);
+                    if (!snapshot.exists && snapshot.metadata.fromCache && cachedDailyReportAvailable) return;
+
+                    dailyReportData = snapshot.exists ? snapshot.data() || {} : null;
+                    cachedDailyReportAvailable = true;
+                    cachedSalesAvailable = !!(dailyReportData && dailyReportData.sales && dailyReportData.sales.summary);
+                    cachedAllocationsAvailable = !!(dailyReportData && dailyReportData.stockAllocations &&
+                        dailyReportData.stockAllocations.summary);
+                    salesTransactionsReady = true;
+                    allocationTransactionsReady = true;
+                    dailyTransactionLoadError = getDailyReportLoadError(dailyReportData);
+                    updateDailyReportRequirement();
+                    saveCache('dailyReport_' + dateStr, {
+                        exists: snapshot.exists,
+                        data: dailyReportData
+                    });
+                    if (dailyTransactionLoadError) {
+                        updateCacheStatus('offline', dailyTransactionLoadError.message);
+                    }
+                    recomputeBalance();
+                    updateUIState();
+                }, error => {
+                    if (currentSelectedDate !== dateStr) return;
+                    console.error('[BalanceSheet] Daily report listener:', error);
+                    if (!cachedDailyReportAvailable) {
+                        dailyTransactionLoadError = error;
+                        salesTransactionsReady = true;
+                        allocationTransactionsReady = true;
+                        updateCacheStatus('offline', 'Could not load the generated daily report.');
+                        showToast('Could not load the generated daily report: ' + (error.message || error), 'error');
+                    } else {
+                        dailyTransactionLoadError = getDailyReportLoadError(dailyReportData);
+                        updateCacheStatus('offline', navigator.onLine
+                            ? 'Cached report - sync unavailable'
+                            : 'Offline - showing cached report');
+                    }
+                    updateDailyReportRequirement();
+                    recomputeBalance();
+                    updateUIState();
+                });
+        }
+
+        // ============================================================
+        // DATE & SNAPSHOT LOGIC
+        // ============================================================
+        function getPreviousDate(dateStr) {
+            const date = new Date(dateStr + 'T00:00:00.000Z');
+            if (Number.isNaN(date.getTime())) return null;
+            date.setUTCDate(date.getUTCDate() - 1);
+            return date.toISOString().slice(0, 10);
+        }
+
+        function getSavedBalanceValue(snapshot) {
+            const savedBalance = parseDailyReportNumber(snapshot && snapshot.totals && snapshot.totals.balance);
+            if (Number.isFinite(savedBalance)) return savedBalance;
+
+            const rows = snapshot && snapshot.defaultRows || {};
+            const savedNumber = field => {
+                const value = parseDailyReportNumber(rows[field]);
+                return Number.isFinite(value) ? value : 0;
+            };
+            let totalIn = savedNumber('sales') + savedNumber('minorSales') + savedNumber('yesterdayBalance');
+            let totalOut = savedNumber('stock') + savedNumber('discounts') + savedNumber('mtnOrder') +
+                savedNumber('airtelOrder') + savedNumber('gloOrder') + savedNumber('nineMobileOrder');
+            (Array.isArray(snapshot && snapshot.customRows) ? snapshot.customRows : []).forEach(row => {
+                const amount = parseDailyReportNumber(row && row.amount);
+                if (!Number.isFinite(amount)) return;
+                if (row.type === 'IN') totalIn += amount;
+                else if (isOutflowType(row.type)) totalOut += amount;
+            });
+            return totalIn - totalOut;
+        }
+
+        function subscribeYesterdayBalance(dateStr) {
+            if (unsubscribeYesterdayBalance) unsubscribeYesterdayBalance();
+            yesterdayBalance = 0;
+            yesterdayBalanceReady = false;
+            yesterdayBalanceLoadError = null;
+            const previousDate = getPreviousDate(dateStr);
+            if (!previousDate) {
+                yesterdayBalanceLoadError = new Error('Could not determine the previous date.');
+                yesterdayBalanceReady = true;
+                recomputeBalance();
+                updateUIState();
+                return;
+            }
+
+            unsubscribeYesterdayBalance = window.DB.getBalanceSheetDoc(previousDate)
+                .onSnapshot({ includeMetadataChanges: true }, doc => {
+                    if (currentSelectedDate !== dateStr) return;
+                    if (!doc.exists && doc.metadata.fromCache) {
+                        if (navigator.onLine) return;
+                        yesterdayBalanceLoadError = new Error(
+                            'The previous day balance could not be verified while offline.'
+                        );
+                        yesterdayBalanceReady = true;
+                        updateCacheStatus('offline', yesterdayBalanceLoadError.message);
+                        recomputeBalance();
+                        updateUIState();
+                        return;
+                    }
+                    yesterdayBalance = doc.exists ? getSavedBalanceValue(doc.data()) : 0;
+                    yesterdayBalanceReady = true;
+                    yesterdayBalanceLoadError = null;
+                    recomputeBalance();
+                    updateUIState();
+                }, error => {
+                    if (currentSelectedDate !== dateStr) return;
+                    console.error('[BalanceSheet] Previous balance listener:', error);
+                    yesterdayBalanceLoadError = error;
+                    yesterdayBalanceReady = true;
+                    updateCacheStatus('offline', 'Could not load the previous day balance.');
+                    showToast('Could not load the previous day balance: ' + (error.message || error), 'error');
+                    recomputeBalance();
+                    updateUIState();
+                });
+        }
+
+        function subscribeSnapshot(dateStr) {
+            if (unsubscribeSnapshot) unsubscribeSnapshot();
+            
+            unsubscribeSnapshot = window.DB.getBalanceSheetDoc(dateStr).onSnapshot({ includeMetadataChanges: true }, doc => {
+                if (currentSelectedDate !== dateStr) return;
+                balanceSnapshotLoadError = null;
+                updateSyncStatus(doc.metadata.fromCache);
+                const reportError = getDailyTransactionLoadError();
+                if (reportError) updateCacheStatus('offline', reportError.message);
+                updateDailyReportRequirement();
+                if (!doc.exists && doc.metadata.fromCache && cachedSnapshotAvailable && isSavedToDB) {
+                    return;
+                }
+                if (!doc.exists && doc.metadata.fromCache && !isSavedToDB &&
+                    (navigator.onLine || !cachedSnapshotAvailable)) {
+                    balanceSnapshotReady = false;
+                    updateUIState();
+                    return;
+                }
+                balanceSnapshotReady = true;
+                isSavedToDB = doc.exists;
+                
+                if (isSavedToDB) {
+                    const data = doc.data();
+                    savedBalanceSnapshot = data;
+                    loadedDraft = null;
+                    if (!(isUnlockedForEdit && currentSelectedDate === dateStr)) {
+                        customRows = data.customRows || [];
+                        orderOverrides = Object.assign({}, data.orderOverrides || {});
+                    }
+                    saveCache('snapshot_' + dateStr, {
+                        exists: true, data: data, pending: !!doc.metadata.hasPendingWrites
+                    });
+                    cachedSnapshotAvailable = true;
+                    if (doc.metadata.hasPendingWrites) {
+                        updateCacheStatus('offline', 'Saved locally - waiting to sync');
+                    } else {
+                        clearDraft(dateStr);
+                    }
+                } else {
+                    savedBalanceSnapshot = null;
+                    loadedDraft = loadDraftData(dateStr);
+                    customRows = loadedDraft && Array.isArray(loadedDraft.customRows)
+                        ? loadedDraft.customRows
+                        : [];
+                    orderOverrides = Object.assign({}, loadedDraft && loadedDraft.orderOverrides || {});
+                    if (!doc.metadata.fromCache) {
+                        saveCache('snapshot_' + dateStr, { exists: false });
+                        cachedSnapshotAvailable = true;
+                    }
+                }
+                
+                renderCustomRows();
+                recomputeBalance();
+                updateUIState();
+            }, err => {
+                if (currentSelectedDate !== dateStr) return;
+                console.warn('[BalanceSheet] Snapshot listener error:', err);
+                balanceSnapshotLoadError = err;
+                if (!cachedSnapshotAvailable) {
+                    balanceSnapshotReady = false;
+                    isSavedToDB = false;
+                    savedBalanceSnapshot = null;
+                    loadedDraft = loadDraftData(dateStr);
+                    customRows = loadedDraft && Array.isArray(loadedDraft.customRows)
+                        ? loadedDraft.customRows
+                        : [];
+                    orderOverrides = Object.assign({}, loadedDraft && loadedDraft.orderOverrides || {});
+                    renderCustomRows();
+                    recomputeBalance();
+                    updateUIState();
+                } else {
+                    updateCacheStatus('offline', 'Saved status could not sync - retry when online');
+                    updateUIState();
+                }
+            });
+        }
+
+        function loadDate(dateStr) {
+            currentSelectedDate = dateStr;
+            datePicker.value = dateStr;
+            yesterdayBalance = 0;
+            yesterdayBalanceReady = false;
+            yesterdayBalanceLoadError = null;
+
+            const cachedReport = readCache('dailyReport_' + dateStr);
+            const cachedSnapshot = readCache('snapshot_' + dateStr);
+            cachedDailyReportAvailable = cachedReport !== null;
+            dailyReportData = cachedReport && cachedReport.exists ? cachedReport.data : null;
+            cachedSalesAvailable = !!(dailyReportData && dailyReportData.sales && dailyReportData.sales.summary);
+            cachedAllocationsAvailable = !!(dailyReportData && dailyReportData.stockAllocations &&
+                dailyReportData.stockAllocations.summary);
+            cachedSnapshotAvailable = cachedSnapshot !== null;
+            salesTransactionsReady = cachedSalesAvailable;
+            allocationTransactionsReady = cachedAllocationsAvailable;
+            dailyTransactionLoadError = cachedDailyReportAvailable
+                ? getDailyReportLoadError(dailyReportData)
+                : null;
+            updateDailyReportRequirement();
+            balanceSnapshotReady = cachedSnapshotAvailable &&
+                (cachedSnapshot.exists || !navigator.onLine);
+            balanceSnapshotLoadError = null;
+            isSavedToDB = cachedSnapshotAvailable && cachedSnapshot.exists;
+            savedBalanceSnapshot = isSavedToDB ? cachedSnapshot.data : null;
+            isUnlockedForEdit = false;
+            loadedDraft = isSavedToDB ? null : loadDraftData(dateStr);
+            customRows = isSavedToDB
+                ? (cachedSnapshot.data.customRows || [])
+                : loadedDraft && Array.isArray(loadedDraft.customRows)
+                ? loadedDraft.customRows
+                : [];
+            orderOverrides = Object.assign({}, isSavedToDB
+                ? cachedSnapshot.data.orderOverrides || {}
+                : loadedDraft && loadedDraft.orderOverrides || {});
+            renderCustomRows();
+            recomputeBalance();
+            updateUIState();
+            updateCacheStatus(
+                'offline',
+                cachedSnapshot && cachedSnapshot.pending
+                    ? 'Saved locally - waiting to sync'
+                    : cachedDailyReportAvailable || cachedSnapshotAvailable
+                    ? (navigator.onLine ? 'Cached data - syncing' : 'Offline - showing cached data')
+                    : (navigator.onLine ? 'Loading balance sheet...' : 'Offline - no saved data for this date')
+            );
+            if (dailyTransactionLoadError) {
+                updateCacheStatus('offline', dailyTransactionLoadError.message);
+            }
+            
+            const dateObj = new Date(dateStr);
+            headerDate.textContent = '(' + dateObj.toLocaleDateString('en-NG', { weekday: 'short' }) + ') ' + dateObj.toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' });
+            
+            subscribeYesterdayBalance(dateStr);
+            subscribeDailyReport(dateStr);
+            subscribeSnapshot(dateStr);
+        }
+
+        // ============================================================
+        // RENDER & COMPUTE
+        // ============================================================
+        function calculateNetworkOrderCosts() {
+            const additionRows = dailyReportData && dailyReportData.stockAdditions &&
+                dailyReportData.stockAdditions.rows || [];
+            const networkOrders = { mtn: 0, airtel: 0, glo: 0, nineMobile: 0 };
+            additionRows.forEach(row => {
+                const network = String(row.network || '').toLowerCase().replace(/[\s_-]/g, '');
+                const cost = parseDailyReportNumber(row.costValue);
+                if (!Number.isFinite(cost)) return;
+                if (network.indexOf('mtn') !== -1) networkOrders.mtn += cost;
+                else if (network.indexOf('airtel') !== -1) networkOrders.airtel += cost;
+                else if (network.indexOf('glo') !== -1) networkOrders.glo += cost;
+                else if (network.indexOf('9mobile') !== -1 || network.indexOf('mobile9') !== -1) networkOrders.nineMobile += cost;
+            });
+            return networkOrders;
+        }
+
+        function calculateDailyTransactionTotals() {
+            const salesSummary = dailyReportData && dailyReportData.sales && dailyReportData.sales.summary || {};
+            const allocationSummary = dailyReportData && dailyReportData.stockAllocations &&
+                dailyReportData.stockAllocations.summary || {};
+            const networkOrders = calculateNetworkOrderCosts();
+            const orderValue = (field, reportValue) => Object.prototype.hasOwnProperty.call(orderOverrides, field)
+                ? parseDailyReportNumber(orderOverrides[field]) || 0
+                : reportValue;
+            return {
+                stock: parseDailyReportNumber(allocationSummary.sellingValue) || 0,
+                sales: parseDailyReportNumber(salesSummary.adminSalesRevenue) || 0,
+                minorSales: parseDailyReportNumber(salesSummary.minorSalesRevenue) || 0,
+                discounts: parseDailyReportNumber(salesSummary.discount) || 0,
+                mtnOrder: orderValue('mtnOrder', networkOrders.mtn),
+                airtelOrder: orderValue('airtelOrder', networkOrders.airtel),
+                gloOrder: orderValue('gloOrder', networkOrders.glo),
+                nineMobileOrder: orderValue('nineMobileOrder', networkOrders.nineMobile)
+            };
+        }
+
+        function recomputeBalance() {
+            if (isBalanceLocked() && savedBalanceSnapshot) {
+                recomputeSavedBalance(savedBalanceSnapshot);
+                return;
+            }
+            if (yesterdayBalanceLoadError) {
+                rowYesterdayBalance.textContent = 'Unavailable';
+                headerBalance.textContent = 'Unavailable';
+                headerBalance.className = 'balance-value-box';
+                return;
+            }
+            const transactionsReady = salesTransactionsReady && allocationTransactionsReady && yesterdayBalanceReady;
+            const transactionLoadError = getDailyTransactionLoadError();
+            if (!transactionsReady || transactionLoadError) {
+                const draftDefaults = loadedDraft && loadedDraft.defaultRows;
+                if (draftDefaults) {
+                    const reportOrders = calculateNetworkOrderCosts();
+                    const hasAdditionRows = dailyReportData && dailyReportData.stockAdditions &&
+                        Array.isArray(dailyReportData.stockAdditions.rows);
+                    rowStock.textContent = formatCurrency(Number(draftDefaults.stock) || 0);
+                    rowSales.textContent = formatCurrency(Number(draftDefaults.sales) || 0);
+                    rowMinor.textContent = formatCurrency(Number(draftDefaults.minorSales) || 0);
+                    rowDiscount.textContent = formatCurrency(Number(draftDefaults.discounts) || 0);
+                    const displayedYesterdayBalance = yesterdayBalanceReady
+                        ? yesterdayBalance
+                        : Number(draftDefaults.yesterdayBalance) || 0;
+                    rowYesterdayBalance.textContent = formatCurrency(displayedYesterdayBalance);
+                    const mtnOrder = hasAdditionRows ? reportOrders.mtn : Number(draftDefaults.mtnOrder) || 0;
+                    const airtelOrder = hasAdditionRows ? reportOrders.airtel : Number(draftDefaults.airtelOrder) || 0;
+                    const gloOrder = hasAdditionRows ? reportOrders.glo : Number(draftDefaults.gloOrder) || 0;
+                    const nineMobileOrder = hasAdditionRows ? reportOrders.nineMobile : Number(draftDefaults.nineMobileOrder) || 0;
+                    const displayedMtnOrder = Object.prototype.hasOwnProperty.call(orderOverrides, 'mtnOrder')
+                        ? parseDailyReportNumber(orderOverrides.mtnOrder) || 0 : mtnOrder;
+                    const displayedAirtelOrder = Object.prototype.hasOwnProperty.call(orderOverrides, 'airtelOrder')
+                        ? parseDailyReportNumber(orderOverrides.airtelOrder) || 0 : airtelOrder;
+                    const displayedGloOrder = Object.prototype.hasOwnProperty.call(orderOverrides, 'gloOrder')
+                        ? parseDailyReportNumber(orderOverrides.gloOrder) || 0 : gloOrder;
+                    const displayed9mobileOrder = Object.prototype.hasOwnProperty.call(orderOverrides, 'nineMobileOrder')
+                        ? parseDailyReportNumber(orderOverrides.nineMobileOrder) || 0 : nineMobileOrder;
+                    renderOrderAmount(rowMtnOrder, 'mtnOrder', 'MTN Order', displayedMtnOrder);
+                    renderOrderAmount(rowAirtelOrder, 'airtelOrder', 'Airtel Order', displayedAirtelOrder);
+                    renderOrderAmount(rowGloOrder, 'gloOrder', 'Glo Order', displayedGloOrder);
+                    renderOrderAmount(row9mobileOrder, 'nineMobileOrder', '9mobile Order', displayed9mobileOrder);
+                    let totalIn = (Number(draftDefaults.sales) || 0) +
+                        (Number(draftDefaults.minorSales) || 0) + displayedYesterdayBalance;
+                    let totalOut = (Number(draftDefaults.stock) || 0) +
+                        (Number(draftDefaults.discounts) || 0) +
+                        displayedMtnOrder + displayedAirtelOrder + displayedGloOrder + displayed9mobileOrder;
+                    customRows.forEach(row => {
+                        const amount = parseFloat(row.amount) || 0;
+                        if (row.type === 'IN') totalIn += amount;
+                        else if (isOutflowType(row.type)) totalOut += amount;
+                    });
+                    const balance = totalIn - totalOut;
+                    headerBalance.textContent = (balance < 0 ? '-' : '') +
+                        formatCurrency(Math.abs(balance));
+                    headerBalance.className = 'balance-value-box ' +
+                        (balance < 0 ? 'negative' : balance > 0 ? 'positive' : '');
+                    return;
+                }
+                const status = transactionLoadError ? 'Unavailable' : 'Loading...';
+                rowStock.textContent = status;
+                rowSales.textContent = status;
+                rowMinor.textContent = status;
+                rowDiscount.textContent = status;
+                rowYesterdayBalance.textContent = status;
+                rowMtnOrder.textContent = status;
+                rowAirtelOrder.textContent = status;
+                rowGloOrder.textContent = status;
+                row9mobileOrder.textContent = status;
+                headerBalance.textContent = status;
+                headerBalance.className = 'balance-value-box';
+                return;
+            }
+
+            const totals = calculateDailyTransactionTotals();
+            const stockVal = Number(totals.stock) || 0;
+            const minorVal = Number(totals.minorSales) || 0;
+            const discountVal = Number(totals.discounts) || 0;
+            const salesVal = (Number(totals.sales) || 0) + stockVal + discountVal;
+            const mtnOrderVal = Number(totals.mtnOrder) || 0;
+            const airtelOrderVal = Number(totals.airtelOrder) || 0;
+            const gloOrderVal = Number(totals.gloOrder) || 0;
+            const nineMobileOrderVal = Number(totals.nineMobileOrder) || 0;
+
+            rowStock.textContent = formatCurrency(stockVal);
+            rowSales.textContent = formatCurrency(salesVal);
+            rowMinor.textContent = formatCurrency(minorVal);
+            rowDiscount.textContent = formatCurrency(discountVal);
+            rowYesterdayBalance.textContent = formatCurrency(yesterdayBalance);
+            renderOrderAmount(rowMtnOrder, 'mtnOrder', 'MTN Order', mtnOrderVal);
+            renderOrderAmount(rowAirtelOrder, 'airtelOrder', 'Airtel Order', airtelOrderVal);
+            renderOrderAmount(rowGloOrder, 'gloOrder', 'Glo Order', gloOrderVal);
+            renderOrderAmount(row9mobileOrder, 'nineMobileOrder', '9mobile Order', nineMobileOrderVal);
+
+            let totalIn = salesVal + minorVal + yesterdayBalance;
+            let totalOut = stockVal + discountVal + mtnOrderVal + airtelOrderVal + gloOrderVal + nineMobileOrderVal;
+
+            customRows.forEach(row => {
+                const amt = parseFloat(row.amount) || 0;
+                if (row.type === 'IN') totalIn += amt;
+                else if (isOutflowType(row.type)) totalOut += amt;
+            });
+
+            const balance = totalIn - totalOut;
+
+            headerBalance.textContent = (balance < 0 ? '-' : '') + formatCurrency(Math.abs(balance));
+            headerBalance.className = 'balance-value-box ' + (balance < 0 ? 'negative' : balance > 0 ? 'positive' : '');
+        }
+
+        function recomputeSavedBalance(snapshot) {
+            const rows = snapshot.defaultRows || {};
+            const savedNumber = field => {
+                const value = parseDailyReportNumber(rows[field]);
+                return Number.isFinite(value) ? value : 0;
+            };
+            const stock = savedNumber('stock');
+            const sales = savedNumber('sales');
+            const minorSales = savedNumber('minorSales');
+            const discounts = savedNumber('discounts');
+            const previousBalance = savedNumber('yesterdayBalance');
+            const orderValues = {
+                mtnOrder: savedNumber('mtnOrder'),
+                airtelOrder: savedNumber('airtelOrder'),
+                gloOrder: savedNumber('gloOrder'),
+                nineMobileOrder: savedNumber('nineMobileOrder')
+            };
+            rowStock.textContent = formatCurrency(stock);
+            rowSales.textContent = formatCurrency(sales);
+            rowMinor.textContent = formatCurrency(minorSales);
+            rowDiscount.textContent = formatCurrency(discounts);
+            rowYesterdayBalance.textContent = formatCurrency(previousBalance);
+            renderOrderAmount(rowMtnOrder, 'mtnOrder', 'MTN Order', orderValues.mtnOrder);
+            renderOrderAmount(rowAirtelOrder, 'airtelOrder', 'Airtel Order', orderValues.airtelOrder);
+            renderOrderAmount(rowGloOrder, 'gloOrder', 'Glo Order', orderValues.gloOrder);
+            renderOrderAmount(row9mobileOrder, 'nineMobileOrder', '9mobile Order', orderValues.nineMobileOrder);
+
+            const savedTotalIn = parseDailyReportNumber(snapshot.totals && snapshot.totals.totalIn);
+            const savedTotalOut = parseDailyReportNumber(snapshot.totals && snapshot.totals.totalOut);
+            const hasSavedTotalIn = Number.isFinite(savedTotalIn);
+            const hasSavedTotalOut = Number.isFinite(savedTotalOut);
+            let totalIn = hasSavedTotalIn ? savedTotalIn : sales + minorSales + previousBalance;
+            let totalOut = hasSavedTotalOut
+                ? savedTotalOut
+                : stock + discounts + orderValues.mtnOrder + orderValues.airtelOrder +
+                    orderValues.gloOrder + orderValues.nineMobileOrder;
+            if (!hasSavedTotalIn || !hasSavedTotalOut) {
+                customRows.forEach(row => {
+                    const amount = parseFloat(row.amount) || 0;
+                    if (!hasSavedTotalIn && row.type === 'IN') totalIn += amount;
+                    else if (!hasSavedTotalOut && isOutflowType(row.type)) totalOut += amount;
+                });
+            }
+            const savedBalance = parseDailyReportNumber(snapshot.totals && snapshot.totals.balance);
+            const balance = Number.isFinite(savedBalance) ? savedBalance : totalIn - totalOut;
+            headerBalance.textContent = (balance < 0 ? '-' : '') + formatCurrency(Math.abs(balance));
+            headerBalance.className = 'balance-value-box ' + (balance < 0 ? 'negative' : balance > 0 ? 'positive' : '');
+        }
+
+        // ============================================================
+        // CUSTOM ROWS UI
+        // ============================================================
+        function renderCustomRows() {
+            document.querySelectorAll('.row-custom, .row-custom-locked').forEach(el => el.remove());
+
+            if (isBalanceLocked()) {
+                // Beautiful read-only view for saved data
+                customRows.forEach((row, index) => {
+                    const tr = document.createElement('tr');
+                    tr.className = 'row-custom-locked';
+                    
+                    const isIn = row.type === 'IN';
+                    const badgeClass = isIn ? 'badge-in' : 'badge-out';
+                    
+                    tr.innerHTML = `
+                        <td class="col-details">${escapeHtml(row.details || 'N/A')}</td>
+                        <td class="col-amount">${formatCurrency(row.amount)}</td>
+                        <td class="col-inout"><span class="${badgeClass}">${row.type}</span></td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } else {
+                // Editable mode for drafts
+                const isEditable = !isViewOnly;
+                const dis = isEditable ? '' : 'disabled';
+
+                customRows.forEach((row, index) => {
+                    const tr = document.createElement('tr');
+                    tr.className = 'row-custom';
+                    tr.dataset.id = row.id;
+                    
+                    tr.innerHTML = `
+                        <td>
+                            <input type="text" value="${escapeHtml(row.details || '')}" placeholder="Details..." ${dis} oninput="window.__bs_updateRow('${row.id}', 'details', this.value)">
+                        </td>
+                        <td class="col-amount">
+                            <input type="number" value="${row.amount || ''}" placeholder="0" ${dis} oninput="window.__bs_updateRow('${row.id}', 'amount', this.value)">
+                        </td>
+                        <td class="col-inout">
+                            <div style="display:flex;align-items:center;justify-content:center;gap:8px;">
+                                <select class="inout-select" ${dis} onchange="window.__bs_updateRow('${row.id}', 'type', this.value)">
+                                    <option value="IN" ${row.type === 'IN' ? 'selected' : ''}>IN</option>
+                                    <option value="OUT" ${row.type === 'OUT' ? 'selected' : ''}>OUT</option>
+                                    <option value="EXPENSES" ${row.type === 'EXPENSES' ? 'selected' : ''}>Expenses</option>
+                                </select>
+                                ${isEditable ? `<button class="btn-remove-row" onclick="window.__bs_removeRow('${row.id}')" title="Remove"><i class="fas fa-trash-alt"></i></button>` : ''}
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+
+            updateUIState();
+        }
+
+        window.__bs_updateRow = function(id, field, value) {
+            if (isViewOnly || isBalanceLocked()) return;
+            const row = customRows.find(r => r.id === id);
+            if (row) {
+                row[field] = value;
+                recomputeBalance();
+                saveDraft();
+            }
+        };
+
+        window.__bs_updateOrder = function(field, value) {
+            if (isViewOnly || isBalanceLocked() ||
+                ['mtnOrder', 'airtelOrder', 'gloOrder', 'nineMobileOrder'].indexOf(field) === -1) return;
+            orderOverrides[field] = value;
+            recomputeBalance();
+            saveDraft();
+        };
+
+        function openResetOrderModal(field) {
+            if (isViewOnly || isBalanceLocked() ||
+                ['mtnOrder', 'airtelOrder', 'gloOrder', 'nineMobileOrder'].indexOf(field) === -1 ||
+                !dailyReportData || !dailyReportData.stockAdditions ||
+                !Array.isArray(dailyReportData.stockAdditions.rows)) return;
+            const orderLabels = {
+                mtnOrder: 'MTN Order',
+                airtelOrder: 'Airtel Order',
+                gloOrder: 'Glo Order',
+                nineMobileOrder: '9mobile Order'
+            };
+            pendingResetOrderField = field;
+            resetOrderReturnFocus = document.activeElement;
+            resetOrderMessage.textContent = 'Restore ' + orderLabels[field] +
+                ' to its generated Stock Addition report amount? Your manual value will be discarded.';
+            resetOrderModal.classList.add('open');
+            cancelResetOrderBtn.focus();
+        }
+
+        function closeResetOrderModal() {
+            resetOrderModal.classList.remove('open');
+            pendingResetOrderField = null;
+            const returnFocus = resetOrderReturnFocus;
+            resetOrderReturnFocus = null;
+            if (returnFocus && document.contains(returnFocus)) returnFocus.focus();
+        }
+
+        function confirmResetOrder() {
+            if (isViewOnly || isBalanceLocked() || !pendingResetOrderField ||
+                !dailyReportData || !dailyReportData.stockAdditions ||
+                !Array.isArray(dailyReportData.stockAdditions.rows)) {
+                closeResetOrderModal();
+                return;
+            }
+            delete orderOverrides[pendingResetOrderField];
+            closeResetOrderModal();
+            recomputeBalance();
+            saveDraft();
+        }
+
+        window.__bs_resetOrder = openResetOrderModal;
+
+        function closeDeleteRowModal() {
+            deleteRowModal.classList.remove('open');
+            pendingDeleteRowId = null;
+            const returnFocus = deleteRowReturnFocus;
+            deleteRowReturnFocus = null;
+            if (returnFocus && document.contains(returnFocus)) returnFocus.focus();
+        }
+
+        function openDeleteRowModal(id) {
+            if (isViewOnly || isBalanceLocked()) return;
+            const row = customRows.find(item => item.id === id);
+            if (!row) return;
+            pendingDeleteRowId = id;
+            deleteRowReturnFocus = document.activeElement;
+            deleteRowMessage.textContent = 'Delete "' + (row.details || 'this custom row') +
+                '"? This action cannot be undone.';
+            deleteRowModal.classList.add('open');
+            cancelDeleteRowBtn.focus();
+        }
+
+        function deletePendingCustomRow() {
+            if (isViewOnly || isBalanceLocked() || !pendingDeleteRowId) {
+                closeDeleteRowModal();
+                return;
+            }
+            const rowId = pendingDeleteRowId;
+            if (!customRows.some(row => row.id === rowId)) {
+                closeDeleteRowModal();
+                return;
+            }
+            pendingDeleteRowId = null;
+            deleteRowModal.classList.remove('open');
+            deleteRowReturnFocus = null;
+            customRows = customRows.filter(row => row.id !== rowId);
+            renderCustomRows();
+            recomputeBalance();
+            saveDraft();
+            addRowBtn.focus();
+        }
+
+        window.__bs_removeRow = openDeleteRowModal;
+
+        function addCustomRow() {
+            if (isViewOnly || isBalanceLocked() || customRows.length >= 50) return;
+            customRows.push({
+                id: 'row_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6),
+                details: '',
+                amount: '',
+                type: 'OUT'
+            });
+            renderCustomRows();
+            recomputeBalance();
+            saveDraft();
+        }
+
+        // ============================================================
+        // SAVE LOGIC
+        // ============================================================
+        function openAuthModal(action) {
+            authAction = action;
+            authPassword.value = '';
+            authError.style.display = 'none';
+            const unlocking = action === 'unlock';
+            authModalTitle.innerHTML = unlocking
+                ? '<i class="fas fa-lock-open"></i> Unlock Saved Balance Sheet'
+                : '<i class="fas fa-shield-alt"></i> Verify Identity';
+            authModalMessage.textContent = unlocking
+                ? 'Enter your password to unlock this saved balance sheet.'
+                : 'Enter your password to submit and lock this balance sheet.';
+            authWarning.style.display = unlocking ? 'block' : 'none';
+            confirmAuthBtn.textContent = unlocking ? 'Verify & Unlock' : 'Verify & Submit';
+            authModal.classList.add('open');
+            setTimeout(() => authPassword.focus(), 100);
+        }
+
+        function closeAuthModalFunc() {
+            authModal.classList.remove('open');
+        }
+
+        function performSave() {
+            const pwd = authPassword.value.trim();
+            if (!pwd) {
+                authError.textContent = 'Please enter your password';
+                authError.style.display = 'block';
+                return;
+            }
+
+            confirmAuthBtn.disabled = true;
+            confirmAuthBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Verifying...';
+
+            const credential = firebase.auth.EmailAuthProvider.credential(currentUser.email, pwd);
+            currentUser.reauthenticateWithCredential(credential)
+                .then(() => {
+                    closeAuthModalFunc();
+                    if (authAction === 'unlock') {
+                        customRows = customRows.map(row => Object.assign({}, row, {
+                            id: row.id || ('row_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6))
+                        }));
+                        isUnlockedForEdit = true;
+                        saveDraft();
+                        renderCustomRows();
+                        recomputeBalance();
+                        updateUIState();
+                        showToast('Balance sheet unlocked. Submit your changes to lock it again.', 'warning');
+                    } else {
+                        saveSnapshotToDB();
+                    }
+                })
+                .catch(err => {
+                    console.error('[BalanceSheet] Auth error:', err);
+                    authError.textContent = 'Incorrect password. Please try again.';
+                    authError.style.display = 'block';
+                })
+                .finally(() => {
+                    confirmAuthBtn.disabled = false;
+                    confirmAuthBtn.textContent = authAction === 'unlock' ? 'Verify & Unlock' : 'Verify & Submit';
+                });
+        }
+
+        function saveSnapshotToDB() {
+            if (!balanceSnapshotReady || !salesTransactionsReady || !allocationTransactionsReady ||
+                !yesterdayBalanceReady || yesterdayBalanceLoadError || getDailyTransactionLoadError()) {
+                showToast(
+                    yesterdayBalanceLoadError
+                        ? 'The previous day balance could not be loaded. Refresh and try again.'
+                        : !yesterdayBalanceReady
+                            ? 'The previous day balance is still loading. Please wait and try again.'
+                        : getDailyTransactionLoadError()
+                            ? 'Generated daily reports could not be loaded. Refresh and try again.'
+                            : 'Generated daily reports are still loading. Please wait and try again.',
+                    'error'
+                );
+                return;
+            }
+
+            const dateToSave = currentSelectedDate;
+            const draftRows = customRows.map(row => Object.assign({}, row));
+            saveBtn.disabled = true;
+            saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Submitting...';
+
+            const transactionTotals = calculateDailyTransactionTotals();
+            const stockVal = transactionTotals.stock;
+            const discountVal = transactionTotals.discounts;
+            const salesVal = transactionTotals.sales + stockVal + discountVal;
+            const minorVal = transactionTotals.minorSales;
+
+            let totalIn = salesVal + minorVal + yesterdayBalance;
+            const mtnOrderVal = Number(transactionTotals.mtnOrder) || 0;
+            const airtelOrderVal = Number(transactionTotals.airtelOrder) || 0;
+            const gloOrderVal = Number(transactionTotals.gloOrder) || 0;
+            const nineMobileOrderVal = Number(transactionTotals.nineMobileOrder) || 0;
+            let totalOut = stockVal + discountVal + mtnOrderVal + airtelOrderVal + gloOrderVal + nineMobileOrderVal;
+
+            customRows.forEach(row => {
+                const amt = parseFloat(row.amount) || 0;
+                if (row.type === 'IN') totalIn += amt;
+                else if (isOutflowType(row.type)) totalOut += amt;
+            });
+
+            const balance = totalIn - totalOut;
+
+            const snapshotData = {
+                date: dateToSave,
+                defaultRows: {
+                    yesterdayBalance: yesterdayBalance,
+                    stock: stockVal,
+                    sales: salesVal,
+                    minorSales: minorVal,
+                    discounts: discountVal,
+                    mtnOrder: mtnOrderVal,
+                    airtelOrder: airtelOrderVal,
+                    gloOrder: gloOrderVal,
+                    nineMobileOrder: nineMobileOrderVal
+                },
+                orderOverrides: Object.assign({}, orderOverrides),
+                customRows: customRows.map(r => ({
+                    details: r.details,
+                    amount: parseFloat(r.amount) || 0,
+                    type: r.type
+                })),
+                totals: {
+                    totalIn: totalIn,
+                    totalOut: totalOut,
+                    balance: balance
+                },
+                updatedAt: window.DB.serverTimestamp(),
+                updatedBy: currentUser.uid,
+                updatedByName: currentAdminDoc?.fullName || currentUser.email
+            };
+
+            let writePromise;
+            try {
+                const firestoreSnapshotData = Object.assign({}, snapshotData, {
+                    orderOverrides: Object.assign({}, snapshotData.orderOverrides)
+                });
+                ['mtnOrder', 'airtelOrder', 'gloOrder', 'nineMobileOrder'].forEach(field => {
+                    if (!Object.prototype.hasOwnProperty.call(orderOverrides, field)) {
+                        firestoreSnapshotData.orderOverrides[field] = window.DB.deleteField();
+                    }
+                });
+                writePromise = window.DB.getBalanceSheetDoc(dateToSave).set(firestoreSnapshotData, { merge: true });
+            } catch (err) {
+                console.error('[BalanceSheet] Submit error:', err);
+                showToast('Failed to submit: ' + (err.message || err), 'error');
+                saveBtn.disabled = false;
+                saveBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Submit Balance Sheet';
+                return;
+            }
+
+            const localData = Object.assign({}, snapshotData, { updatedAt: new Date().toISOString() });
+            saveCache('snapshot_' + dateToSave, { exists: true, data: localData, pending: true });
+            if (currentSelectedDate === dateToSave) {
+                cachedSnapshotAvailable = true;
+                balanceSnapshotReady = true;
+                isSavedToDB = true;
+                savedBalanceSnapshot = localData;
+                isUnlockedForEdit = false;
+                renderCustomRows();
+                recomputeBalance();
+                updateCacheStatus('offline', navigator.onLine
+                    ? 'Saved locally - waiting to sync'
+                    : 'Offline - saved locally and will sync when online');
+            }
+            showToast('Balance sheet submitted locally; waiting for server sync.', 'warning');
+
+            Promise.resolve(writePromise).then(() => {
+                saveCache('snapshot_' + dateToSave, { exists: true, data: localData, pending: false });
+                clearDraft(dateToSave);
+                if (currentSelectedDate === dateToSave) {
+                    cachedSnapshotAvailable = true;
+                    balanceSnapshotReady = true;
+                    isSavedToDB = true;
+                    isUnlockedForEdit = false;
+                    updateUIState();
+                    updateCacheStatus('online', 'Live - synced');
+                    showToast('Balance Sheet submitted successfully!', 'success');
+                }
+            }).catch(err => {
+                console.error('[BalanceSheet] Submit error:', err);
+                saveCache('snapshot_' + dateToSave, { exists: false });
+                if (currentSelectedDate === dateToSave) {
+                    cachedSnapshotAvailable = true;
+                    balanceSnapshotReady = true;
+                    isSavedToDB = false;
+                    savedBalanceSnapshot = null;
+                    isUnlockedForEdit = false;
+                    customRows = draftRows;
+                    saveDraft();
+                    renderCustomRows();
+                    recomputeBalance();
+                    updateCacheStatus('offline', 'Save failed - changes remain in the local draft');
+                    showToast('Failed to submit: ' + (err.message || err), 'error');
+                }
+            });
+        }
+
+        // ============================================================
+        // INIT
+        // ============================================================
+        function showPageContent() {
+            if (pageInitialized) return;
+            pageInitialized = true;
+            gateEl.style.display = 'none';
+            contentEl.style.display = 'block';
+
+            roleBadge.innerHTML = '<i class="fas fa-user-shield"></i> ' +
+                escapeHtml(effectiveRole.charAt(0).toUpperCase() + effectiveRole.slice(1));
+            roleBadge.classList.toggle('badge-readonly', isViewOnly);
+            datePicker.value = currentSelectedDate;
+            loadDate(currentSelectedDate);
+
+            loadDateBtn.addEventListener('click', () => {
+                if (datePicker.value) loadDate(datePicker.value);
+            });
+            todayBtn.addEventListener('click', () => {
+                const today = new Date().toISOString().split('T')[0];
+                loadDate(today);
+            });
+            datePicker.addEventListener('change', () => {
+                if (datePicker.value) loadDate(datePicker.value);
+            });
+
+            addRowBtn.addEventListener('click', addCustomRow);
+            saveDraftBtn.addEventListener('click', () => {
+                if (isViewOnly || isBalanceLocked()) {
+                    return showToast('This balance sheet cannot be saved as a draft.', 'warning');
+                }
+                if (!saveDraft()) {
+                    return showToast('Could not save the draft to this device. Check local storage availability.', 'error');
+                }
+                updateCacheStatus('', 'Draft saved locally for ' + currentSelectedDate);
+                showToast('Balance sheet draft saved on this device.', 'success');
+            });
+            unlockBtn.addEventListener('click', () => {
+                if (isViewOnly || !isBalanceLocked()) return;
+                openAuthModal('unlock');
+            });
+            saveBtn.addEventListener('click', () => {
+                if (isViewOnly) return showToast('Read-only view', 'warning');
+                if (isBalanceLocked()) return showToast('Unlock this saved date before editing it.', 'warning');
+                if (!balanceSnapshotReady || !salesTransactionsReady || !allocationTransactionsReady || getDailyTransactionLoadError()) {
+                    return showToast('Wait for the generated daily reports to load before saving.', 'warning');
+                }
+
+                const hasInvalid = customRows.some(r => !r.details || r.amount === '');
+                if (hasInvalid) {
+                    return showToast('Please fill in all details and amounts for custom rows.', 'warning');
+                }
+
+                openAuthModal('save');
+            });
+
+            closeAuthModal.addEventListener('click', closeAuthModalFunc);
+            cancelAuthBtn.addEventListener('click', closeAuthModalFunc);
+            confirmAuthBtn.addEventListener('click', performSave);
+            authPassword.addEventListener('keyup', e => { if (e.key === 'Enter') performSave(); });
+            closeDeleteRowModalBtn.addEventListener('click', closeDeleteRowModal);
+            cancelDeleteRowBtn.addEventListener('click', closeDeleteRowModal);
+            confirmDeleteRowBtn.addEventListener('click', deletePendingCustomRow);
+            deleteRowModal.addEventListener('click', event => {
+                if (event.target === deleteRowModal) closeDeleteRowModal();
+            });
+            document.addEventListener('keydown', event => {
+                if (event.key === 'Escape') {
+                    if (deleteRowModal.classList.contains('open')) closeDeleteRowModal();
+                    if (resetOrderModal.classList.contains('open')) closeResetOrderModal();
+                }
+            });
+            closeResetOrderModalBtn.addEventListener('click', closeResetOrderModal);
+            cancelResetOrderBtn.addEventListener('click', closeResetOrderModal);
+            confirmResetOrderBtn.addEventListener('click', confirmResetOrder);
+            resetOrderModal.addEventListener('click', event => {
+                if (event.target === resetOrderModal) closeResetOrderModal();
+            });
+            initLoading.style.display = 'none';
+        }
+
+        async function initApp() {
+            const ready = await waitForReady(15000);
+            if (!ready) {
+                showGate('blocked', 'Firebase Not Ready', 'The application could not initialize in time.', null);
+                return;
+            }
+            const getterError = verifyGetters();
+            if (getterError) {
+                showGate('blocked', 'DB Not Ready', getterError, null);
+                return;
+            }
+
+            window.firebaseAuth.onAuthStateChanged(async user => {
+                if (!user) { window.location.href = 'login.html'; return; }
+                currentUser = user;
+
+                try {
+                    const authData = JSON.parse(localStorage.getItem('authData') || '{}');
+                    currentSection = authData.section || 'general';
+                } catch (e) { currentSection = 'general'; }
+
+                if (hydrateLocalAccessCache(user.uid)) {
+                    effectiveRole = resolveEffectiveRole(currentAdminDoc, currentSection).effectiveRole;
+                    if (enforceGate()) showPageContent();
+                }
+
+                const hasCachedAccess = currentAdminDoc && menuConfig && pageStatuses;
+                if (!hasCachedAccess) {
+                    await hydrateFirestoreAccessCache(user.uid);
+                    if (currentAdminDoc && menuConfig && pageStatuses) {
+                        effectiveRole = resolveEffectiveRole(currentAdminDoc, currentSection).effectiveRole;
+                        if (!pageInitialized && enforceGate()) showPageContent();
+                    }
+                }
+
+                if (navigator.onLine) {
+                    await syncAccessFromServer(user);
+                    if (!pageInitialized && !(currentAdminDoc && menuConfig && pageStatuses)) {
+                        showGate('blocked', 'Access Settings Unavailable',
+                            'Saved access settings are not available. Connect to the internet and try again.', null);
+                    }
+                } else if (!pageInitialized) {
+                    showGate('blocked', 'Offline Access Unavailable',
+                        'Saved access settings are not available. Connect to the internet and try again.', null);
+                }
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initApp();
+            window.addEventListener('online', () => {
+                updateCacheStatus('offline', 'Cached data - syncing');
+                if (currentUser) syncAccessFromServer(currentUser);
+            });
+            window.addEventListener('offline', () => {
+                updateCacheStatus('offline', 'Offline - showing cached data');
+            });
+            window.addEventListener('beforeunload', () => {
+                if (unsubscribeSnapshot) unsubscribeSnapshot();
+                if (unsubscribeDailyReport) unsubscribeDailyReport();
+                if (unsubscribeYesterdayBalance) unsubscribeYesterdayBalance();
+            });
+        });
+
+    })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,2254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>Dashboard Menu</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    :root {
+      --menu-viewport-height: 100vh;
+      --menu-header-height: 55px;
+      --mobile-bottom-menu-height: calc(60px + env(safe-area-inset-bottom, 0px));
+      --menu-bottom-offset: 0px;
+    }
+
+    @supports (height: 100dvh) {
+      :root { --menu-viewport-height: 100dvh; }
+    }
+
+    html,
+    body {
+      height: var(--menu-viewport-height);
+      max-height: var(--menu-viewport-height);
+      overflow: hidden;
+    }
+
+    /* Menu specific styles - using existing styles.css as base */
+    .menu-app-container {
+      height: var(--menu-viewport-height) !important;
+      max-height: var(--menu-viewport-height) !important;
+      width: 100%;
+      min-height: 0 !important;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      background: #f3f5f9;
+    }
+
+    .menu-main-content {
+      flex: 0 0 auto;
+      top: var(--menu-header-height);
+      right: 0;
+      left: 0;
+      height: calc(var(--menu-viewport-height) - var(--menu-header-height) - var(--menu-bottom-offset));
+      max-height: calc(var(--menu-viewport-height) - var(--menu-header-height) - var(--menu-bottom-offset));
+      min-height: 0 !important;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      padding: 0 !important;
+      margin: 0 !important;
+      position: fixed;
+    }
+
+    .menu-app-shell {
+      display: flex;
+      flex-direction: column;
+      height: calc(var(--menu-viewport-height) - var(--menu-header-height) - var(--menu-bottom-offset));
+      max-height: calc(var(--menu-viewport-height) - var(--menu-header-height) - var(--menu-bottom-offset));
+      min-height: 0;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .menu-main-row {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+      min-height: 0;
+      position: relative;
+    }
+
+    /* ============================================================
+       DESKTOP SIDEBAR - NOW DARK RED
+       ============================================================ */
+    .menu-sidebar {
+      width: 76px;
+      background: linear-gradient(180deg, #541b27 0%, #30121a 100%) !important;
+      color: #fee2e2 !important;      /* Light text */
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px 0 12px;
+      gap: 6px;
+      flex-shrink: 0;
+      overflow-y: auto;
+      box-shadow: 2px 0 12px rgba(28, 2, 2, 0.25) !important;
+      z-index: 20;
+      height: 100%;
+      min-height: 100%;
+      position: relative;
+    }
+
+    /* Hide scrollbar for sidebar */
+    .menu-sidebar::-webkit-scrollbar { display: none; }
+    .menu-sidebar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .menu-sidebar .bottom-btn {
+      width: 60px;
+      min-height: 64px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-radius: 14px;
+      cursor: pointer;
+      transition: transform .18s ease, background-color .18s ease, box-shadow .18s ease, color .18s ease;
+      background: transparent;
+      border: none;
+      color: rgba(255, 255, 255, 0.7) !important; /* Dimmed white text */
+      font-size: .65rem;
+      gap: 4px;
+      padding: 6px 0;
+      text-align: center;
+      font-weight: 500;
+      position: relative;
+      user-select: none;
+    }
+
+    .menu-sidebar .bottom-btn i { font-size: 1.5rem; margin-bottom: 2px; }
+    .menu-sidebar .bottom-btn:hover {
+      background: rgba(255, 255, 255, 0.1) !important;
+      color: #ffffff !important;
+      transform: translateY(-2px);
+      box-shadow: 0 5px 14px rgba(10, 4, 8, 0.28);
+    }
+    .menu-sidebar .bottom-btn.active {
+      background: rgba(255, 255, 255, 0.2) !important;
+      color: #ffffff !important;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), 0 4px 12px rgba(10, 4, 8, 0.24) !important;
+    }
+    .menu-sidebar .bottom-btn:active { transform: scale(0.96); }
+    .menu-sidebar .bottom-btn:focus-visible,
+    .menu-bottom-mobile .menu-item:focus-visible {
+      outline: 2px solid #ffd1d6;
+      outline-offset: 2px;
+    }
+    .menu-sidebar .bottom-btn.dblclick-flash {
+      animation: bottomFlash 0.7s ease;
+    }
+
+    @keyframes bottomFlash {
+      0%   { background: rgba(255, 255, 255, 0.15); transform: scale(1); }
+      30%  { background: rgba(255, 255, 255, 0.35); transform: scale(1.12); }
+      100% { background: rgba(255, 255, 255, 0.2); transform: scale(1); }
+    }
+
+    /* ============================================================
+       TINY double-click refresh indicator on bottom buttons
+       ============================================================ */
+    .menu-sidebar .bottom-btn .refresh-hint {
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 9px;
+      height: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 8px;
+      line-height: 1;
+      color: #ff7700;
+      opacity: 0;
+      transition: opacity .15s ease;
+      pointer-events: none;
+    }
+    .menu-sidebar .bottom-btn:hover .refresh-hint {
+      opacity: 1;
+    }
+    .menu-sidebar .bottom-btn.active .refresh-hint {
+      opacity: 0.55;
+      color: #ff7700;
+    }
+
+    /* ============================================================
+       MOBILE BOTTOM MENU - DARK RED
+       ============================================================ */
+    .menu-bottom-mobile {
+      display: none;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background: linear-gradient(135deg, #8b2635, #c2414f) !important;
+      color: white !important;
+      justify-content: space-around;
+      padding: 8px 6px;
+      z-index: 100;
+      box-shadow: 0 -8px 28px rgba(48, 18, 26, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+      border-radius: 16px 16px 0 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(12px);
+    }
+
+    .menu-bottom-mobile .menu-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      padding: 5px 6px;
+      border-radius: 12px;
+      flex: 1;
+      max-width: 70px;
+      min-height: 44px;
+      font-size: .6rem;
+      transition: transform .18s ease, background-color .18s ease, box-shadow .18s ease, color .18s ease;
+      background: transparent;
+      border: none;
+      color: rgba(255,255,255,0.7) !important;
+      user-select: none;
+      position: relative;
+    }
+
+    .menu-bottom-mobile .menu-item i { font-size: 1.2rem; margin-bottom: 2px; }
+    .menu-bottom-mobile .menu-item:hover {
+      background: rgba(255, 255, 255, 0.14) !important;
+      color: #fff !important;
+      transform: translateY(-3px);
+      box-shadow: 0 5px 12px rgba(25, 4, 10, 0.25);
+    }
+    .menu-bottom-mobile .menu-item.active {
+      background: rgba(254, 202, 202, 0.22) !important;
+      color: white !important;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16), 0 4px 12px rgba(25, 4, 10, 0.2);
+    }
+    .menu-bottom-mobile .menu-item:active { transform: scale(0.94); }
+    .menu-bottom-mobile .menu-item.dblclick-flash {
+      animation: mobileFlash 0.7s ease;
+    }
+
+    @keyframes mobileFlash {
+      0%   { background: rgba(254, 202, 202, 0.3); transform: scale(1); }
+      30%  { background: rgba(254, 202, 202, 0.55); transform: scale(1.12); }
+      100% { background: rgba(254, 202, 202, 0.22); transform: scale(1); }
+    }
+
+    /* Content panel */
+    .menu-content-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: #f8fafc;
+      overflow: hidden;
+      min-width: 0;
+      height: 100%;
+      min-height: 0;
+      position: relative;
+    }
+
+    /* Bottom containers - each bottom has its own container */
+    .menu-bottom-container {
+      display: none;
+      flex-direction: column;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .menu-bottom-container.active { display: flex; }
+
+    /* Tabs container - exact match from admin-menu.html (RED) */
+    .menu-tabs-container {
+      position: relative;
+      left: 0;
+      top: 0;
+      width: 100%;
+      background-color: #fff !important;
+      border-bottom: 1px solid #e6eaf0;
+      box-shadow: 0 3px 12px rgba(41, 24, 31, 0.07) !important;
+      z-index: 10;
+      flex-shrink: 0;
+      display: flex;
+      align-items: stretch;
+    }
+
+    /* Hide tabs container when there's only one tab */
+    .menu-tabs-container.hidden-tabs {
+      display: none !important;
+    }
+
+    .menu-tabs {
+      display: flex;
+      overflow-x: auto;
+      white-space: nowrap;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(153, 55, 70, 0.35) transparent !important;
+      padding: 0 12px;
+      min-height: 44px;
+      align-items: center;
+      flex: 1;
+    }
+
+    .menu-tabs::-webkit-scrollbar {
+      height: 1px;
+    }
+
+    .menu-tabs::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .menu-tabs::-webkit-scrollbar-thumb {
+      background-color: rgba(153, 55, 70, 0.35) !important;
+      border-radius: 3px;
+    }
+
+    .menu-tabs .tab-item {
+      padding: 10px 20px;
+      text-align: center;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.3s ease;
+      border-bottom: 3px solid transparent;
+      color: #536171 !important;
+      flex-shrink: 0;
+      background: transparent;
+      border: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      min-height: 44px;
+      position: relative;
+    }
+
+    .menu-tabs .tab-item i { font-size: 0.9rem; opacity: 0.7; }
+    .menu-tabs .tab-item:hover {
+      background-color: #fdf0f1 !important;
+      color: #8b2635 !important;
+    }
+    .menu-tabs .tab-item.active {
+      border-bottom: 3px solid #b83245 !important;
+      color: #8b2635 !important;
+    }
+    .menu-tabs .tab-item.active i { opacity: 1; }
+
+    /* Tiny refresh indicator on tabs (orange-red) */
+    .menu-tabs .tab-item .tab-refresh-hint {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 9px;
+      height: 9px;
+      font-size: 8px;
+      line-height: 1;
+      color: #ff7700;
+      opacity: 0;
+      transition: opacity .15s ease;
+      margin-left: 4px;
+      pointer-events: none;
+    }
+    .menu-tabs .tab-item:hover .tab-refresh-hint {
+      opacity: 1;
+    }
+    .menu-tabs .tab-item.active .tab-refresh-hint {
+      opacity: 0.55;
+      color: #ff7700;
+    }
+
+    /* Iframe wrapper - fills remaining space */
+    .menu-iframe-wrapper {
+      flex: 1;
+      background: #fff !important;
+      position: relative;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    /* When tabs are hidden, iframe wrapper takes full height */
+    .menu-iframe-wrapper.full-height {
+      height: 100%;
+    }
+
+    .menu-iframe-container {
+      display: none;
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      top: 0;
+      left: 0;
+    }
+
+    .menu-iframe-container.active { display: block; }
+
+    .menu-iframe-container iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+      background: #fff !important;
+    }
+
+    /* Custom Modal */
+    .mm-custom-modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(28, 2, 2, 0.55) !important;
+      z-index: 9999;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .mm-custom-modal.active {
+      display: flex;
+    }
+
+    .mm-custom-modal-content {
+      background: #ffffff !important;
+      border-radius: 12px;
+      padding: 30px;
+      max-width: 500px;
+      width: 90%;
+      box-shadow: 0 10px 40px rgba(28, 2, 2, 0.4) !important;
+      animation: modalSlideIn 0.3s ease;
+    }
+
+    @keyframes modalSlideIn {
+      from {
+        transform: translateY(-30px);
+        opacity: 0;
+      }
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+
+    .mm-custom-modal-content h2 {
+      margin-bottom: 15px;
+      color: #201414 !important;
+    }
+
+    .mm-custom-modal-content h2 i {
+      color: #dc2626 !important;
+      margin-right: 10px;
+    }
+
+    .mm-custom-modal-content p {
+      color: #201414 !important;
+      margin-bottom: 20px;
+      line-height: 1.6;
+    }
+
+    .mm-custom-modal-content .form-group {
+      margin-bottom: 15px;
+    }
+
+    .mm-custom-modal-content .form-group label {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 5px;
+      font-size: 13px;
+      color: #201414 !important;
+    }
+
+    .mm-custom-modal-content .form-group input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #e2d9d9 !important;
+      border-radius: 6px;
+      font-size: 14px;
+      background: #ffffff !important;
+      color: #000000 !important;
+      transition: all 0.3s ease;
+    }
+
+    .mm-custom-modal-content .form-group input:focus {
+      outline: none;
+      border-color: #dc2626 !important;
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12) !important;
+    }
+
+    .mm-custom-modal-content .form-group input::placeholder {
+      color: #999;
+    }
+
+    .mm-modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 20px;
+      padding-top: 15px;
+      border-top: 1px solid #e2d9d9 !important;
+    }
+
+    .mm-modal-footer .btn {
+      padding: 10px 24px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: all 0.3s ease;
+    }
+
+    .mm-modal-footer .btn-primary {
+      background: #dc2626 !important;
+      color: white;
+    }
+    .mm-modal-footer .btn-primary:hover { background: #b91c1c !important; }
+    .mm-modal-footer .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .mm-modal-footer .btn-secondary {
+      background: #6c757d !important;
+      color: white;
+    }
+    .mm-modal-footer .btn-secondary:hover { background: #5a6268 !important; }
+
+    .mm-modal-footer .btn-danger {
+      background: #ef4444 !important;
+      color: white;
+    }
+    .mm-modal-footer .btn-danger:hover { background: #dc2626 !important; }
+
+    /* Toast */
+    .toast-float {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      background: #201414 !important;
+      color: #fff;
+      padding: 12px 24px;
+      border-radius: 40px;
+      font-weight: 500;
+      font-size: .9rem;
+      box-shadow: 0 8px 28px rgba(28, 2, 2, 0.35) !important;
+      opacity: 0;
+      transform: translateY(20px);
+      transition: all .25s ease;
+      z-index: 999;
+      pointer-events: none;
+      border-left: 4px solid #dc2626 !important;
+    }
+
+    .toast-float.show { opacity: 1; transform: translateY(0); }
+
+    /* Access denied */
+    .menu-access-denied {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      color: #201414 !important;
+      text-align: center;
+      padding: 20px;
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      background: rgba(255,255,255,0.95) !important;
+      z-index: 50;
+    }
+
+    .menu-loading {
+      position: absolute;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: var(--card-bg, #fff);
+      color: var(--text-color, #201414);
+      text-align: center;
+    }
+
+    .menu-loading i {
+      color: #dc2626;
+      font-size: 2rem;
+      animation: menuLoadingSpin 1s linear infinite;
+    }
+
+    .menu-loading p { margin: 0; font-size: .9rem; }
+    .menu-loading.timed-out > i { display: none; }
+
+    @keyframes menuLoadingSpin { to { transform: rotate(360deg); } }
+
+    .menu-access-denied i { font-size: 4rem; color: #ef4444 !important; margin-bottom: 16px; }
+    .menu-access-denied h2 { font-weight: 600; margin-bottom: 8px; }
+    .menu-access-denied .btn-home {
+      background: #dc2626 !important;
+      color: white;
+      border: none;
+      padding: 12px 32px;
+      border-radius: 40px;
+      font-weight: 600;
+      margin-top: 20px;
+      cursor: pointer;
+      transition: .2s;
+    }
+    .menu-access-denied .btn-home:hover { background: #b91c1c !important; transform: scale(1.02); }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      :root {
+        --menu-header-height: 50px;
+        --menu-bottom-offset: var(--mobile-bottom-menu-height);
+      }
+
+      .menu-sidebar { display: none; }
+      .menu-bottom-mobile { display: flex; }
+      .menu-bottom-mobile {
+        height: var(--mobile-bottom-menu-height);
+        box-sizing: border-box;
+        padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+      }
+
+      .menu-main-row {
+        height: 100%;
+        max-height: none;
+      }
+
+      .menu-app-shell {
+        height: calc(var(--menu-viewport-height) - var(--menu-header-height) - var(--mobile-bottom-menu-height));
+        max-height: calc(var(--menu-viewport-height) - var(--menu-header-height) - var(--mobile-bottom-menu-height));
+      }
+
+      .menu-content-panel {
+        padding-bottom: 0 !important;
+      }
+
+      .menu-tabs .tab-item {
+        padding: 8px 14px;
+        font-size: 0.75rem;
+        min-height: 38px;
+      }
+      .menu-tabs { min-height: 38px; }
+    }
+
+    @media (max-width: 480px) {
+      .menu-bottom-mobile .menu-item { max-width: 60px; font-size: .5rem; }
+      .menu-bottom-mobile .menu-item i { font-size: 1rem; }
+      .menu-tabs .tab-item { padding: 6px 10px; font-size: 0.7rem; min-height: 34px; }
+      .menu-tabs { min-height: 34px; }
+    }
+
+    /* ============================================================
+       DARK MODE OVERRIDES
+       ============================================================ */
+    body.dark-mode .menu-sidebar {
+      background: linear-gradient(180deg, #1c1016 0%, #2b151d 55%, #481b27 100%) !important;
+      color: #fee2e2 !important;
+    }
+    body.dark-mode .menu-app-container { background: #1c1212 !important; }
+    body.dark-mode .menu-content-panel { background: #1c1212 !important; }
+    body.dark-mode .menu-iframe-wrapper { background: #150d0d !important; }
+    
+    body.dark-mode .menu-bottom-mobile {
+      background: linear-gradient(135deg, #321721, #5a202d) !important;
+      box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+      border-top-color: rgba(255, 255, 255, 0.14);
+    }
+
+    body.dark-mode .menu-tabs-container {
+      background-color: #241820 !important;
+      border-bottom-color: #3a2730;
+    }
+    body.dark-mode .menu-tabs .tab-item { color: #eadde1 !important; }
+    body.dark-mode .menu-tabs .tab-item:hover {
+      background-color: #39232b !important;
+      color: #fff !important;
+    }
+    body.dark-mode .menu-tabs .tab-item.active {
+      border-bottom-color: #e26b7a !important;
+      color: #ffb1ba !important;
+    }
+    
+    body.dark-mode .menu-access-denied {
+      background: rgba(28, 18, 18, 0.95) !important;
+      color: #f3e8e8 !important;
+    }
+    body.dark-mode .menu-loading {
+      background: #1c1212;
+      color: #f3e8e8;
+    }
+    body.dark-mode .mm-custom-modal-content { background: #1c1212 !important; }
+    body.dark-mode .mm-custom-modal-content .form-group input {
+      background: #ffffff !important;
+      color: #000000 !important;
+      border-color: #332020 !important;
+    }
+    body.dark-mode .mm-custom-modal-content h2,
+    body.dark-mode .mm-custom-modal-content p,
+    body.dark-mode .mm-custom-modal-content .form-group label {
+      color: #f3e8e8 !important;
+    }
+</style>
+</head>
+<body>
+
+<div class="app-container menu-app-container" id="app-container">
+  <div id="app-header"></div>
+  
+  <main class="main-content menu-main-content">
+    <div class="menu-app-shell">
+      <div class="menu-main-row">
+        <!-- Desktop sidebar -->
+        <nav class="menu-sidebar" id="sidebarNav"></nav>
+        
+        <!-- Mobile bottom menu -->
+        <div class="menu-bottom-mobile" id="bottomMenuMobile"></div>
+        
+        <div class="menu-content-panel">
+          <div id="bottomContainers" style="display:flex;flex-direction:column;height:100%;width:100%;overflow:hidden;"></div>
+
+          <div class="menu-loading" id="menuLoading" role="status" aria-live="polite">
+            <i class="fas fa-spinner"></i>
+            <p id="menuLoadingMessage">Loading dashboard...</p>
+          </div>
+          
+          <!-- Access Denied -->
+          <div class="menu-access-denied" id="accessDenied">
+            <i class="fas fa-shield-alt"></i>
+            <h2>Access Denied</h2>
+            <p id="deniedMessage">You do not have permission.</p>
+            <button class="btn-home" id="goHomeBtn"><i class="fas fa-home"></i> Go to Login</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="toast-float" id="globalToast"></div>
+
+<!-- Custom Modal Container -->
+<div class="mm-custom-modal" id="customModal">
+  <div class="mm-custom-modal-content" id="customModalContent">
+    <!-- Dynamic content -->
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+<script src="js/db.js"></script>
+<script src="js/header-sidebar.js"></script>
+<script src="js/subscription-guard.js"></script>
+
+
+<script>
+(function(){
+  "use strict";
+
+  const LOG_PREFIX = '[DashboardMenu]';
+
+  function log() {
+    const a = Array.prototype.slice.call(arguments);
+    a.unshift(LOG_PREFIX);
+    console.log.apply(console, a);
+  }
+
+  function warn() {
+    const a = Array.prototype.slice.call(arguments);
+    a.unshift(LOG_PREFIX);
+    console.warn.apply(console, a);
+  }
+
+  function errLog() {
+    const a = Array.prototype.slice.call(arguments);
+    a.unshift(LOG_PREFIX);
+    console.error.apply(console, a);
+  }
+
+  log('Script starting...');
+
+  let currentUser = null;
+  let userData = null;
+  let currentRole = null;
+  let currentBottomId = null;
+
+  let bottomContainersCreated = {};
+  let iframeLoaded = {};
+
+  let MENU_CONFIG = {};
+  let RENDERED_BOTTOMS = [];
+  let PAGE_STATUSES = {};
+  let menuConfigAvailable = false;
+  let pageStatusesAvailable = false;
+
+  let effectiveRole = null;
+  let rawRole = null;
+  let currentSection = 'general';
+  let dashboardRendered = false;
+  let dashboardSyncInProgress = false;
+  let dashboardSyncRequested = false;
+
+  const sidebar = document.getElementById('sidebarNav');
+  const mobileMenu = document.getElementById('bottomMenuMobile');
+  const bottomContainers = document.getElementById('bottomContainers');
+  const toast = document.getElementById('globalToast');
+
+  const accessDenied = document.getElementById('accessDenied');
+  const deniedMsg = document.getElementById('deniedMessage');
+  const goHomeBtn = document.getElementById('goHomeBtn');
+  const dashboardLoading = document.getElementById('menuLoading');
+  const dashboardLoadingMessage = document.getElementById('menuLoadingMessage');
+
+  const customModal = document.getElementById('customModal');
+  const customModalContent = document.getElementById('customModalContent');
+
+  // ============================================================
+  // URL PARAMETERS
+  // ============================================================
+
+  function getUrlParam(name) {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return params.get(name);
+    } catch (e) {
+      warn('getUrlParam error:', e);
+      return null;
+    }
+  }
+
+  // ============================================================
+  // MODALS
+  // ============================================================
+
+  function showCustomModal(html) {
+    customModalContent.innerHTML = html;
+    customModal.classList.add('active');
+  }
+
+  function hideCustomModal() {
+    customModal.classList.remove('active');
+  }
+
+  customModal.addEventListener('click', function(e) {
+    if (e.target === customModal) hideCustomModal();
+  });
+
+  function customConfirm(title, message, onConfirm, onCancel) {
+    showCustomModal(`
+      <h2><i class="fas fa-question-circle"></i> ${title}</h2>
+      <p>${message}</p>
+      <div class="mm-modal-footer">
+        <button class="btn btn-secondary" onclick="window._modalCancel()">Cancel</button>
+        <button class="btn btn-danger" onclick="window._modalConfirm()">Confirm</button>
+      </div>
+    `);
+
+    window._modalConfirm = function() {
+      hideCustomModal();
+      if (onConfirm) onConfirm();
+    };
+
+    window._modalCancel = function() {
+      hideCustomModal();
+      if (onCancel) onCancel();
+    };
+  }
+
+  function customPrompt(title, message, defaultValue, onConfirm, onCancel) {
+    showCustomModal(`
+      <h2><i class="fas fa-edit"></i> ${title}</h2>
+      <p>${message}</p>
+      <div class="form-group">
+        <input
+          type="text"
+          id="customPromptInput"
+          value="${defaultValue || ''}"
+          placeholder="Enter value..."
+          autofocus
+        >
+      </div>
+      <div class="mm-modal-footer">
+        <button class="btn btn-secondary" onclick="window._promptCancel()">Cancel</button>
+        <button class="btn btn-primary" onclick="window._promptConfirm()">OK</button>
+      </div>
+    `);
+
+    setTimeout(function() {
+      const input = document.getElementById('customPromptInput');
+
+      if (input) {
+        input.focus();
+        input.select();
+
+        input.addEventListener('keypress', function(e) {
+          if (e.key === 'Enter') window._promptConfirm();
+        });
+      }
+    }, 100);
+
+    window._promptConfirm = function() {
+      const input = document.getElementById('customPromptInput');
+      const value = input ? input.value : '';
+
+      hideCustomModal();
+
+      if (onConfirm) onConfirm(value);
+    };
+
+    window._promptCancel = function() {
+      hideCustomModal();
+      if (onCancel) onCancel();
+    };
+  }
+
+  // ============================================================
+  // TOAST AND LOADING
+  // ============================================================
+
+  function showToast(msg, duration = 2000) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+
+    clearTimeout(toast._hide);
+
+    toast._hide = setTimeout(function() {
+      toast.classList.remove('show');
+    }, duration);
+  }
+
+  function showInitializationError(message, error) {
+    if (error) errLog('Dashboard initialization failed:', error);
+    showAccessDenied(message);
+  }
+
+  function hideDashboardLoading() {
+    dashboardLoading.style.display = 'none';
+    dashboardLoading.classList.remove('timed-out');
+  }
+
+  function waitForSelectionApi() {
+    return new Promise(function(resolve) {
+      const deadline = Date.now() + 10000;
+
+      function check() {
+        if (
+          typeof window.getSelectedSoftwareId === 'function' &&
+          typeof window.getSelectedProject === 'function' &&
+          typeof window.getProjectConfig === 'function'
+        ) {
+          resolve(true);
+        } else if (Date.now() >= deadline) {
+          resolve(false);
+        } else {
+          setTimeout(check, 50);
+        }
+      }
+
+      check();
+    });
+  }
+
+  function showAccessDenied(msg) {
+    hideDashboardLoading();
+    dashboardLoading.classList.remove('timed-out');
+    accessDenied.style.display = 'flex';
+    deniedMsg.textContent = msg || 'You do not have permission.';
+  }
+
+  function hideAccessDenied() {
+    accessDenied.style.display = 'none';
+  }
+
+  async function loadCachedUserData(uid, userRef) {
+    try {
+      const doc = await userRef.get({ source: 'cache' });
+
+      if (doc.exists) {
+        return doc.data() || {};
+      }
+    } catch (error) {
+      warn('Firestore cached user data unavailable:', error.message);
+    }
+
+    return null;
+  }
+
+  async function hydrateDashboardCache() {
+    await Promise.all([
+      loadMenuConfigFromDB('cache'),
+      loadPageStatusesFromDB('cache')
+    ]);
+  }
+
+  function clearLegacyDashboardCache() {
+    try {
+      const keys = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.indexOf('dashboard_menu_cache_') === 0) keys.push(key);
+      }
+      keys.forEach(function(key) { localStorage.removeItem(key); });
+    } catch (error) {
+      warn('Unable to clear legacy dashboard cache:', error.message);
+    }
+  }
+
+  async function loadMenuConfigFromDB(source) {
+    const previousConfig = JSON.stringify(MENU_CONFIG || {});
+
+    try {
+      const doc = await window.DB.getMenuConfig().get({ source: source || 'server' });
+
+      if (doc.exists) {
+        const data = doc.data() || {};
+        MENU_CONFIG = data.config && typeof data.config === 'object' ? data.config : {};
+        menuConfigAvailable = true;
+        log(source === 'cache' ? 'MENU_CONFIG loaded from Firestore cache' : 'MENU_CONFIG synchronized');
+      } else {
+        MENU_CONFIG = {};
+        menuConfigAvailable = source !== 'cache';
+      }
+    } catch (err) {
+      warn('MENU_CONFIG ' + (source || 'server') + ' read unavailable:', err.message);
+    }
+
+    return JSON.stringify(MENU_CONFIG || {}) !== previousConfig;
+  }
+
+  async function loadPageStatusesFromDB(source) {
+    const previousStatuses = JSON.stringify(PAGE_STATUSES || {});
+
+    try {
+      const doc = await window.DB.getSetting('pageStatuses').get({ source: source || 'server' });
+
+      if (doc.exists) {
+        const data = doc.data() || {};
+        PAGE_STATUSES = data.statuses && typeof data.statuses === 'object' ? data.statuses : {};
+        pageStatusesAvailable = true;
+        log(source === 'cache' ? 'PAGE_STATUSES loaded from Firestore cache' : 'PAGE_STATUSES synchronized');
+      } else {
+        PAGE_STATUSES = {};
+        pageStatusesAvailable = source !== 'cache';
+      }
+    } catch (err) {
+      warn('PAGE_STATUSES ' + (source || 'server') + ' read unavailable:', err.message);
+    }
+
+    return JSON.stringify(PAGE_STATUSES || {}) !== previousStatuses;
+  }
+
+  function getPageStatus(link) {
+    return PAGE_STATUSES[link] || 'active';
+  }
+
+  // ============================================================
+  // ROLE RESOLUTION
+  // ============================================================
+
+  function resolveEffectiveRole(userDocData, section) {
+    const raw = (
+      userDocData && userDocData.role || ''
+    ).toString().toLowerCase().trim();
+
+    if (raw && raw !== 'user') {
+      return {
+        rawRole: raw,
+        effectiveRole: raw
+      };
+    }
+
+    const secKey = (section || 'general')
+      .toString()
+      .replace(/\s+/g, '')
+      .replace(/[^\w]/g, '')
+      .toLowerCase() + 'role';
+
+    const sectionRole = (
+      userDocData && userDocData[secKey] || ''
+    ).toString().toLowerCase().trim();
+
+    return {
+      rawRole: raw || 'user',
+      effectiveRole: sectionRole || 'user'
+    };
+  }
+
+  // ============================================================
+  // TAB VISIBILITY
+  // ============================================================
+
+  function isTabVisible(link) {
+    const status = getPageStatus(link);
+
+    return (
+      status === 'active' ||
+      status === 'maintenance' ||
+      status === 'blocked'
+    );
+  }
+
+  function getTabWarning(link) {
+    const status = getPageStatus(link);
+
+    if (status === 'maintenance') {
+      return 'This page is under maintenance';
+    }
+
+    if (status === 'blocked') {
+      return 'This page has been blocked';
+    }
+
+    return null;
+  }
+
+  function canRoleViewTab(tab, role) {
+    if (!tab || !tab.permissions) return true;
+
+    const perms = tab.permissions[role];
+
+    if (!perms) return true;
+
+    return perms.view === true;
+  }
+
+  function filterBottomsForRole(role, bottoms) {
+    if (!Array.isArray(bottoms)) return [];
+
+    const filtered = [];
+
+    bottoms.forEach(function(bottom) {
+      const tabs = (bottom.tabs || []).filter(function(tab) {
+        if (!tab.link) return false;
+        if (!isTabVisible(tab.link)) return false;
+        if (!canRoleViewTab(tab, role)) return false;
+
+        return true;
+      });
+
+      if (tabs.length > 0) {
+        tabs.sort(function(a, b) {
+          return (a.order || 0) - (b.order || 0);
+        });
+
+        filtered.push(
+          Object.assign({}, bottom, {
+            tabs: tabs
+          })
+        );
+      }
+    });
+
+    return filtered;
+  }
+
+  // ============================================================
+  // PAGE ACCESS GATE
+  // ============================================================
+
+  function enforcePageGate() {
+    const PAGE_LINK = 'dashboard-menu.html';
+    const status = getPageStatus(PAGE_LINK);
+
+    if (status === 'blocked') {
+      showAccessDenied('This page has been blocked by an administrator.');
+      return false;
+    }
+
+    if (status === 'inactive') {
+      showAccessDenied('This page is currently inactive.');
+      return false;
+    }
+
+    if (status === 'maintenance') {
+      showAccessDenied('This page is under maintenance. Please try again later.');
+      return false;
+    }
+
+    return true;
+  }
+
+  // ============================================================
+  // IFRAME URL RESOLUTION
+  // ============================================================
+
+  
+function resolvePageURL(link) {
+  try {
+    if (!link || typeof link !== 'string') {
+      throw new Error('Page link is empty or invalid.');
+    }
+
+    const cleanLink = link.trim();
+
+    // Resolve relative links against the current dashboard address.
+    const url = new URL(cleanLink, window.location.href);
+
+    // Allow HTTP, HTTPS and local file URLs.
+    if (!['http:', 'https:', 'file:'].includes(url.protocol)) {
+      throw new Error('Unsupported page URL protocol: ' + url.protocol);
+    }
+
+    return url.href;
+
+  } catch (error) {
+    errLog('Unable to resolve iframe URL:', link, error);
+    return null;
+  }
+}
+
+
+  // ============================================================
+  // CREATE BOTTOM CONTAINER
+  // ============================================================
+
+  function createBottomContainer(bottom) {
+    const containerId = 'bottom_' + bottom.id;
+
+    if (bottomContainersCreated[containerId]) {
+      return document.getElementById(containerId);
+    }
+
+    const container = document.createElement('div');
+
+    container.id = containerId;
+    container.className = 'menu-bottom-container';
+
+    const tabsContainer = document.createElement('div');
+    tabsContainer.className = 'menu-tabs-container';
+
+    if (bottom.tabs && bottom.tabs.length <= 1) {
+      tabsContainer.classList.add('hidden-tabs');
+    }
+
+    const tabsStrip = document.createElement('div');
+
+    tabsStrip.className = 'menu-tabs';
+    tabsStrip.id = 'tabstrip_' + bottom.id;
+
+    const iframeWrapper = document.createElement('div');
+
+    iframeWrapper.className = 'menu-iframe-wrapper';
+    iframeWrapper.id = 'iframewrapper_' + bottom.id;
+
+    if (bottom.tabs && bottom.tabs.length <= 1) {
+      iframeWrapper.classList.add('full-height');
+    }
+
+    // IMPORTANT: Use the same sorted tabs everywhere.
+    const sortedTabs = [...(bottom.tabs || [])];
+
+    sortedTabs.sort(function(a, b) {
+      return (a.order || 0) - (b.order || 0);
+    });
+
+    // Keep the sorted array for all later tab operations.
+    bottom.tabs = sortedTabs;
+
+    sortedTabs.forEach(function(tab, idx) {
+      const status = getPageStatus(tab.link);
+
+      const tabBtn = document.createElement('button');
+
+      tabBtn.className = 'tab-item';
+
+      if (idx === 0) {
+        tabBtn.classList.add('active');
+      }
+
+      tabBtn.dataset.tabIndex = idx;
+      tabBtn.dataset.bottomId = bottom.id;
+      tabBtn.dataset.tabLink = tab.link;
+
+      let iconExtra = '';
+
+      if (status === 'maintenance') {
+        iconExtra =
+          ' <i class="fas fa-tools" style="color:#f59e0b;margin-left:4px;font-size:0.75rem;"></i>';
+      } else if (status === 'blocked') {
+        iconExtra =
+          ' <i class="fas fa-ban" style="color:#ef4444;margin-left:4px;font-size:0.75rem;"></i>';
+      }
+
+      tabBtn.innerHTML =
+        `<i class="fas ${tab.icon || 'fa-file'}"></i> ${tab.name}` +
+        iconExtra +
+        `<span class="tab-refresh-hint"><i class="fas fa-sync-alt"></i></span>`;
+
+      tabBtn.title =
+        (tab.title || tab.name) + ' - double-click to refresh';
+
+      tabBtn.addEventListener('click', function(e) {
+        e.stopPropagation();
+
+        const warning = getTabWarning(tab.link);
+
+        if (warning) showToast(warning, 2000);
+
+        switchTab(bottom.id, idx);
+      });
+
+      tabBtn.addEventListener('dblclick', function(e) {
+        e.stopPropagation();
+
+        const warning = getTabWarning(tab.link);
+
+        if (warning) showToast(warning, 2000);
+
+        refreshTab(bottom.id, idx);
+      });
+
+      tabsStrip.appendChild(tabBtn);
+
+      const iframeContainer = document.createElement('div');
+
+      iframeContainer.className = 'menu-iframe-container';
+
+      if (idx === 0) {
+        iframeContainer.classList.add('active');
+      }
+
+      iframeContainer.id =
+        'iframecontainer_' + bottom.id + '_' + idx;
+
+      const iframeEl = document.createElement('iframe');
+
+      iframeEl.src = 'about:blank';
+      iframeEl.title = tab.title || tab.name;
+
+      iframeEl.id = 'iframe_' + bottom.id + '_' + idx;
+
+      iframeEl.dataset.link = tab.link;
+      iframeEl.dataset.loaded = 'false';
+
+      iframeEl.setAttribute('allow', 'camera; microphone');
+
+      iframeEl.addEventListener('load', function() {
+        if (iframeEl.src === 'about:blank') return;
+
+        log(
+          'Iframe document load event:',
+          iframeEl.id,
+          iframeEl.src
+        );
+      });
+
+      iframeContainer.appendChild(iframeEl);
+      iframeWrapper.appendChild(iframeContainer);
+    });
+
+    tabsContainer.appendChild(tabsStrip);
+
+    container.appendChild(tabsContainer);
+    container.appendChild(iframeWrapper);
+
+    bottomContainers.appendChild(container);
+
+    bottomContainersCreated[containerId] = true;
+
+    return container;
+  }
+
+  // ============================================================
+  // GET BOTTOM BY ID
+  // ============================================================
+
+  function getBottomById(bottomId) {
+    return RENDERED_BOTTOMS.find(function(bottom) {
+      return bottom.id === bottomId;
+    });
+  }
+
+  // ============================================================
+  // LOAD TAB
+  // ============================================================
+
+  function loadTab(bottomId, tabIndex, silent) {
+    const bottom = getBottomById(bottomId);
+
+    if (!bottom || !bottom.tabs || tabIndex >= bottom.tabs.length) {
+      return;
+    }
+
+    if (!menuConfigAvailable || !pageStatusesAvailable) {
+      showAccessDenied(
+        'Firestore has no saved dashboard access settings for this device yet. Connect to the internet to load them.'
+      );
+      return;
+    }
+
+    const tab = bottom.tabs[tabIndex];
+
+    const iframeContainer = document.getElementById(
+      'iframecontainer_' + bottomId + '_' + tabIndex
+    );
+
+    const iframe = iframeContainer
+      ? iframeContainer.querySelector('iframe')
+      : null;
+
+    if (!iframe) return;
+
+    const key = bottomId + '_' + tab.link;
+
+    if (
+      iframeLoaded[key] ||
+      iframe.dataset.loaded === 'loading' ||
+      iframe.dataset.loaded === 'true'
+    ) {
+      return;
+    }
+
+    const pageURL = resolvePageURL(tab.link);
+
+    if (!pageURL) {
+      if (!silent) showToast('Invalid or unsupported page URL.', 3000);
+      return;
+    }
+
+    iframe.dataset.loaded = 'loading';
+
+    let completed = false;
+
+    iframe.onload = function() {
+      completed = true;
+
+      iframeLoaded[key] = true;
+      iframe.dataset.loaded = 'true';
+
+      iframe.onload = null;
+      iframe.onerror = null;
+
+      log('Iframe loaded:', pageURL);
+
+      if (!silent) showToast(`${tab.name} loaded`, 1000);
+
+      // Diagnostic: check iframe Service Worker control.
+      try {
+        const frameWindow = iframe.contentWindow;
+
+        const controller =
+          frameWindow.navigator.serviceWorker &&
+          frameWindow.navigator.serviceWorker.controller;
+
+        log(
+          'Iframe Service Worker control:',
+          iframe.id,
+          !!controller
+        );
+
+      } catch (error) {
+        warn('Could not inspect iframe Service Worker:', error);
+      }
+    };
+
+    iframe.onerror = function() {
+      completed = true;
+
+      iframeLoaded[key] = false;
+      iframe.dataset.loaded = 'false';
+
+      iframe.onload = null;
+      iframe.onerror = null;
+
+      errLog('Iframe loading error:', pageURL);
+
+      if (!silent) showToast(`Unable to load ${tab.name}`, 2500);
+    };
+
+    log('Loading iframe:', pageURL);
+
+    iframe.src = pageURL;
+
+    // Do not mark the page loaded before its load event.
+    // If a load event never arrives, allow the user to retry.
+    setTimeout(function() {
+      if (!completed && iframe.dataset.loaded === 'loading') {
+        warn('Iframe load is taking longer than expected:', pageURL);
+      }
+    }, 15000);
+  }
+
+  // ============================================================
+  // SWITCH TAB
+  // ============================================================
+
+  function switchTab(bottomId, tabIndex) {
+    const bottom = getBottomById(bottomId);
+
+    if (!bottom || !bottom.tabs || tabIndex >= bottom.tabs.length) {
+      return;
+    }
+
+    const tabsStrip = document.getElementById(
+      'tabstrip_' + bottomId
+    );
+
+    if (tabsStrip) {
+      tabsStrip.querySelectorAll('.tab-item').forEach(function(el, i) {
+        el.classList.toggle('active', i === tabIndex);
+      });
+    }
+
+    const iframeWrapper = document.getElementById(
+      'iframewrapper_' + bottomId
+    );
+
+    if (iframeWrapper) {
+      iframeWrapper.querySelectorAll('.menu-iframe-container')
+        .forEach(function(el, i) {
+          el.classList.toggle('active', i === tabIndex);
+        });
+    }
+
+    loadTab(bottomId, tabIndex);
+  }
+
+  // ============================================================
+  // REFRESH TAB
+  // ============================================================
+
+  function refreshTab(bottomId, tabIndex) {
+    const bottom = getBottomById(bottomId);
+
+    if (!bottom || !bottom.tabs || tabIndex >= bottom.tabs.length) {
+      return;
+    }
+
+    const tab = bottom.tabs[tabIndex];
+
+    const iframeContainer = document.getElementById(
+      'iframecontainer_' + bottomId + '_' + tabIndex
+    );
+
+    const iframe = iframeContainer
+      ? iframeContainer.querySelector('iframe')
+      : null;
+
+    if (!iframe) return;
+
+    const key = bottomId + '_' + tab.link;
+
+    iframeLoaded[key] = false;
+
+    iframe.dataset.loaded = 'false';
+
+    iframe.onload = null;
+    iframe.onerror = null;
+
+    iframe.src = 'about:blank';
+
+    setTimeout(function() {
+      loadTab(bottomId, tabIndex);
+
+      showToast(`Refreshing: ${tab.name}`, 1200);
+    }, 100);
+  }
+
+  // ============================================================
+  // REFRESH BOTTOM
+  // ============================================================
+
+  function refreshBottom(bottomId) {
+    const bottom = getBottomById(bottomId);
+
+    if (!bottom || !bottom.tabs || bottom.tabs.length === 0) {
+      showToast('Nothing to refresh', 1200);
+      return;
+    }
+
+    const tabsStrip = document.getElementById(
+      'tabstrip_' + bottomId
+    );
+
+    let activeIndex = 0;
+
+    if (tabsStrip) {
+      const activeTab = tabsStrip.querySelector('.tab-item.active');
+
+      if (activeTab) {
+        activeIndex = parseInt(activeTab.dataset.tabIndex, 10) || 0;
+      }
+    }
+
+    refreshTab(bottomId, activeIndex);
+  }
+
+  // ============================================================
+  // SHOW BOTTOM
+  // ============================================================
+
+  function showBottom(bottomId) {
+    document.querySelectorAll('.menu-bottom-container').forEach(
+      function(el) {
+        el.classList.remove('active');
+      }
+    );
+
+    const container = document.getElementById('bottom_' + bottomId);
+
+    if (container) {
+      container.classList.add('active');
+    }
+  }
+
+  // ============================================================
+  // RENDER BOTTOMS
+  // ============================================================
+
+  function renderBottoms(bottoms) {
+    log(
+      `renderBottoms: effectiveRole="${effectiveRole}", ${bottoms.length} bottoms`
+    );
+
+    RENDERED_BOTTOMS = bottoms;
+
+    bottomContainers.innerHTML = '';
+
+    bottomContainersCreated = {};
+    iframeLoaded = {};
+
+    sidebar.innerHTML = '';
+    mobileMenu.innerHTML = '';
+
+    if (!bottoms.length) {
+      sidebar.innerHTML =
+        '<div style="color:#8aa0c9;font-size:.7rem;padding:12px;">No menus</div>';
+
+      mobileMenu.innerHTML =
+        '<div style="color:rgba(255,255,255,0.5);font-size:.6rem;padding:8px;">No menus</div>';
+
+      return;
+    }
+
+    bottoms.forEach(function(bottom) {
+      createBottomContainer(bottom);
+
+      const btn = document.createElement('button');
+
+      btn.className = 'bottom-btn';
+      btn.dataset.bottomId = bottom.id;
+
+      btn.innerHTML =
+        `<i class="fas ${bottom.icon}"></i>` +
+        `<span>${bottom.label}</span>` +
+        `<span class="refresh-hint"><i class="fas fa-sync-alt"></i></span>`;
+
+      btn.title = bottom.label + ' - double-click to refresh';
+
+      btn.addEventListener('click', function() {
+        onBottomClick(bottom.id);
+      });
+
+      btn.addEventListener('dblclick', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+
+        refreshBottom(bottom.id);
+
+        btn.classList.add('dblclick-flash');
+
+        setTimeout(function() {
+          btn.classList.remove('dblclick-flash');
+        }, 700);
+      });
+
+      sidebar.appendChild(btn);
+
+      const mBtn = document.createElement('button');
+
+      mBtn.className = 'menu-item';
+      mBtn.dataset.bottomId = bottom.id;
+
+      mBtn.innerHTML =
+        `<i class="fas ${bottom.icon}"></i>` +
+        `<span>${bottom.label}</span>`;
+
+      mBtn.title = bottom.label + ' - double-tap to refresh';
+
+      mBtn.addEventListener('click', function() {
+        onBottomClick(bottom.id);
+      });
+
+      mBtn.addEventListener('dblclick', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+
+        refreshBottom(bottom.id);
+
+        mBtn.classList.add('dblclick-flash');
+
+        setTimeout(function() {
+          mBtn.classList.remove('dblclick-flash');
+        }, 700);
+      });
+
+      mobileMenu.appendChild(mBtn);
+    });
+  }
+
+  // ============================================================
+  // BOTTOM CLICK
+  // ============================================================
+
+  function onBottomClick(bottomId) {
+    const bottom = getBottomById(bottomId);
+
+    if (!bottom) return;
+
+    document.querySelectorAll(
+      '.menu-sidebar .bottom-btn, .menu-bottom-mobile .menu-item'
+    ).forEach(function(el) {
+      el.classList.toggle(
+        'active',
+        el.dataset.bottomId === bottomId
+      );
+    });
+
+    currentBottomId = bottomId;
+
+    showBottom(bottomId);
+
+    if (bottom.tabs && bottom.tabs.length > 0) {
+      const tabsStrip = document.getElementById(
+        'tabstrip_' + bottomId
+      );
+
+      if (tabsStrip) {
+        const activeTab = tabsStrip.querySelector('.tab-item.active');
+
+        if (activeTab) {
+          const idx = parseInt(activeTab.dataset.tabIndex, 10);
+          loadTab(bottomId, idx);
+
+        } else {
+          const firstTab = tabsStrip.querySelector('.tab-item');
+
+          if (firstTab) {
+            firstTab.classList.add('active');
+
+            const idx = parseInt(firstTab.dataset.tabIndex, 10);
+
+            loadTab(bottomId, idx);
+          }
+        }
+      }
+    }
+
+    showToast(`${bottom.label}`, 1000);
+  }
+
+  // ============================================================
+  // ACTIVATE BOTTOM AND TAB
+  // ============================================================
+
+  function activateBottomAndTab(bottomId, tabIndex, silent) {
+    const bottom = getBottomById(bottomId);
+
+    if (!bottom) return false;
+
+    document.querySelectorAll(
+      '.menu-sidebar .bottom-btn, .menu-bottom-mobile .menu-item'
+    ).forEach(function(el) {
+      el.classList.toggle(
+        'active',
+        el.dataset.bottomId === bottomId
+      );
+    });
+
+    currentBottomId = bottomId;
+
+    showBottom(bottomId);
+
+    const tabs = bottom.tabs || [];
+
+    if (tabs.length === 0) return true;
+
+    let targetIndex = parseInt(tabIndex, 10);
+
+    if (
+      isNaN(targetIndex) ||
+      targetIndex < 0 ||
+      targetIndex >= tabs.length
+    ) {
+      targetIndex = 0;
+    }
+
+    const tabsStrip = document.getElementById(
+      'tabstrip_' + bottomId
+    );
+
+    if (tabsStrip) {
+      tabsStrip.querySelectorAll('.tab-item').forEach(function(el, i) {
+        el.classList.toggle('active', i === targetIndex);
+      });
+    }
+
+    const iframeWrapper = document.getElementById(
+      'iframewrapper_' + bottomId
+    );
+
+    if (iframeWrapper) {
+      iframeWrapper.querySelectorAll('.menu-iframe-container')
+        .forEach(function(el, i) {
+          el.classList.toggle('active', i === targetIndex);
+        });
+    }
+
+    loadTab(bottomId, targetIndex, silent);
+
+    return true;
+  }
+
+  function setCurrentUserData(data) {
+    const previousRole = effectiveRole;
+    userData = data;
+
+    let section = 'general';
+
+    try {
+      const authData = JSON.parse(
+        localStorage.getItem('authData') || '{}'
+      );
+      section = authData.section || 'general';
+    } catch (error) {
+      warn('Unable to read cached section:', error.message);
+    }
+
+    currentSection = section;
+
+    const roleInfo = resolveEffectiveRole(userData, section);
+    rawRole = roleInfo.rawRole;
+    effectiveRole = roleInfo.effectiveRole;
+    currentRole = effectiveRole;
+
+    log(
+      `rawRole="${rawRole}" effectiveRole="${effectiveRole}" section="${currentSection}"`
+    );
+
+    return previousRole !== effectiveRole;
+  }
+
+  function renderDashboardFromCurrentState(preferUrl, silent) {
+    dashboardRendered = false;
+
+    if (!menuConfigAvailable || !pageStatusesAvailable) {
+      showAccessDenied(
+        'Firestore has no saved dashboard access settings for this device yet. Connect to the internet to load them.'
+      );
+      return false;
+    }
+
+    if (!enforcePageGate()) return false;
+
+    const allBottoms = MENU_CONFIG[effectiveRole] || [];
+    const visibleBottoms = filterBottomsForRole(
+      effectiveRole,
+      allBottoms
+    );
+
+    if (visibleBottoms.length === 0) {
+      if (Object.keys(MENU_CONFIG).length === 0) {
+        showAccessDenied(
+          'No cached dashboard menu is available. Connect to the internet to sync it.'
+        );
+      } else {
+        showAccessDenied(
+          `No menu items are available for role "${effectiveRole}". ` +
+          `Either no bottoms are assigned, or all tabs are inactive for this role.`
+        );
+      }
+
+      return false;
+    }
+
+    const previousBottomId = currentBottomId;
+    let previousTabIndex = 0;
+    const previousTabs = previousBottomId
+      ? document.getElementById('tabstrip_' + previousBottomId)
+      : null;
+    const previousActiveTab = previousTabs
+      ? previousTabs.querySelector('.tab-item.active')
+      : null;
+
+    if (previousActiveTab) {
+      previousTabIndex = parseInt(
+        previousActiveTab.dataset.tabIndex,
+        10
+      ) || 0;
+    }
+
+    hideAccessDenied();
+
+    if (window.DynamicHeaderSidebar) {
+      window.DynamicHeaderSidebar.updateBusinessDetails();
+    }
+
+    renderBottoms(visibleBottoms);
+
+    let opened = false;
+
+    if (preferUrl) {
+      const urlBottom = getUrlParam('bottom');
+      const urlTab = getUrlParam('tab');
+
+      if (urlBottom) {
+        opened = activateBottomAndTab(urlBottom, urlTab, silent);
+      }
+    }
+
+    if (!opened && previousBottomId) {
+      opened = activateBottomAndTab(
+        previousBottomId,
+        previousTabIndex,
+        silent
+      );
+    }
+
+    if (!opened) {
+      activateBottomAndTab(visibleBottoms[0].id, 0, silent);
+    }
+
+    dashboardRendered = true;
+    hideDashboardLoading();
+    return true;
+  }
+
+  async function syncDashboardData(user) {
+    if (!user || !navigator.onLine) return;
+
+    if (dashboardSyncInProgress) {
+      dashboardSyncRequested = true;
+      return;
+    }
+
+    dashboardSyncInProgress = true;
+
+    try {
+      const userRef = window.DB.getUser(user.uid);
+      const userSync = userRef.get({ source: 'server' })
+        .then(function(doc) {
+          if (!doc.exists) return { found: false };
+
+          return { found: true, data: doc.data() || {} };
+        })
+        .catch(function(error) {
+          warn('User data background sync unavailable:', error.message);
+          return { unavailable: true };
+        });
+
+      const results = await Promise.all([
+        userSync,
+        loadMenuConfigFromDB(),
+        loadPageStatusesFromDB()
+      ]);
+      const userResult = results[0];
+      const menuConfigChanged = results[1];
+      const pageStatusesChanged = results[2];
+
+      if (userResult && userResult.found === false) {
+        currentUser = null;
+        userData = null;
+        currentBottomId = null;
+        dashboardRendered = false;
+        renderBottoms([]);
+        showAccessDenied('User data not found.');
+        return;
+      }
+
+      const roleChanged = userResult && userResult.data
+        ? setCurrentUserData(userResult.data)
+        : false;
+
+      if (!userData) {
+        showAccessDenied(
+          'Unable to load user data. Please try again.'
+        );
+        return;
+      }
+
+      if (
+        !dashboardRendered ||
+        menuConfigChanged ||
+        pageStatusesChanged ||
+        roleChanged
+      ) {
+        const wasRendered = dashboardRendered;
+        const rendered = renderDashboardFromCurrentState(
+          !wasRendered,
+          true
+        );
+
+        if (rendered) setTimeout(diagnoseIframes, 5000);
+      }
+    } catch (error) {
+      warn('Dashboard background sync failed:', error.message);
+
+      if (!userData) {
+        showAccessDenied(
+          'Unable to load dashboard data. Please try again.'
+        );
+      } else if (!dashboardRendered) {
+        renderDashboardFromCurrentState(true, true);
+      }
+    } finally {
+      dashboardSyncInProgress = false;
+
+      if (dashboardSyncRequested && currentUser && navigator.onLine) {
+        dashboardSyncRequested = false;
+        setTimeout(function() {
+          syncDashboardData(currentUser);
+        }, 0);
+      }
+    }
+  }
+
+  window.addEventListener('online', function() {
+    if (currentUser) syncDashboardData(currentUser);
+  });
+
+  // ============================================================
+  // IFRAME DIAGNOSTICS
+  // ============================================================
+
+  async function diagnoseIframes() {
+    log('========== PWA IFRAME DIAGNOSTICS ==========');
+
+    log('Dashboard URL:', window.location.href);
+
+    log(
+      'Dashboard Service Worker:',
+      navigator.serviceWorker &&
+      navigator.serviceWorker.controller
+        ? 'CONTROLLED'
+        : 'NOT CONTROLLED'
+    );
+
+    try {
+      const registration =
+        await navigator.serviceWorker.getRegistration('/');
+
+      log('Service Worker registration:', registration);
+
+      const cacheNames = await caches.keys();
+
+      log('Available caches:', cacheNames);
+
+      const frames = Array.from(
+        document.querySelectorAll('.menu-iframe-container iframe')
+      );
+
+      for (const frame of frames) {
+        try {
+          const frameURL = frame.contentWindow.location.href;
+
+          if (frameURL === 'about:blank') continue;
+
+          const frameWindow = frame.contentWindow;
+
+          const controller =
+            frameWindow.navigator.serviceWorker &&
+            frameWindow.navigator.serviceWorker.controller;
+
+          let cached = false;
+
+          for (const name of cacheNames) {
+            const cache = await caches.open(name);
+
+            if (await cache.match(frameURL)) {
+              cached = true;
+              break;
+            }
+          }
+
+          log('IFRAME DIAGNOSTIC:', {
+            iframe: frame.id,
+            url: frameURL,
+            controlled: !!controller,
+            cached: cached
+          });
+
+        } catch (error) {
+          warn(
+            'Unable to inspect iframe:',
+            frame.id,
+            error.message
+          );
+        }
+      }
+
+    } catch (error) {
+      errLog('Diagnostic error:', error);
+    }
+
+    log('========== END DIAGNOSTICS ==========');
+  }
+
+  // Make diagnostics available in the browser console.
+  window.CCVDashboardDiagnostics = diagnoseIframes;
+
+  // ============================================================
+  // INITIALIZE DASHBOARD
+  // ============================================================
+
+  async function initDashboard() {
+    log('initDashboard() called');
+    dashboardLoading.style.display = 'flex';
+    dashboardLoading.classList.remove('timed-out');
+    dashboardLoadingMessage.textContent = 'Loading dashboard...';
+    setTimeout(function() {
+      if (dashboardLoading.style.display === 'none' || dashboardRendered) return;
+      dashboardLoading.classList.add('timed-out');
+      dashboardLoadingMessage.textContent =
+        'Still connecting... waiting for Firestore cache or server data.';
+    }, 2000);
+
+    let auth;
+
+    try {
+      if (!(await waitForSelectionApi())) {
+        showInitializationError(
+          'Database configuration could not be loaded. Please log in again.'
+        );
+        return;
+      }
+
+      const softwareId = window.getSelectedSoftwareId();
+      const projectId = window.getSelectedProject();
+
+      if (!softwareId) {
+        showInitializationError(
+          'No software is selected. Please log in and select a software to continue.'
+        );
+        return;
+      }
+
+      if (!projectId) {
+        showInitializationError(
+          'No project is selected. Please log in and select a project to continue.'
+        );
+        return;
+      }
+
+      if (!window.getProjectConfig(softwareId, projectId)) {
+        showInitializationError(
+          'The selected project could not be found. Please log in and select a valid project.'
+        );
+        return;
+      }
+
+      if (!window.DB) {
+        showInitializationError(
+          'The database is unavailable. Please log in again.'
+        );
+        return;
+      }
+
+      clearLegacyDashboardCache();
+      await hydrateDashboardCache();
+
+      auth =
+        window.firebaseAuth ||
+        window.auth ||
+        (window.firebase &&
+        window.firebase.apps &&
+        window.firebase.apps.length
+          ? window.firebase.auth()
+          : null);
+    } catch (error) {
+      showInitializationError(
+        'Unable to initialize the database. Please log in again.',
+        error
+      );
+      return;
+    }
+
+    if (!auth) {
+      showInitializationError(
+        'Firebase is not initialized. Please log in again.'
+      );
+      return;
+    }
+
+    const handleAuthStateChanged = async function(user) {
+      if (!user) {
+        currentUser = null;
+        userData = null;
+        currentBottomId = null;
+        dashboardRendered = false;
+        renderBottoms([]);
+        showAccessDenied('Please login to access this page.');
+        return;
+      }
+
+      currentUser = user;
+
+      try {
+        const userRef = window.DB.getUser(user.uid);
+        const cachedUserData = await loadCachedUserData(user.uid, userRef);
+
+        if (cachedUserData) {
+          setCurrentUserData(cachedUserData);
+
+          if (menuConfigAvailable && pageStatusesAvailable) {
+            renderDashboardFromCurrentState(true, true);
+          }
+        }
+
+        if (navigator.onLine) {
+          syncDashboardData(user);
+        } else if (!cachedUserData || !menuConfigAvailable || !pageStatusesAvailable) {
+          showAccessDenied(
+            'Firestore does not have saved user and dashboard access data for this device yet. Connect to the internet and try again.'
+          );
+        } else if (!dashboardRendered) {
+          renderDashboardFromCurrentState(true, true);
+        }
+      } catch (err) {
+        errLog('Auth init error:', err);
+
+        if (!userData) {
+          showAccessDenied(
+            'Unable to initialize the dashboard. Please log in again.'
+          );
+        }
+      }
+    };
+
+    try {
+      auth.onAuthStateChanged(handleAuthStateChanged);
+    } catch (error) {
+      showInitializationError(
+        'Unable to check your login status. Please log in again.',
+        error
+      );
+    }
+  }
+
+  // ============================================================
+  // HOME BUTTON
+  // ============================================================
+
+  goHomeBtn.addEventListener('click', function() {
+    window.location.href = 'login.html';
+  });
+
+  // ============================================================
+  // DOM READY
+  // ============================================================
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function() {
+      setTimeout(initDashboard, 400);
+    });
+  } else {
+    setTimeout(initDashboard, 400);
+  }
+
+})();
+</script>
+
+</body>
+</html>

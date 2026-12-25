@@ -1,0 +1,26 @@
+{
+  "id": "/",
+  "name": "Chindo Communication Ventures",
+  "short_name": "CCV",
+  "description": "Chindo Communication Ventures web application",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#ffffff",
+  "theme_color": "#850505",
+  "icons": [
+    {
+      "src": "/pwa/icons/icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa/icons/icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

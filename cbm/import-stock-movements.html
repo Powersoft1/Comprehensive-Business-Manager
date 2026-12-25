@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Import Stock Movements</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .main-content { min-height: 100vh; padding: 24px; background: var(--bg-color); color: var(--text-color); }
+        .import-page { width: min(100%, 900px); margin: 0 auto; }
+        .import-page-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
+        .import-page-header h1 { margin: 0; font-size: 1.45rem; color: var(--primary); }
+        .import-panel { padding: 20px; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--card-bg); }
+        .import-panel h2 { margin: 0 0 8px; font-size: 1rem; }
+        .import-panel p { margin: 0 0 16px; color: var(--text-muted); line-height: 1.5; }
+        .import-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+        .import-file-label { display: inline-flex; align-items: center; gap: 8px; }
+        .import-status { min-height: 24px; margin-top: 14px; color: var(--text-muted); }
+        .import-notice { margin-top: 16px; padding: 12px 14px; border-left: 4px solid var(--warning); background: rgba(243, 156, 18, .1); line-height: 1.5; }
+        .import-preview { margin-top: 20px; overflow-x: auto; }
+        .import-preview table { width: 100%; min-width: 580px; border-collapse: collapse; }
+        .import-preview th, .import-preview td { padding: 9px 10px; border-bottom: 1px solid var(--border-color); text-align: left; }
+        .import-preview th { background: var(--table-header-bg); }
+        .import-preview-count { margin: 14px 0 8px; font-weight: 700; }
+        @media (max-width: 600px) {
+            .main-content { padding: 14px; }
+            .import-panel { padding: 15px; }
+            .import-actions > .btn { flex: 1 1 100%; justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container" id="app-container">
+        <main class="main-content">
+            <div class="import-page">
+                <header class="import-page-header">
+                    <h1><i class="fas fa-file-import"></i> Import Stock Movements</h1>
+                    <a href="stock-history.html" class="btn btn-secondary"><i class="fas fa-arrow-left"></i> Stock History</a>
+                </header>
+
+                <section class="import-panel">
+                    <h2>Select an Order Tracking JSON export</h2>
+                    <p>Imports stock movement records into Stock History. Existing movement IDs are skipped, so importing the same file again will not duplicate records.</p>
+                    <label class="btn btn-secondary import-file-label" for="movement-file"><i class="fas fa-folder-open"></i> Choose JSON file</label>
+                    <input type="file" id="movement-file" accept=".json,application/json" hidden>
+                    <div class="import-status" id="import-status" role="status" aria-live="polite">No file selected.</div>
+                    <div class="import-preview" id="import-preview" hidden></div>
+                    <div class="import-actions">
+                        <button type="button" class="btn btn-primary" id="import-movements" disabled><i class="fas fa-file-import"></i> Import Movements</button>
+                    </div>
+                    <div class="import-notice"><strong>Note:</strong> This imports audit records only. It does not change current product stock. Verify the source orders before importing.</div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <div class="gen"></div>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+    <script src="js/common.js"></script>
+    <script src="js/db.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/header-sidebar.js"></script>
+    <script>
+    (function () {
+        'use strict';
+
+        const ALLOWED_ROLES = ['admin', 'project manager'];
+        let stagedMovements = [];
+        let authorized = false;
+
+        function showMessage(message, type) {
+            const status = document.getElementById('import-status');
+            status.textContent = message;
+            status.dataset.type = type || 'info';
+        }
+
+        function escapeHtml(value) {
+            return String(value === undefined || value === null ? '' : value).replace(/[&<>"']/g, character => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            })[character]);
+        }
+
+        function waitForFirebase() {
+            if (typeof window.waitForFirebaseReady === 'function') return window.waitForFirebaseReady();
+            return new Promise((resolve, reject) => {
+                const startedAt = Date.now();
+                const timer = setInterval(() => {
+                    if (window.firebaseDb && window.firebaseAuth && window.DB) {
+                        clearInterval(timer);
+                        resolve();
+                    } else if (Date.now() - startedAt > 15000) {
+                        clearInterval(timer);
+                        reject(new Error('Firebase is not ready.'));
+                    }
+                }, 100);
+            });
+        }
+
+        async function checkPermission() {
+            const user = await new Promise(resolve => {
+                let unsubscribe = function () {};
+                unsubscribe = window.firebaseAuth.onAuthStateChanged(currentUser => {
+                    unsubscribe();
+                    resolve(currentUser);
+                });
+            });
+            if (!user) {
+                window.location.href = 'login.html';
+                return false;
+            }
+
+            let userData = {};
+            const userQuery = await window.DB.getUsers().where('uid', '==', user.uid).limit(1).get();
+            if (!userQuery.empty) {
+                userData = userQuery.docs[0].data() || {};
+            } else {
+                const userSnapshot = await window.DB.getUser(user.uid).get();
+                userData = userSnapshot.exists ? userSnapshot.data() || {} : {};
+            }
+            const cachedData = sessionStorage.getItem('user_' + user.uid);
+            let cachedUserData = {};
+            try { cachedUserData = cachedData ? JSON.parse(cachedData) : {}; } catch (error) {}
+            const data = Object.assign({}, cachedUserData, userData);
+            let section = 'general';
+            try { section = JSON.parse(localStorage.getItem('authData') || '{}').section || 'general'; } catch (error) {}
+            const sectionRoleKey = String(section).replace(/\s+/g, '').replace(/[^\w]/g, '').toLowerCase() + 'role';
+            const rawRole = String(data.role || '').trim().toLowerCase();
+            const role = rawRole && rawRole !== 'user'
+                ? rawRole
+                : String(data[sectionRoleKey] || rawRole).trim().toLowerCase();
+            if (!ALLOWED_ROLES.includes(role)) {
+                showMessage('Access denied. Admin or project manager permission is required.', 'error');
+                document.getElementById('import-movements').disabled = true;
+                document.getElementById('movement-file').disabled = true;
+                return false;
+            }
+            return true;
+        }
+
+        function toFirestoreTimestamp(value, fallbackDate) {
+            const date = value && typeof value.toDate === 'function' ? value.toDate() : new Date(value || fallbackDate);
+            if (Number.isNaN(date.getTime())) throw new Error('Movement contains an invalid date.');
+            return firebase.firestore.Timestamp.fromDate(date);
+        }
+
+        function normalizeMovement(record, index) {
+            if (!record || typeof record !== 'object' || Array.isArray(record)) {
+                throw new Error('Movement row ' + (index + 1) + ' must be a JSON object.');
+            }
+            const movementId = String(record.movementId || record.id || '').trim();
+            if (!movementId || movementId.includes('/')) {
+                throw new Error('Movement row ' + (index + 1) + ' needs a valid movementId.');
+            }
+            const quantity = Number(record.quantityChanged);
+            if (!Number.isFinite(quantity) || quantity <= 0) {
+                throw new Error('Movement row ' + (index + 1) + ' must have a positive quantityChanged.');
+            }
+            if (String(record.actionType || '').toUpperCase() !== 'ADD_STOCK') {
+                throw new Error('Movement row ' + (index + 1) + ' must be a stock addition (ADD_STOCK).');
+            }
+            if (!record.productId) throw new Error('Movement row ' + (index + 1) + ' is missing productId.');
+
+            const previousStockUnknown = record.previousStock === '-' || record.previousStock === '' || record.previousStock === null;
+            const previousStock = previousStockUnknown ? 0 : Number(record.previousStock);
+            const newStockUnknown = record.newStock === '-' || record.newStock === '' || record.newStock === null ||
+                record.newStock === undefined;
+            const newStockValue = newStockUnknown ? previousStock + quantity : Number(record.newStock);
+            if (!Number.isFinite(newStockValue)) throw new Error('Movement row ' + (index + 1) + ' has an invalid newStock value.');
+            const timestamp = toFirestoreTimestamp(record.timestamp || record.date, record.createdAt || new Date());
+            const optionalTimestamp = field => record[field] ? toFirestoreTimestamp(record[field], timestamp.toDate()) : null;
+            const status = String(record.status || 'completed').toLowerCase();
+            if (!['pending', 'completed', 'cancelled'].includes(status)) {
+                throw new Error('Movement row ' + (index + 1) + ' has an unsupported status.');
+            }
+
+            return {
+                movementId: movementId,
+                orderId: String(record.orderId || ''),
+                productId: String(record.productId),
+                productName: String(record.productName || 'Unknown product'),
+                productCode: String(record.productCode || ''),
+                categoryId: String(record.categoryId || ''),
+                categoryName: String(record.categoryName || ''),
+                previousStock: previousStock,
+                quantityChanged: quantity,
+                newStock: newStockValue,
+                unitCost: Number(record.unitCost) || 0,
+                unitSelling: Number(record.unitSelling) || 0,
+                totalCostValue: Number.isFinite(Number(record.totalCostValue))
+                    ? Number(record.totalCostValue) : (Number(record.unitCost) || 0) * quantity,
+                totalSellingValue: Number.isFinite(Number(record.totalSellingValue))
+                    ? Number(record.totalSellingValue) : (Number(record.unitSelling) || 0) * quantity,
+                manager: String(record.manager || record.createdBy || ''),
+                managerEmail: String(record.managerEmail || ''),
+                managerName: String(record.managerName || record.createdByName || 'Unknown User'),
+                supplierId: String(record.supplierId || ''),
+                supplierName: String(record.supplierName || ''),
+                timestamp: timestamp,
+                date: String(record.date || timestamp.toDate().toISOString().slice(0, 10)),
+                actionType: 'ADD_STOCK',
+                source: 'order_tracking',
+                reason: String(record.reason || ('Purchase order ' + (record.orderId || movementId) + ' imported as a stock addition')),
+                status: status,
+                confirmedBy: String(record.confirmedBy || ''),
+                confirmedByName: String(record.confirmedByName || ''),
+                confirmedAt: optionalTimestamp('confirmedAt'),
+                cancelledBy: String(record.cancelledBy || ''),
+                cancelledByName: String(record.cancelledByName || ''),
+                cancelledAt: optionalTimestamp('cancelledAt'),
+                createdAt: toFirestoreTimestamp(record.createdAt, timestamp.toDate()),
+                createdBy: String(record.createdBy || record.manager || ''),
+                createdByName: String(record.createdByName || record.managerName || 'Unknown User'),
+                updatedAt: toFirestoreTimestamp(record.updatedAt, timestamp.toDate()),
+                expectedDelivery: String(record.expectedDelivery || ''),
+                notes: String(record.notes || '')
+            };
+        }
+
+        async function stageFile(file) {
+            stagedMovements = [];
+            document.getElementById('import-movements').disabled = true;
+            document.getElementById('import-preview').hidden = true;
+            if (!file) {
+                showMessage('No file selected.');
+                return;
+            }
+            try {
+                const parsed = JSON.parse(await file.text());
+                const records = Array.isArray(parsed) ? parsed : parsed && parsed.movements;
+                if (!Array.isArray(records) || !records.length) {
+                    throw new Error('JSON must contain a non-empty array of stock movements.');
+                }
+                const seenIds = new Set();
+                let duplicateFileCount = 0;
+                records.forEach((record, index) => {
+                    const movement = normalizeMovement(record, index);
+                    if (seenIds.has(movement.movementId)) {
+                        duplicateFileCount++;
+                        return;
+                    }
+                    seenIds.add(movement.movementId);
+                    stagedMovements.push(movement);
+                });
+                const previewRows = stagedMovements.slice(0, 8).map(movement =>
+                    '<tr><td>' + escapeHtml(movement.movementId) + '</td><td>' + escapeHtml(movement.productName) +
+                    '</td><td>' + movement.quantityChanged + '</td><td>' + escapeHtml(movement.date) +
+                    '</td><td>' + escapeHtml(movement.status) + '</td></tr>'
+                ).join('');
+                document.getElementById('import-preview').innerHTML =
+                    '<p class="import-preview-count">' + stagedMovements.length + ' movement(s) ready' +
+                    (duplicateFileCount ? ', ' + duplicateFileCount + ' duplicate file row(s) skipped' : '') +
+                    '</p><table><thead><tr><th>Movement ID</th><th>Product</th><th>Qty</th><th>Date</th><th>Status</th></tr></thead><tbody>' +
+                    previewRows + '</tbody></table>' + (stagedMovements.length > 8 ? '<p>Showing first 8 records.</p>' : '');
+                document.getElementById('import-preview').hidden = false;
+                document.getElementById('import-movements').disabled = !authorized || !stagedMovements.length;
+                showMessage('Validated ' + stagedMovements.length + ' record(s) from ' + file.name + '.', 'success');
+            } catch (error) {
+                showMessage('Unable to use this file: ' + error.message, 'error');
+            }
+        }
+
+        async function importMovements() {
+            if (!authorized || !stagedMovements.length) return;
+            const confirmed = typeof window.confirmAction === 'function'
+                ? await window.confirmAction('Import ' + stagedMovements.length +
+                    ' stock movement record(s)? Existing movement IDs will be skipped.', {
+                    title: 'Import Stock Movements',
+                    okText: 'Import',
+                    danger: false
+                })
+                : window.confirm('Import ' + stagedMovements.length + ' stock movement records?');
+            if (!confirmed) return;
+
+            const button = document.getElementById('import-movements');
+            button.disabled = true;
+            let imported = 0;
+            let skipped = 0;
+            try {
+                for (let offset = 0; offset < stagedMovements.length; offset += 400) {
+                    const chunk = stagedMovements.slice(offset, offset + 400);
+                    button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Importing ' +
+                        Math.min(offset + chunk.length, stagedMovements.length) + '/' + stagedMovements.length;
+                    const result = await window.firebaseDb.runTransaction(async transaction => {
+                        const refs = chunk.map(movement => window.DB.getStockMovements().doc(movement.movementId));
+                        const snapshots = await Promise.all(refs.map(ref => transaction.get(ref)));
+                        let chunkImported = 0;
+                        snapshots.forEach((snapshot, index) => {
+                            if (snapshot.exists) return;
+                            const movement = Object.assign({}, chunk[index]);
+                            delete movement.movementId;
+                            transaction.set(refs[index], movement);
+                            chunkImported++;
+                        });
+                        return { imported: chunkImported, skipped: snapshots.length - chunkImported };
+                    });
+                    imported += result.imported;
+                    skipped += result.skipped;
+                }
+                showMessage('Import complete: ' + imported + ' added; ' + skipped + ' existing movement ID(s) skipped.', 'success');
+            } catch (error) {
+                console.error('Stock movement import failed:', error);
+                showMessage('Import stopped after ' + imported + ' record(s): ' + error.message, 'error');
+            } finally {
+                button.innerHTML = '<i class="fas fa-file-import"></i> Import Movements';
+                button.disabled = !authorized || !stagedMovements.length;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            const fileInput = document.getElementById('movement-file');
+            fileInput.addEventListener('change', event => stageFile(event.target.files && event.target.files[0]));
+            document.getElementById('import-movements').addEventListener('click', importMovements);
+            try {
+                await waitForFirebase();
+                authorized = await checkPermission();
+                if (authorized) showMessage('Choose the stock movement JSON exported from Order Tracking.');
+            } catch (error) {
+                console.error('Import page initialization failed:', error);
+                showMessage(error.message, 'error');
+            }
+        });
+    })();
+    </script>
+</body>
+</html>
