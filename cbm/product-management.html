@@ -562,8 +562,8 @@
                         </select>
                     </div>
                     <div class="form-group">
-                        <label for="product-subcategory">Subcategory</label>
-                        <select id="product-subcategory" class="form-control" disabled>
+                        <label for="product-subcategory">Subcategory *</label>
+                        <select id="product-subcategory" class="form-control" required disabled>
                             <option value="">Select a category first</option>
                         </select>
                     </div>
@@ -1789,10 +1789,15 @@
                         Math.min(offset + chunk.length, importRows.length) + '/' + importRows.length;
 
                     const result = await window.firebaseDb.runTransaction(async transaction => {
+                        const highestOrderSnapshot = await transaction.get(
+                            window.DB.getProducts().orderBy('order', 'desc').limit(1)
+                        );
                         const refs = chunk.map(product => window.DB.getProduct(product.id));
                         const snapshots = await Promise.all(refs.map(ref => transaction.get(ref)));
                         const importedIds = [];
-                        let order = nextOrder;
+                        const firestoreMaxOrder = highestOrderSnapshot.empty
+                            ? 0 : Number(highestOrderSnapshot.docs[0].data().order) || 0;
+                        let order = Math.max(nextOrder, firestoreMaxOrder);
                         snapshots.forEach((snapshot, index) => {
                             if (snapshot.exists) return;
                             const product = chunk[index];
@@ -1805,12 +1810,16 @@
                             }));
                             importedIds.push(product.id);
                         });
-                        return { importedIds, skippedExisting: snapshots.length - importedIds.length };
+                        return {
+                            importedIds,
+                            skippedExisting: snapshots.length - importedIds.length,
+                            nextOrder: order
+                        };
                     });
 
                     importedCount += result.importedIds.length;
                     skippedExistingCount += result.skippedExisting;
-                    nextOrder += result.importedIds.length;
+                    nextOrder = result.nextOrder;
                 }
 
                 showToast('Import complete: ' + importedCategoryCount + ' categor' +
@@ -2938,7 +2947,12 @@
                 showToast('Please fill in all required fields', 'error');
                 return;
             }
-            if (subcategory && !getCategorySubcategories(category).some(item => item.id === subcategory)) {
+            if (!subcategory) {
+                showToast('Select a subcategory for this product.', 'error');
+                document.getElementById('product-subcategory').focus();
+                return;
+            }
+            if (!getCategorySubcategories(category).some(item => item.id === subcategory)) {
                 showToast('Choose a subcategory that belongs to the selected category.', 'error');
                 return;
             }
