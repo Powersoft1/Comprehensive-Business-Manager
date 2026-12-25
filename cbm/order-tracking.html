@@ -3,396 +3,2944 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Orders by Date</title>
+    <title>Order Tracking</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="css/styles.css">
-    <style>
-        .date-order-controls {
-            display: flex;
-            align-items: flex-end;
-            gap: 12px;
-            flex-wrap: wrap;
-            margin: 18px 0;
-        }
+    
+  <style>
+    /* Order Tracking Specific Styles */
+.orders-table {
+    width: 100%;
+    margin-top: 20px;
+}
 
-        .date-order-controls .form-group {
-            min-width: 220px;
-            margin: 0;
-        }
+.orders-table th, .orders-table td {
+    padding: 12px 15px;
+    text-align: left;
+    border-bottom: 1px solid var(--border-color);
+}
 
-        .date-order-summary {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            flex-wrap: wrap;
-            margin: 12px 0;
-        }
+.orders-table th {
+    background-color: var(--table-header-bg);
+    font-weight: 600;
+    position: sticky;
+    z-index: 10;
+    top: 0;
+    border: 1px solid var(--border-color);
+}
 
-        .date-order-selection {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            flex-wrap: wrap;
-        }
+.orders-table tr:hover {
+    background-color: var(--table-hover-bg);
+}
 
-        .date-order-table {
-            min-width: 900px;
-            width: 100%;
-        }
+.status-pending {
+    color: var(--warning);
+    font-weight: 500;
+}
 
-        .date-order-table th,
-        .date-order-table td {
-            padding: 10px 12px;
-            border-bottom: 1px solid var(--border-color);
-            text-align: left;
-            vertical-align: middle;
-        }
+.status-completed {
+    color: var(--success);
+    font-weight: 500;
+}
 
-        .date-order-table th {
-            position: sticky;
-            top: 0;
-            z-index: 1;
-            background: var(--table-header-bg);
-        }
+.status-cancelled {
+    color: var(--danger);
+    font-weight: 500;
+}
 
-        .date-order-table input[type="checkbox"] {
-            width: 17px;
-            height: 17px;
-            accent-color: var(--primary);
-        }
+.low-stock-table, .products-table {
+    width: 100%;
+}
 
-        .date-order-empty {
-            padding: 28px;
-            text-align: center;
-            color: var(--text-muted);
-        }
+.low-stock-table th, 
+.low-stock-table td,
+.products-table th,
+.products-table td {
+    padding: 10px;
+    border-bottom: 1px solid var(--border-color);
+}
 
-        .date-order-id {
-            overflow-wrap: anywhere;
-        }
+.low-stock-table th,
+.products-table th {
+    background-color: var(--table-header-bg);
+}
 
-        @media (max-width: 600px) {
-            .date-order-controls,
-            .date-order-controls .form-group,
-            .date-order-controls .btn {
-                width: 100%;
-            }
-        }
-    </style>
+.low-stock-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.low-stock-controls .form-group {
+    flex: 1;
+    min-width: 200px;
+}
+
+.low-stock-controls .action-buttons {
+    display: flex;
+    gap: 10px;
+}
+
+.stock-indicator {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.stock-bar {
+    width: 60px;
+    height: 8px;
+    background-color: var(--border-color);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.stock-fill {
+    height: 100%;
+    background-color: var(--primary);
+}
+
+.form-row {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 15px;
+}
+
+.form-row .form-group {
+    flex: 1;
+}
+
+.order-form-container {
+    max-height: 70vh;
+    overflow-y: auto;
+    padding-right: 10px;
+}
+
+.alert-warning {
+    background-color: #fff3cd;
+    color: #856404;
+    padding: 10px;
+    border-radius: 4px;
+    margin-bottom: 15px;
+}
+
+@media (max-width: 768px) {
+    .form-row {
+        flex-direction: column;
+        gap: 0;
+    }
+    
+    .low-stock-controls .action-buttons {
+        width: 100%;
+        justify-content: flex-end;
+    }
+}
+
+/*blogger ref.......*/
+.manage-order {
+  min-width: 90px;
+}
+
+.low-stock-buttons button {
+  font-size: 12px;
+}
+
+/* Loading states */
+.btn-loading {
+    position: relative;
+    pointer-events: none;
+}
+
+.btn-loading::after {
+    content: '';
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    top: 50%;
+    left: 50%;
+    margin: -8px 0 0 -8px;
+    border: 2px solid transparent;
+    border-top-color: #ffffff;
+    border-radius: 50%;
+    animation: button-loading-spinner 1s ease infinite;
+}
+
+@keyframes button-loading-spinner {
+    from { transform: rotate(0turn); }
+    to { transform: rotate(1turn); }
+}
+
+/* Pagination styles */
+.pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-top: 20px;
+    gap: 10px;
+}
+
+.pagination button {
+    padding: 8px 12px;
+    border: 1px solid #ddd;
+    background: white;
+    color: black;
+    cursor: pointer;
+    border-radius: 4px;
+}
+
+.pagination button:hover:not(:disabled) {
+    background: #f5f5f5;
+}
+
+.pagination button.active {
+    background: #4361ee;
+    color: white;
+    border-color: #4361ee;
+}
+
+.pagination button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.pagination-info {
+    margin: 0 15px;
+    font-size: 14px;
+}
+
+/* ============================================================
+   ADD ORDER ITEM MODAL - RESPONSIVE STYLES
+   ============================================================ */
+#order-item-modal .modal-content {
+    max-width: 900px;
+    width: 95%;
+    height: 91%;
+    display: flex;
+    flex-direction: column;
+    padding: 15px;
+}
+
+#order-item-modal .modal-body-scroll {
+    flex: 1;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Product Selection Table - Responsive */
+#order-item-modal .product-select-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+}
+
+#order-item-modal .product-select-table th,
+#order-item-modal .product-select-table td {
+    padding: 8px 6px;
+    text-align: left;
+    border-bottom: 1px solid var(--border-color);
+    white-space: nowrap;
+}
+
+#order-item-modal .product-select-table th {
+    background-color: var(--table-header-bg);
+    font-weight: 600;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+#order-item-modal .product-select-table td input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+    accent-color: var(--primary);
+    margin: 0;
+}
+
+#order-item-modal .product-select-table td input[type="number"] {
+    width: 80px;
+    padding: 5px 7px;
+    border: 1px solid var(--border-color);
+    border-radius: 4px;
+    font-size: 15px;
+    color: black;
+    background: var(--input-bg);
+}
+
+#order-item-modal .product-select-table td input[type="number"]:focus {
+    border-color: var(--primary);
+    outline: none;
+}
+
+#order-item-modal .product-select-table td .cost-input {
+    width: 70px;
+}
+
+#order-item-modal .product-select-table .total-display {
+    font-weight: 600;
+    min-width: 50px;
+    display: inline-block;
+    font-size: 12px;
+}
+
+#order-item-modal .product-select-table .row-selected {
+    background-color: rgba(67, 97, 238, 0.08) !important;
+}
+
+#order-item-modal .select-all-checkbox {
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+    accent-color: var(--primary);
+    margin: 0;
+}
+
+#order-item-modal .selected-summary {
+    background: var(--primary-light);
+    border-radius: var(--radius-md);
+    padding: 8px 15px;
+    margin: 8px 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 0.9rem;
+}
+
+#order-item-modal .selected-summary span {
+    font-weight: 600;
+}
+
+#order-item-modal .table-container {
+    flex: 1;
+    overflow: auto;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-color);
+}
+
+#order-item-modal .table-container table {
+    min-width: 600px;
+}
+
+/* Filter and search row */
+#order-item-modal .filter-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 3px;
+    align-items: flex-end;
+}
+
+#order-item-modal .filter-row .form-group {
+    flex: 1;
+    min-width: 150px;
+    margin-bottom: 0;
+}
+
+#order-item-modal .filter-row .form-group label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    display: block;
+    margin-bottom: 2px;
+    color: var(--text-muted);
+}
+
+#order-item-modal .filter-row .form-group select,
+#order-item-modal .filter-row .form-group input {
+    width: 100%;
+    padding: 6px 10px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    font-size: 0.85rem;
+    background: var(--input-bg);
+    color: black;
+}
+
+#order-item-modal .filter-row .action-buttons {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+#order-item-modal .filter-row .action-buttons .btn {
+    padding: 6px 12px;
+    font-size: 0.8rem;
+    white-space: nowrap;
+}
+
+/* Fixed footer buttons */
+#order-item-modal .modal-footer-fixed {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    padding: 12px 0 0 0;
+    border-top: 1px solid var(--border-color);
+    margin-top: 10px;
+    flex-shrink: 0;
+    background: var(--card-bg);
+}
+
+#order-item-modal .modal-footer-fixed .btn {
+    padding: 10px;
+    font-size: 0.9rem;
+}
+
+/* product and category responsive CSS */
+#order-item-modal .product-select-table .product-name-cell {
+    max-width: 270px;
+    word-wrap: break-word;
+    word-break: break-word;
+    white-space: normal;
+}
+
+#order-item-modal .product-select-table .category-name-cell {
+    max-width: 250px;
+    word-wrap: break-word;
+    word-break: break-word;
+    white-space: normal;
+}
+
+/* For mobile */
+@media (max-width: 768px) {
+    #order-item-modal .product-select-table .product-name-cell {
+        max-width: 210px;
+    }
+    #order-item-modal .product-select-table .category-name-cell {
+        max-width: 190px;
+    }
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    #order-item-modal .modal-content {
+        width: 98%;
+        height: 98%;
+        padding: 10px;
+        margin: 5px auto;
+    }
+    
+    #order-item-modal .product-select-table {
+        font-size: 0.75rem;
+    }
+    
+    #order-item-modal .product-select-table th,
+    #order-item-modal .product-select-table td {
+        padding: 5px 4px;
+    }
+    
+    #order-item-modal .product-select-table td input[type="number"] {
+        width: 60px;
+        font-size: 15px;
+        padding: 5px 7px;
+    }
+    
+    #order-item-modal .product-select-table td .cost-input {
+        width: 65px;
+    }
+    
+    #order-item-modal .product-select-table .total-display {
+        font-size: 12px;
+        min-width: 50px;
+    }
+    
+    #order-item-modal .filter-row .action-buttons {
+        width: 100%;
+        justify-content: flex-start;
+    }
+    
+    #order-item-modal .selected-summary {
+        font-size: 0.75rem;
+        padding: 6px 10px;
+        text-align: center;
+    }
+    
+    #order-item-modal .table-container {
+        max-height: 100%;
+    }
+    
+    #order-item-modal .table-container table {
+        min-width: 450px;
+    }
+}
+
+@media (max-width: 480px) {
+    #order-item-modal .product-select-table td input[type="number"] {
+        width: 60px;
+        font-size: 15px;
+        padding: 5px 7px;
+    }
+    
+    #order-item-modal .product-select-table td .cost-input {
+        width: 55px;
+    }
+    
+    #order-item-modal .product-select-table .total-display {
+        font-size: 12px;
+        min-width: 50px;
+    }
+        
+    #order-item-modal .table-container {
+        max-height: 100%;
+    }
+    
+    #order-item-modal .table-container table {
+        min-width: 350px;
+    }
+}
+
+/* For tablets */
+@media (min-width: 769px) and (max-width: 1024px) {
+    #order-item-modal .modal-content {
+        width: 92%;
+        height: 98%;
+        max-width: 800px;
+    }
+    
+    #order-item-modal .product-select-table {
+        font-size: 0.8rem;
+    }
+    
+    #order-item-modal .product-select-table th,
+    #order-item-modal .product-select-table td {
+        padding: 6px 5px;
+    }
+    
+}
+  </style>
 </head>
 <body>
     <div class="app-container" id="app-container">
-        <!-- Header and sidebar injected by header-sidebar.js -->
         <main class="main-content">
             <div class="page-header">
-                <h1><i class="fas fa-calendar-day"></i> Orders by Date</h1>
+                <h1><i class="fas fa-truck"></i> Order Tracking</h1>
                 <div class="header-actions">
-                    <a href="order-tracking.html" class="btn btn-secondary"><i class="fas fa-arrow-left"></i> Order Tracking</a>
-                </div>
-            </div>
-
-            <section class="date-order-controls" aria-label="Filter orders by date">
-                <div class="form-group">
-                    <label for="order-day">Order date</label>
-                    <input type="date" id="order-day" class="form-control" required>
-                </div>
-                <button type="button" class="btn btn-primary" id="refresh-orders"><i class="fas fa-rotate"></i> Load Day</button>
-            </section>
-
-            <div class="date-order-summary">
-                <span id="day-result-count" class="text-muted" aria-live="polite">Select a date to view orders.</span>
-                <div class="date-order-selection">
-                    <label><input type="checkbox" id="select-all-day" disabled> Select all for this day</label>
-                    <span class="text-muted" id="selected-order-count">0 selected</span>
-                    <button type="button" class="btn btn-danger" id="delete-selected-orders" disabled>
-                        <i class="fas fa-trash"></i> Delete Selected
+                    <a href="order-date-management.html" class="btn btn-secondary">
+                        <i class="fas fa-calendar-day"></i> Orders by Date
+                    </a>
+                    <button id="low-stock-btn" class="btn btn-warning">
+                        <i class="fas fa-exclamation-triangle"></i> Low Stock Alert
+                    </button>
+                    <button id="add-order-btn" class="btn btn-primary">
+                        <i class="fas fa-plus"></i> Add Order
                     </button>
                 </div>
             </div>
+            
+            <div class="page-actions">
+                <div class="search-container">
+                    <i class="fas fa-search search-icon"></i>
+                    <input type="text" id="order-search" placeholder="Search orders...">
+                    <i class="fas fa-times clear-search" id="clear-search"></i>
+                </div>
+                
+                <div class="action-buttons">
+                    <div class="export-filter-group">
+                        <button id="export-orders" class="btn btn-success">
+                            <i class="fas fa-file-export"></i> Export
+                        </button>
+                        <button id="toggle-filters-btn" class="btn btn-secondary">
+                            <i class="fas fa-filter"></i> Filters
+                        </button>
+                    </div>
+                </div>
+            </div>
 
+            <div class="filter-section" id="filter-section" style="display: none;">
+                <div class="filter-header">
+                    <h3><i class="fas fa-filter"></i> Order Filters</h3>
+                </div>
+                <div class="filter-content">
+                    <div class="form-group">
+                        <label for="start-date">From Date</label>
+                        <input type="datetime-local" id="start-date" class="form-control">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="end-date">To Date</label>
+                        <input type="datetime-local" id="end-date" class="form-control">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="filter-status">Status</label>
+                        <select id="filter-status" class="form-control">
+                            <option value="">All Statuses</option>
+                            <option value="pending">Pending</option>
+                            <option value="completed">Completed</option>
+                            <option value="cancelled">Cancelled</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="filter-supplier">Supplier</label>
+                        <input type="text" id="filter-supplier" class="form-control" placeholder="Enter supplier name">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="filter-category">Category</label>
+                        <select id="filter-category" class="form-control">
+                            <option value="">All Categories</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <button id="apply-filters" class="btn btn-primary">Apply</button>
+                        <button id="reset-filters" class="btn btn-secondary">Reset</button>
+                    </div>
+                </div>
+            </div>
+            
             <div class="table-container">
-                <table class="table date-order-table">
+                <table class="table orders-table">
                     <thead>
                         <tr>
-                            <th aria-label="Select order"></th>
-                            <th>Order ID</th>
-                            <th>Product</th>
-                            <th>Supplier</th>
-                            <th>Order Date</th>
-                            <th>Quantity</th>
-                            <th>Unit Cost</th>
-                            <th>Total Cost</th>
+                            <th class="long2-col">Order ID</th>
+                            <th class="long1-col">Product</th>
+                            <th class="long1-col">Category</th>
+                            <th class="long1-col">Supplier</th>
+                            <th class="long1-col">Date</th>
+                            <th class="long1-col">Quantity</th>
+                            <th>Sold <small style="font-weight: normal;">(from this order)</small></th>
+                            <th class="long1-col">Cost</th>
+                            <th class="long1-col">Total Cost</th>
                             <th>Status</th>
+                            <th>Completed By</th>
+                            <th class="long1-col">Created By</th>
+                            <th>Actions</th>
                         </tr>
                     </thead>
-                    <tbody id="day-orders-list">
-                        <tr><td class="date-order-empty" colspan="9">Loading orders...</td></tr>
+                    <tbody id="orders-data">
+                        <!-- Filled by JavaScript -->
                     </tbody>
                 </table>
+                
+                <!-- Pagination Controls -->
+                <div class="pagination" id="pagination-controls">
+                    <button id="first-page" disabled>First</button>
+                    <button id="prev-page" disabled>Previous</button>
+                    <span class="pagination-info" id="page-info">Page 1 of 1</span>
+                    <button id="next-page" disabled>Next</button>
+                    <button id="last-page" disabled>Last</button>
+                </div>
             </div>
         </main>
     </div>
 
-    <div class="gen"></div>
+    <!-- Add Order Modal -->
+    <div id="order-modal" class="modal">
+        <div class="modal-content" style="max-width: 800px;">
+            <h2 id="modal-title"><i class="fas fa-plus"></i> Add New Order</h2>
+            <div class="order-form-container">
+                <form id="order-form">
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="order-date">Order Date *</label>
+                            <input type="datetime-local" id="order-date" class="form-control" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="order-expected">Expected Delivery</label>
+                            <input type="datetime-local" id="order-expected" class="form-control">
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Order Items *</label>
+                        <div class="table-container" style="max-height: 300px;">
+                            <table class="table" id="order-items-table">
+                                <thead>
+                                    <tr>
+                                        <th class="long1-col">Product</th>
+                                        <th>Quantity</th>
+                                        <th class="long1-col">Cost (₦)</th>
+                                        <th class="long1-col">Total (₦)</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="order-items-list">
+                                    <!-- Will be filled by JavaScript -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <button type="button" id="add-order-item" class="btn btn-sm btn-secondary" style="padding: 10px;">
+                            <i class="fas fa-plus"></i> Add Item
+                        </button>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="order-supplier">Supplier</label>
+                        <input type="text" id="order-supplier" class="form-control">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="order-cost">Total Cost (₦)</label>
+                        <div id="order-cost" class="form-control" style="background-color: #f5f5f5;">0.00</div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="order-notes">Notes</label>
+                        <textarea id="order-notes" class="form-control" rows="3"></textarea>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button type="button" id="cancel-order" class="btn btn-secondary">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Create Order</button>
+                    </div>
+                </form>
+            </div>
+            
+        </div>
+    </div>
 
+    <!-- UPDATED: Add Order Item Modal with Checkbox Selection - RESPONSIVE -->
+    <div id="order-item-modal" class="modal">
+        <div class="modal-content">
+            <h2 id="order-item-modal-title"><i class="fas fa-boxes"></i> Add Order Items</h2>
+            
+            <!-- Filter Row -->
+            <div class="filter-row">
+                <div class="form-group">
+                    <label for="order-item-category">Filter by Category</label>
+                    <select id="order-item-category" class="form-control">
+                        <option value="all">All Categories</option>
+                    </select>
+                </div>
+                <div class="form-group" style="flex: 2;">
+                    <label for="product-search-input-modal">Search Products</label>
+                    <input type="text" id="product-search-input-modal" class="form-control" placeholder="Search by product name...">
+                </div>
+                <div class="form-group" style="flex: 0 0 auto;">
+                    <div class="action-buttons">
+                        <button type="button" id="select-all-items" class="btn btn-sm btn-primary">
+                            <i class="fas fa-check-double"></i> Select All
+                        </button>
+                        <button type="button" id="deselect-all-items" class="btn btn-sm btn-secondary">
+                            <i class="fas fa-times"></i> Deselect All
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Selected Summary -->
+            <div class="selected-summary">
+                <span><i class="fas fa-check-circle"></i> <span id="selected-items-count">0</span> product(s) selected</span>
+                <span><i class="fas fa-calculator"></i> Total Cost: <span id="selected-items-total">₦0.00</span></span>
+                <span style="font-size: 0.8rem; color: var(--text-muted);">
+                    <i class="fas fa-info-circle"></i> Select products and set quantity/cost
+                </span>
+            </div>
+            
+            <!-- Product Selection Table -->
+            <div class="table-container">
+                <table class="product-select-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 35px;">
+                                <input type="checkbox" class="select-all-checkbox" id="select-all-checkbox-modal" title="Select All">
+                            </th>
+                            <th style="min-width: 100px;">Product</th>
+                            <th style="min-width: 70px;">Category</th>
+                            <th style="width: 55px;">Stock</th>
+                            <th style="width: 60px;">Qty</th>
+                            <th style="width: 75px;">Cost (₦)</th>
+                            <th style="width: 65px;">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody id="product-select-list">
+                        <!-- Filled by JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Fixed Footer Buttons -->
+            <div class="modal-footer-fixed">
+                <button type="button" id="cancel-order-item" class="btn btn-secondary">
+                    <i class="fas fa-times"></i> Cancel
+                </button>
+                <button type="button" id="confirm-order-items" class="btn btn-primary">
+                    <i class="fas fa-plus"></i> Add Selected Items
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Low Stock Modal -->
+    <div id="low-stock-modal" class="modal">
+        <div class="modal-content" style="max-width: 800px;">
+            <h2><i class="fas fa-exclamation-triangle"></i> Low Stock Products</h2>
+            <div class="modal-body">
+                <div class="low-stock-controls">
+                    <div class="form-group">
+                        <label for="low-stock-threshold">Low Stock Threshold (%)</label>
+                        <input type="number" id="low-stock-threshold" class="form-control" min="1" max="100" value="20">
+                    </div>
+                    
+                    <div class="action-buttons low-stock-buttons">
+                        <button id="add-more-products" class="btn btn-primary">
+                            <i class="fas fa-plus"></i> Add Products
+                        </button>
+                        <button id="create-order-from-low-stock" class="btn btn-success">
+                            <i class="fas fa-cart-plus"></i> Create Order
+                        </button>
+                        <button id="generate-summary" class="btn btn-info">
+                            <i class="fas fa-file-alt"></i> Generate Summary
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="table-container">
+                    <table class="table low-stock-table">
+                        <thead>
+                            <tr>
+                                <th class="long1-col">Product</th>
+                                <th>Category</th>
+                                <th>Current Stock</th>
+                                <th class="long1-col">Stock Level</th>
+                                <th>Order Quantity</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="low-stock-list">
+                            <!-- Filled by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <button id="close-low-stock" class="btn btn-secondary">
+                <i class="fas fa-times"></i> Close
+            </button>
+        </div>
+    </div>
+
+    <!-- General -->
+    <div class="gen"></div>
+  
+    <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+
+    <!-- JavaScript Imports -->
     <script src="js/common.js"></script>
     <script src="js/db.js"></script>
     <script src="js/auth.js"></script>
     <script src="js/header-sidebar.js"></script>
+    
     <script>
-    (function () {
-        'use strict';
-
-        const orderCollection = () => window.firebaseDb
-            .collection('database').doc('orders').collection('orders');
-        let allOrders = [];
-        let filteredOrders = [];
-        let selectedOrderIds = new Set();
-        let canManageOrders = false;
-
-        function notify(message, type) {
-            if (typeof window.showToast === 'function') window.showToast(message, type || 'info');
-            else window.alert(message);
-        }
-
-        function localDateValue(date) {
-            const year = date.getFullYear();
-            const month = String(date.getMonth() + 1).padStart(2, '0');
-            const day = String(date.getDate()).padStart(2, '0');
-            return year + '-' + month + '-' + day;
-        }
-
-        function orderDateKey(value) {
-            if (!value) return '';
-            if (typeof value === 'string') {
-                const match = value.match(/^\d{4}-\d{2}-\d{2}/);
-                if (match) return match[0];
+    // Enhanced Loading Manager for buttons
+    const LoadingManager = {
+        show: function(element, text = 'Loading...') {
+            if (element) {
+                const originalHTML = element.innerHTML;
+                const originalDisabled = element.disabled;
+                
+                element.dataset.originalHTML = originalHTML;
+                element.dataset.originalDisabled = originalDisabled;
+                
+                element.innerHTML = `<i class="fas fa-spinner fa-spin"></i> ${text}`;
+                element.disabled = true;
+                element.classList.add('btn-loading');
             }
-            const date = value && typeof value.toDate === 'function' ? value.toDate() : new Date(value);
-            return Number.isNaN(date.getTime()) ? '' : localDateValue(date);
+        },
+        
+        hide: function(element) {
+            if (element && element.dataset.originalHTML) {
+                element.innerHTML = element.dataset.originalHTML;
+                element.disabled = element.dataset.originalDisabled === 'true';
+                element.classList.remove('btn-loading');
+                
+                delete element.dataset.originalHTML;
+                delete element.dataset.originalDisabled;
+            }
+        },
+        
+        showPageLoading: function() {
+            const loader = document.createElement('div');
+            loader.id = 'page-loader';
+            loader.className = 'page-loader';
+            loader.innerHTML = `
+                <div class="loader-content">
+                    <i class="fas fa-spinner fa-spin fa-3x"></i>
+                    <p>Loading Orders...</p>
+                </div>
+            `;
+            
+            loader.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0,0,0,0.7);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                z-index: 9999;
+                color: white;
+                font-size: 1.2rem;
+            `;
+            
+            document.body.appendChild(loader);
+        },
+        
+        hidePageLoading: function() {
+            const loader = document.getElementById('page-loader');
+            if (loader) {
+                loader.remove();
+            }
         }
+    };
 
-        function displayDate(value) {
-            if (!value) return '-';
-            const date = value && typeof value.toDate === 'function' ? value.toDate() : new Date(value);
-            return Number.isNaN(date.getTime()) ? String(value) : date.toLocaleString();
-        }
+    // Export Manager
+    const ExportManager = {
+        FORMATS: ['csv', 'pdf', 'json'],
 
-        function money(value) {
-            const amount = Number(value);
-            return '₦' + (Number.isFinite(amount) ? amount : 0).toLocaleString('en-NG', {
-                minimumFractionDigits: 2,
-                maximumFractionDigits: 2
+        exportOrders: async function(format, loadingElement = null) {
+            try {
+                if (loadingElement) LoadingManager.show(loadingElement, 'Preparing...');
+
+                showToast('Preparing orders export as ' + format.toUpperCase() + '...', 'info');
+
+                const orders = await getAllRecords('orders');
+                if (!orders || orders.length === 0) {
+                    throw new Error('No orders data available');
+                }
+
+                let result;
+                switch (format) {
+                    case 'csv': 
+                        result = await this.handleCSVExport(orders);
+                        break;
+                    case 'pdf': 
+                        result = await this.handlePDFExport(orders);
+                        break;
+                    case 'json':
+                        result = await this.handleJSONExport(orders, await getAllRecords('products'));
+                        break;
+                }
+
+                if (loadingElement) LoadingManager.hide(loadingElement);
+                return result;
+            } catch (error) {
+                console.error('Export error:', error);
+                if (loadingElement) LoadingManager.hide(loadingElement);
+                showToast('Export failed: ' + error.message, 'error');
+                return false;
+            }
+        },
+
+        handleCSVExport: async function(orders) {
+            if (!orders || !orders.length) throw new Error('No orders for CSV export');
+            
+            const headers = ['Order ID', 'Product', 'Category', 'Supplier', 'Date', 'Quantity', 'Cost', 'Total Cost', 'Status', 'Completed By', 'Created By'];
+            
+            const csvRows = [];
+            csvRows.push(headers.join(','));
+            
+            orders.forEach(function(order) {
+                const row = [
+                    order.id,
+                    `"${order.productName || ''}"`,
+                    `"${order.categoryName || ''}"`,
+                    `"${order.supplier || ''}"`,
+                    formatDate(order.date),
+                    order.quantity,
+                    order.priceBought,
+                    order.cost,
+                    order.status,
+                    `"${order.completedByName || ''}"`,
+                    `"${order.createdByName || ''}"`
+                ].join(',');
+                csvRows.push(row);
             });
-        }
 
-        function escapeText(value) {
-            return value === undefined || value === null || value === '' ? '-' : String(value);
-        }
+            const csvContent = csvRows.join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            await this.downloadFile(blob, 'orders-export-' + new Date().toISOString().slice(0, 10) + '.csv');
+            showToast('CSV export completed successfully', 'success');
+            return true;
+        },
 
-        async function waitForFirebase() {
-            if (typeof window.waitForFirebaseReady === 'function') {
-                await window.waitForFirebaseReady();
-                return;
+        handleJSONExport: async function(orders, products) {
+            if (!orders || !orders.length) throw new Error('No orders for JSON export');
+
+            const productMap = new Map(products.map(product => [product.id, product]));
+            const movements = orders.map(order => {
+                const quantity = Math.max(0, Number(order.quantity) || 0);
+                const product = productMap.get(order.productId) || {};
+                const sourceDate = order.date && typeof order.date.toDate === 'function'
+                    ? order.date.toDate()
+                    : new Date(order.date || order.createdAt || Date.now());
+                const movementDate = Number.isNaN(sourceDate.getTime()) ? new Date() : sourceDate;
+                const rawDate = typeof order.date === 'string' ? order.date.match(/^\d{4}-\d{2}-\d{2}/) : null;
+                const orderStatus = String(order.status || 'completed').toLowerCase();
+                const status = ['pending', 'completed', 'cancelled'].includes(orderStatus)
+                    ? orderStatus : 'completed';
+                const unitCost = Number(order.priceBought) || 0;
+                const unitSelling = Number(product.sellingPrice || product.price) || 0;
+                const totalCostValue = Number(order.cost);
+                const creatorId = order.createdBy || '';
+                const creatorName = order.createdByName || 'Unknown User';
+
+                return {
+                    movementId: 'order_' + encodeURIComponent(String(order.id)),
+                    orderId: String(order.id || ''),
+                    productId: String(order.productId || ''),
+                    productName: String(order.productName || product.name || 'Unknown product'),
+                    productCode: String(order.productCode || product.productCode || ''),
+                    categoryId: String(order.categoryId || product.category || ''),
+                    categoryName: String(order.categoryName || ''),
+                    previousStock: 0,
+                    quantityChanged: quantity,
+                    newStock: quantity,
+                    unitCost: unitCost,
+                    unitSelling: unitSelling,
+                    totalCostValue: Number.isFinite(totalCostValue) ? totalCostValue : unitCost * quantity,
+                    totalSellingValue: unitSelling * quantity,
+                    manager: creatorId,
+                    managerEmail: String(order.createdByEmail || ''),
+                    managerName: creatorName,
+                    supplierId: String(order.supplierId || order.supplier || ''),
+                    supplierName: String(order.supplierName || order.supplier || ''),
+                    timestamp: movementDate.toISOString(),
+                    date: rawDate ? rawDate[0] : movementDate.toISOString().slice(0, 10),
+                    actionType: 'ADD_STOCK',
+                    source: 'order_tracking',
+                    reason: 'Purchase order ' + String(order.id || '') + ' imported as a stock addition',
+                    status: status,
+                    confirmedBy: String(order.completedBy || ''),
+                    confirmedByName: String(order.completedByName || ''),
+                    confirmedAt: orderStatus === 'completed' ? order.updatedAt || null : null,
+                    cancelledBy: String(order.cancelledBy || ''),
+                    cancelledByName: String(order.cancelledByName || ''),
+                    cancelledAt: orderStatus === 'cancelled' ? order.updatedAt || null : null,
+                    createdAt: order.createdAt || movementDate.toISOString(),
+                    createdBy: creatorId,
+                    createdByName: creatorName,
+                    updatedAt: order.updatedAt || movementDate.toISOString(),
+                    expectedDelivery: order.expectedDelivery || '',
+                    notes: order.notes || ''
+                };
+            });
+
+            const blob = new Blob([JSON.stringify(movements, null, 2)], { type: 'application/json;charset=utf-8' });
+            await this.downloadFile(blob, 'stock-movements-from-orders-' + new Date().toISOString().slice(0, 10) + '.json');
+            showToast('JSON export completed successfully', 'success');
+            return true;
+        },
+
+        handlePDFExport: async function(orders) {
+            if (!orders || !orders.length) throw new Error('No orders for PDF export');
+            
+            const jsPDF = await this.loadPDFLibrary();
+            const doc = new jsPDF.jsPDF();
+            
+            doc.setFontSize(18);
+            doc.text('Orders Export', 14, 15);
+            doc.setFontSize(10);
+            doc.text('Exported on: ' + new Date().toLocaleString(), 14, 22);
+            
+            const headers = [['Order ID', 'Product', 'Category', 'Supplier', 'Date', 'Quantity', 'Cost', 'Total Cost', 'Status', 'Completed By', 'Created By']];
+            
+            const tableData = orders.map(order => [
+                order.id,
+                order.productName || '',
+                order.categoryName || '',
+                order.supplier || '',
+                formatDate(order.date),
+                order.quantity.toString(),
+                formatCurrency(order.priceBought),
+                formatCurrency(order.cost),
+                order.status,
+                order.completedByName || '',
+                order.createdByName || ''
+            ]);
+            
+            doc.autoTable({
+                head: headers,
+                body: tableData,
+                startY: 30,
+                styles: { 
+                    fontSize: 8,
+                    cellPadding: 2,
+                    overflow: 'linebreak'
+                },
+                headStyles: { 
+                    fillColor: [67, 97, 238],
+                    textColor: 255,
+                    fontStyle: 'bold'
+                },
+                columnStyles: {
+                    0: { cellWidth: 25 },
+                    1: { cellWidth: 30 },
+                    2: { cellWidth: 25 },
+                    3: { cellWidth: 25 },
+                    4: { cellWidth: 25 },
+                    5: { cellWidth: 15 },
+                    6: { cellWidth: 20 },
+                    7: { cellWidth: 20 },
+                    8: { cellWidth: 15 },
+                    9: { cellWidth: 20 },
+                    10: { cellWidth: 25 }
+                }
+            });
+
+            doc.save('orders-export-' + new Date().toISOString().slice(0, 10) + '.pdf');
+            showToast('PDF export completed successfully', 'success');
+            return true;
+        },
+
+        loadPDFLibrary: async function() {
+            try {
+                if (typeof window.jspdf === 'undefined') {
+                    await Promise.all([
+                        this.loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'),
+                        this.loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js')
+                    ]);
+                }
+                return window.jspdf;
+            } catch (error) {
+                console.error('Failed to load PDF library:', error);
+                throw new Error('Could not load PDF export capabilities. Please check your internet connection.');
             }
-            await new Promise((resolve, reject) => {
-                const startedAt = Date.now();
-                const timer = setInterval(() => {
-                    if (window.firebaseDb && window.firebaseAuth) {
-                        clearInterval(timer);
-                        resolve();
-                    } else if (Date.now() - startedAt > 15000) {
-                        clearInterval(timer);
-                        reject(new Error('Firebase is not ready.'));
-                    }
+        },
+
+        loadScript: function(src) {
+            return new Promise(function(resolve, reject) {
+                var script = document.createElement('script');
+                script.src = src;
+                script.onload = resolve;
+                script.onerror = reject;
+                document.head.appendChild(script);
+            });
+        },
+
+        downloadFile: function(blob, filename) {
+            return new Promise(function(resolve) {
+                var url = URL.createObjectURL(blob);
+                var a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                a.style.display = 'none';
+                document.body.appendChild(a);
+                a.click();
+                
+                setTimeout(function() {
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                    resolve();
                 }, 100);
             });
         }
+    };
 
-        async function checkPermission() {
-            const user = await new Promise(resolve => {
-                const unsubscribe = window.firebaseAuth.onAuthStateChanged(currentUser => {
-                    unsubscribe();
-                    resolve(currentUser);
+    // Firebase Firestore Database Functions
+    const FirebaseDB = {
+        getAllRecords: async function(collectionName, loadingElement = null) {
+            if (loadingElement) LoadingManager.show(loadingElement, 'Loading...');
+            
+            try {
+                let snapshot;
+                if (collectionName === 'products' || collectionName === 'categories') {
+                    snapshot = await firebase.firestore().collection('database').doc('inventory').collection(collectionName).get();
+                } else {
+                    snapshot = await firebase.firestore()
+                        .collection('database')
+                        .doc('orders')
+                        .collection(collectionName)
+                        .orderBy('createdAt', 'desc')
+                        .get();
+                }
+                
+                const records = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                
+                if (loadingElement) LoadingManager.hide(loadingElement);
+                return records;
+            } catch (error) {
+                console.error('Error getting records:', error);
+                if (loadingElement) LoadingManager.hide(loadingElement);
+                throw error;
+            }
+        },
+
+        getRecord: async function(collectionName, id, loadingElement = null) {
+            if (loadingElement) LoadingManager.show(loadingElement, 'Loading...');
+            
+            try {
+                let doc;
+                if (collectionName === 'products' || collectionName === 'categories') {
+                    doc = await firebase.firestore().collection('database').doc('inventory').collection(collectionName).doc(id).get();
+                } else {
+                    doc = await firebase.firestore().collection('database').doc('orders').collection(collectionName).doc(id).get();
+                }
+                
+                if (loadingElement) LoadingManager.hide(loadingElement);
+                
+                if (doc.exists) {
+                    return { id: doc.id, ...doc.data() };
+                } else {
+                    return null;
+                }
+            } catch (error) {
+                console.error('Error getting record:', error);
+                if (loadingElement) LoadingManager.hide(loadingElement);
+                throw error;
+            }
+        },
+
+        addRecord: async function(collectionName, data, loadingElement = null) {
+            if (loadingElement) LoadingManager.show(loadingElement, 'Saving...');
+            
+            try {
+                const id = data.id || this.generateId();
+                const record = { 
+                    ...data, 
+                    id, 
+                    updatedAt: new Date().toISOString(),
+                    createdAt: data.createdAt || new Date().toISOString()
+                };
+                
+                if (collectionName === 'products' || collectionName === 'categories') {
+                    await firebase.firestore().collection('database').doc('inventory').collection(collectionName).doc(id).set(record);
+                } else {
+                    await firebase.firestore().collection('database').doc('orders').collection(collectionName).doc(id).set(record);
+                }
+                
+                if (loadingElement) LoadingManager.hide(loadingElement);
+                return id;
+            } catch (error) {
+                console.error('Error adding record:', error);
+                if (loadingElement) LoadingManager.hide(loadingElement);
+                throw error;
+            }
+        },
+
+        updateRecord: async function(collectionName, data, loadingElement = null) {
+            if (loadingElement) LoadingManager.show(loadingElement, 'Updating...');
+            
+            try {
+                const record = { ...data, updatedAt: new Date().toISOString() };
+                
+                if (collectionName === 'products' || collectionName === 'categories') {
+                    await firebase.firestore().collection('database').doc('inventory').collection(collectionName).doc(data.id).update(record);
+                } else {
+                    await firebase.firestore().collection('database').doc('orders').collection(collectionName).doc(data.id).update(record);
+                }
+                
+                if (loadingElement) LoadingManager.hide(loadingElement);
+                return data.id;
+            } catch (error) {
+                console.error('Error updating record:', error);
+                if (loadingElement) LoadingManager.hide(loadingElement);
+                throw error;
+            }
+        },
+
+        deleteRecord: async function(collectionName, id, loadingElement = null) {
+            if (loadingElement) LoadingManager.show(loadingElement, 'Deleting...');
+            
+            try {
+                if (collectionName === 'products' || collectionName === 'categories') {
+                    await firebase.firestore().collection('database').doc('inventory').collection(collectionName).doc(id).delete();
+                } else {
+                    await firebase.firestore().collection('database').doc('orders').collection(collectionName).doc(id).delete();
+                }
+                
+                if (loadingElement) LoadingManager.hide(loadingElement);
+                return id;
+            } catch (error) {
+                console.error('Error deleting record:', error);
+                if (loadingElement) LoadingManager.hide(loadingElement);
+                throw error;
+            }
+        },
+
+        generateId: function(prefix = '') {
+            const timestamp = Date.now().toString(36);
+            const random = Math.random().toString(36).substring(2, 7);
+            return `${prefix}${timestamp}-${random}`;
+        }
+    };
+
+    // Authentication and Authorization functions
+    const AuthUtils = {
+        getCurrentUserRole: function() {
+            return new Promise((resolve, reject) => {
+                firebase.auth().onAuthStateChanged(async (user) => {
+                    if (!user) {
+                        resolve(null);
+                        return;
+                    }
+                    
+                    try {
+                        const cachedUser = sessionStorage.getItem(`user_${user.uid}`);
+                        if (cachedUser) {
+                            const userData = JSON.parse(cachedUser);
+                            resolve(userData.role);
+                            return;
+                        }
+                        
+                        const doc = await firebase.firestore().collection('users').doc(user.uid).get();
+                        if (doc.exists) {
+                            const userData = doc.data();
+                            sessionStorage.setItem(`user_${user.uid}`, JSON.stringify(userData));
+                            resolve(userData.role);
+                        } else {
+                            resolve(null);
+                        }
+                    } catch (error) {
+                        console.error('Error getting user role:', error);
+                        resolve(null);
+                    }
                 });
             });
-            if (!user) {
-                window.location.href = 'login.html';
-                return false;
-            }
+        },
 
-            const userDoc = await window.firebaseDb.collection('users').doc(user.uid).get();
-            const userData = userDoc.exists ? userDoc.data() : {};
-            const cachedData = sessionStorage.getItem('user_' + user.uid);
-            const role = String(userData.role || (cachedData && JSON.parse(cachedData).role) || '').toLowerCase();
-            canManageOrders = ['admin', 'project manager'].includes(role);
-            if (!canManageOrders) {
-                notify('You do not have permission to manage orders.', 'error');
-                return false;
+        getCurrentUser: function() {
+            return new Promise((resolve) => {
+                firebase.auth().onAuthStateChanged(async (user) => {
+                    if (!user) {
+                        resolve(null);
+                        return;
+                    }
+                    
+                    try {
+                        const cachedUser = sessionStorage.getItem(`user_${user.uid}`);
+                        if (cachedUser) {
+                            const userData = JSON.parse(cachedUser);
+                            resolve({ uid: user.uid, ...userData });
+                            return;
+                        }
+                        
+                        const doc = await firebase.firestore().collection('users').doc(user.uid).get();
+                        if (doc.exists) {
+                            const userData = doc.data();
+                            sessionStorage.setItem(`user_${user.uid}`, JSON.stringify(userData));
+                            resolve({ uid: user.uid, ...userData });
+                        } else {
+                            resolve({ uid: user.uid, name: user.displayName || 'Unknown User' });
+                        }
+                    } catch (error) {
+                        console.error('Error getting user:', error);
+                        resolve({ uid: user.uid, name: user.displayName || 'Unknown User' });
+                    }
+                });
+            });
+        },
+
+        hasOrderPermission: async function() {
+            const role = await this.getCurrentUserRole();
+            const allowedRoles = ['admin', 'project manager'];
+            return allowedRoles.includes(role);
+        },
+
+        requireOrderPermission: async function() {
+            const hasPermission = await this.hasOrderPermission();
+            if (!hasPermission) {
+                showToast('You do not have permission to access order management', 'error');
+                setTimeout(() => {
+                    window.location.href = 'login.html';
+                }, 2000);
+                throw new Error('Insufficient permissions');
             }
             return true;
         }
+    };
 
-        function renderOrders() {
-            const body = document.getElementById('day-orders-list');
-            const dateValue = document.getElementById('order-day').value;
-            body.replaceChildren();
-            filteredOrders = allOrders.filter(order => orderDateKey(order.date) === dateValue)
-                .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+    // Make functions globally available
+    window.getAllRecords = FirebaseDB.getAllRecords.bind(FirebaseDB);
+    window.getRecord = FirebaseDB.getRecord.bind(FirebaseDB);
+    window.addRecord = FirebaseDB.addRecord.bind(FirebaseDB);
+    window.updateRecord = FirebaseDB.updateRecord.bind(FirebaseDB);
+    window.deleteRecord = FirebaseDB.deleteRecord.bind(FirebaseDB);
+    window.generateId = FirebaseDB.generateId.bind(FirebaseDB);
+    window.openDatabase = () => Promise.resolve();
 
-            const visibleIds = new Set(filteredOrders.map(order => order.id));
-            selectedOrderIds.forEach(id => {
-                if (!visibleIds.has(id)) selectedOrderIds.delete(id);
+    // ============================================================
+    // ORDER MANAGER CLASS - UPDATED
+    // ============================================================
+    function OrderManager() {
+        this.products = [];
+        this.categories = [];
+        this.orders = [];
+        this.currentLowStockProducts = [];
+        this.orderItems = [];
+        this.currentOrderId = null;
+        this.currentUserRole = null;
+        this.currentUser = null;
+        this.ordersUnsubscribe = null;
+        this.productsUnsubscribe = null;
+        this.categoriesUnsubscribe = null;
+        
+        // Pagination properties
+        this.currentPage = 1;
+        this.itemsPerPage = 50;
+        this.filteredOrders = [];
+        this.allOrders = [];
+        
+        // Add Order Item Modal state
+        this.selectedProducts = {};
+        this.currentCategoryFilter = 'all';
+        this.currentSearchTerm = '';
+    }
+
+    OrderManager.prototype.checkPermissions = async function() {
+        try {
+            await AuthUtils.requireOrderPermission();
+            this.currentUserRole = await AuthUtils.getCurrentUserRole();
+            this.currentUser = await AuthUtils.getCurrentUser();
+            return true;
+        } catch (error) {
+            throw error;
+        }
+    };
+
+    OrderManager.prototype.init = function() {
+        var self = this;
+        return new Promise(function(resolve, reject) {
+            LoadingManager.showPageLoading();
+            
+            self.checkPermissions().then(function() {
+                self.setupEventListeners();
+                return self.loadInitialData();
+            }).then(function() {
+                LoadingManager.hidePageLoading();
+                showToast('Order tracking system ready', 'success');
+                resolve();
+            }).catch(function(error) {
+                console.error('Initialization error:', error);
+                LoadingManager.hidePageLoading();
+                showToast('Failed to initialize system', 'error');
+                reject(error);
             });
+        });
+    };
 
-            document.getElementById('day-result-count').textContent = filteredOrders.length +
-                ' order' + (filteredOrders.length === 1 ? '' : 's') + ' on ' + dateValue;
+    OrderManager.prototype.loadInitialData = function() {
+        var self = this;
+        return Promise.all([
+            getAllRecords('products'),
+            getAllRecords('categories'),
+            getAllRecords('orders')
+        ]).then(function(results) {
+            self.products = results[0];
+            self.categories = results[1];
+            self.allOrders = results[2];
+            self.filteredOrders = [...self.allOrders];
+            
+            self.setupRealTimeListeners();
+            self.renderOrdersTable();
+            self.populateCategoryFilters();
+            self.updatePaginationControls();
+            return Promise.resolve();
+        }).catch(function(error) {
+            console.error('Error loading initial data:', error);
+            throw new Error('Failed to load initial data: ' + error.message);
+        });
+    };
 
-            if (!filteredOrders.length) {
-                const row = body.insertRow();
-                const cell = row.insertCell();
-                cell.colSpan = 9;
-                cell.className = 'date-order-empty';
-                cell.textContent = 'No orders found for this date.';
-                updateSelectionControls();
-                return;
-            }
-
-            filteredOrders.forEach(order => {
-                const row = body.insertRow();
-                const checkboxCell = row.insertCell();
-                const checkbox = document.createElement('input');
-                checkbox.type = 'checkbox';
-                checkbox.className = 'day-order-checkbox';
-                checkbox.dataset.id = order.id;
-                checkbox.checked = selectedOrderIds.has(order.id);
-                checkbox.setAttribute('aria-label', 'Select order ' + order.id);
-                checkboxCell.appendChild(checkbox);
-
-                const cells = [
-                    order.id,
-                    order.productName,
-                    order.supplier,
-                    displayDate(order.date),
-                    order.quantity,
-                    money(order.priceBought),
-                    money(order.cost),
-                    order.status
-                ];
-                cells.forEach((value, index) => {
-                    const cell = row.insertCell();
-                    cell.textContent = escapeText(value);
-                    if (index === 0) cell.className = 'date-order-id';
-                    if (index === 7) cell.className = 'status-' + String(order.status || '').toLowerCase();
+    OrderManager.prototype.setupRealTimeListeners = function() {
+        var self = this;
+        
+        if (this.ordersUnsubscribe) {
+            this.ordersUnsubscribe();
+        }
+        
+        this.ordersUnsubscribe = firebase.firestore()
+            .collection('database')
+            .doc('orders')
+            .collection('orders')
+            .orderBy('createdAt', 'desc')
+            .onSnapshot(function(snapshot) {
+                self.allOrders = [];
+                snapshot.forEach(function(doc) {
+                    self.allOrders.push({ id: doc.id, ...doc.data() });
                 });
+                
+                self.filteredOrders = [...self.allOrders];
+                self.renderOrdersTable();
+                self.updatePaginationControls();
+            }, function(error) {
+                console.error('Orders real-time listener error:', error);
             });
-            updateSelectionControls();
-        }
 
-        function updateSelectionControls() {
-            const pageIds = filteredOrders.map(order => order.id);
-            const selectedCount = pageIds.filter(id => selectedOrderIds.has(id)).length;
-            const selectAll = document.getElementById('select-all-day');
-            selectAll.disabled = !pageIds.length;
-            selectAll.checked = pageIds.length > 0 && selectedCount === pageIds.length;
-            selectAll.indeterminate = selectedCount > 0 && selectedCount < pageIds.length;
-            document.getElementById('selected-order-count').textContent = selectedOrderIds.size + ' selected';
-            document.getElementById('delete-selected-orders').disabled = !canManageOrders || selectedOrderIds.size === 0;
+        if (this.productsUnsubscribe) {
+            this.productsUnsubscribe();
         }
+        
+        this.productsUnsubscribe = firebase.firestore()
+            .collection('database')
+            .doc('inventory')
+            .collection('products')
+            .onSnapshot(function(snapshot) {
+                self.products = [];
+                snapshot.forEach(function(doc) {
+                    self.products.push({ id: doc.id, ...doc.data() });
+                });
+            }, function(error) {
+                console.error('Products real-time listener error:', error);
+            });
 
-        async function loadOrders() {
-            const refreshButton = document.getElementById('refresh-orders');
-            refreshButton.disabled = true;
-            refreshButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Loading';
-            try {
-                const snapshot = await orderCollection().get();
-                allOrders = snapshot.docs.map(doc => Object.assign({ id: doc.id }, doc.data()));
-                selectedOrderIds.clear();
-                renderOrders();
-            } catch (error) {
-                console.error('Unable to load orders:', error);
-                notify('Could not load orders: ' + error.message, 'error');
-            } finally {
-                refreshButton.disabled = false;
-                refreshButton.innerHTML = '<i class="fas fa-rotate"></i> Load Day';
+        if (this.categoriesUnsubscribe) {
+            this.categoriesUnsubscribe();
+        }
+        
+        this.categoriesUnsubscribe = firebase.firestore()
+            .collection('database')
+            .doc('inventory')
+            .collection('categories')
+            .onSnapshot(function(snapshot) {
+                self.categories = [];
+                snapshot.forEach(function(doc) {
+                    self.categories.push({ id: doc.id, ...doc.data() });
+                });
+                self.populateCategoryFilters();
+            }, function(error) {
+                console.error('Categories real-time listener error:', error);
+            });
+    };
+
+    OrderManager.prototype.setupEventListeners = function() {
+        var self = this;
+        
+        // Search functionality
+        document.getElementById('order-search').addEventListener('input', function(e) {
+            self.handleSearch(e.target.value);
+        });
+        
+        document.getElementById('clear-search').addEventListener('click', function() {
+            document.getElementById('order-search').value = '';
+            self.handleSearch('');
+            document.getElementById('clear-search').style.display = 'none';
+        });
+        
+        // Filter controls
+        document.getElementById('toggle-filters-btn').addEventListener('click', function() {
+            self.toggleFilters();
+        });
+        
+        document.getElementById('apply-filters').addEventListener('click', function() {
+            self.applyFilters();
+        });
+        
+        document.getElementById('reset-filters').addEventListener('click', function() {
+            self.resetFilters();
+        });
+        
+        // Order form
+        document.getElementById('add-order-btn').addEventListener('click', function() {
+            self.openOrderModal();
+        });
+        
+        document.getElementById('cancel-order').addEventListener('click', function() {
+            self.closeModal('order-modal');
+        });
+        
+        document.getElementById('order-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            self.handleOrderFormSubmit();
+        });
+        
+        // Low stock modal
+        document.getElementById('low-stock-btn').addEventListener('click', function() {
+            self.openLowStockModal();
+        });
+        
+        document.getElementById('create-order-from-low-stock').addEventListener('click', function() {
+            self.createOrderFromLowStock();
+        });
+        
+        document.getElementById('close-low-stock').addEventListener('click', function() {
+            self.closeModal('low-stock-modal');
+        });
+        
+        document.getElementById('low-stock-threshold').addEventListener('change', function() {
+            self.updateLowStockList();
+        });
+        
+        document.getElementById('add-more-products').addEventListener('click', function() {
+            self.openAddProductsModal();
+        });
+        
+        document.getElementById('generate-summary').addEventListener('click', function() {
+            self.generateOrderSummary();
+        });
+        
+        // Export button
+        document.getElementById('export-orders').addEventListener('click', function() {
+            self.handleExport();
+        });
+        
+        // UPDATED: Add order item button - opens checkbox modal
+        document.getElementById('add-order-item').addEventListener('click', function() {
+            self.openOrderItemModal();
+        });
+        
+        // UPDATED: Order item modal - close buttons
+        document.getElementById('cancel-order-item').addEventListener('click', function(e) {
+            e.preventDefault();
+            self.closeModal('order-item-modal');
+        });
+        
+        // UPDATED: Order item modal - confirm button
+        document.getElementById('confirm-order-items').addEventListener('click', function(e) {
+            e.preventDefault();
+            self.confirmAddSelectedOrderItems();
+        });
+        
+        // UPDATED: Select/Deselect All buttons - only affect filtered products
+        document.getElementById('select-all-items').addEventListener('click', function() {
+            self.selectAllOrderItems(true);
+        });
+        
+        document.getElementById('deselect-all-items').addEventListener('click', function() {
+            self.selectAllOrderItems(false);
+        });
+        
+        document.getElementById('select-all-checkbox-modal').addEventListener('change', function() {
+            self.selectAllOrderItems(this.checked);
+        });
+        
+        // UPDATED: Category filter
+        document.getElementById('order-item-category').addEventListener('change', function() {
+            self.currentCategoryFilter = this.value;
+            self.filterOrderItems();
+        });
+        
+        // UPDATED: Search
+        document.getElementById('product-search-input-modal').addEventListener('input', function(e) {
+            self.currentSearchTerm = e.target.value.toLowerCase().trim();
+            self.filterOrderItems();
+        });
+        
+        // Pagination event listeners
+        document.getElementById('first-page').addEventListener('click', function() {
+            self.goToPage(1);
+        });
+        
+        document.getElementById('prev-page').addEventListener('click', function() {
+            self.goToPage(self.currentPage - 1);
+        });
+        
+        document.getElementById('next-page').addEventListener('click', function() {
+            self.goToPage(self.currentPage + 1);
+        });
+        
+        document.getElementById('last-page').addEventListener('click', function() {
+            const totalPages = Math.ceil(self.filteredOrders.length / self.itemsPerPage);
+            self.goToPage(totalPages);
+        });
+    };
+
+    // ============================================================
+    // ORDER ITEM MODAL - CHECKBOX SELECTION METHODS
+    // ============================================================
+
+    OrderManager.prototype.openOrderItemModal = function(editIndex) {
+        var self = this;
+        
+        // Reset selected products
+        this.selectedProducts = {};
+        this.currentCategoryFilter = 'all';
+        this.currentSearchTerm = '';
+        
+        // Clear any previous selection
+        document.getElementById('select-all-checkbox-modal').checked = false;
+        document.getElementById('product-search-input-modal').value = '';
+        
+        // Populate category filter
+        this.populateOrderItemCategoryFilter();
+        
+        // Reset category filter to 'all'
+        document.getElementById('order-item-category').value = 'all';
+        
+        // Render product list
+        this.renderProductSelectionList(this.products);
+        
+        // Update selected count
+        this.updateSelectedOrderItemsCount();
+        
+        // Show modal
+        document.getElementById('order-item-modal').style.display = 'block';
+        document.getElementById('order-item-modal-title').innerHTML = '<i class="fas fa-boxes"></i> Add Order Items';
+    };
+
+    OrderManager.prototype.populateOrderItemCategoryFilter = function() {
+        var select = document.getElementById('order-item-category');
+        select.innerHTML = '<option value="all">All Categories</option>';
+        
+        var sortedCategories = [...this.categories].sort(function(a, b) {
+            return a.name.localeCompare(b.name);
+        });
+        
+        sortedCategories.forEach(function(category) {
+            var option = document.createElement('option');
+            option.value = category.id;
+            option.textContent = category.name;
+            select.appendChild(option);
+        });
+    };
+
+    OrderManager.prototype.renderProductSelectionList = function(products) {
+        var tbody = document.getElementById('product-select-list');
+        var self = this;
+        tbody.innerHTML = '';
+        
+        if (products.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center">No products available</td></tr>';
+            return;
+        }
+        
+        // Sort products alphabetically
+        var sortedProducts = [...products].sort(function(a, b) {
+            return a.name.localeCompare(b.name);
+        });
+        
+        sortedProducts.forEach(function(product) {
+            var category = self.categories.find(function(c) { return c.id === product.category; }) || { name: 'Uncategorized' };
+            var isSelected = self.selectedProducts[product.id] !== undefined;
+            var quantity = self.selectedProducts[product.id] ? self.selectedProducts[product.id].quantity : 1;
+            var cost = self.selectedProducts[product.id] ? self.selectedProducts[product.id].cost : 0;
+            var total = quantity * cost;
+            
+            var row = document.createElement('tr');
+            row.dataset.id = product.id;
+            row.dataset.category = product.category || '';
+            if (isSelected) {
+                row.classList.add('row-selected');
             }
-        }
-
-        async function deleteSelectedOrders() {
-            if (!canManageOrders || selectedOrderIds.size === 0) return;
-            const ids = filteredOrders.filter(order => selectedOrderIds.has(order.id)).map(order => order.id);
-            if (!ids.length) return;
-
-            const confirmed = typeof window.confirmAction === 'function'
-                ? await window.confirmAction('Delete ' + ids.length + ' selected order' +
-                    (ids.length === 1 ? '' : 's') + ' from ' + document.getElementById('order-day').value + '?', {
-                    title: 'Delete Selected Orders',
-                    okText: 'Delete',
-                    danger: true
-                })
-                : window.confirm('Delete ' + ids.length + ' selected orders?');
-            if (!confirmed) return;
-
-            const deleteButton = document.getElementById('delete-selected-orders');
-            deleteButton.disabled = true;
-            deleteButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Deleting';
-            let deletedCount = 0;
-            try {
-                for (let offset = 0; offset < ids.length; offset += 450) {
-                    const batch = window.firebaseDb.batch();
-                    ids.slice(offset, offset + 450).forEach(id => batch.delete(orderCollection().doc(id)));
-                    await batch.commit();
-                    deletedCount += Math.min(450, ids.length - offset);
+            
+            row.innerHTML = `
+                <td>
+                    <input type="checkbox" class="product-item-checkbox" data-id="${product.id}" ${isSelected ? 'checked' : ''}>
+                </td>
+                <td><span class="product-name-cell" title="${product.name}">${product.name}</span></td>
+                <td class="category-name-cell">${category.name}</td>
+                <td>${product.stock}</td>
+                <td>
+                    <input type="number" class="form-control product-item-qty" data-id="${product.id}" 
+                           value="${quantity}" min="1" ${isSelected ? '' : 'disabled'}>
+                </td>
+                <td>
+                    <input type="number" class="form-control cost-input product-item-cost" data-id="${product.id}" 
+                           value="${cost}" min="0" step="0.01" ${isSelected ? '' : 'disabled'}>
+                </td>
+                <td>
+                    <span class="total-display" id="item-total-${product.id}">${formatCurrency(total)}</span>
+                </td>
+            `;
+            
+            tbody.appendChild(row);
+        });
+        
+        // Add event listeners for checkboxes
+        tbody.querySelectorAll('.product-item-checkbox').forEach(function(checkbox) {
+            checkbox.addEventListener('change', function() {
+                var productId = this.dataset.id;
+                if (this.checked) {
+                    // Select product with default values
+                    var product = self.products.find(function(p) { return p.id === productId; });
+                    if (product) {
+                        // Try to get last purchase price
+                        self.getLastOrderForProduct(productId).then(function(lastOrder) {
+                            var defaultCost = lastOrder ? lastOrder.priceBought : 0;
+                            self.selectedProducts[productId] = {
+                                quantity: 1,
+                                cost: defaultCost
+                            };
+                            self.updateProductItemRow(productId, true);
+                            self.updateSelectedOrderItemsCount();
+                        });
+                    }
+                } else {
+                    delete self.selectedProducts[productId];
+                    self.updateProductItemRow(productId, false);
+                    self.updateSelectedOrderItemsCount();
                 }
-                selectedOrderIds.clear();
-                await loadOrders();
-                notify(deletedCount + ' order' + (deletedCount === 1 ? '' : 's') + ' deleted.', 'success');
-            } catch (error) {
-                console.error('Unable to delete selected orders:', error);
-                notify('Delete failed after ' + deletedCount + ' order(s): ' + error.message, 'error');
-            } finally {
-                deleteButton.innerHTML = '<i class="fas fa-trash"></i> Delete Selected';
-                updateSelectionControls();
+            });
+        });
+        
+        // Add event listeners for quantity inputs
+        tbody.querySelectorAll('.product-item-qty').forEach(function(input) {
+            input.addEventListener('change', function() {
+                var productId = this.dataset.id;
+                var val = parseInt(this.value) || 1;
+                if (val < 1) val = 1;
+                this.value = val;
+                
+                if (self.selectedProducts[productId]) {
+                    self.selectedProducts[productId].quantity = val;
+                    self.updateProductItemTotal(productId);
+                    self.updateSelectedOrderItemsCount();
+                }
+            });
+            
+            input.addEventListener('input', function() {
+                var productId = this.dataset.id;
+                var val = parseInt(this.value) || 1;
+                if (val < 1) val = 1;
+                
+                if (self.selectedProducts[productId]) {
+                    self.selectedProducts[productId].quantity = val;
+                    self.updateProductItemTotal(productId);
+                    self.updateSelectedOrderItemsCount();
+                }
+            });
+        });
+        
+        // Add event listeners for cost inputs
+        tbody.querySelectorAll('.product-item-cost').forEach(function(input) {
+            input.addEventListener('change', function() {
+                var productId = this.dataset.id;
+                var val = parseFloat(this.value) || 0;
+                if (val < 0) val = 0;
+                this.value = val;
+                
+                if (self.selectedProducts[productId]) {
+                    self.selectedProducts[productId].cost = val;
+                    self.updateProductItemTotal(productId);
+                    self.updateSelectedOrderItemsCount();
+                }
+            });
+            
+            input.addEventListener('input', function() {
+                var productId = this.dataset.id;
+                var val = parseFloat(this.value) || 0;
+                if (val < 0) val = 0;
+                
+                if (self.selectedProducts[productId]) {
+                    self.selectedProducts[productId].cost = val;
+                    self.updateProductItemTotal(productId);
+                    self.updateSelectedOrderItemsCount();
+                }
+            });
+        });
+        
+        // Apply current filters
+        this.filterOrderItems();
+    };
+
+    OrderManager.prototype.filterOrderItems = function() {
+        var rows = document.querySelectorAll('#product-select-list tr');
+        var self = this;
+        var categoryFilter = this.currentCategoryFilter;
+        var searchTerm = this.currentSearchTerm;
+        
+        rows.forEach(function(row) {
+            if (row.cells.length < 7) return;
+            
+            var productId = row.dataset.id;
+            var product = self.products.find(function(p) { return p.id === productId; });
+            var productName = row.cells[1] ? row.cells[1].textContent.toLowerCase() : '';
+            
+            var showRow = true;
+            
+            // Category filter
+            if (categoryFilter !== 'all' && product) {
+                if (product.category !== categoryFilter) {
+                    showRow = false;
+                }
             }
+            
+            // Search filter
+            if (searchTerm && !productName.includes(searchTerm)) {
+                showRow = false;
+            }
+            
+            row.style.display = showRow ? '' : 'none';
+        });
+        
+        // Update select all checkbox state based on visible rows
+        this.updateSelectAllCheckboxState();
+    };
+
+    OrderManager.prototype.filterOrderItemsByCategory = function(categoryId) {
+        this.currentCategoryFilter = categoryId;
+        this.filterOrderItems();
+    };
+
+    OrderManager.prototype.filterOrderItemsBySearch = function(searchTerm) {
+        this.currentSearchTerm = searchTerm.toLowerCase().trim();
+        this.filterOrderItems();
+    };
+
+    OrderManager.prototype.updateProductItemRow = function(productId, selected) {
+        var row = document.querySelector('#product-select-list tr[data-id="' + productId + '"]');
+        if (!row) return;
+        
+        if (selected) {
+            row.classList.add('row-selected');
+        } else {
+            row.classList.remove('row-selected');
         }
+        
+        var checkbox = row.querySelector('.product-item-checkbox');
+        var qtyInput = row.querySelector('.product-item-qty');
+        var costInput = row.querySelector('.product-item-cost');
+        
+        if (checkbox) checkbox.checked = selected;
+        if (qtyInput) qtyInput.disabled = !selected;
+        if (costInput) costInput.disabled = !selected;
+        
+        if (selected && this.selectedProducts[productId]) {
+            var data = this.selectedProducts[productId];
+            if (qtyInput) qtyInput.value = data.quantity;
+            if (costInput) costInput.value = data.cost;
+            this.updateProductItemTotal(productId);
+        }
+    };
 
-        document.addEventListener('DOMContentLoaded', async () => {
-            const dateInput = document.getElementById('order-day');
-            dateInput.value = localDateValue(new Date());
-            dateInput.addEventListener('change', renderOrders);
-            document.getElementById('refresh-orders').addEventListener('click', loadOrders);
-            document.getElementById('select-all-day').addEventListener('change', event => {
-                filteredOrders.forEach(order => {
-                    if (event.target.checked) selectedOrderIds.add(order.id);
-                    else selectedOrderIds.delete(order.id);
-                });
-                document.querySelectorAll('.day-order-checkbox').forEach(checkbox => {
-                    checkbox.checked = event.target.checked;
-                });
-                updateSelectionControls();
-            });
-            document.getElementById('day-orders-list').addEventListener('change', event => {
-                const checkbox = event.target.closest('.day-order-checkbox');
-                if (!checkbox) return;
-                if (checkbox.checked) selectedOrderIds.add(checkbox.dataset.id);
-                else selectedOrderIds.delete(checkbox.dataset.id);
-                updateSelectionControls();
-            });
-            document.getElementById('delete-selected-orders').addEventListener('click', deleteSelectedOrders);
+    OrderManager.prototype.updateProductItemTotal = function(productId) {
+        var data = this.selectedProducts[productId];
+        if (!data) return;
+        
+        var total = data.quantity * data.cost;
+        var totalDisplay = document.getElementById('item-total-' + productId);
+        if (totalDisplay) {
+            totalDisplay.textContent = formatCurrency(total);
+        }
+    };
 
-            try {
-                await waitForFirebase();
-                if (await checkPermission()) await loadOrders();
-            } catch (error) {
-                console.error('Page initialization failed:', error);
-                notify('Could not initialize order management: ' + error.message, 'error');
+    OrderManager.prototype.updateSelectedOrderItemsCount = function() {
+        var count = Object.keys(this.selectedProducts).length;
+        document.getElementById('selected-items-count').textContent = count;
+        
+        // Calculate total
+        var total = 0;
+        for (var id in this.selectedProducts) {
+            var data = this.selectedProducts[id];
+            total += data.quantity * data.cost;
+        }
+        document.getElementById('selected-items-total').textContent = formatCurrency(total);
+        
+        this.updateSelectAllCheckboxState();
+    };
+
+    OrderManager.prototype.updateSelectAllCheckboxState = function() {
+        // Get visible rows only
+        var visibleRows = document.querySelectorAll('#product-select-list tr[style*="display: none"]');
+        var visibleCheckboxes = document.querySelectorAll('#product-select-list tr:not([style*="display: none"]) .product-item-checkbox');
+        var checkedCheckboxes = document.querySelectorAll('#product-select-list tr:not([style*="display: none"]) .product-item-checkbox:checked');
+        
+        var selectAllCheckbox = document.getElementById('select-all-checkbox-modal');
+        if (visibleCheckboxes.length > 0) {
+            selectAllCheckbox.checked = checkedCheckboxes.length === visibleCheckboxes.length;
+            selectAllCheckbox.indeterminate = checkedCheckboxes.length > 0 && checkedCheckboxes.length < visibleCheckboxes.length;
+        } else {
+            selectAllCheckbox.checked = false;
+            selectAllCheckbox.indeterminate = false;
+        }
+    };
+
+    OrderManager.prototype.selectAllOrderItems = function(select) {
+        // Only affect visible (filtered) rows
+        var visibleRows = document.querySelectorAll('#product-select-list tr:not([style*="display: none"])');
+        var self = this;
+        
+        visibleRows.forEach(function(row) {
+            var checkbox = row.querySelector('.product-item-checkbox');
+            if (!checkbox) return;
+            
+            var productId = checkbox.dataset.id;
+            if (select) {
+                if (!self.selectedProducts[productId]) {
+                    var product = self.products.find(function(p) { return p.id === productId; });
+                    if (product) {
+                        self.getLastOrderForProduct(productId).then(function(lastOrder) {
+                            var defaultCost = lastOrder ? lastOrder.priceBought : 0;
+                            self.selectedProducts[productId] = {
+                                quantity: 1,
+                                cost: defaultCost
+                            };
+                            self.updateProductItemRow(productId, true);
+                            self.updateSelectedOrderItemsCount();
+                        });
+                    }
+                }
+            } else {
+                if (self.selectedProducts[productId]) {
+                    delete self.selectedProducts[productId];
+                    self.updateProductItemRow(productId, false);
+                }
             }
         });
-    })();
+        
+        // Update after all operations
+        setTimeout(function() {
+            self.updateSelectedOrderItemsCount();
+        }, 100);
+    };
+
+    OrderManager.prototype.confirmAddSelectedOrderItems = function() {
+        var self = this;
+        var selectedIds = Object.keys(this.selectedProducts);
+        
+        if (selectedIds.length === 0) {
+            showToast('Please select at least one product', 'warning');
+            return;
+        }
+        
+        // Build order items from selected products
+        var newItems = [];
+        var hasError = false;
+        
+        selectedIds.forEach(function(productId) {
+            var data = self.selectedProducts[productId];
+            var product = self.products.find(function(p) { return p.id === productId; });
+            
+            if (!product) {
+                hasError = true;
+                return;
+            }
+            
+            if (!data.cost || data.cost <= 0) {
+                showToast('Please enter a valid cost for ' + product.name, 'error');
+                hasError = true;
+                return;
+            }
+            
+            var category = self.categories.find(function(c) { return c.id === product.category; }) || {};
+            
+            // Check if product already in order items
+            var existingIndex = self.orderItems.findIndex(function(oi) {
+                return oi.productId === product.id;
+            });
+            
+            if (existingIndex !== -1) {
+                // Update existing item
+                self.orderItems[existingIndex].quantity += data.quantity || 1;
+                self.orderItems[existingIndex].total = self.orderItems[existingIndex].quantity * self.orderItems[existingIndex].priceBought;
+            } else {
+                newItems.push({
+                    productId: product.id,
+                    productName: product.name,
+                    categoryId: product.category,
+                    categoryName: category.name || 'Uncategorized',
+                    quantity: data.quantity || 1,
+                    priceBought: data.cost,
+                    total: (data.quantity || 1) * data.cost
+                });
+            }
+        });
+        
+        if (hasError) return;
+        
+        // Add new items to order
+        newItems.forEach(function(item) {
+            self.orderItems.push(item);
+        });
+        
+        // Update UI
+        this.renderOrderItems();
+        this.calculateOrderTotal();
+        
+        // Close modal and show success
+        this.closeModal('order-item-modal');
+        showToast(selectedIds.length + ' product(s) added to order', 'success');
+        
+        // Reset selection
+        this.selectedProducts = {};
+    };
+
+    // ============================================================
+    // HELPER METHODS
+    // ============================================================
+
+    OrderManager.prototype.escapeHtml = function(text) {
+        if (!text) return '';
+        return text.replace(/[&<>]/g, function(m) {
+            if (m === '&') return '&amp;';
+            if (m === '<') return '&lt;';
+            if (m === '>') return '&gt;';
+            return m;
+        });
+    };
+
+    // ============================================================
+    // EXISTING ORDER MANAGER METHODS (kept as before)
+    // ============================================================
+
+    OrderManager.prototype.renderOrdersTable = function() {
+        var tbody = document.getElementById('orders-data');
+        tbody.innerHTML = '';
+        
+        if (this.filteredOrders.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="13">No orders found</td></tr>';
+            return;
+        }
+
+        const startIndex = (this.currentPage - 1) * this.itemsPerPage;
+        const endIndex = Math.min(startIndex + this.itemsPerPage, this.filteredOrders.length);
+        const ordersToShow = this.filteredOrders.slice(startIndex, endIndex);
+        
+        var self = this;
+        
+        getAllRecords('sale_transactions').then(function(saleTransactions) {
+            ordersToShow.forEach(function(order) {
+                var product = self.products.find(function(p) { return p.id === order.productId; }) || {};
+                var category = self.categories.find(function(c) { return c.id === product.category; }) || {};
+                
+                var soldQuantity = 0;
+                if (order.id && saleTransactions) {
+                    soldQuantity = saleTransactions
+                        .filter(function(txn) { return txn.orderId === order.id; })
+                        .reduce(function(sum, txn) { return sum + txn.quantity; }, 0);
+                }
+                
+                var row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${order.id}</td>
+                    <td>${product.name || 'N/A'}</td>
+                    <td>${category.name || 'N/A'}</td>
+                    <td>${order.supplier || '-'}</td>
+                    <td>${formatDate(order.date)}</td>
+                    <td>${order.quantity}</td>
+                    <td>${soldQuantity}</td>
+                    <td>${formatCurrency(order.priceBought)}</td>
+                    <td>${formatCurrency(order.cost)}</td>
+                    <td>
+                        <span class="status-${order.status}">
+                            ${order.status === 'pending' ? 'Pending' : 
+                              order.status === 'completed' ? 'Completed' : 
+                              order.status === 'cancelled' ? 'Cancelled' : order.status}
+                        </span>
+                    </td>
+                    <td>${order.completedByName || '-'}</td>
+                    <td>${order.createdByName || 'System'}</td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="btn btn-sm btn-info view-order" data-id="${order.id}">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                            ${order.status === 'pending' ? `
+                            <button class="btn btn-sm btn-danger cancel-order" data-id="${order.id}">
+                                <i class="fas fa-times"></i>
+                            </button>
+                            ` : ''}
+                        </div>
+                    </td>
+                `;
+                
+                tbody.appendChild(row);
+            });
+            
+            tbody.addEventListener('click', function(e) {
+                var viewBtn = e.target.closest('.view-order');
+                if (viewBtn) self.viewOrderDetails(viewBtn.dataset.id);
+
+                var cancelBtn = e.target.closest('.cancel-order');
+                if (cancelBtn) self.cancelOrder(cancelBtn.dataset.id);
+            });
+        }).catch(function(error) {
+            console.error('Error loading sale transactions:', error);
+            showToast('Error loading sold quantities', 'error');
+        });
+    };
+
+    OrderManager.prototype.openOrderModal = function(items) {
+        var self = this;
+        var modal = document.getElementById('order-modal');
+        var form = document.getElementById('order-form');
+        
+        form.reset();
+        this.orderItems = items && items.length > 0 ? items.slice() : [];
+        this.currentOrderId = null;
+        
+        document.getElementById('order-date').value = this.formatDateTimeLocal(new Date());
+        
+        if (this.orderItems.length > 0) {
+            this.calculateOrderTotal();
+        } else {
+            document.getElementById('order-cost').textContent = '0.00';
+        }
+        
+        this.renderOrderItems();
+        modal.style.display = 'block';
+    };
+
+    OrderManager.prototype.renderOrderItems = function() {
+        var tbody = document.getElementById('order-items-list');
+        tbody.innerHTML = '';
+        
+        if (this.orderItems.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5">No items added</td></tr>';
+            return;
+        }
+        
+        var self = this;
+        this.orderItems.forEach(function(item, index) {
+            var row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${item.productName}</td>
+                <td>${item.quantity}</td>
+                <td>${formatCurrency(item.priceBought)}</td>
+                <td>${formatCurrency(item.total)}</td>
+                <td><div class="action-buttons">
+                    <div class="btn btn-sm btn-primary edit-order-item" data-index="${index}">
+                        <i class="fas fa-edit"></i>
+                    </div>
+                    <div class="btn btn-sm btn-danger delete-order-item" data-index="${index}">
+                        <i class="fas fa-trash"></i>
+                    </div>
+                </div></td>
+            `;
+            tbody.appendChild(row);
+        });
+        
+        var self = this;
+        tbody.addEventListener('click', function(e) {
+            var editBtn = e.target.closest('.edit-order-item');
+            if (editBtn) {
+                var index = parseInt(editBtn.dataset.index);
+                var item = self.orderItems[index];
+                showToast('Edit functionality: ' + item.productName, 'info');
+            }
+            
+            var deleteBtn = e.target.closest('.delete-order-item');
+            if (deleteBtn) {
+                self.confirmRemoveOrderItem(parseInt(deleteBtn.dataset.index));
+            }
+        });
+    };
+
+    OrderManager.prototype.confirmRemoveOrderItem = function(index) {
+        var self = this;
+        confirmAction(
+            'Are you sure you want to remove this item from the order?',
+            { title: 'Remove Item', okText: 'Remove', danger: true }
+        ).then(function(confirmed) {
+            if (confirmed) {
+                self.orderItems.splice(index, 1);
+                self.renderOrderItems();
+                self.calculateOrderTotal();
+            }
+        });
+    };
+
+    OrderManager.prototype.calculateOrderTotal = function() {
+        var itemsTotal = this.orderItems.reduce(function(sum, item) {
+            return sum + item.total;
+        }, 0);
+        document.getElementById('order-cost').textContent = formatCurrency(itemsTotal.toFixed(0));
+    };
+
+    OrderManager.prototype.getOrderFormData = function() {
+        return {
+            supplier: document.getElementById('order-supplier').value.trim(),
+            date: document.getElementById('order-date').value,
+            expectedDelivery: document.getElementById('order-expected').value || '',
+            notes: document.getElementById('order-notes').value.trim()
+        };
+    };
+
+    OrderManager.prototype.validateOrderForm = function(formData) {
+        if (!formData.date) {
+            showToast('Order date is required', 'error');
+            return false;
+        }
+        return true;
+    };
+
+    OrderManager.prototype.handleOrderFormSubmit = function() {
+        var self = this;
+        var formData = this.getOrderFormData();
+        if (!this.validateOrderForm(formData)) return;
+        
+        if (this.orderItems.length === 0) {
+            showToast('At least one order item is required', 'error');
+            return;
+        }
+        
+        var submitBtn = document.querySelector('#order-form button[type="submit"]');
+        LoadingManager.show(submitBtn, 'Creating Order...');
+        
+        confirmAction(
+            'Are you sure you want to create this order?',
+            { title: 'Confirm Order', okText: 'Create Order' }
+        ).then(function(confirmed) {
+            if (!confirmed) {
+                LoadingManager.hide(submitBtn);
+                return;
+            }
+            return self.createOrder().finally(function() {
+                LoadingManager.hide(submitBtn);
+            });
+        }).catch(function(error) {
+            console.error('Error creating order:', error);
+            LoadingManager.hide(submitBtn);
+            showToast('Error creating order', 'error');
+        });
+    };
+
+    OrderManager.prototype.createOrder = function() {
+        var self = this;
+        var formData = this.getOrderFormData();
+        var baseOrderId = generateId('ORD-');
+        
+        var orderPromises = this.orderItems.map(function(item) {
+            var orderId = `${baseOrderId}-${item.productId}`;
+            
+            var order = {
+                id: orderId,
+                productId: item.productId,
+                productName: item.productName,
+                categoryId: item.categoryId,
+                categoryName: item.categoryName,
+                date: formData.date,
+                quantity: item.quantity,
+                priceBought: item.priceBought,
+                cost: item.total,
+                received: 0,
+                supplier: formData.supplier,
+                expectedDelivery: formData.expectedDelivery || '',
+                status: 'pending',
+                saleStatus: 'not_received',
+                notes: formData.notes || '',
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+                createdBy: self.currentUser.uid,
+                createdByName: self.currentUser.fullName || 'Unknown User'
+            };
+            
+            return addRecord('orders', order);
+        });
+        
+        return Promise.all(orderPromises).then(function() {
+            showToast('Order created successfully with pending status', 'success');
+            self.closeModal('order-modal');
+            self.orderItems = [];
+        }).catch(function(error) {
+            console.error('Error creating order:', error);
+            throw error;
+        });
+    };
+
+    OrderManager.prototype.getLastOrderForProduct = function(productId) {
+        var self = this;
+        return getAllRecords('orders').then(function(orders) {
+            var productOrders = orders
+                .filter(function(o) { return o.productId === productId && o.status === 'completed'; })
+                .sort(function(a, b) { return new Date(b.date) - new Date(a.date); });
+            
+            return productOrders.length > 0 ? productOrders[0] : null;
+        }).catch(function(error) {
+            console.error('Error getting last order:', error);
+            return null;
+        });
+    };
+
+    OrderManager.prototype.handleExport = async function() {
+        try {
+            const exportBtn = document.getElementById('export-orders');
+            
+            const format = await this.showExportDialog('format', {
+                title: 'Select Export Format',
+                options: [
+                    { value: 'csv', icon: 'fa-file-csv', label: 'CSV' },
+                    { value: 'pdf', icon: 'fa-file-pdf', label: 'PDF' },
+                    { value: 'json', icon: 'fa-file-code', label: 'Stock Movements JSON' }
+                ]
+            });
+
+            if (!format) return;
+
+            const confirmed = await confirmAction(
+                'Export orders as ' + format.toUpperCase() + '?',
+                { title: 'Confirm Export' }
+            );
+
+            if (!confirmed) return;
+
+            const success = await ExportManager.exportOrders(format, exportBtn);
+            if (!success) throw new Error('Export failed');
+
+            showToast('Exported orders as ' + format.toUpperCase() + ' successfully', 'success');
+        } catch (error) {
+            console.error('Export error:', error);
+            showToast('Export failed: ' + error.message, 'error');
+        }
+    };
+
+    OrderManager.prototype.showExportDialog = function(type, options) {
+        return new Promise(function(resolve) {
+            var modal = document.createElement('div');
+            modal.className = 'export-dialog-overlay';
+            modal.innerHTML = `
+                <div class="export-dialog">
+                    <div class="export-header">
+                        <h3>${options.title}</h3>
+                    </div>
+                    <div class="export-options">
+                        ${options.options.map(function(opt) {
+                            return `
+                                <button class="btn btn-info export-option" data-value="${opt.value}">
+                                    <i class="fas ${opt.icon}"></i> ${opt.label}
+                                </button>
+                            `;
+                        }).join('')}
+                    </div>
+                    <div class="export-footer">
+                        <button class="btn btn-danger cancel-export">Cancel</button>
+                    </div>
+                </div>
+            `;
+
+            document.body.appendChild(modal);
+
+            var cleanup = function() {
+                document.body.removeChild(modal);
+            };
+
+            modal.querySelectorAll('.export-option').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    cleanup();
+                    resolve(btn.dataset.value);
+                });
+            });
+
+            modal.querySelector('.cancel-export').addEventListener('click', function() {
+                cleanup();
+                resolve(null);
+            });
+        });
+    };
+
+    OrderManager.prototype.handleSearch = function(searchTerm) {
+        var term = searchTerm.toLowerCase().trim();
+        
+        if (!term) {
+            this.filteredOrders = [...this.allOrders];
+        } else {
+            this.filteredOrders = this.allOrders.filter(order => {
+                const product = this.products.find(p => p.id === order.productId) || {};
+                const category = this.categories.find(c => c.id === product.category) || {};
+                
+                return (
+                    order.id.toLowerCase().includes(term) ||
+                    order.supplier?.toLowerCase().includes(term) ||
+                    product.name?.toLowerCase().includes(term) ||
+                    category.name?.toLowerCase().includes(term) ||
+                    order.createdByName?.toLowerCase().includes(term) ||
+                    order.completedByName?.toLowerCase().includes(term)
+                );
+            });
+        }
+        
+        this.currentPage = 1;
+        this.renderOrdersTable();
+        this.updatePaginationControls();
+        document.getElementById('clear-search').style.display = term ? 'block' : 'none';
+    };
+
+    OrderManager.prototype.toggleFilters = function() {
+        var filterSection = document.getElementById('filter-section');
+        filterSection.style.display = filterSection.style.display === 'none' ? 'block' : 'none';
+    };
+
+    OrderManager.prototype.populateCategoryFilters = function() {
+        var select = document.getElementById('filter-category');
+        select.innerHTML = '<option value="">All Categories</option>';
+        
+        this.categories.forEach(function(category) {
+            var option = document.createElement('option');
+            option.value = category.id;
+            option.textContent = category.name;
+            select.appendChild(option);
+        });
+    };
+
+    OrderManager.prototype.applyFilters = function() {
+        var startDate = document.getElementById('start-date').value;
+        var endDate = document.getElementById('end-date').value;
+        var statusFilter = document.getElementById('filter-status').value;
+        var supplierFilter = document.getElementById('filter-supplier').value.toLowerCase().trim();
+        var categoryFilter = document.getElementById('filter-category').value;
+        
+        this.filteredOrders = this.allOrders.filter(order => {
+            const product = this.products.find(p => p.id === order.productId) || {};
+            const category = this.categories.find(c => c.id === product.category) || {};
+            const orderDate = new Date(order.date);
+            
+            var showOrder = true;
+            
+            if (startDate && orderDate < new Date(startDate)) showOrder = false;
+            if (endDate && orderDate > new Date(endDate)) showOrder = false;
+            if (statusFilter && order.status !== statusFilter) showOrder = false;
+            if (supplierFilter && (!order.supplier || !order.supplier.toLowerCase().includes(supplierFilter))) showOrder = false;
+            if (categoryFilter && product.category !== categoryFilter) showOrder = false;
+            
+            return showOrder;
+        });
+        
+        this.currentPage = 1;
+        this.renderOrdersTable();
+        this.updatePaginationControls();
+        document.getElementById('filter-section').style.display = 'none';
+    };
+
+    OrderManager.prototype.resetFilters = function() {
+        document.getElementById('start-date').value = '';
+        document.getElementById('end-date').value = '';
+        document.getElementById('filter-status').value = '';
+        document.getElementById('filter-supplier').value = '';
+        document.getElementById('filter-category').value = '';
+        
+        this.filteredOrders = [...this.allOrders];
+        this.currentPage = 1;
+        this.renderOrdersTable();
+        this.updatePaginationControls();
+    };
+
+    OrderManager.prototype.viewOrderDetails = function(orderId) {
+        var order = this.allOrders.find(o => o.id === orderId);
+        if (!order) {
+            showToast('Order not found', 'error');
+            return;
+        }
+        
+        var product = this.products.find(p => p.id === order.productId) || {};
+        var category = this.categories.find(c => c.id === product.category) || {};
+        
+        var detailsHtml = `
+            <div style="padding: 20px;">
+                <h3>Order Details: ${order.id}</h3>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-top: 20px;">
+                    <div><strong>Product:</strong><br>${product.name || 'N/A'}</div>
+                    <div><strong>Category:</strong><br>${category.name || 'N/A'}</div>
+                    <div><strong>Supplier:</strong><br>${order.supplier || '-'}</div>
+                    <div><strong>Order Date:</strong><br>${formatDate(order.date)}</div>
+                    <div><strong>Quantity:</strong><br>${order.quantity}</div>
+                    <div><strong>Cost per unit:</strong><br>${formatCurrency(order.priceBought)}</div>
+                    <div><strong>Total Cost:</strong><br>${formatCurrency(order.cost)}</div>
+                    <div><strong>Status:</strong><br><span class="status-${order.status}">${order.status}</span></div>
+                    <div><strong>Created By:</strong><br>${order.createdByName || 'System'}</div>
+                    <div><strong>Created At:</strong><br>${formatDate(order.createdAt)}</div>
+                    ${order.completedByName ? `
+                    <div><strong>Completed By:</strong><br>${order.completedByName}</div>
+                    <div><strong>Completed At:</strong><br>${formatDate(order.updatedAt)}</div>
+                    ` : ''}
+                    ${order.notes ? `<div style="grid-column: 1 / -1;"><strong>Notes:</strong><br>${order.notes}</div>` : ''}
+                </div>
+            </div>
+        `;
+        
+        this.showDetailsModal('Order Details', detailsHtml);
+    };
+
+    OrderManager.prototype.cancelOrder = function(orderId) {
+        var self = this;
+        var order = this.allOrders.find(o => o.id === orderId);
+        if (!order) {
+            showToast('Order not found', 'error');
+            return;
+        }
+        
+        confirmAction(
+            'Are you sure you want to cancel this order?',
+            { title: 'Cancel Order', okText: 'Cancel', danger: true }
+        ).then(function(confirmed) {
+            if (!confirmed) return;
+            
+            var cancelBtn = document.querySelector(`.cancel-order[data-id="${orderId}"]`);
+            if (cancelBtn) LoadingManager.show(cancelBtn, 'Cancelling...');
+            
+            var updatedOrder = { ...order, status: 'cancelled', updatedAt: new Date().toISOString() };
+            
+            updateRecord('orders', updatedOrder).then(function() {
+                showToast('Order cancelled successfully', 'success');
+                if (cancelBtn) LoadingManager.hide(cancelBtn);
+            }).catch(function(error) {
+                console.error('Error cancelling order:', error);
+                showToast('Error cancelling order: ' + error.message, 'error');
+                if (cancelBtn) LoadingManager.hide(cancelBtn);
+            });
+        });
+    };
+
+    OrderManager.prototype.showDetailsModal = function(title, content) {
+        var modal = document.createElement('div');
+        modal.className = 'modal';
+        modal.style.display = 'block';
+        
+        modal.innerHTML = `
+            <div class="modal-content" style="max-width: 800px;">
+                <div class="modal-header">
+                    <h2>${title}</h2>
+                    <button class="close-modal">&times;</button>
+                </div>
+                <div class="modal-body">${content}</div>
+                <div class="modal-footer">
+                    <button class="btn btn-primary close-details-modal">Close</button>
+                </div>
+            </div>
+        `;
+        
+        document.body.appendChild(modal);
+        
+        modal.querySelector('.close-modal').addEventListener('click', function() {
+            document.body.removeChild(modal);
+        });
+        
+        modal.querySelector('.close-details-modal').addEventListener('click', function() {
+            document.body.removeChild(modal);
+        });
+        
+        modal.addEventListener('click', function(e) {
+            if (e.target === modal) {
+                document.body.removeChild(modal);
+            }
+        });
+    };
+
+    OrderManager.prototype.openLowStockModal = function() {
+        var self = this;
+        var lowStockBtn = document.getElementById('low-stock-btn');
+        
+        LoadingManager.show(lowStockBtn, 'Loading...');
+        
+        this.getLowStockProducts().then(function(products) {
+            self.currentLowStockProducts = products;
+            self.renderLowStockList();
+            document.getElementById('low-stock-modal').style.display = 'block';
+        }).catch(function(error) {
+            console.error('Error opening low stock modal:', error);
+            showToast('Error loading low stock products', 'error');
+        }).finally(function() {
+            LoadingManager.hide(lowStockBtn);
+        });
+    };
+
+    OrderManager.prototype.getLowStockProducts = function() {
+        var threshold = parseInt(document.getElementById('low-stock-threshold').value) || 20;
+        
+        return Promise.resolve(this.products.filter(function(product) {
+            if (!product.targetStock || product.targetStock <= 0) return false;
+            var stockPercentage = (product.stock / product.targetStock) * 100;
+            return stockPercentage < threshold;
+        }));
+    };
+
+    OrderManager.prototype.renderLowStockList = function() {
+        var tbody = document.getElementById('low-stock-list');
+        tbody.innerHTML = '';
+        
+        if (this.currentLowStockProducts.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6">No low stock products found</td></tr>';
+            return;
+        }
+        
+        var self = this;
+        this.currentLowStockProducts.forEach(function(product) {
+            var category = self.categories.find(function(c) { return c.id === product.category; }) || {};
+            var stockPercentage = (product.stock / product.targetStock) * 100;
+            var quantityToOrder = Math.max(1, Math.ceil(product.targetStock - product.stock));
+            
+            var row = document.createElement('tr');
+            row.dataset.id = product.id;
+            row.innerHTML = `
+                <td>${product.name}</td>
+                <td>${category.name || 'N/A'}</td>
+                <td>${product.stock}</td>
+                <td>
+                    <div class="stock-indicator">
+                        <div class="stock-bar">
+                            <div class="stock-fill" style="width: ${Math.min(stockPercentage, 100)}%"></div>
+                        </div>
+                        <span>${Math.round(stockPercentage)}%</span>
+                    </div>
+                </td>
+                <td>
+                    <input type="number" class="form-control" value="${quantityToOrder}" min="1">
+                </td>
+                <td>
+                    <button class="btn btn-sm btn-danger remove-product">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </td>
+            `;
+            
+            tbody.appendChild(row);
+        });
+        
+        var self = this;
+        tbody.addEventListener('click', function(e) {
+            var removeBtn = e.target.closest('.remove-product');
+            if (removeBtn) {
+                var productId = removeBtn.closest('tr').dataset.id;
+                self.currentLowStockProducts = self.currentLowStockProducts.filter(function(p) {
+                    return p.id !== productId;
+                });
+                self.renderLowStockList();
+            }
+        });
+    };
+
+    OrderManager.prototype.updateLowStockList = function() {
+        var self = this;
+        this.getLowStockProducts().then(function(products) {
+            self.currentLowStockProducts = products;
+            self.renderLowStockList();
+        });
+    };
+
+    OrderManager.prototype.createOrderFromLowStock = function() {
+        var self = this;
+        if (this.currentLowStockProducts.length === 0) {
+            showToast('No products selected for ordering', 'warning');
+            return;
+        }
+        
+        var createOrderBtn = document.getElementById('create-order-from-low-stock');
+        LoadingManager.show(createOrderBtn, 'Preparing...');
+        
+        confirmAction(
+            'Are you sure you want to create an order from these low stock items?',
+            { title: 'Create Order', okText: 'Create Order' }
+        ).then(function(confirmed) {
+            if (!confirmed) {
+                LoadingManager.hide(createOrderBtn);
+                return;
+            }
+            
+            var orderItems = [];
+            var productPromises = [];
+            
+            self.currentLowStockProducts.forEach(function(product) {
+                var row = document.querySelector('#low-stock-list tr[data-id="' + product.id + '"]');
+                var quantityInput = row ? row.querySelector('input[type="number"]') : null;
+                var quantity = quantityInput ? parseInt(quantityInput.value) : Math.max(1, Math.ceil(product.targetStock - product.stock));
+                
+                productPromises.push(self.getLastOrderForProduct(product.id).then(function(lastOrder) {
+                    var priceBought = lastOrder ? lastOrder.priceBought : product.cost || 0;
+                    
+                    orderItems.push({
+                        productId: product.id,
+                        productName: product.name,
+                        categoryId: product.category,
+                        categoryName: (self.categories.find(function(c) { return c.id === product.category; }) || {}).name || 'Uncategorized',
+                        quantity: quantity,
+                        priceBought: priceBought,
+                        total: quantity * priceBought
+                    });
+                }));
+            });
+            
+            return Promise.all(productPromises).then(function() {
+                self.closeModal('low-stock-modal');
+                self.openOrderModal(orderItems);
+            });
+        }).finally(function() {
+            LoadingManager.hide(createOrderBtn);
+        });
+    };
+
+    OrderManager.prototype.openAddProductsModal = function() {
+        var self = this;
+        try {
+            var availableProducts = this.products.filter(function(p) {
+                return !self.currentLowStockProducts.some(function(lsp) {
+                    return lsp.id === p.id;
+                });
+            });
+            
+            self.renderAvailableProducts(availableProducts);
+            document.getElementById('add-products-modal').style.display = 'block';
+        } catch (error) {
+            console.error('Error opening add products modal:', error);
+            showToast('Error loading available products', 'error');
+        }
+    };
+
+    OrderManager.prototype.renderAvailableProducts = function(products) {
+        var tbody = document.getElementById('available-products');
+        tbody.innerHTML = '';
+        
+        if (products.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5">No available products to add</td></tr>';
+            return;
+        }
+        
+        var self = this;
+        products.forEach(function(product) {
+            var category = self.categories.find(function(c) { return c.id === product.category; }) || {};
+            
+            var row = document.createElement('tr');
+            row.dataset.id = product.id;
+            row.innerHTML = `
+                <td>${product.name}</td>
+                <td>${category.name || 'N/A'}</td>
+                <td>${product.stock}</td>
+                <td>${product.targetStock || 'N/A'}</td>
+                <td>
+                    <input type="checkbox" class="form-control">
+                </td>
+            `;
+            
+            tbody.appendChild(row);
+        });
+    };
+
+    OrderManager.prototype.generateOrderSummary = function() {
+        var self = this;
+        if (this.currentLowStockProducts.length === 0) {
+            showToast('No products in the order list', 'warning');
+            return;
+        }
+
+        var generateBtn = document.getElementById('generate-summary');
+        LoadingManager.show(generateBtn, 'Generating...');
+
+        try {
+            this.showSummaryOptions().then(function(showPrice) {
+                var summaryData = {
+                    id: generateId('SUM-'),
+                    createdAt: new Date().toISOString(),
+                    showPrice: showPrice,
+                    products: []
+                };
+                
+                var productPromises = [];
+                
+                self.currentLowStockProducts.forEach(function(product) {
+                    var row = document.querySelector('#low-stock-list tr[data-id="' + product.id + '"]');
+                    var quantityInput = row ? row.querySelector('input[type="number"]') : null;
+                    var quantity = quantityInput ? parseInt(quantityInput.value) : 1;
+                    
+                    var category = self.categories.find(function(c) { return c.id === product.category; }) || {};
+                    
+                    productPromises.push(self.getLastOrderForProduct(product.id).then(function(lastOrder) {
+                        var priceBought = lastOrder ? lastOrder.priceBought : product.cost || 0;
+                        
+                        summaryData.products.push({
+                            id: product.id,
+                            name: product.name,
+                            category: category.name || 'N/A',
+                            quantity: quantity,
+                            priceBought: showPrice ? priceBought : 0
+                        });
+                    }));
+                });
+                
+                return Promise.all(productPromises).then(function() {
+                    localStorage.setItem('currentOrderSummary', JSON.stringify(summaryData));
+                    window.open('order-summary.html', '_blank');
+                });
+            }).finally(function() {
+                LoadingManager.hide(generateBtn);
+            });
+        } catch (error) {
+            console.error('Error generating order summary:', error);
+            LoadingManager.hide(generateBtn);
+            showToast('Error generating order summary', 'error');
+        }
+    };
+
+    OrderManager.prototype.showSummaryOptions = function() {
+        return new Promise(function(resolve) {
+            var modal = document.createElement('div');
+            modal.className = 'confirm-modal-overlay';
+            modal.innerHTML = `
+                <div class="confirm-modal" style="max-width: 400px;">
+                    <div class="confirm-header">
+                        <h3>Summary Options</h3>
+                    </div>
+                    <div class="confirm-body">
+                        <div class="form-group">
+                            <label>
+                                <input type="checkbox" id="show-price-checkbox" checked>
+                                Show last purchase prices
+                            </label>
+                        </div>
+                        <p class="text-muted">This will include the last purchased price for each product in the summary.</p>
+                    </div>
+                    <div class="confirm-footer">
+                        <button id="cancel-summary" class="btn btn-secondary">Cancel</button>
+                        <button id="confirm-summary" class="btn btn-primary">Generate</button>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(modal);
+            
+            document.getElementById('confirm-summary').addEventListener('click', function() {
+                var showPrice = document.getElementById('show-price-checkbox').checked;
+                document.body.removeChild(modal);
+                resolve(showPrice);
+            });
+            
+            document.getElementById('cancel-summary').addEventListener('click', function() {
+                document.body.removeChild(modal);
+                resolve(false);
+            });
+        });
+    };
+
+    OrderManager.prototype.formatDateTimeLocal = function(date) {
+        var pad = function(num) { 
+            return num.toString().padStart(2, '0'); 
+        };
+        return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) + 
+            'T' + pad(date.getHours()) + ':' + pad(date.getMinutes());
+    };
+
+    OrderManager.prototype.closeModal = function(modalId) {
+        document.getElementById(modalId).style.display = 'none';
+    };
+
+    OrderManager.prototype.goToPage = function(pageNumber) {
+        const totalPages = Math.ceil(this.filteredOrders.length / this.itemsPerPage);
+        if (pageNumber < 1 || pageNumber > totalPages) return;
+        this.currentPage = pageNumber;
+        this.renderOrdersTable();
+        this.updatePaginationControls();
+    };
+
+    OrderManager.prototype.updatePaginationControls = function() {
+        const totalPages = Math.ceil(this.filteredOrders.length / this.itemsPerPage);
+        const startIndex = (this.currentPage - 1) * this.itemsPerPage + 1;
+        const endIndex = Math.min(this.currentPage * this.itemsPerPage, this.filteredOrders.length);
+        
+        document.getElementById('page-info').textContent = 
+            `Page ${this.currentPage} of ${totalPages} (${startIndex}-${endIndex} of ${this.filteredOrders.length})`;
+        
+        document.getElementById('first-page').disabled = this.currentPage === 1;
+        document.getElementById('prev-page').disabled = this.currentPage === 1;
+        document.getElementById('next-page').disabled = this.currentPage === totalPages;
+        document.getElementById('last-page').disabled = this.currentPage === totalPages;
+    };
+
+    // Cleanup
+    window.addEventListener('beforeunload', function() {
+        const orderManager = window.orderManager;
+        if (orderManager) {
+            if (orderManager.ordersUnsubscribe) orderManager.ordersUnsubscribe();
+            if (orderManager.productsUnsubscribe) orderManager.productsUnsubscribe();
+            if (orderManager.categoriesUnsubscribe) orderManager.categoriesUnsubscribe();
+        }
+    });
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', function() {
+        if (typeof firebase === 'undefined' || !firebase.apps.length) {
+            showToast('Firebase not initialized. Please check your connection.', 'error');
+            return;
+        }
+        
+        var orderManager = new OrderManager();
+        orderManager.init().then(function() {
+            window.orderManager = orderManager;
+        }).catch(function(error) {
+            console.error('Initialization error:', error);
+            showToast('Failed to initialize order tracking system', 'error');
+        });
+    });
     </script>
 </body>
 </html>
