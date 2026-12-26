@@ -261,6 +261,9 @@
                         <button id="config-section-btn" class="btn btn-info" style="margin-right: 10px;">
                             <i class="fas fa-cog"></i> Config
                         </button>
+                        <a id="product-sync-link" href="section-product-sync.html" class="btn btn-info" style="display: none; margin-right: 10px;">
+                            <i class="fas fa-arrows-rotate"></i> Sync Products
+                        </a>
                         <button id="refresh-sections" class="btn btn-primary">
                             <i class="fas fa-sync-alt"></i> Refresh
                         </button>
@@ -357,6 +360,18 @@
                     <label for="config-label-input">Label Name <span class="req">*</span></label>
                     <input type="text" id="config-label-input" class="form-control" placeholder="e.g., Marketing, Sales" required>
                     <small>This is the name shown in the UI. The database will still use 'section1', 'section2', etc.</small>
+                </div>
+                <div class="form-group" style="margin-bottom:15px;">
+                    <label for="config-max-sections-input">Maximum Sections <span class="req">*</span></label>
+                    <input type="number" id="config-max-sections-input" class="form-control" min="1" step="1" required>
+                    <small>Maximum number of sections allowed, read from and saved to configuration.</small>
+                </div>
+                <div class="form-group">
+                    <label for="config-main-section-input">Main Section</label>
+                    <select id="config-main-section-input" class="form-control">
+                        <option value="">-- Select an active section --</option>
+                    </select>
+                    <small>Choose the main section from the currently active sections.</small>
                 </div>
             </div>
             <div class="modal-footer">
@@ -498,6 +513,7 @@
         let isManagerScoped   = false;
 
         let sections = [];
+        let mainSectionId = '';
         let allUsers = [];
         let selectedUserIds = [];
         let memberRoles = {};
@@ -794,6 +810,17 @@
             return list.filter(s => s.managerId === currentUser.uid);
         }
 
+        function updateProductSyncLink() {
+            const link = document.getElementById('product-sync-link');
+            if (!link) return;
+            const mainSection = sections.find(section =>
+                section.id === mainSectionId && (section.status || 'active') === 'active');
+            const allowed = ['admin', 'project manager', 'manager'].indexOf(effectiveRole) !== -1;
+            link.style.display = allowed && mainSection && currentSection === mainSection.sectionKey
+                ? 'inline-flex'
+                : 'none';
+        }
+
         // ============================================================
         // DATA LOADING
         // ============================================================
@@ -811,6 +838,8 @@
                         const d = doc.data() || {};
                         sections.push({ id: doc.id, ...d });
                     });
+                    populateMainSectionDropdown();
+                    updateProductSyncLink();
                     refreshSummary();
                     renderSectionCards();
                 }, error => {
@@ -830,13 +859,21 @@
                         customSectionWord = data.label;
                         customSectionWordPlural = data.label + 's';
                     }
-                    if (data.maxSections) {
-                        maxSections = data.maxSections;
+                    if (data.maxSections !== undefined && data.maxSections !== null) {
+                        const configuredMaxSections = Number(data.maxSections);
+                        if (Number.isSafeInteger(configuredMaxSections) && configuredMaxSections >= 1) {
+                            maxSections = configuredMaxSections;
+                        } else {
+                            console.warn('Invalid maxSections value in section config:', data.maxSections);
+                        }
                     }
+                    mainSectionId = data.mainSectionId || '';
                 }
             } catch (e) {
                 console.warn('Config load failed:', e);
             }
+            populateMainSectionDropdown();
+            updateProductSyncLink();
             updateUITexts();
         }
 
@@ -1244,34 +1281,71 @@
         // ============================================================
         function openConfigModal() {
             document.getElementById('config-label-input').value = customSectionWord === 'Section' ? '' : customSectionWord;
+            document.getElementById('config-max-sections-input').value = maxSections;
+            populateMainSectionDropdown();
+            document.getElementById('config-main-section-input').value = mainSectionId;
             document.getElementById('config-modal').style.display = 'block';
         }
 
-        function saveConfig() {
+        function populateMainSectionDropdown() {
+            const select = document.getElementById('config-main-section-input');
+            if (!select) return;
+            const modalOpen = document.getElementById('config-modal').style.display === 'block';
+            const selected = modalOpen ? select.value : (select.value || mainSectionId);
+            select.innerHTML = '<option value="">-- Select an active section --</option>';
+            sections.filter(section => (section.status || 'active') === 'active').forEach(section => {
+                const option = document.createElement('option');
+                option.value = section.id;
+                option.textContent = section.name || section.sectionId || section.id;
+                select.appendChild(option);
+            });
+            select.value = sections.some(section => section.id === selected && (section.status || 'active') === 'active')
+                ? selected
+                : '';
+        }
+
+        async function saveConfig() {
             const label = document.getElementById('config-label-input').value.trim();
+            const maxSectionsValue = Number(document.getElementById('config-max-sections-input').value);
+            const selectedMainSectionId = document.getElementById('config-main-section-input').value;
 
             if (!label) { showToast('Label is required', 'error'); return; }
+            if (!Number.isSafeInteger(maxSectionsValue) || maxSectionsValue < 1) {
+                showToast('Maximum sections must be a whole number greater than zero', 'error');
+                return;
+            }
+            if (selectedMainSectionId && !sections.some(section =>
+                section.id === selectedMainSectionId && (section.status || 'active') === 'active')) {
+                showToast('Main section must be an active section', 'error');
+                return;
+            }
 
             const btn = document.getElementById('save-config-btn');
             const orig = btn.innerHTML;
             btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
             btn.disabled = true;
 
-            window.DB.getSections().doc('config').set({
-                label: label,
-                updatedAt: window.DB.serverTimestamp()
-            }, { merge: true }).then(() => {
+            try {
+                await window.DB.getSections().doc('config').set({
+                    label: label,
+                    maxSections: maxSectionsValue,
+                    mainSectionId: selectedMainSectionId || null,
+                    updatedAt: window.DB.serverTimestamp()
+                }, { merge: true });
                 showToast('Configuration saved', 'success');
                 customSectionWord = label;
                 customSectionWordPlural = label + 's';
+                maxSections = maxSectionsValue;
+                mainSectionId = selectedMainSectionId;
+                updateProductSyncLink();
                 updateUITexts();
                 document.getElementById('config-modal').style.display = 'none';
-            }).catch(err => {
+            } catch (err) {
                 showToast('Error saving config: ' + err.message, 'error');
-            }).finally(() => {
+            } finally {
                 btn.innerHTML = orig;
                 btn.disabled = false;
-            });
+            }
         }
 
         // ============================================================
@@ -1384,92 +1458,6 @@
         }
 
         // ============================================================
-        // ATOMIC WRITE — addUserToSection  (RACE-FREE VERSION)
-        // ------------------------------------------------------------
-        // • No re-read of the section doc (caller already has it).
-        // • No per-user get() loop (writes are atomic anyway).
-        // • ONE batch: section doc + every affected user doc.
-        // • Correctly detects role-only changes so they always persist.
-        // ============================================================
-        async function addUserToSection(sectionDocId, sectionKey, userIdsToAdd, userIdsToRemove, managerUid) {
-            const batch = window.firebaseDb.batch();
-            const sectionRef = window.DB.getSection(sectionDocId);
-
-            // Use the caller's view of the section (already up-to-date from the live listener)
-            const existing = sections.find(x => x.id === sectionDocId) || {};
-            const existingMembers = Array.isArray(existing.members) ? existing.members.slice() : [];
-            const previousManagerId = existing.managerId || null;
-
-            // ---- Build the final members array from the UI state ----
-            const finalMemberMap = {};
-            selectedUserIds.forEach(uid => {
-                let role = memberRoles[uid] || 'user';
-                if (uid === managerUid) role = 'manager';
-                finalMemberMap[uid] = role;
-            });
-            if (managerUid && !finalMemberMap[managerUid]) finalMemberMap[managerUid] = 'manager';
-
-            const finalUsers   = Object.keys(finalMemberMap);
-            const finalMembers = finalUsers.map(uid => ({ userId: uid, role: finalMemberMap[uid] }));
-
-            // ---- Write section doc (users + members + manager) ----
-            batch.update(sectionRef, {
-                users:     finalUsers,
-                members:   finalMembers,
-                managerId: managerUid || null,
-                updatedAt: window.DB.serverTimestamp()
-            });
-
-            // ---- Determine affected users ----
-            const affected = new Set();
-            userIdsToAdd.forEach(u => affected.add(u));
-            userIdsToRemove.forEach(u => affected.add(u));
-            Object.keys(finalMemberMap).forEach(u => affected.add(u));
-            if (previousManagerId) affected.add(previousManagerId);
-
-            // Detect role-only changes
-            const prevRoleMap = {};
-            existingMembers.forEach(m => { if (m && m.userId) prevRoleMap[m.userId] = m.role; });
-            Object.keys(finalMemberMap).forEach(uid => {
-                if (prevRoleMap[uid] !== finalMemberMap[uid]) affected.add(uid);
-            });
-
-            // ---- Write every affected user doc in the SAME batch ----
-            const roleField = sectionRoleField(sectionKey);
-            for (const uid of affected) {
-                const u = allUsers.find(x => x.id === uid) || null;
-
-                let userSections = u && Array.isArray(u.sections) ? u.sections.slice() : null;
-                if (userSections === null) {
-                    try {
-                        const snap = await window.DB.getUser(uid).get();
-                        if (!snap.exists) continue;
-                        userSections = Array.isArray(snap.data().sections) ? snap.data().sections.slice() : [];
-                    } catch (e) {
-                        continue;
-                    }
-                }
-
-                const isNowMember = !!finalMemberMap[uid];
-                const updates = { updatedAt: window.DB.serverTimestamp() };
-
-                if (isNowMember) {
-                    if (sectionKey && userSections.indexOf(sectionKey) === -1) userSections.push(sectionKey);
-                    updates.sections = userSections;
-                    if (roleField) updates[roleField] = finalMemberMap[uid];
-                } else {
-                    userSections = sectionKey ? userSections.filter(k => k !== sectionKey) : userSections;
-                    updates.sections = userSections;
-                    if (roleField) updates[roleField] = null;
-                }
-
-                batch.update(window.DB.getUser(uid), updates);
-            }
-
-            return await offlineSafeWrite(batch.commit());
-        }
-
-        // ============================================================
         // SAVE SECTION  (RACE-FREE VERSION)
         // ------------------------------------------------------------
         // Edit-mode uses a SINGLE batch (saveSectionAtomic) that writes
@@ -1550,17 +1538,15 @@
                         createdBy: currentUser.uid,
                         updatedAt: window.DB.serverTimestamp()
                     };
-                    await window.DB.getSection(sanitizedId).set(newSectionData);
-
-                    if (selectedUserIds.length) {
-                        await addUserToSection(
-                            sanitizedId,
-                            key,
-                            selectedUserIds,
-                            [],
-                            canAssignManager ? managerId : null
-                        );
-                    }
+                    await saveSectionAtomic(
+                        sanitizedId,
+                        key,
+                        selectedUserIds.slice(),
+                        [],
+                        canAssignManager ? (managerId || null) : null,
+                        {},
+                        newSectionData
+                    );
 
                     showToast(`${customSectionWord} created`, 'success');
                 }
@@ -1577,20 +1563,19 @@
         }
 
         // ============================================================
-        // ATOMIC saveSectionAtomic — ONE batch for edit-mode
+        // ATOMIC saveSectionAtomic — ONE batch for create and edit
         // ------------------------------------------------------------
         // Writes:
         //   • section doc: metadata + users + members + managerId
         //   • every affected user doc
         // No intermediate update(), no re-reads.
         // ============================================================
-        async function saveSectionAtomic(sectionDocId, sectionKey, userIdsToAdd, userIdsToRemove, managerUid, metaUpdates) {
+        async function saveSectionAtomic(sectionDocId, sectionKey, userIdsToAdd, userIdsToRemove, managerUid, metaUpdates, newSectionData) {
             const batch = window.firebaseDb.batch();
             const sectionRef = window.DB.getSection(sectionDocId);
 
             const existing = sections.find(x => x.id === sectionDocId) || {};
             const existingMembers = Array.isArray(existing.members) ? existing.members.slice() : [];
-            const previousManagerId = existing.managerId || null;
 
             const finalMemberMap = {};
             selectedUserIds.forEach(uid => {
@@ -1610,14 +1595,17 @@
                 managerId: managerUid || null,
                 updatedAt: window.DB.serverTimestamp()
             });
-            batch.update(sectionRef, sectionUpdates);
+            if (newSectionData) {
+                batch.set(sectionRef, Object.assign({}, newSectionData, sectionUpdates));
+            } else {
+                batch.update(sectionRef, sectionUpdates);
+            }
 
             // affected users
             const affected = new Set();
             userIdsToAdd.forEach(u => affected.add(u));
             userIdsToRemove.forEach(u => affected.add(u));
-            Object.keys(finalMemberMap).forEach(u => affected.add(u));
-            if (previousManagerId) affected.add(previousManagerId);
+            if (newSectionData) Object.keys(finalMemberMap).forEach(u => affected.add(u));
 
             const prevRoleMap = {};
             existingMembers.forEach(m => { if (m && m.userId) prevRoleMap[m.userId] = m.role; });
@@ -1626,21 +1614,27 @@
             });
 
             const roleField = sectionRoleField(sectionKey);
-            for (const uid of affected) {
-                const u = allUsers.find(x => x.id === uid) || null;
-
-                let userSections = u && Array.isArray(u.sections) ? u.sections.slice() : null;
-                if (userSections === null) {
-                    try {
-                        const snap = await window.DB.getUser(uid).get();
-                        if (!snap.exists) continue;
-                        userSections = Array.isArray(snap.data().sections) ? snap.data().sections.slice() : [];
-                    } catch (e) {
-                        continue;
-                    }
+            const userUpdates = await Promise.all(Array.from(affected).map(async uid => {
+                const user = allUsers.find(x => x.id === uid);
+                let userData = user;
+                if (!userData || !Array.isArray(userData.sections)) {
+                    const snapshot = await window.DB.getUser(uid).get();
+                    if (!snapshot.exists) return null;
+                    userData = snapshot.data() || {};
                 }
+                return {
+                    uid,
+                    userData,
+                    userSections: Array.isArray(userData.sections) ? userData.sections.slice() : []
+                };
+            }));
 
-                const isNowMember = !!finalMemberMap[uid];
+            for (const userUpdate of userUpdates) {
+                if (!userUpdate) continue;
+                const uid = userUpdate.uid;
+                const userSections = userUpdate.userSections;
+                const previousSections = userSections.slice();
+                const isNowMember = Object.prototype.hasOwnProperty.call(finalMemberMap, uid);
                 const updates = { updatedAt: window.DB.serverTimestamp() };
 
                 if (isNowMember) {
@@ -1648,12 +1642,19 @@
                     updates.sections = userSections;
                     if (roleField) updates[roleField] = finalMemberMap[uid];
                 } else {
-                    userSections = sectionKey ? userSections.filter(k => k !== sectionKey) : userSections;
-                    updates.sections = userSections;
+                    const remainingSections = sectionKey ? userSections.filter(k => k !== sectionKey) : userSections;
+                    updates.sections = remainingSections;
                     if (roleField) updates[roleField] = null;
                 }
 
-                batch.update(window.DB.getUser(uid), updates);
+                const targetSections = updates.sections;
+                const sectionsChanged = previousSections.length !== targetSections.length ||
+                    previousSections.some((section, index) => section !== targetSections[index]);
+                const targetRole = isNowMember ? finalMemberMap[uid] : null;
+                const roleChanged = roleField && userUpdate.userData[roleField] !== targetRole;
+                if (sectionsChanged || roleChanged) {
+                    batch.update(window.DB.getUser(uid), updates);
+                }
             }
 
             return await offlineSafeWrite(batch.commit());
