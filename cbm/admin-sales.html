@@ -1140,7 +1140,7 @@
             if (isProcessingSale) return;
             const item = cart.find(item => item.id === productId);
             if (item) {
-                if (newQuantity < 1) { removeFromCart(productId); return; }
+                if (newQuantity < 0.01) { removeFromCart(productId); return; }
                 const stockCheck = checkStockAvailability(productId, newQuantity);
                 if (!stockCheck.available) {
                     showToast(`Maximum stock available for ${item.name} is ${stockCheck.currentStock}`, 'warning');
@@ -1202,7 +1202,7 @@
                         <div class="cart-item-price">${formatCurrency(item.price)} each</div>
                         <div class="cart-item-quantity">
                             <button class="remove-btn" data-id="${item.id}" ${hasStockIssue ? 'disabled style="opacity:0.5; cursor:not-allowed;"' : ''}><i class="fas fa-minus"></i></button>
-                            <input type="number" min="1" max="${maxStock}" value="${Math.min(item.quantity, maxStock)}" class="quantity-input" data-id="${item.id}" data-max="${maxStock}" ${hasStockIssue ? 'style="border-color: var(--danger);"' : ''}>
+                            <input type="number" min="0.01" step="0.01" max="${maxStock}" value="${Math.min(item.quantity, maxStock)}" class="quantity-input" data-id="${item.id}" data-max="${maxStock}" ${hasStockIssue ? 'style="border-color: var(--danger);"' : ''}>
                             <button class="add-btn" data-id="${item.id}" ${item.quantity >= maxStock ? 'disabled style="opacity:0.5; cursor:not-allowed;"' : ''}><i class="fas fa-plus"></i></button>
                             <button class="remove-item-btn" data-id="${item.id}"><i class="fas fa-trash-alt"></i></button>
                         </div>
@@ -1230,9 +1230,9 @@
             });
             document.querySelectorAll('.quantity-input').forEach(input => {
                 input.addEventListener('change', (e) => {
-                    let v = parseInt(e.target.value);
-                    const max = parseInt(e.target.dataset.max);
-                    if (isNaN(v) || v < 1) v = 1;
+                    let v = parseFloat(e.target.value);
+                    const max = parseFloat(e.target.dataset.max);
+                    if (isNaN(v) || v < 0.01) v = 0.01;
                     if (v > max) { v = max; showToast(`Max stock: ${max}`, 'warning'); }
                     updateCartQuantity(e.target.dataset.id, v);
                 });
@@ -1411,6 +1411,7 @@
                         <input type="number" class="list-qty-input ${inCart ? 'filled' : ''}" 
                                data-id="${product.id}" 
                                min="0" 
+                               step="0.01"
                                max="${stockCheck.currentStock}" 
                                value="${cartQty}" 
                                placeholder="Qty"
@@ -1420,10 +1421,10 @@
                     if (stockCheck.currentStock > 0 && !isReadOnly) {
                         const input = card.querySelector('.list-qty-input');
                         input.addEventListener('input', (e) => {
-                            input.classList.toggle('filled', parseInt(e.target.value, 10) > 0);
+                            input.classList.toggle('filled', parseFloat(e.target.value) > 0);
                         });
                         input.addEventListener('change', (e) => {
-                            let val = parseInt(e.target.value, 10);
+                            let val = parseFloat(e.target.value);
                             if (isNaN(val) || val < 0) val = 0;
                             handleListQtyChange(product.id, val);
                         });
