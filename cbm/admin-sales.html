@@ -476,10 +476,12 @@
 
         const PAGE_LINK = 'admin-sales.html';
         const QUANTITY_STEP = 0.25;
+        const PROFIT_VIEW_ROLES = ['admin', 'project manager', 'manager'];
 
         let currentUser = null;
         let currentStaff = null;
         let effectiveRole = null;
+        let canViewProfit = false;
         let currentSection = 'general';
         let currentSectionRoleKey = 'generalrole';
         let isReadOnly = false;
@@ -623,6 +625,7 @@
             const rawRole = (currentStaff.role || '').toLowerCase();
             const sectionRole = (currentStaff[currentSectionRoleKey] || '').toLowerCase();
             effectiveRole = rawRole && rawRole !== 'user' ? rawRole : (sectionRole || 'user');
+            canViewProfit = PROFIT_VIEW_ROLES.indexOf(effectiveRole.trim()) !== -1;
         }
 
         async function hydrateFirestoreAccessCache(uid) {
@@ -1525,16 +1528,18 @@
         }
 
         function showSaleStats(saleData) {
-            const totalProfit = Number.isFinite(Number(saleData.totalProfit))
-                ? Number(saleData.totalProfit)
-                : (saleData.items || []).reduce((total, item) => total + (Number(item.profit) || 0), 0);
             const saleId = (saleData.id || '').substring(0, 8) || 'New';
             saleStatsSubtitle.textContent = `Sale to ${saleData.customer?.name || 'Walk-in Customer'} - ID: ${saleId}`;
 
             let html = '<div class="sale-stats-summary">';
             html += `<div class="sale-stats-item"><div class="label">Subtotal</div><div class="value">${formatCurrency(saleData.subtotal || 0)}</div></div>`;
             html += `<div class="sale-stats-item"><div class="label">Total Paid</div><div class="value">${formatCurrency(saleData.total || 0)}</div></div>`;
-            html += `<div class="sale-stats-item profit"><div class="label">Total Profit</div><div class="value">${formatCurrency(totalProfit)}</div></div>`;
+            if (canViewProfit) {
+                const totalProfit = Number.isFinite(Number(saleData.totalProfit))
+                    ? Number(saleData.totalProfit)
+                    : (saleData.items || []).reduce((total, item) => total + (Number(item.profit) || 0), 0);
+                html += `<div class="sale-stats-item profit"><div class="label">Total Profit</div><div class="value">${formatCurrency(totalProfit)}</div></div>`;
+            }
             html += '</div>';
 
             if (saleData.items && saleData.items.length) {
