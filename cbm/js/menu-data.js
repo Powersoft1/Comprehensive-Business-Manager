@@ -392,7 +392,7 @@
     // ─── SALES MANAGER ────────────────────────────────────────
     'sales manager': [
       { id: 'bottom_sales', icon: 'fa-chart-line', label: 'Sales', tabs: [
-          { name: 'Minor Balance',              icon: 'fa-scale-balanced', link: 'minor-balance.html',              title: 'Minor balance',              order: 1,
+          { name: 'Sales',              icon: 'fa-chart-line', link: 'admin-sales.html',              title: 'Sales',              order: 1,
             permissions: { 'sales manager': { view: true, add: true,  update: true,  delete: true  } }
            },
           { name: 'Sales Transactions', icon: 'fa-history',    link: 'sales-transactions.html', title: 'Sales Transactions', order: 2,
@@ -402,17 +402,7 @@
             permissions: { 'sales manager': { view: true, add: true,  update: true,  delete: true  } }
            },
         ] },
-      { id: 'bottom_allocation', icon: 'fa-truck-loading', label: 'Allocation', tabs: [
-          { name: 'Allocation History',        icon: 'fa-history', link: 'allocations-history.html',        title: 'Allocation History',        order: 1,
-            permissions: { 'sales manager': { view: true, add: false,  update: false,  delete: false  } }
-           },
-          { name: 'Transfer History',        icon: 'fa-history', link: 'transfer-history.html',        title: 'Transfer History',        order: 2,
-            permissions: { 'sales manager': { view: true, add: false,  update: false,  delete: false  } }
-           },
-          { name: 'Confirm Allocations',        icon: 'fa-clipboard-check', link: 'confirm-allocations.html',        title: 'Confirm Allocations',        order: 3,
-            permissions: { 'sales manager': { view: true, add: true,  update: true,  delete: true  } }
-           },
-        ] },
+      
       { id: 'bottom_attendance', icon: 'fa-calendar-check', label: 'Attendance', tabs: [
           { name: 'Attendance',        icon: 'fa-calendar-check', link: 'attendance.html',        title: 'Attendance',        order: 1,
             permissions: { 'sales manager': { view: true, add: false,  update: false,  delete: false  } }
