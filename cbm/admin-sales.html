@@ -78,7 +78,7 @@
         .cart-item-quantity { display: flex; align-items: center; gap: 5px; }
         .cart-item-quantity button { width: 22px; height: 22px; border: none; background: var(--primary); color: white; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; transition: var(--transition); padding: 0; }
         .cart-item-quantity button:hover { background: var(--primary-dark); }
-        .cart-item-quantity input { width: 35px; height: 22px; text-align: center; padding: 0; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--input-bg); color: var(--text-color); font-family: inherit; font-size: 0.8rem; }
+        .cart-item-quantity input { width: 68px; height: 28px; text-align: center; padding: 0 4px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--input-bg); color: var(--text-color); font-family: inherit; font-size: 0.85rem; }
         
         .cart-item-total { font-weight: 800; font-size: 0.9rem; color: var(--text-color); text-align: right; }
         .remove-item-btn { background: none; border: none; color: var(--danger); cursor: pointer; font-size: 0.9rem; padding: 0 5px; opacity: 0.7; transition: var(--transition); }
@@ -475,6 +475,7 @@
         'use strict';
 
         const PAGE_LINK = 'admin-sales.html';
+        const QUANTITY_STEP = 0.25;
 
         let currentUser = null;
         let currentStaff = null;
@@ -1140,7 +1141,8 @@
             if (isProcessingSale) return;
             const item = cart.find(item => item.id === productId);
             if (item) {
-                if (newQuantity < 0.01) { removeFromCart(productId); return; }
+                newQuantity = roundCurrency(Number(newQuantity));
+                if (!Number.isFinite(newQuantity) || newQuantity < 0.01) { removeFromCart(productId); return; }
                 const stockCheck = checkStockAvailability(productId, newQuantity);
                 if (!stockCheck.available) {
                     showToast(`Maximum stock available for ${item.name} is ${stockCheck.currentStock}`, 'warning');
@@ -1202,7 +1204,7 @@
                         <div class="cart-item-price">${formatCurrency(item.price)} each</div>
                         <div class="cart-item-quantity">
                             <button class="remove-btn" data-id="${item.id}" ${hasStockIssue ? 'disabled style="opacity:0.5; cursor:not-allowed;"' : ''}><i class="fas fa-minus"></i></button>
-                            <input type="number" min="0.01" step="0.01" max="${maxStock}" value="${Math.min(item.quantity, maxStock)}" class="quantity-input" data-id="${item.id}" data-max="${maxStock}" ${hasStockIssue ? 'style="border-color: var(--danger);"' : ''}>
+                            <input type="number" min="0" step="${QUANTITY_STEP}" max="${maxStock}" value="${Math.min(item.quantity, maxStock)}" class="quantity-input" data-id="${item.id}" data-max="${maxStock}" ${hasStockIssue ? 'style="border-color: var(--danger);"' : ''}>
                             <button class="add-btn" data-id="${item.id}" ${item.quantity >= maxStock ? 'disabled style="opacity:0.5; cursor:not-allowed;"' : ''}><i class="fas fa-plus"></i></button>
                             <button class="remove-item-btn" data-id="${item.id}"><i class="fas fa-trash-alt"></i></button>
                         </div>
@@ -1215,7 +1217,11 @@
                 btn.addEventListener('click', (e) => {
                     const id = e.currentTarget.dataset.id;
                     const item = cart.find(i => i.id === id);
-                    if (item && item.quantity > 1) { item.quantity--; updateCartUI(); } else if (item) { removeFromCart(id); }
+                    if (item && item.quantity > QUANTITY_STEP) {
+                        updateCartQuantity(id, roundCurrency(item.quantity - QUANTITY_STEP));
+                    } else if (item) {
+                        removeFromCart(id);
+                    }
                 });
             });
             document.querySelectorAll('.add-btn').forEach(btn => {
@@ -1223,8 +1229,12 @@
                     const id = e.currentTarget.dataset.id;
                     const item = cart.find(i => i.id === id);
                     if (item) {
-                        const check = checkStockAvailability(id, item.quantity + 1);
-                        if (check.available) { item.quantity++; updateCartUI(); } else { showToast(`Max stock: ${check.currentStock}`, 'warning'); }
+                        const check = checkStockAvailability(id, item.quantity + QUANTITY_STEP);
+                        if (check.available) {
+                            updateCartQuantity(id, roundCurrency(item.quantity + QUANTITY_STEP));
+                        } else {
+                            showToast(`Max stock: ${check.currentStock}`, 'warning');
+                        }
                     }
                 });
             });
@@ -1232,8 +1242,12 @@
                 input.addEventListener('change', (e) => {
                     let v = parseFloat(e.target.value);
                     const max = parseFloat(e.target.dataset.max);
-                    if (isNaN(v) || v < 0.01) v = 0.01;
+                    if (isNaN(v) || v < 0) v = 0;
                     if (v > max) { v = max; showToast(`Max stock: ${max}`, 'warning'); }
+                    if (v < 0.01) {
+                        removeFromCart(e.target.dataset.id);
+                        return;
+                    }
                     updateCartQuantity(e.target.dataset.id, v);
                 });
             });
@@ -1411,7 +1425,7 @@
                         <input type="number" class="list-qty-input ${inCart ? 'filled' : ''}" 
                                data-id="${product.id}" 
                                min="0" 
-                               step="0.01"
+                               step="${QUANTITY_STEP}"
                                max="${stockCheck.currentStock}" 
                                value="${cartQty}" 
                                placeholder="Qty"
