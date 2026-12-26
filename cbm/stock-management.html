@@ -13,6 +13,7 @@
         .page-title { margin: 20px 0; color: var(--text-color); display: flex; align-items: center; gap: 10px; justify-content: space-between; flex-wrap: wrap; }
         .page-title h1 { display: flex; align-items: center; gap: 10px; font-size: 1.5rem; color: var(--primary); font-weight: 700; flex-wrap: wrap; margin: 0; }
         .page-title h1 i { background: rgba(220, 38, 38, 0.12); padding: 12px; border-radius: 50%; font-size: 1.4rem; }
+        .page-title #sync-products-btn { flex: 0 0 auto; white-space: nowrap; }
         .badge-admin { font-size: 0.72rem; background: rgba(220, 38, 38, 0.12); color: var(--primary); padding: 5px 12px; border-radius: 60px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
 
         .search-box { flex: 1 1 240px; min-width: 220px; position: relative; }
@@ -182,6 +183,9 @@
                 <div class="container">
                     <div class="page-title">
                         <h1><i class="fas fa-boxes"></i> Stock Management <span class="badge-admin">Admin / Manager</span></h1>
+                        <button id="sync-products-btn" class="btn btn-primary" type="button">
+                            <i id="sync-products-icon" class="fas fa-sync-alt"></i> Sync
+                        </button>
                     </div>
 
                     <div class="sm-readonly-banner" id="sm-readonly-banner">
@@ -290,9 +294,12 @@
     let initLoadingTimer = null;
     let pendingListenerReady = false;
     let dataListenersStarted = false, supplierChangeBound = false;
+    let isSyncingProducts = false;
 
     const listEl = document.getElementById('productsList');
     const searchInput = document.getElementById('searchProduct');
+    const syncProductsBtn = document.getElementById('sync-products-btn');
+    const syncProductsIcon = document.getElementById('sync-products-icon');
     const toastMsg = document.getElementById('toastMsg');
     const modal = document.getElementById('customModal');
     const modalMessage = document.getElementById('modalMessage');
@@ -668,11 +675,6 @@
     // PRODUCTS
     // ============================================================
     function renderProducts() {
-        if (!searchInput.value.trim()) {
-            listEl.innerHTML = '<div class="empty-state"><i class="fas fa-search"></i><h3>Search for products</h3><p>Products will appear here when you search.</p></div>';
-            updateBulkCounter();
-            return;
-        }
         if (filteredProducts.length === 0) {
             listEl.innerHTML = '<div class="empty-state"><i class="fas fa-box-open"></i><h3>No products found</h3></div>';
             updateBulkCounter(); return;
@@ -1086,14 +1088,9 @@
 
     function applyFilters() {
         const searchTerm = searchInput.value.trim().toLowerCase();
-        if (!searchTerm) {
-            filteredProducts = [];
-            renderProducts();
-            return;
-        }
-
         filteredProducts = products.filter(product => {
             if (product.status === 'inactive') return false;
+            if (!searchTerm) return true;
             const matchName = (product.name || '').toLowerCase().includes(searchTerm);
             const matchNet = (product.network || '').toLowerCase().includes(searchTerm);
             const matchDenom = (product.denomination || '').toString().includes(searchTerm);
@@ -1101,6 +1098,56 @@
         });
         filteredProducts.sort((a, b) => (a.order || 999) - (b.order || 999));
         renderProducts();
+    }
+
+    function normalizeProduct(doc) {
+        const data = doc.data() || {};
+        return {
+            id: doc.id,
+            name: data.name,
+            network: data.network,
+            denomination: data.denomination,
+            sellingPrice: data.sellingPrice || 0,
+            costPrice: data.costPrice || 0,
+            stock: data.stock || 0,
+            image: data.productImage || data.image || '',
+            productIcon: data.productIcon || 'fa-box',
+            order: data.order || 999,
+            status: data.status || 'active'
+        };
+    }
+
+    function acceptProductsSnapshot(snapshot) {
+        products = [];
+        snapshot.forEach(doc => {
+            const product = normalizeProduct(doc);
+            products.push(product);
+            loadProductDraft(product);
+        });
+        hasLoadedProducts = true;
+        clearTimeout(productsLoadingTimer);
+        productsLoadingTimer = null;
+        applyFilters();
+    }
+
+    async function syncProductsFromServer() {
+        if (isSyncingProducts) return;
+        isSyncingProducts = true;
+        syncProductsBtn.disabled = true;
+        syncProductsIcon.className = 'fas fa-spinner fa-spin';
+        try {
+            const snapshot = await window.DB.getProducts().limit(500).get({ source: 'server' });
+            acceptProductsSnapshot(snapshot);
+            updateCacheStatus('online', 'Live - synced');
+        } catch (error) {
+            console.error('[StockManagement] Could not sync products from server:', error);
+            updateCacheStatus('offline', 'Cached products - sync unavailable');
+            showToast('Could not sync products. Showing the latest available product data.', 'warning');
+        } finally {
+            isSyncingProducts = false;
+            syncProductsBtn.disabled = false;
+            syncProductsIcon.className = 'fas fa-sync-alt';
+        }
     }
 
     function setupProductsListener() {
@@ -1118,28 +1165,7 @@
                 const fromCache = !!(snapshot.metadata && snapshot.metadata.fromCache);
                 if (snapshot.empty && fromCache && navigator.onLine) return;
 
-                products = [];
-                snapshot.forEach(doc => {
-                    const data = doc.data() || {};
-                    products.push({
-                        id: doc.id,
-                        name: data.name,
-                        network: data.network,
-                        denomination: data.denomination,
-                        sellingPrice: data.sellingPrice || 0,
-                        costPrice: data.costPrice || 0,
-                        stock: data.stock || 0,
-                        image: data.productImage || data.image || '',
-                        productIcon: data.productIcon || 'fa-box',
-                        order: data.order || 999,
-                        status: data.status || 'active'
-                    });
-                    loadProductDraft(products[products.length - 1]);
-                });
-                hasLoadedProducts = true;
-                clearTimeout(productsLoadingTimer);
-                productsLoadingTimer = null;
-                applyFilters();
+                acceptProductsSnapshot(snapshot);
                 updateCacheStatus(
                     !fromCache && navigator.onLine ? 'online' : (fromCache && !navigator.onLine ? 'offline' : ''),
                     !fromCache && navigator.onLine ? 'Live - synced' : (fromCache ? 'Firestore cache - syncing' : 'Synced')
@@ -1344,6 +1370,7 @@
 
     document.addEventListener('DOMContentLoaded', () => {
         searchInput.addEventListener('input', applyFilters);
+        syncProductsBtn.addEventListener('click', syncProductsFromServer);
         bulkAddBtn.addEventListener('click', handleBulkAdd);
         window.addEventListener('online', () => {
             updateCacheStatus('online', 'Syncing...');
