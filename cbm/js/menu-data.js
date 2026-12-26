@@ -164,7 +164,7 @@
         ] },
 
       { id: 'stock_management', icon: 'fa-boxes-alt', label: 'Stock', tabs: [ 
-        { name: 'Stock Management',   icon: 'fa-boxes',                link: 'stock-management.html',   title: 'Stock Management',   order: 2,
+        { name: 'Stock Management',   icon: 'fa-boxes',                link: 'stock-management.html',   title: 'Stock Management',   order: 1,
             permissions: {
                       'project viewer':  { view: true, add: false, update: false, delete: false },
                       'admin': { view: true, add: true,  update: true,  delete: true  },
@@ -174,7 +174,7 @@
                       'project manager': { view: true, add: true,  update: true,  delete: true  },
                     }
            },
-          { name: 'Stock History',      icon: 'fa-history',              link: 'stock-history.html',      title: 'Stock History',      order: 3,
+          { name: 'Stock History',      icon: 'fa-history',              link: 'stock-history.html',      title: 'Stock History',      order: 2,
             permissions: {
                       'project viewer':  { view: true, add: false, update: false, delete: false },
                       'admin': { view: true, add: false, update: true, delete: false },
@@ -184,7 +184,7 @@
                       'project manager': { view: true, add: false, update: true, delete: false },
                     }
            },
-          { name: 'Confirm Stock', icon: 'fa-clipboard-check',              link: 'confirm-stock.html', title: 'Confirm Stock', order: 6,
+          { name: 'Confirm Stock', icon: 'fa-clipboard-check',              link: 'confirm-stock.html', title: 'Confirm Stock', order: 3,
             permissions: {
                       'project viewer':  { view: true, add: false, update: false, delete: false },
                       'admin': { view: true, add: false, update: false, delete: false },
@@ -194,7 +194,7 @@
                       'project manager': { view: true, add: false, update: true, delete: false },
                     }
            },
-           { name: 'Product Management', icon: 'fa-cubes',                link: 'product-management.html', title: 'Product Management', order: 7,
+           { name: 'Product Management', icon: 'fa-cubes',                link: 'product-management.html', title: 'Product Management', order: 4,
             permissions: {
                       'project viewer':  { view: true, add: false, update: false, delete: false },
                       'admin': { view: true, add: true,  update: true,  delete: true  },
@@ -204,7 +204,17 @@
                       'project manager': { view: true, add: true,  update: true,  delete: true  },
                     }
            },
-           { name: 'Import Stock Movements', icon: 'fa-file-import',                link: 'import-stock-movements.html', title: 'Import Stock Movements', order: 7,
+           { name: 'Stock Overview', icon: 'fa-cubes',                link: 'stock-overview.html', title: 'Stock Overview', order: 5,
+            permissions: {
+                      'project viewer':  { view: true, add: false, update: false, delete: false },
+                      'admin': { view: true, add: true,  update: true,  delete: true  },
+                      'manager': { view: true, add: true,  update: true,  delete: true  },
+                      'ceo': { view: true, add: true, update: true, delete: true },
+                      'general manager': { view: true, add: true, update: true, delete: true },
+                      'project manager': { view: true, add: true,  update: true,  delete: true  },
+                    }
+           },
+           { name: 'Import Stock Movements', icon: 'fa-file-import',                link: 'import-stock-movements.html', title: 'Import Stock Movements', order: 6,
             permissions: {
                       'project viewer':  { view: true, add: false, update: false, delete: false },
                       'admin': { view: false, add: false,  update: false,  delete: false  },
