@@ -15,15 +15,10 @@
         .page-title h1 i { background: rgba(220, 38, 38, 0.12); padding: 12px; border-radius: 50%; font-size: 1.4rem; }
         .badge-admin { font-size: 0.72rem; background: rgba(220, 38, 38, 0.12); color: var(--primary); padding: 5px 12px; border-radius: 60px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
 
-        .filters-bar { background: var(--card-bg); border-radius: var(--radius-md); padding: 16px 20px; margin-bottom: 20px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; box-shadow: var(--shadow); border: 1px solid var(--border-color); }
         .search-box { flex: 1 1 240px; min-width: 220px; position: relative; }
         .search-box i { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
-        .search-box input { width: 100%; padding: 11px 12px 11px 42px; border: 1px solid var(--border-color); border-radius: 40px; font-size: 0.9rem; background: var(--input-bg); color: var(--text-color); }
+        .search-box input { width: 100%; padding: 11px 12px 11px 42px; border: 1px solid var(--border-color); border-radius: 40px; font-size: 0.9rem; background: #fff !important; color: #000 !important; -webkit-text-fill-color: #000; }
         .search-box input:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15); }
-        .filter-group { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-        .filter-group select { padding: 10px 28px 10px 16px; border-radius: 40px; border: 1px solid var(--border-color); background: var(--input-bg); color: var(--text-color); font-weight: 500; cursor: pointer; }
-        .reset-btn { background: var(--bg-color); border: 1px solid var(--border-color); color: var(--text-color); padding: 10px 20px; border-radius: 40px; cursor: pointer; font-weight: 600; transition: var(--transition); }
-        .reset-btn:hover { background: var(--border-color); }
 
         /* ---- SUPPLIER SELECTOR SECTION ---- */
         .supplier-bar {
@@ -86,6 +81,7 @@
         .bulk-bar { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: #fff; border-radius: var(--radius-md); padding: 14px 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; gap: 15px; flex-wrap: wrap; box-shadow: var(--shadow); }
         .bulk-bar .bulk-info { display: flex; align-items: center; gap: 12px; font-size: 0.88rem; }
         .bulk-bar .bulk-info strong { font-size: 1.1rem; font-weight: 800; }
+        .bulk-bar .bulk-search-box { flex: 1 1 280px; max-width: 520px; }
         .bulk-bar .btn-bulk-add { background: var(--warning); color: #201414; border: none; padding: 12px 26px; border-radius: 60px; font-weight: 700; font-size: 0.9rem; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; transition: var(--transition); width: auto !important; white-space: nowrap; }
         .bulk-bar .btn-bulk-add:hover:not(:disabled) { background: #d97706; transform: translateY(-1px); }
         .bulk-bar .btn-bulk-add:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
@@ -116,10 +112,11 @@
         .product-row .row-stock .stock-value { font-size: 1.05rem; font-weight: 800; color: var(--primary); line-height: 1; min-width: 28px; text-align: right; }
 
         .product-row .cost-input-group { flex: 0 0 112px; display: flex; flex-direction: column; gap: 4px; color: var(--text-muted); font-size: 0.68rem; font-weight: 700; }
-        .product-row .cost-input { width: 100%; box-sizing: border-box; padding: 8px 6px; border: 1.5px solid var(--border-color); border-radius: 8px; font-size: 0.82rem; text-align: right; background: var(--card-bg); color: var(--text-color); }
+        .product-row .cost-input { width: 100%; box-sizing: border-box; padding: 8px 6px; border: 1.5px solid var(--border-color); border-radius: 8px; font-size: 0.82rem; text-align: right; background: #fff !important; color: #000 !important; -webkit-text-fill-color: #000; }
         .product-row .cost-input:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12); }
-        .product-row .cost-input:disabled { opacity: 0.65; cursor: not-allowed; }
-        .product-row .qty-input { width: 76px; padding: 8px 10px; border: 1.5px solid var(--border-color); border-radius: 8px; font-size: 0.88rem; font-weight: 600; text-align: center; background: var(--input-bg); color: var(--text-color); transition: var(--transition); }
+        .product-row .cost-input:disabled { opacity: 1; cursor: not-allowed; }
+        .product-row .qty-input { width: 76px; padding: 8px 10px; border: 1.5px solid var(--border-color); border-radius: 8px; font-size: 0.88rem; font-weight: 600; text-align: center; background: #fff !important; color: #000 !important; -webkit-text-fill-color: #000; transition: var(--transition); }
+        .product-row .qty-input:disabled { opacity: 1; cursor: not-allowed; }
         .product-row .qty-input:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12); }
         .product-row .qty-input.filled { border-color: var(--warning); background: rgba(245, 158, 11, 0.06); font-weight: 800; color: var(--warning); }
 
@@ -194,23 +191,6 @@
 
                     <div class="cache-status" id="cache-status">Initializing...</div>
 
-                    <div class="filters-bar">
-                        <div class="search-box">
-                            <i class="fas fa-search"></i>
-                            <input type="text" id="searchProduct" placeholder="Search product name, network or denomination...">
-                        </div>
-                        <div class="filter-group">
-                            <select id="networkFilter">
-                                <option value="all">All Networks</option>
-                                <option value="mtn">MTN</option>
-                                <option value="airtel">Airtel</option>
-                                <option value="glo">Glo</option>
-                                <option value="9mobile">9Mobile</option>
-                            </select>
-                            <button class="reset-btn" id="resetFiltersBtn"><i class="fas fa-undo-alt"></i> Reset</button>
-                        </div>
-                    </div>
-
                     <!-- SUPPLIER SELECTOR (ONE FOR ALL) -->
                     <div class="supplier-bar" id="supplier-bar">
                         <div class="icon-wrap"><i class="fas fa-truck-loading"></i></div>
@@ -239,6 +219,10 @@
                         <div class="bulk-info">
                             <i class="fas fa-layer-group" style="font-size: 1.2rem;"></i>
                             <span><strong id="bulk-count">0</strong> product(s) selected</span>
+                        </div>
+                        <div class="search-box bulk-search-box">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="searchProduct" placeholder="Search products to add stock...">
                         </div>
                         <div style="display: flex; gap: 10px; flex-wrap: wrap;">
                             <button class="btn-bulk-add" id="bulk-add-btn" disabled>
@@ -295,6 +279,8 @@
     let checkoutDateReady = false;
 
     let products = [], filteredProducts = [], pendingRequests = [], suppliers = [];
+    let productDrafts = {};
+    let draftStorageErrorShown = false;
     let lastSupplierId = '';
     let unsubscribeProducts = null, unsubscribePending = null, unsubscribeSuppliers = null;
     let unsubscribeOrderSettings = null;
@@ -307,8 +293,6 @@
 
     const listEl = document.getElementById('productsList');
     const searchInput = document.getElementById('searchProduct');
-    const networkFilter = document.getElementById('networkFilter');
-    const resetBtn = document.getElementById('resetFiltersBtn');
     const toastMsg = document.getElementById('toastMsg');
     const modal = document.getElementById('customModal');
     const modalMessage = document.getElementById('modalMessage');
@@ -353,6 +337,78 @@
     function updateCacheStatus(cls, text) {
         cacheStatusEl.textContent = text;
         cacheStatusEl.className = 'cache-status ' + (cls || '');
+    }
+
+    function getDraftContext() {
+        let authData = {};
+        try {
+            authData = JSON.parse(localStorage.getItem('authData') || '{}');
+        } catch (error) {
+            console.warn('[StockManagement] Could not read draft context:', error);
+        }
+        return {
+            softwareId: authData.softwareId || localStorage.getItem('selectedSoftwareId') || '_',
+            project: authData.project || localStorage.getItem('selectedProject') || '_',
+            section: authData.section || localStorage.getItem('selectedSection') || currentSection || 'general',
+            uid: (currentUser && currentUser.uid) || authData.uid || '_'
+        };
+    }
+
+    function productDraftKey(productId) {
+        const context = getDraftContext();
+        return 'stock_management_draft_' + [
+            context.softwareId,
+            context.project,
+            context.section,
+            context.uid,
+            productId
+        ].map(value => encodeURIComponent(String(value))).join('_');
+    }
+
+    function loadProductDraft(product) {
+        try {
+            const raw = localStorage.getItem(productDraftKey(product.id));
+            if (!raw) {
+                delete productDrafts[product.id];
+                return;
+            }
+            const draft = JSON.parse(raw);
+            if (!draft || typeof draft !== 'object') throw new Error('Invalid saved product draft.');
+            productDrafts[product.id] = {
+                quantity: draft.quantity == null ? '' : String(draft.quantity),
+                unitCost: draft.unitCost == null ? String(product.costPrice || 0) : String(draft.unitCost)
+            };
+        } catch (error) {
+            console.error('[StockManagement] Could not load product draft:', error);
+            showToast('A saved product entry could not be loaded.', 'error');
+        }
+    }
+
+    function saveProductDraft(productId, quantity, unitCost) {
+        const draft = {
+            quantity: quantity == null ? '' : String(quantity),
+            unitCost: unitCost == null ? '' : String(unitCost)
+        };
+        productDrafts[productId] = draft;
+        try {
+            localStorage.setItem(productDraftKey(productId), JSON.stringify(draft));
+        } catch (error) {
+            console.error('[StockManagement] Could not save product draft:', error);
+            if (!draftStorageErrorShown) {
+                draftStorageErrorShown = true;
+                showToast('Could not save stock entries in this browser.', 'error');
+            }
+        }
+    }
+
+    function removeProductDraft(productId) {
+        delete productDrafts[productId];
+        try {
+            localStorage.removeItem(productDraftKey(productId));
+        } catch (error) {
+            console.error('[StockManagement] Could not remove submitted product draft:', error);
+            showToast('Submitted stock entry could not be cleared from this browser.', 'error');
+        }
     }
 
     function clearLegacyCache() {
@@ -612,6 +668,11 @@
     // PRODUCTS
     // ============================================================
     function renderProducts() {
+        if (!searchInput.value.trim()) {
+            listEl.innerHTML = '<div class="empty-state"><i class="fas fa-search"></i><h3>Search for products</h3><p>Products will appear here when you search.</p></div>';
+            updateBulkCounter();
+            return;
+        }
         if (filteredProducts.length === 0) {
             listEl.innerHTML = '<div class="empty-state"><i class="fas fa-box-open"></i><h3>No products found</h3></div>';
             updateBulkCounter(); return;
@@ -635,6 +696,8 @@
             const hasPending = pendingProductIds.has(product.id);
             const disInput = (!canAdd && !canUpdate) || hasPending || !pendingListenerReady ? 'disabled' : '';
             const pendingQty = pendingMap[product.id] || 0;
+            const draft = productDrafts[product.id] || {};
+            const draftCost = draft.unitCost == null ? product.costPrice : draft.unitCost;
 
             const row = document.createElement('div');
             row.className = 'product-row' + (hasPending ? ' has-pending' : '');
@@ -659,10 +722,10 @@
                 </div>
                 <label class="cost-input-group">
                     Unit cost
-                    <input type="number" id="cost-${escapeHtml(product.id)}" class="cost-input" min="0" step="0.01" value="${Number.isFinite(Number(product.costPrice)) ? Number(product.costPrice) : 0}" ${disInput} aria-label="Unit cost for ${escapeHtml(product.name || 'product')}">
+                    <input type="number" id="cost-${escapeHtml(product.id)}" class="cost-input" min="0" step="0.01" value="${draft.unitCost === '' ? '' : (Number.isFinite(Number(draftCost)) ? Number(draftCost) : 0)}" ${disInput} aria-label="Unit cost for ${escapeHtml(product.name || 'product')}">
                 </label>
                 <div class="row-stock"><span class="stock-value">${currentStock}</span></div>
-                <input type="number" id="qty-${escapeHtml(product.id)}" class="qty-input" placeholder="${hasPending ? 'Pending' : (pendingListenerReady ? 'Qty' : 'Checking...')}" title="${hasPending ? 'Wait for the pending stock addition to be confirmed.' : ''}" min="0.1" step="0.01" data-id="${escapeHtml(product.id)}" ${disInput}>
+                <input type="number" id="qty-${escapeHtml(product.id)}" class="qty-input" value="${escapeHtml(draft.quantity || '')}" placeholder="${hasPending ? 'Pending' : (pendingListenerReady ? 'Qty' : 'Checking...')}" title="${hasPending ? 'Wait for the pending stock addition to be confirmed.' : ''}" min="0.1" step="0.01" data-id="${escapeHtml(product.id)}" ${disInput}>
             `;
             listEl.appendChild(row);
             const productImage = row.querySelector('.row-image img');
@@ -678,11 +741,18 @@
         listEl.querySelectorAll('.qty-input').forEach(input => {
             input.addEventListener('input', () => {
                 input.classList.toggle('filled', parseFloat(input.value) > 0);
+                const costInput = document.getElementById(`cost-${input.dataset.id}`);
+                saveProductDraft(input.dataset.id, input.value, costInput ? costInput.value : '');
                 updateBulkCounter();
             });
         });
         listEl.querySelectorAll('.cost-input').forEach(input => {
-            input.addEventListener('input', updateBulkCounter);
+            input.addEventListener('input', () => {
+                const productId = input.id.slice(5);
+                const quantityInput = document.getElementById(`qty-${productId}`);
+                saveProductDraft(productId, quantityInput ? quantityInput.value : '', input.value);
+                updateBulkCounter();
+            });
         });
         updateBulkCounter();
     }
@@ -716,12 +786,11 @@
     function getPendingUpdates() {
         if (!canAdd && !canUpdate) return [];
         const pending = [];
-        filteredProducts.forEach(product => {
-            const input = document.getElementById(`qty-${product.id}`);
-            const qty = input ? parseFloat(input.value) : 0;
+        products.forEach(product => {
+            const draft = productDrafts[product.id];
+            const qty = draft ? parseFloat(draft.quantity) : 0;
             if (Number.isFinite(qty) && qty > 0) {
-                const costInput = document.getElementById(`cost-${product.id}`);
-                const unitCost = costInput ? parseFloat(costInput.value) : Number(product.costPrice);
+                const unitCost = draft ? parseFloat(draft.unitCost) : Number(product.costPrice);
                 pending.push({ 
                     productId: product.id, 
                     productName: product.name || product.id, 
@@ -993,7 +1062,7 @@
                 result.duplicate ? 'info' : 'success'
             );
 
-            document.querySelectorAll('.qty-input').forEach(i => { i.value = ''; i.classList.remove('filled'); });
+            pending.forEach(item => removeProductDraft(item.productId));
             stockDateInput.value = '';
             updateBulkCounter();
             window.IdempotentTransaction.completeOperation(
@@ -1017,27 +1086,21 @@
 
     function applyFilters() {
         const searchTerm = searchInput.value.trim().toLowerCase();
-        const selectedNetwork = networkFilter.value;
+        if (!searchTerm) {
+            filteredProducts = [];
+            renderProducts();
+            return;
+        }
 
         filteredProducts = products.filter(product => {
             if (product.status === 'inactive') return false;
-            if (selectedNetwork !== 'all' && (product.network || '').toLowerCase() !== selectedNetwork.toLowerCase()) return false;
-            if (searchTerm) {
-                const matchName = (product.name || '').toLowerCase().includes(searchTerm);
-                const matchNet = (product.network || '').toLowerCase().includes(searchTerm);
-                const matchDenom = (product.denomination || '').toString().includes(searchTerm);
-                if (!(matchName || matchNet || matchDenom)) return false;
-            }
-            return true;
+            const matchName = (product.name || '').toLowerCase().includes(searchTerm);
+            const matchNet = (product.network || '').toLowerCase().includes(searchTerm);
+            const matchDenom = (product.denomination || '').toString().includes(searchTerm);
+            return matchName || matchNet || matchDenom;
         });
         filteredProducts.sort((a, b) => (a.order || 999) - (b.order || 999));
         renderProducts();
-    }
-
-    function resetFilters() {
-        searchInput.value = '';
-        networkFilter.value = 'all';
-        applyFilters();
     }
 
     function setupProductsListener() {
@@ -1071,6 +1134,7 @@
                         order: data.order || 999,
                         status: data.status || 'active'
                     });
+                    loadProductDraft(products[products.length - 1]);
                 });
                 hasLoadedProducts = true;
                 clearTimeout(productsLoadingTimer);
@@ -1280,8 +1344,6 @@
 
     document.addEventListener('DOMContentLoaded', () => {
         searchInput.addEventListener('input', applyFilters);
-        networkFilter.addEventListener('change', applyFilters);
-        resetBtn.addEventListener('click', resetFilters);
         bulkAddBtn.addEventListener('click', handleBulkAdd);
         window.addEventListener('online', () => {
             updateCacheStatus('online', 'Syncing...');
