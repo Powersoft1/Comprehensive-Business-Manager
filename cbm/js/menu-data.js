@@ -37,6 +37,7 @@
     'orders.html':             { name: 'Place Order',            icon: 'fa-shopping-cart',          title: 'Place Order',            pageStatus: 'active' },
     'chat-list.html':          { name: 'Live Chat',              icon: 'fa-comments',               title: 'Live Chat',              pageStatus: 'active' },
     'sales.html':              { name: 'Sales',                  icon: 'fa-cash-register',          title: 'Sales',                  pageStatus: 'active' },
+    'main-section-sales.html': { name: 'Main Sales',              icon: 'fa-cash-register',          title: 'Main Sales',             pageStatus: 'active' },
     'sales-transactions.html': { name: 'Sales Transactions',     icon: 'fa-history',                title: 'Sales Transactions',     pageStatus: 'active' },
     'daily-sales.html':        { name: 'Daily Sales',            icon: 'fa-chart-simple',           title: 'Daily Sales',            pageStatus: 'active' },
     'daily-returns.html':      { name: 'Daily Returns',          icon: 'fa-undo',                   title: 'Daily Returns',          pageStatus: 'active' },
@@ -161,6 +162,16 @@
                       'project manager': { view: true, add: false, update: false, delete: false },
                     }
            },
+           { name: 'Main Sales', icon: 'fa-cash-register', link: 'main-section-sales.html', title: 'Main Sales', order: 3,
+            permissions: {
+                      'project viewer':  { view: false, add: false, update: false, delete: false },
+                      'admin': { view: true, add: true, update: false, delete: false },
+                      'manager': { view: true, add: true, update: false, delete: false },
+                      'ceo': { view: false, add: false, update: false, delete: false },
+                      'general manager': { view: false, add: false, update: false, delete: false },
+                      'project manager': { view: true, add: true, update: false, delete: false }
+                    }
+          },
         ] },
 
       { id: 'stock_management', icon: 'fa-boxes-alt', label: 'Stock', tabs: [ 
