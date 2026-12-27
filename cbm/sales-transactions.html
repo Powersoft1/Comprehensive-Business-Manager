@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>Sales Transactions - Minor Sales</title>
+    <title>Sales Transactions - Main and Minor Sales</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="css/styles.css">
     <style>
@@ -38,7 +38,7 @@
         .stat-card .stat-icon { width: 46px; height: 46px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; flex-shrink: 0; }
         .stat-card .stat-icon.sales { background: rgba(52, 152, 219, 0.15); color: var(--info); }
         .stat-card .stat-icon.revenue { background: rgba(46, 204, 113, 0.15); color: var(--success); }
-        .stat-card .stat-icon.admin-revenue { background: rgba(155, 89, 182, 0.15); color: #9b59b6; }
+        .stat-card .stat-icon.main-revenue { background: rgba(16, 185, 129, 0.15); color: #059669; }
         .stat-card .stat-icon.profit { background: rgba(39, 174, 96, 0.15); color: #27ae60; }
         .stat-card .stat-icon.discount { background: rgba(243, 156, 18, 0.15); color: var(--warning); }
         .stat-card .stat-icon.items { background: rgba(220, 38, 38, 0.15); color: var(--primary); }
@@ -112,7 +112,7 @@
 
         .badge-synced { background: rgba(46, 204, 113, 0.15); color: var(--success); padding: 4px 8px; border-radius: 4px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; display: inline-block; }
         .badge-cached { background: rgba(107, 114, 128, 0.16); color: #4b5563; padding: 4px 8px; border-radius: 4px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; display: inline-block; }
-        .badge-source-admin { background: rgba(155, 89, 182, 0.15); color: #9b59b6; padding: 2px 6px; border-radius: 4px; font-size: 0.62rem; font-weight: 700; text-transform: uppercase; display: inline-block; margin-left: 4px; }
+        .badge-source-main { background: rgba(16, 185, 129, 0.15); color: #059669; padding: 2px 6px; border-radius: 4px; font-size: 0.62rem; font-weight: 700; text-transform: uppercase; display: inline-block; margin-left: 4px; }
         .badge-source-pos { background: rgba(52, 152, 219, 0.15); color: var(--info); padding: 2px 6px; border-radius: 4px; font-size: 0.62rem; font-weight: 700; text-transform: uppercase; display: inline-block; margin-left: 4px; }
 
         .btn-view { background: var(--primary); color: white; border: none; padding: 6px 12px; border-radius: var(--radius-sm); font-size: 0.75rem; cursor: pointer; transition: var(--transition); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
@@ -294,8 +294,8 @@
                                     <label for="filter-sale-type">Sale type</label>
                                     <select id="filter-sale-type">
                                         <option value="">All sale types</option>
-                                        <option value="admin">Admin sale</option>
-                                        <option value="minor">Minor sale</option>
+                                        <option value="main">Main Sales</option>
+                                        <option value="minor">Minor Sales</option>
                                     </select>
                                 </div>
                                 <div class="advanced-filter-field"><label for="filter-seller">Seller</label><select id="filter-seller"><option value="">All sellers</option></select></div>
@@ -346,11 +346,11 @@
                                 <div class="stat-value" id="stat-revenue">₦0</div>
                             </div>
                         </div>
-                        <div class="stat-card" id="stat-admin-revenue-card">
-                            <div class="stat-icon admin-revenue"><i class="fas fa-crown"></i></div>
+                        <div class="stat-card">
+                            <div class="stat-icon main-revenue"><i class="fas fa-right-left"></i></div>
                             <div class="stat-info">
-                                <div class="stat-label">Admin Revenue</div>
-                                <div class="stat-value" id="stat-admin-revenue">₦0</div>
+                                <div class="stat-label">Main Sales Revenue</div>
+                                <div class="stat-value" id="stat-main-revenue">₦0</div>
                             </div>
                         </div>
                         <div class="stat-card">
@@ -546,7 +546,7 @@
 
         const statSalesCount = document.getElementById('stat-sales-count');
         const statRevenue = document.getElementById('stat-revenue');
-        const statAdminRevenue = document.getElementById('stat-admin-revenue');
+        const statMainRevenue = document.getElementById('stat-main-revenue');
         const statDiscount = document.getElementById('stat-discount');
         const statProfit = document.getElementById('stat-profit');
         const statItems = document.getElementById('stat-items');
@@ -1286,21 +1286,32 @@
             }
         }
 
+        function isMainSale(sale) {
+            return sale.saleSource === 'main_sales' ||
+                sale.saleSource === 'admin_sales' ||
+                sale.saleSource === 'main_section_sales' ||
+                sale.transferType === 'main_section_sale';
+        }
+
+        function isCrossSectionSale(sale) {
+            return sale.transferType === 'main_section_sale';
+        }
+
         function renderStats() {
             const stats = filteredTransactions.reduce((totals, sale) => {
-                const isAdminSale = sale.saleSource === 'admin_sales';
+                const mainSale = isMainSale(sale);
                 totals.sales += 1;
-                totals.revenue += isAdminSale ? 0 : (Number(sale.total) || 0);
-                totals.adminRevenue += isAdminSale ? (Number(sale.total) || 0) : 0;
+                totals.revenue += mainSale ? 0 : (Number(sale.total) || 0);
+                totals.mainRevenue += mainSale ? (Number(sale.total) || 0) : 0;
                 totals.discount += Number(sale.discount) || 0;
                 totals.items += (sale.items || []).reduce((count, item) => count + (Number(item.quantity) || 1), 0);
                 totals.profit += getSaleProfit(sale);
                 return totals;
-            }, { sales: 0, revenue: 0, adminRevenue: 0, discount: 0, items: 0, profit: 0 });
+            }, { sales: 0, revenue: 0, mainRevenue: 0, discount: 0, items: 0, profit: 0 });
 
             statSalesCount.textContent = formatNumber(stats.sales);
             statRevenue.textContent = formatCurrency(stats.revenue);
-            statAdminRevenue.textContent = formatCurrency(stats.adminRevenue);
+            statMainRevenue.textContent = formatCurrency(stats.mainRevenue);
             statDiscount.textContent = formatCurrency(stats.discount);
             statItems.textContent = formatNumber(stats.items);
             if (canSeeProfit) {
@@ -1414,8 +1425,8 @@
             const labelValue = filterLabel.value;
             const items = sale.items || [];
 
-            if (saleTypeValue === 'admin' && sale.saleSource !== 'admin_sales') return false;
-            if (saleTypeValue === 'minor' && sale.saleSource === 'admin_sales') return false;
+            if (saleTypeValue === 'main' && !isMainSale(sale)) return false;
+            if (saleTypeValue === 'minor' && isMainSale(sale)) return false;
             if (sellerValue && sellerValue !== String(sale.soldByUid || sale.soldBy || 'unknown')) return false;
             if (customerValue && customerValue !== String(sale.customer?.id || sale.customer?.name || 'walkin')) return false;
             if (networkValue && !items.some(item => String(item.network || '') === networkValue)) return false;
@@ -1467,10 +1478,10 @@
         }
 
         function getSaleSourceBadge(sale) {
-            if (sale.saleSource === 'admin_sales') {
-                return `<span class="badge-source-admin"><i class="fas fa-crown"></i> Admin</span>`;
+            if (isMainSale(sale)) {
+                return `<span class="badge-source-main"><i class="fas fa-right-left"></i> Main Sales</span>`;
             }
-            return `<span class="badge-source-pos"><i class="fas fa-cash-register"></i> Minor</span>`;
+            return `<span class="badge-source-pos"><i class="fas fa-cash-register"></i> Minor Sales</span>`;
         }
 
         function renderTable() {
@@ -1668,13 +1679,18 @@
                 ? `<div class="receipt-row"><span>Total Cost:</span> <span>${formatCurrency(totalCost)}</span></div>`
                 : '';
 
-            const sourceLabel = sale.saleSource === 'admin_sales' ? 'Admin Sales' : 'Minor Sale';
+            const sourceLabel = isMainSale(sale) ? 'Main Sales' : 'Minor Sales';
+            const crossSectionDescription = isCrossSectionSale(sale)
+                ? (sale.description || 'Cross-section sale to ' +
+                    (sale.destinationSection && (sale.destinationSection.name || sale.destinationSection.key) || 'destination'))
+                : '';
 
             modalBody.innerHTML = `
                 <div class="receipt-section">
                     <div class="receipt-row"><span>Sale ID:</span> <strong style="font-family:monospace;font-size:0.82rem;">${escapeHtml(sale.id || 'N/A')}</strong></div>
                     <div class="receipt-row"><span>Date:</span> <span>${formatDate(sale.createdAt || new Date())}</span></div>
                     <div class="receipt-row"><span>Source:</span> <span>${sourceLabel}</span></div>
+                    ${crossSectionDescription ? `<div class="receipt-row"><span>Description:</span> <span>${escapeHtml(crossSectionDescription)}</span></div>` : ''}
                 </div>
 
                 <div class="detail-person-row">
