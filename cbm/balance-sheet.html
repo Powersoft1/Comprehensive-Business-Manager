@@ -295,7 +295,7 @@
                                 </tr>
                                 <!-- Default Row 2: Sales -->
                                 <tr class="row-default-2">
-                                    <td>Admin Sales</td>
+                                    <td>Main Sales</td>
                                     <td class="col-amount" id="row-sales-amt">₦0</td>
                                     <td class="col-inout"><span class="badge-in">IN</span></td>
                                 </tr>
@@ -1044,22 +1044,36 @@
             }
         }
 
+        function getMainSalesRevenue(salesSummary) {
+            if (!salesSummary) return NaN;
+            if (Object.prototype.hasOwnProperty.call(salesSummary, 'mainSalesRevenue')) {
+                return parseDailyReportNumber(salesSummary.mainSalesRevenue);
+            }
+            const legacyMainRevenue = salesSummary.adminSalesRevenue;
+            const legacyCrossSectionRevenue = salesSummary.mainSectionSalesRevenue;
+            if (legacyMainRevenue === undefined && legacyCrossSectionRevenue === undefined) return NaN;
+            return (Number.isFinite(parseDailyReportNumber(legacyMainRevenue))
+                ? parseDailyReportNumber(legacyMainRevenue) : 0) +
+                (Number.isFinite(parseDailyReportNumber(legacyCrossSectionRevenue))
+                    ? parseDailyReportNumber(legacyCrossSectionRevenue) : 0);
+        }
+
         function getDailyReportLoadError(report) {
             const salesSummary = report && report.sales && report.sales.summary;
             const allocationSummary = report && report.stockAllocations && report.stockAllocations.summary;
             const additions = report && report.stockAdditions;
             const additionsSummary = additions && additions.summary;
             const requiredValues = [
-                [salesSummary, 'adminSalesRevenue', 'admin sales revenue'],
-                [salesSummary, 'minorSalesRevenue', 'minor sales revenue'],
-                [salesSummary, 'discount', 'discount'],
-                [allocationSummary, 'sellingValue', 'stock allocation selling value'],
-                [additionsSummary, 'costValue', 'stock addition cost value']
+                [getMainSalesRevenue(salesSummary), 'main sales revenue'],
+                [salesSummary && salesSummary.minorSalesRevenue, 'minor sales revenue'],
+                [salesSummary && salesSummary.discount, 'discount'],
+                [allocationSummary && allocationSummary.sellingValue, 'stock allocation selling value'],
+                [additionsSummary && additionsSummary.costValue, 'stock addition cost value']
             ];
             const missing = requiredValues.filter(entry => {
-                const value = entry[0] && entry[0][entry[1]];
+                const value = entry[0];
                 return value === undefined || value === null || value === '' || !Number.isFinite(parseDailyReportNumber(value));
-            }).map(entry => entry[2]);
+            }).map(entry => entry[1]);
             if (!additions || !Array.isArray(additions.rows) ||
                 additions.rows.some(row => !row || !Number.isFinite(parseDailyReportNumber(row.costValue)))) {
                 missing.push('stock addition product costs');
@@ -1402,7 +1416,7 @@
                 : reportValue;
             return {
                 stock: parseDailyReportNumber(allocationSummary.sellingValue) || 0,
-                sales: parseDailyReportNumber(salesSummary.adminSalesRevenue) || 0,
+                sales: getMainSalesRevenue(salesSummary) || 0,
                 minorSales: parseDailyReportNumber(salesSummary.minorSalesRevenue) || 0,
                 discounts: parseDailyReportNumber(salesSummary.discount) || 0,
                 mtnOrder: orderValue('mtnOrder', networkOrders.mtn),
