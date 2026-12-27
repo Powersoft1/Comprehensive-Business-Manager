@@ -577,8 +577,10 @@
         function salesCategory(sale) {
             const source = String(sale.saleSource || '').toLowerCase();
             const notes = String(sale.notes || '').toLowerCase();
-            return source.indexOf('admin') !== -1 ? 'admin'
-                : source.indexOf('minor') !== -1 || notes.indexOf('automated sale from minor balance') === 0 ? 'minor' : '';
+            if (source === 'main_sales' || source === 'admin_sales' || source === 'main_section_sales' ||
+                sale.transferType === 'main_section_sale') return 'main';
+            return source.indexOf('minor') !== -1 || notes.indexOf('automated sale from minor balance') === 0
+                ? 'minor' : '';
         }
         function saleMetrics(sale) {
             const items = Array.isArray(sale.items) ? sale.items : [];
@@ -621,7 +623,7 @@
             const summary = {
                 saleCount: 0, itemsSold: 0, revenue: 0, discount: 0, cost: 0, profit: 0,
                 minorSalesCount: 0, minorSalesRevenue: 0,
-                adminSalesCount: 0, adminSalesRevenue: 0
+                mainSalesCount: 0, mainSalesRevenue: 0
             };
             sales.forEach(function (sale) {
                 const category = salesCategory(sale);
@@ -635,9 +637,9 @@
                 summary.discount += metrics.discount;
                 summary.cost += metrics.cost;
                 summary.profit += metrics.profit;
-                if (category === 'admin') {
-                    summary.adminSalesCount++;
-                    summary.adminSalesRevenue += saleRevenue;
+                if (category === 'main') {
+                    summary.mainSalesCount++;
+                    summary.mainSalesRevenue += saleRevenue;
                 } else {
                     summary.minorSalesCount++;
                     summary.minorSalesRevenue += saleRevenue;
@@ -973,9 +975,18 @@
                 ['saleCount', 'Sales', false], ['itemsSold', 'Items sold', false],
                 ['revenue', 'Revenue', true], ['discount', 'Discounts', true],
                 ['cost', 'Cost', true], ['profit', 'Profit', true],
-                ['minorSalesCount', 'Minor sales', false], ['minorSalesRevenue', 'Minor sales revenue', true],
-                ['adminSalesCount', 'Admin sales', false], ['adminSalesRevenue', 'Admin sales revenue', true]
-            ].map(function (entry) { return { key: entry[0], label: entry[1], raw: Number(s[entry[0]]) || 0, money: entry[2] }; });
+                ['minorSalesCount', 'Minor Sales', false], ['minorSalesRevenue', 'Minor Sales Revenue', true],
+                ['mainSalesCount', 'Main Sales', false], ['mainSalesRevenue', 'Main Sales Revenue', true]
+            ].map(function (entry) {
+                let raw = Number(s[entry[0]]) || 0;
+                if ((entry[0] === 'mainSalesCount' || entry[0] === 'mainSalesRevenue') &&
+                    !Object.prototype.hasOwnProperty.call(s, entry[0])) {
+                    const legacyKey = entry[0] === 'mainSalesCount' ? 'Count' : 'Revenue';
+                    raw = (Number(s['adminSales' + legacyKey]) || 0) +
+                        (Number(s['mainSectionSales' + legacyKey]) || 0);
+                }
+                return { key: entry[0], label: entry[1], raw: raw, money: entry[2] };
+            });
             if (type === 'customerSales' || type === 'salesManagers') return [
                 ['entityCount', type === 'customerSales' ? 'Customers' : 'Sales managers', false],
                 ['saleCount', 'Sales', false], ['itemsSold', 'Items sold', false],
