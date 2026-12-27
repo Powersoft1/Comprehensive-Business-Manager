@@ -340,7 +340,7 @@
                       'manager': { view: false, add: false,  update: false,  delete: false  },
                       'ceo': { view: true, add: false, add: false,  update: false,  delete: false },
                       'general manager': { view: false, add: false,  update: false,  delete: false },
-                      'project manager': { view: false, add: false,  update: false,  delete: false  },
+                      'project manager': { view: true, add: true,  update: true,  delete: true  },
                     }
            }
         ] },
@@ -356,7 +356,7 @@
                       'project manager': { view: true, add: true,  update: true,  delete: true  },
                     }
            },
-           { name: 'Sections Management',     icon: 'fa-layer-group',        link: 'manage-sections.html',      title: 'Sections Management',     order: 1,
+           { name: 'Sections Management',     icon: 'fa-layer-group',        link: 'manage-sections.html',      title: 'Sections Management',     order: 2,
             permissions: {
                       'project viewer':  { view: true, add: false, update: false, delete: false },
                       'admin': { view: true, add: true,  update: true,  delete: true  },
@@ -366,7 +366,17 @@
                       'project manager': { view: true, add: true,  update: true,  delete: true  },
                     }
            },
-          { name: 'General Settings',     icon: 'fa-cog',        link: 'general-setting.html',      title: 'General Settings',     order: 2,
+           { name: 'Section Product Sync',     icon: 'fa-sync',        link: 'section-product-sync.html',      title: 'Section Product Sync',     order: 3,
+            permissions: {
+                      'project viewer':  { view: true, add: false, update: false, delete: false },
+                      'admin': { view: true, add: true,  update: true,  delete: true  },
+                      'manager': { view: false, add: false,  update: false,  delete: false  },
+                      'ceo': { view: false, add: false, update: false, delete: false },
+                      'general manager': { view: false, add: false, update: false, delete: false },
+                      'project manager': { view: true, add: true,  update: true,  delete: true  },
+                    }
+           },
+          { name: 'General Settings',     icon: 'fa-cog',        link: 'general-setting.html',      title: 'General Settings',     order: 4,
             permissions: {
                       'project viewer':  { view: true, add: false, update: false, delete: false },
                       'admin': { view: true, add: true,  update: true,  delete: true  },
@@ -376,7 +386,7 @@
                       'project manager': { view: true, add: true,  update: true,  delete: true  },
                     }
            },
-          { name: 'Manage Notifications', icon: 'fa-bell',       link: 'manage-notifications.html', title: 'Manage Notifications', order: 3,
+          { name: 'Manage Notifications', icon: 'fa-bell',       link: 'manage-notifications.html', title: 'Manage Notifications', order: 5,
             permissions: {
                       'project viewer':  { view: true, add: false, update: false, delete: false },
                       'admin': { view: true, add: true,  update: true,  delete: true  },
@@ -386,7 +396,7 @@
                       'project manager': { view: true, add: true,  update: true,  delete: true  },
                     }
            },
-           { name: 'Menu Management',     icon: 'fa-bars',        link: 'menu-management.html',      title: 'Menu Management',     order: 4,
+           { name: 'Menu Management',     icon: 'fa-bars',        link: 'menu-management.html',      title: 'Menu Management',     order: 6,
             permissions: {
                       'project viewer':  { view: true, add: false, update: false, delete: false },
                       'admin': { view: true, add: false,  update: false,  delete: false  },
