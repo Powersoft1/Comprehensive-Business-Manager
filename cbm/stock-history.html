@@ -327,9 +327,8 @@
                                     <select id="sourceFilter" class="filter-control">
                                         <option value="all">All sources</option>
                                         <option value="stock_management">Stock management</option>
-                                        <option value="order_tracking">Order tracking import</option>
                                         <option value="allocation">Sales allocation</option>
-                                        <option value="admin_sale">Admin sale</option>
+                                        <option value="main_sale">Main Sales</option>
                                     </select>
                                 </div>
                                 <div class="advanced-filter-field">
@@ -533,6 +532,7 @@
 
         const actionFilter = document.getElementById('actionFilter');
         const sourceFilter = document.getElementById('sourceFilter');
+        const MAIN_SALE_MOVEMENT_SOURCES = ['main_sale', 'admin_sale', 'main_section_sale'];
         const statusFilter = document.getElementById('statusFilter');
         const searchFilter = document.getElementById('searchFilter');
         const dataMode = document.getElementById('dataMode');
@@ -586,6 +586,20 @@
         const stockDetailsClose = document.getElementById('sh-details-close');
         const stockDetailsDone = document.getElementById('sh-details-done');
         const stockDetailsCancel = document.getElementById('sh-details-cancel');
+
+        function applySourceFilter(query) {
+            if (sourceFilter.value === 'all') return query;
+            if (sourceFilter.value === 'main_sale') {
+                return query.where('source', 'in', MAIN_SALE_MOVEMENT_SOURCES);
+            }
+            return query.where('source', '==', sourceFilter.value);
+        }
+
+        function sourceMatchesFilter(source) {
+            if (sourceFilter.value === 'all') return true;
+            if (sourceFilter.value === 'main_sale') return MAIN_SALE_MOVEMENT_SOURCES.indexOf(source) !== -1;
+            return source === sourceFilter.value;
+        }
 
         const networkImages = {
             mtn: "https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEhL5cW0gtxBm6tr7tN055e7p3I-wRY9lNP0RqftFYtXLUVaN5aB9DUrCC16gsX12WvkmwQ0v8jo9t6F6aXqEo3T2tBCAtbskp4Ij3yfFwbilkNvZV-iQ6Owv1X4AdqTeiVEyj3oO5IEI7jaAMP-bVhORhi3nBXtXTqkR8NctIB6OFUea6O0jmPV31-5tp0/s225/download.png",
@@ -1390,7 +1404,7 @@
                 .orderBy(firebase.firestore.FieldPath.documentId(), 'desc');
 
             if (actionFilter.value !== 'all') query = query.where('actionType', '==', actionFilter.value);
-            if (sourceFilter.value !== 'all') query = query.where('source', '==', sourceFilter.value);
+            query = applySourceFilter(query);
             if (statusFilter.value !== 'all') query = query.where('status', '==', statusFilter.value);
 
             if (direction === 'first' && navigator.onLine && !skipFullCache) {
@@ -1639,7 +1653,7 @@
                 if (dateRange.start) query = query.where('timestamp', '>=', dateRange.start);
                 if (dateRange.end) query = query.where('timestamp', '<', dateRange.end);
                 if (actionFilter.value !== 'all') query = query.where('actionType', '==', actionFilter.value);
-                if (sourceFilter.value !== 'all') query = query.where('source', '==', sourceFilter.value);
+                query = applySourceFilter(query);
                 if (statusFilter.value !== 'all') query = query.where('status', '==', statusFilter.value);
 
                 const snapshot = await query.get({ source: 'server' });
@@ -1694,7 +1708,7 @@
                         (dateRange.end && timestamp >= dateRange.end)) return false;
                 }
                 if (actionFilter.value !== 'all' && r.actionType !== actionFilter.value) return false;
-                if (sourceFilter.value !== 'all' && r.source !== sourceFilter.value) return false;
+                if (!sourceMatchesFilter(r.source)) return false;
                 if (statusFilter.value !== 'all' && r.status !== statusFilter.value) return false;
                 if (sellerFilter.value && sellerFilter.value !== String(r.salesManagerId || '')) return false;
                 if (supplierFilter.value && supplierFilter.value !== String(r.supplierId || '')) return false;
@@ -2154,9 +2168,10 @@
             const actorId = record.status === 'cancelled' ? record.cancelledBy : record.confirmedBy;
             const actorName = record.status === 'cancelled' ? record.cancelledByName : record.confirmedByName;
             const actorAt = record.status === 'cancelled' ? record.cancelledAt : record.confirmedAt;
+            const isMainSectionSale = MAIN_SALE_MOVEMENT_SOURCES.indexOf(record.source) !== -1;
             const sourceLabel = record.source === 'stock_management' ? 'Stock Addition'
                 : record.source === 'allocation' ? 'Sales Allocation'
-                : record.source === 'admin_sale' ? 'Admin Sale'
+                : isMainSectionSale ? 'Main Sales'
                 : (record.source || 'Unknown');
             const network = getProductNetwork(record);
             const networkLabel = network ? network.charAt(0).toUpperCase() + network.slice(1) : 'General';
