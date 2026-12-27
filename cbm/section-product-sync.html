@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Section Product Sync</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="css/styles.css">
+    <style>
+        .sync-page { max-width: 1400px; margin: 0 auto; padding: 20px; }
+        .sync-header, .sync-card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: var(--radius-md); box-shadow: var(--shadow); }
+        .sync-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 20px; margin-bottom: 18px; }
+        .sync-header h1 { margin: 0; color: var(--primary); font-size: 1.4rem; }
+        .sync-header p { margin: 5px 0 0; color: var(--text-muted); font-size: .86rem; }
+        .sync-card { padding: 18px; margin-bottom: 16px; }
+        .sync-card h2 { margin: 0 0 14px; font-size: 1rem; color: var(--text-color); }
+        .sync-source { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: var(--radius-md); background: var(--bg-color); color: var(--text-color); }
+        .sync-form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; align-items: end; }
+        .sync-field label { display: block; margin-bottom: 6px; font-size: .8rem; font-weight: 700; color: var(--text-muted); }
+        .sync-field select, .sync-field input { width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--input-bg); color: var(--text-color); font: inherit; box-sizing: border-box; }
+        body.dark-mode .sync-field select,
+        body.dark-mode .sync-field input,
+        body.dark-mode .sync-table td select,
+        body.dark-mode .sync-table td select option {
+            background: #fff !important;
+            color: #000 !important;
+            color-scheme: light;
+        }
+        .sync-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+        .sync-check { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 7px 10px; border: 1px solid var(--border-color); border-radius: var(--radius-md); color: var(--text-color); font-size: .84rem; }
+        .sync-check input { accent-color: var(--primary); }
+        .sync-check small { margin-left: auto; color: var(--text-muted); }
+        .sync-note { margin: 10px 0 0; color: var(--text-muted); font-size: .78rem; line-height: 1.5; }
+        .sync-table-wrap { overflow-x: auto; }
+        .sync-table { width: 100%; border-collapse: collapse; min-width: 760px; }
+        .sync-table th, .sync-table td { padding: 10px 9px; border-bottom: 1px solid var(--border-color); text-align: left; font-size: .82rem; vertical-align: middle; color: var(--text-color); }
+        .sync-table th { color: var(--text-muted); font-size: .7rem; text-transform: uppercase; letter-spacing: .04em; }
+        .sync-table td select { padding: 6px 8px; max-width: 190px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--input-bg); color: var(--text-color); }
+        .sync-product-name { font-weight: 700; }
+        .sync-subtext { display: block; margin-top: 3px; color: var(--text-muted); font-size: .72rem; }
+        .sync-state { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 20px; background: rgba(46,204,113,.12); color: #15803d; font-size: .7rem; font-weight: 700; white-space: nowrap; }
+        .sync-state.exists { background: rgba(243,156,18,.15); color: #b45309; }
+        .sync-state.conflict { background: rgba(231,76,60,.12); color: #b91c1c; white-space: normal; }
+        .sync-empty { padding: 35px 15px; color: var(--text-muted); text-align: center; }
+        .sync-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+        .sync-toolbar .left, .sync-actions { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+        .sync-count { color: var(--text-muted); font-size: .82rem; }
+        .sync-progress { display: none; margin-top: 14px; color: var(--text-muted); font-size: .83rem; }
+        .sync-progress.active { display: block; }
+        .sync-gate { max-width: 650px; margin: 60px auto; padding: 34px; text-align: center; background: var(--card-bg); color: var(--text-color); border: 1px solid var(--border-color); border-radius: var(--radius-lg); box-shadow: var(--shadow); }
+        .sync-gate i { display: block; margin-bottom: 14px; color: var(--danger); font-size: 2rem; }
+        .sync-gate h2 { margin: 0 0 8px; }
+        .sync-gate p { color: var(--text-muted); }
+        #sync-toast { position: fixed; z-index: 5000; bottom: 22px; left: 50%; transform: translateX(-50%); display: none; max-width: 92vw; padding: 11px 18px; border-radius: 24px; background: #1f2937; color: white; box-shadow: var(--shadow-lg); font-size: .85rem; }
+        #sync-toast.show { display: block; }
+        #sync-toast.error { background: #b91c1c; }
+        #sync-toast.success { background: #15803d; }
+        @media (max-width: 650px) {
+            .sync-page { padding: 12px; }
+            .sync-header { align-items: flex-start; flex-direction: column; }
+            .sync-actions { width: 100%; }
+            .sync-actions .btn { flex: 1; justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <main class="main-content">
+            <div id="sync-loading" class="sync-gate">
+                <i class="fas fa-spinner fa-spin"></i>
+                <h2>Loading product sync</h2>
+                <p>Verifying your section and permissions.</p>
+            </div>
+            <div id="sync-gate" class="sync-gate" style="display:none;">
+                <i class="fas fa-lock"></i>
+                <h2>Product sync unavailable</h2>
+                <p id="sync-gate-message"></p>
+                <a href="manage-sections.html" class="btn btn-primary"><i class="fas fa-arrow-left"></i> Section Management</a>
+            </div>
+            <div id="sync-content" class="sync-page" style="display:none;">
+                <header class="sync-header">
+                    <div>
+                        <h1><i class="fas fa-arrows-rotate"></i> Section Product Sync</h1>
+                        <p>Copy selected catalog details from the configured main section. Stock and prices are never changed.</p>
+                    </div>
+                </header>
+
+                <section class="sync-card">
+                    <h2>Source and destination</h2>
+                    <div class="sync-form-row">
+                        <div class="sync-field">
+                            <label>Main section (source)</label>
+                            <div class="sync-source"><i class="fas fa-star"></i><strong id="source-section-name">Loading…</strong></div>
+                        </div>
+                        <div class="sync-field">
+                            <label for="destination-section">Destination section</label>
+                            <select id="destination-section">
+                                <option value="">Select a section…</option>
+                            </select>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="sync-card">
+                    <h2>Fields to add or update</h2>
+                    <div class="sync-fields" id="sync-fields">
+                        <label class="sync-check"><input type="checkbox" checked disabled data-field="productCode"> Product code <small>Required</small></label>
+                        <label class="sync-check"><input type="checkbox" checked data-field="name"> Name</label>
+                        <label class="sync-check"><input type="checkbox" checked data-field="category"> Category</label>
+                        <label class="sync-check"><input type="checkbox" checked data-field="subcategory"> Subcategory</label>
+                        <label class="sync-check"><input type="checkbox" checked data-field="productIcon"> Icon</label>
+                        <label class="sync-check"><input type="checkbox" checked data-field="image"> Image</label>
+                        <label class="sync-check"><input type="checkbox" checked data-field="order"> Display order</label>
+                        <label class="sync-check"><input type="checkbox" checked data-field="description"> Description</label>
+                    </div>
+                    <p class="sync-note">Product ID and code are always retained. If Category/Subcategory is selected, matching category records in the destination are updated from the main section. Product prices, stock, and status are not copied.</p>
+                </section>
+
+                <section class="sync-card">
+                    <div class="sync-toolbar">
+                        <div class="left">
+                            <label class="sync-check"><input type="checkbox" id="select-all-products"> Select all products</label>
+                            <span id="sync-count" class="sync-count">Choose a destination section.</span>
+                        </div>
+                        <div class="left">
+                            <div class="sync-field" style="min-width:240px;">
+                                <label for="existing-products-action">Existing products</label>
+                                <select id="existing-products-action">
+                                    <option value="individual">Choose for each product</option>
+                                    <option value="update">Update all existing products</option>
+                                    <option value="skip">Skip all existing products</option>
+                                </select>
+                            </div>
+                            <div class="sync-field" style="min-width:220px;">
+                                <label for="product-search">Search products</label>
+                                <input type="search" id="product-search" placeholder="Search name, ID, or code…" aria-label="Search products">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="sync-table-wrap">
+                        <table class="sync-table">
+                            <thead>
+                                <tr><th>Select</th><th>Product</th><th>Code</th><th>Category</th><th>Destination</th><th>For existing products</th></tr>
+                            </thead>
+                            <tbody id="products-body">
+                                <tr><td colspan="6" class="sync-empty">Select a destination section to load products.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="sync-actions" style="margin-top:16px;">
+                        <button type="button" id="sync-selected" class="btn btn-primary" disabled><i class="fas fa-check"></i> Sync selected</button>
+                        <button type="button" id="sync-all" class="btn btn-success" disabled><i class="fas fa-layer-group"></i> Sync all products</button>
+                    </div>
+                    <div id="sync-progress" class="sync-progress" role="status"></div>
+                </section>
+            </div>
+        </main>
+    </div>
+    <div id="sync-toast" role="status"></div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+    <script src="js/db.js"></script>
+    <script src="js/common.js"></script>
+    <script src="js/header-sidebar.js"></script>
+    <script>
+    (function () {
+        'use strict';
+
+        const ALLOWED_ROLES = ['admin', 'project manager', 'manager'];
+        const CHUNK_SIZE = 400;
+        const loadingEl = document.getElementById('sync-loading');
+        const gateEl = document.getElementById('sync-gate');
+        const gateMessage = document.getElementById('sync-gate-message');
+        const contentEl = document.getElementById('sync-content');
+        const destinationSelect = document.getElementById('destination-section');
+        const productsBody = document.getElementById('products-body');
+        const syncCount = document.getElementById('sync-count');
+        const syncSelectedBtn = document.getElementById('sync-selected');
+        const syncAllBtn = document.getElementById('sync-all');
+        const progressEl = document.getElementById('sync-progress');
+        const toastEl = document.getElementById('sync-toast');
+
+        let currentUser = null;
+        let currentSection = '';
+        let softwareId = '';
+        let mainSection = null;
+        let sections = [];
+        let products = [];
+        let targetProducts = new Map();
+        let targetCodeOwners = new Map();
+        let sourceCategories = new Map();
+        let selectedIds = new Set();
+        let productActions = new Map();
+        let loadingGeneration = 0;
+        let busy = false;
+
+        function escapeHtml(value) {
+            return String(value === null || value === undefined ? '' : value)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function toast(message, type) {
+            toastEl.textContent = message;
+            toastEl.className = 'show' + (type ? ' ' + type : '');
+            clearTimeout(toastEl._timer);
+            toastEl._timer = setTimeout(function () { toastEl.className = ''; }, 4500);
+        }
+
+        function showGate(message) {
+            loadingEl.style.display = 'none';
+            contentEl.style.display = 'none';
+            gateMessage.textContent = message;
+            gateEl.style.display = 'block';
+        }
+
+        function sectionRoleField(sectionKey) {
+            return String(sectionKey || 'general')
+                .replace(/\s+/g, '').replace(/[^\w]/g, '').toLowerCase() + 'role';
+        }
+
+        function waitForReady(timeoutMs) {
+            return new Promise(function (resolve) {
+                const start = Date.now();
+                const timer = setInterval(function () {
+                    if (window.firebaseAuth && window.firebaseDb && window.DB) {
+                        clearInterval(timer);
+                        resolve(true);
+                    } else if (Date.now() - start > timeoutMs) {
+                        clearInterval(timer);
+                        resolve(false);
+                    }
+                }, 100);
+            });
+        }
+
+        function inventoryRoot(sectionKey) {
+            if (!sectionKey || sectionKey.indexOf('/') !== -1) {
+                throw new Error('The section has an invalid inventory key.');
+            }
+            return window.DB._firestore.collection('softwares').doc(softwareId)
+                .collection('sections').doc(sectionKey)
+                .collection('database1').doc('inventory');
+        }
+
+        function updateButtons() {
+            const disabled = busy || !destinationSelect.value || !products.length;
+            syncSelectedBtn.disabled = disabled || selectedIds.size === 0;
+            syncAllBtn.disabled = disabled;
+            destinationSelect.disabled = busy;
+            document.getElementById('existing-products-action').disabled = disabled;
+        }
+
+        function categoryDescription(product) {
+            const category = sourceCategories.get(product.category);
+            const subcategories = category && Array.isArray(category.subcategories) ? category.subcategories : [];
+            const subcategory = subcategories.find(function (item) {
+                return item && item.id === product.subcategory;
+            });
+            return [category && category.name, subcategory && subcategory.name].filter(Boolean).join(' / ') || '—';
+        }
+
+        function productCodeText(value) {
+            return value === null || value === undefined ? '' : String(value).trim();
+        }
+
+        function codeConflictOwner(productCode, productId) {
+            const normalized = productCodeText(productCode).toLowerCase();
+            const owners = normalized ? targetCodeOwners.get(normalized) : null;
+            if (!owners) return null;
+            for (const owner of owners) {
+                if (owner !== productId) return owner;
+            }
+            return null;
+        }
+
+        function isProductSelectable(product) {
+            return !codeConflictOwner(product.productCode, product.id);
+        }
+
+        function renderProducts() {
+            const term = document.getElementById('product-search').value.trim().toLowerCase();
+            const visibleProducts = products.filter(function (product) {
+                return !term || [product.id, product.productCode, product.name]
+                    .some(function (value) { return String(value || '').toLowerCase().indexOf(term) !== -1; });
+            });
+            if (!visibleProducts.length) {
+                productsBody.innerHTML = '<tr><td colspan="6" class="sync-empty">No products match this search.</td></tr>';
+                updateCount();
+                return;
+            }
+
+            productsBody.innerHTML = visibleProducts.map(function (product) {
+                const existing = targetProducts.get(product.id);
+                const owner = codeConflictOwner(product.productCode, product.id);
+                const conflict = !!owner;
+                const displayCode = productCodeText(product.productCode);
+                const selected = selectedIds.has(product.id);
+                let destinationState = '<span class="sync-state">New</span>';
+                let actionControl = '<span class="sync-subtext">Will add</span>';
+                if (conflict) {
+                    destinationState = '<span class="sync-state conflict">Code already used by ' + escapeHtml(owner) + '</span>';
+                    actionControl = '<span class="sync-subtext">Resolve the code conflict first</span>';
+                } else if (existing) {
+                    destinationState = '<span class="sync-state exists">Product ID exists</span>';
+                    const action = productActions.get(product.id) || '';
+                    actionControl = '<select data-product-action="' + escapeHtml(product.id) + '" aria-label="Choose action for existing product">' +
+                        '<option value="">Choose action…</option>' +
+                        '<option value="update"' + (action === 'update' ? ' selected' : '') + '>Update selected fields</option>' +
+                        '<option value="skip"' + (action === 'skip' ? ' selected' : '') + '>Skip this product</option></select>';
+                }
+                return '<tr>' +
+                    '<td><input type="checkbox" data-product-select="' + escapeHtml(product.id) + '"' +
+                        (selected ? ' checked' : '') + (conflict ? ' disabled' : '') + ' aria-label="Select ' + escapeHtml(product.name || product.id) + '"></td>' +
+                    '<td><span class="sync-product-name">' + escapeHtml(product.name || 'Unnamed product') + '</span><span class="sync-subtext">ID: ' + escapeHtml(product.id) + '</span></td>' +
+                    '<td>' + escapeHtml(displayCode || '(blank)') + '</td>' +
+                    '<td>' + escapeHtml(categoryDescription(product)) + '</td>' +
+                    '<td>' + destinationState + '</td><td>' + actionControl + '</td></tr>';
+            }).join('');
+            updateCount();
+        }
+
+        function updateCount() {
+            const selectedCount = selectedIds.size;
+            syncCount.textContent = products.length
+                ? products.length + ' source product(s) · ' + selectedCount + ' selected'
+                : (destinationSelect.value ? 'No products found in the main section.' : 'Choose a destination section.');
+            const selectableProducts = products.filter(isProductSelectable);
+            document.getElementById('select-all-products').checked = selectableProducts.length > 0 &&
+                selectableProducts.every(function (product) { return selectedIds.has(product.id); });
+            updateButtons();
+        }
+
+        async function loadDestination() {
+            const token = ++loadingGeneration;
+            const destinationId = destinationSelect.value;
+            products = [];
+            targetProducts = new Map();
+            targetCodeOwners = new Map();
+            sourceCategories = new Map();
+            selectedIds = new Set();
+            productActions = new Map();
+            document.getElementById('existing-products-action').value = 'individual';
+            renderProducts();
+            progressEl.className = 'sync-progress';
+            if (!destinationId) return;
+            if (!navigator.onLine) {
+                toast('Connect to the internet to load current section data.', 'error');
+                return;
+            }
+
+            const destination = sections.find(function (section) { return section.id === destinationId; });
+            if (!destination || !destination.sectionKey) {
+                toast('The destination section is no longer available.', 'error');
+                return;
+            }
+            destinationSelect.disabled = true;
+            productsBody.innerHTML = '<tr><td colspan="6" class="sync-empty"><i class="fas fa-spinner fa-spin"></i> Loading product catalogs…</td></tr>';
+            try {
+                const sourceInventory = inventoryRoot(mainSection.sectionKey);
+                const targetInventory = inventoryRoot(destination.sectionKey);
+                const results = await Promise.all([
+                    sourceInventory.collection('products').get({ source: 'server' }),
+                    targetInventory.collection('products').get({ source: 'server' }),
+                    sourceInventory.collection('categories').get({ source: 'server' })
+                ]);
+                if (token !== loadingGeneration) return;
+                results[0].forEach(function (doc) {
+                    products.push(Object.assign({}, doc.data() || {}, { id: doc.id }));
+                });
+                results[1].forEach(function (doc) {
+                    const product = Object.assign({}, doc.data() || {}, { id: doc.id });
+                    targetProducts.set(doc.id, product);
+                    const productCode = productCodeText(product.productCode).toLowerCase();
+                    if (productCode) {
+                        if (!targetCodeOwners.has(productCode)) targetCodeOwners.set(productCode, new Set());
+                        targetCodeOwners.get(productCode).add(doc.id);
+                    }
+                });
+                results[2].forEach(function (doc) {
+                    sourceCategories.set(doc.id, Object.assign({}, doc.data() || {}, { id: doc.id }));
+                });
+                products.sort(function (a, b) {
+                    return String(a.name || a.id).localeCompare(String(b.name || b.id));
+                });
+                renderProducts();
+            } catch (error) {
+                if (token !== loadingGeneration) return;
+                productsBody.innerHTML = '<tr><td colspan="6" class="sync-empty">Could not load product data: ' + escapeHtml(error.message) + '</td></tr>';
+                toast('Could not load section products: ' + error.message, 'error');
+            } finally {
+                if (token === loadingGeneration) {
+                    destinationSelect.disabled = false;
+                    updateButtons();
+                }
+            }
+        }
+
+        function selectedFields() {
+            const fields = new Set();
+            document.querySelectorAll('#sync-fields [data-field]:checked').forEach(function (input) {
+                fields.add(input.dataset.field);
+            });
+            fields.add('productCode');
+            return fields;
+        }
+
+        function applyExistingProductAction(action) {
+            products.forEach(function (product) {
+                if (!targetProducts.has(product.id) || codeConflictOwner(product.productCode, product.id)) return;
+                if (action === 'individual') productActions.delete(product.id);
+                else productActions.set(product.id, action);
+            });
+            renderProducts();
+        }
+
+        function makeProductPatch(source, fields, isExisting) {
+            const patch = { productCode: productCodeText(source.productCode) };
+            ['name', 'category', 'subcategory', 'productIcon', 'order', 'description'].forEach(function (field) {
+                if (!fields.has(field)) return;
+                if (Object.prototype.hasOwnProperty.call(source, field)) patch[field] = source[field];
+                else if (isExisting) patch[field] = window.DB.deleteField();
+            });
+            if (fields.has('image')) {
+                ['image', 'productImage'].forEach(function (field) {
+                    if (Object.prototype.hasOwnProperty.call(source, field)) patch[field] = source[field];
+                    else if (isExisting) patch[field] = window.DB.deleteField();
+                });
+            }
+            return patch;
+        }
+
+        async function syncProducts(syncAll) {
+            if (busy) return;
+            if (syncAll) {
+                selectedIds = new Set(products.map(function (product) { return product.id; }));
+                renderProducts();
+            }
+            const selected = products.filter(function (product) { return selectedIds.has(product.id); });
+            if (!selected.length) {
+                toast('Select at least one product to sync.', 'error');
+                return;
+            }
+            if (!navigator.onLine) {
+                toast('Connect to the internet before syncing catalogs.', 'error');
+                return;
+            }
+            const fields = selectedFields();
+            if (fields.has('subcategory') && !fields.has('category')) {
+                toast('Category must be selected when copying subcategories.', 'error');
+                return;
+            }
+
+            const destination = sections.find(function (section) { return section.id === destinationSelect.value; });
+            if (!destination) {
+                toast('Choose a valid destination section.', 'error');
+                return;
+            }
+
+            const productWrites = [];
+            const categoryWrites = new Map();
+            let skipped = 0;
+            try {
+                selected.forEach(function (source) {
+                    const productCode = productCodeText(source.productCode);
+                    const owner = codeConflictOwner(productCode, source.id);
+                    if (owner) {
+                        throw new Error('Product code "' + productCode + '" is already assigned to destination product "' + owner + '".');
+                    }
+
+                    const existing = targetProducts.has(source.id);
+                    const action = existing ? productActions.get(source.id) : 'add';
+                    if (existing && !action) {
+                        throw new Error('Choose Update or Skip for each selected product that already exists at the destination.');
+                    }
+                    if (action === 'skip') {
+                        skipped++;
+                        return;
+                    }
+
+                    const patch = makeProductPatch(source, fields, existing);
+                    patch.updatedAt = window.DB.serverTimestamp();
+                    if (!existing) patch.createdAt = window.DB.serverTimestamp();
+                    productWrites.push({
+                        ref: inventoryRoot(destination.sectionKey).collection('products').doc(source.id),
+                        data: patch,
+                        merge: existing
+                    });
+
+                    if (fields.has('category') && source.category) {
+                        const category = sourceCategories.get(source.category);
+                        if (!category || !String(category.name || '').trim()) {
+                            throw new Error('Source category "' + source.category + '" for product "' + source.id + '" is missing or invalid.');
+                        }
+                        const categoryPatch = { name: category.name };
+                        if (fields.has('subcategory')) {
+                            categoryPatch.subcategories = Array.isArray(category.subcategories) ? category.subcategories : [];
+                        }
+                        categoryPatch.updatedAt = window.DB.serverTimestamp();
+                        categoryWrites.set(source.category, {
+                            ref: inventoryRoot(destination.sectionKey).collection('categories').doc(source.category),
+                            data: categoryPatch,
+                            merge: true
+                        });
+                    }
+                });
+            } catch (error) {
+                toast(error.message, 'error');
+                return;
+            }
+
+            const writes = Array.from(categoryWrites.values()).concat(productWrites);
+            if (!writes.length) {
+                toast('No products were changed.' + (skipped ? ' ' + skipped + ' existing product(s) skipped.' : ''), 'success');
+                return;
+            }
+
+            busy = true;
+            updateButtons();
+            document.querySelectorAll('#sync-fields input, #select-all-products, #existing-products-action, #product-search, #products-body input, #products-body select').forEach(function (input) {
+                input.disabled = true;
+            });
+            syncSelectedBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Syncing…';
+            syncAllBtn.disabled = true;
+            progressEl.className = 'sync-progress active';
+            let committed = 0;
+            try {
+                for (let offset = 0; offset < writes.length; offset += CHUNK_SIZE) {
+                    const batch = window.firebaseDb.batch();
+                    const chunk = writes.slice(offset, offset + CHUNK_SIZE);
+                    chunk.forEach(function (write) {
+                        if (write.merge) batch.set(write.ref, write.data, { merge: true });
+                        else batch.set(write.ref, write.data);
+                    });
+                    await batch.commit();
+                    committed += chunk.length;
+                    progressEl.textContent = 'Saved ' + committed + ' of ' + writes.length + ' record(s)…';
+                }
+                selectedIds.clear();
+                productActions.clear();
+                await loadDestination();
+                toast('Catalog sync complete: ' + productWrites.length + ' product(s) processed, ' + skipped + ' skipped.', 'success');
+            } catch (error) {
+                console.error('[SectionProductSync] Sync failed:', error);
+                toast('Sync stopped after ' + committed + ' record(s): ' + error.message, 'error');
+            } finally {
+                busy = false;
+                syncSelectedBtn.innerHTML = '<i class="fas fa-check"></i> Sync selected';
+                document.querySelectorAll('#sync-fields input').forEach(function (input) {
+                    input.disabled = input.dataset.field === 'productCode';
+                });
+                document.getElementById('select-all-products').disabled = false;
+                document.getElementById('existing-products-action').disabled = false;
+                document.getElementById('product-search').disabled = false;
+                renderProducts();
+                progressEl.className = 'sync-progress';
+                updateButtons();
+            }
+        }
+
+        function setupEvents() {
+            destinationSelect.addEventListener('change', loadDestination);
+            document.getElementById('product-search').addEventListener('input', renderProducts);
+            document.getElementById('existing-products-action').addEventListener('change', function (event) {
+                applyExistingProductAction(event.target.value);
+            });
+            document.getElementById('select-all-products').addEventListener('change', function (event) {
+                selectedIds = event.target.checked
+                    ? new Set(products.filter(isProductSelectable).map(function (product) { return product.id; }))
+                    : new Set();
+                renderProducts();
+            });
+            document.getElementById('sync-fields').addEventListener('change', function (event) {
+                if (event.target.dataset.field === 'subcategory' && event.target.checked) {
+                    document.querySelector('[data-field="category"]').checked = true;
+                }
+                if (event.target.dataset.field === 'category' && !event.target.checked) {
+                    document.querySelector('[data-field="subcategory"]').checked = false;
+                }
+            });
+            productsBody.addEventListener('change', function (event) {
+                const productId = event.target.dataset.productSelect;
+                if (productId) {
+                    if (event.target.checked) selectedIds.add(productId);
+                    else selectedIds.delete(productId);
+                    updateCount();
+                    return;
+                }
+                const actionId = event.target.dataset.productAction;
+                if (actionId) {
+                    productActions.set(actionId, event.target.value);
+                    document.getElementById('existing-products-action').value = 'individual';
+                }
+            });
+            syncSelectedBtn.addEventListener('click', function () { syncProducts(false); });
+            syncAllBtn.addEventListener('click', function () { syncProducts(true); });
+        }
+
+        async function initializePage() {
+            if (!await waitForReady(15000)) {
+                showGate('Database initialization timed out.');
+                return;
+            }
+            window.firebaseAuth.onAuthStateChanged(async function (user) {
+                if (!user) {
+                    window.location.href = 'login.html';
+                    return;
+                }
+                currentUser = user;
+                if (!navigator.onLine) {
+                    showGate('Connect to the internet to verify access and load the section catalogs.');
+                    return;
+                }
+                try {
+                    const context = window.DB._context();
+                    currentSection = context.section;
+                    softwareId = context.softwareId;
+                    if (!softwareId) throw new Error('The active software context is missing.');
+
+                    const results = await Promise.all([
+                        window.DB.getUser(currentUser.uid).get({ source: 'server' }),
+                        window.DB.getSections().get({ source: 'server' }),
+                        window.DB.getSetting('pageStatuses').get({ source: 'server' })
+                    ]);
+                    if (!results[0].exists) {
+                        showGate('Your user record could not be found.');
+                        return;
+                    }
+                    const userData = results[0].data() || {};
+                    const rawRole = String(userData.role || '').toLowerCase().trim();
+                    const sectionRole = String(userData[sectionRoleField(currentSection)] || '').toLowerCase().trim();
+                    const role = rawRole && rawRole !== 'user' ? rawRole : (sectionRole || 'user');
+                    if (ALLOWED_ROLES.indexOf(role) === -1) {
+                        showGate('Only admins, project managers, and managers can use product sync.');
+                        return;
+                    }
+
+                    const statuses = results[2].exists ? (results[2].data() || {}).statuses || {} : {};
+                    const pageStatus = statuses['section-product-sync.html'] || 'active';
+                    if (pageStatus !== 'active') {
+                        showGate('This page is currently ' + pageStatus + '.');
+                        return;
+                    }
+
+                    const config = await window.DB.getSections().doc('config').get({ source: 'server' });
+                    const mainSectionId = config.exists ? (config.data() || {}).mainSectionId : '';
+                    if (!mainSectionId) {
+                        showGate('Set an active Main Section in Section Management configuration first.');
+                        return;
+                    }
+
+                    results[1].forEach(function (doc) {
+                        if (doc.id === 'config') return;
+                        const section = Object.assign({}, doc.data() || {}, { id: doc.id });
+                        if ((section.status || 'active') === 'active' && section.sectionKey) sections.push(section);
+                    });
+                    mainSection = sections.find(function (section) { return section.id === mainSectionId; }) || null;
+                    if (!mainSection) {
+                        showGate('The configured Main Section is no longer active. Choose an active main section in Section Management.');
+                        return;
+                    }
+                    if (currentSection !== mainSection.sectionKey) {
+                        showGate('Select the configured Main Section when signing in to use this page.');
+                        return;
+                    }
+
+                    document.getElementById('source-section-name').textContent =
+                        (mainSection.name || mainSection.sectionKey) + ' (' + mainSection.sectionKey + ')';
+                    sections.filter(function (section) { return section.id !== mainSection.id; })
+                        .sort(function (a, b) { return String(a.name || a.sectionKey).localeCompare(String(b.name || b.sectionKey)); })
+                        .forEach(function (section) {
+                            const option = document.createElement('option');
+                            option.value = section.id;
+                            option.textContent = (section.name || section.sectionKey) + ' (' + section.sectionKey + ')';
+                            destinationSelect.appendChild(option);
+                        });
+                    setupEvents();
+                    loadingEl.style.display = 'none';
+                    contentEl.style.display = 'block';
+                    updateButtons();
+                } catch (error) {
+                    console.error('[SectionProductSync] Initialization failed:', error);
+                    showGate('Could not initialize product sync: ' + error.message);
+                }
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', initializePage);
+    })();
+    </script>
+</body>
+</html>
