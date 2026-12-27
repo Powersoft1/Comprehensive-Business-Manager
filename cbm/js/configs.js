@@ -65,7 +65,7 @@ var dbjsConfig = {
     // ============================================================
     window.FIREBASE_CONFIGS = {
 
-        'POWERSOFT/PCP/DEV': {
+        'POWERSOFT/CBM/DEV': {
             businessName: "PowerSoft Developers (CBM)",
             shortName: "PowerSoft Dev",
             logo: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEgbSBQA7xl8Brx73qcKRD4Wpxsln1Kbtb_5EOzDBWI2N1WCzE3N0cFJFgRE3R_g93iM2ffZlEKcp9H4TRNpr3iQBoR-y4KR7HTlbO6__UUcWJ5Q9Ru98Sz4AmHfh3ncK_g0bY8Uyor4ViLpQwz3F96amDK_NJFYUYaFcyh9jLluM5OwJiOI2QfiLFpQyBk/s2000/logo9_20_115022.jpeg",
@@ -74,6 +74,22 @@ var dbjsConfig = {
             phone: "08134675678",
             projects: {
                 development1: {
+                    apiKey: "AIzaSyCii4rTKlCYN6YuZ-wwS_aL1fzRI5rNutY",
+                    authDomain: "powersoft-testing-project-1.firebaseapp.com",
+                    databaseURL: "https://powersoft-testing-project-1-default-rtdb.firebaseio.com",
+                    projectId: "powersoft-testing-project-1",
+                    storageBucket: "powersoft-testing-project-1.firebasestorage.app",
+                    messagingSenderId: "353454625435",
+                    appId: "1:353454625435:web:93f4f525ab7f1085fcec3e",
+                    measurementId: "G-2FTSFVZB7L",
+                    businessName: "PowerSoft Developers (CBM) Development 1",
+                    shortName: "PowerSoft Development 1",
+                    logo: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjcEBOOP0BPBvipJJ3dBQBdDn5FqvUETGR07UA9whjS31Ebg3PYsXnx-0WVyNBKnjMupt3Dgy6kcQW6hsJ6c1r96g7S2ss1JYWwCRNZBbDGnDSddKp68KcaBSkM8KG3mhqz8RNEr0hcgd0UoLo5A7rkfldpN6CjMI99BgBb6wfkAs3zgpuIopqdd8HcYFI/s320/Gemini_Generated_Image_sbginjsbginjsbgi.png",
+                    address: "No25 PowerSoft Office, Abuja, Nigeria",
+                    email: "developers@powersoft1.site",
+                    phone: "08134675678"
+                },
+                development2: {
                     apiKey: "AIzaSyADLJW6p_H4BiYaPS8Yx4HhqFGEda9z9tw",
                     authDomain: "testing-project-b88c4.firebaseapp.com",
                     databaseURL: "https://testing-project-b88c4-default-rtdb.firebaseio.com",
@@ -81,8 +97,8 @@ var dbjsConfig = {
                     storageBucket: "testing-project-b88c4.firebasestorage.app",
                     messagingSenderId: "277304232672",
                     appId: "1:277304232672:web:a00bf74f956836b5bade85",
-                    businessName: "PowerSoft Developers (CBM) Development1",
-                    shortName: "PowerSoft Development",
+                    businessName: "PowerSoft Developers (CBM) Development 2",
+                    shortName: "PowerSoft Development 2",
                     logo: "https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjcEBOOP0BPBvipJJ3dBQBdDn5FqvUETGR07UA9whjS31Ebg3PYsXnx-0WVyNBKnjMupt3Dgy6kcQW6hsJ6c1r96g7S2ss1JYWwCRNZBbDGnDSddKp68KcaBSkM8KG3mhqz8RNEr0hcgd0UoLo5A7rkfldpN6CjMI99BgBb6wfkAs3zgpuIopqdd8HcYFI/s320/Gemini_Generated_Image_sbginjsbginjsbgi.png",
                     address: "No25 PowerSoft Office, Abuja, Nigeria",
                     email: "developers@powersoft1.site",
