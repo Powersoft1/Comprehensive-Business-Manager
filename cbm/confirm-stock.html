@@ -1019,7 +1019,7 @@
             const confirmerName = (currentAdminDoc && currentAdminDoc.fullName) || currentUser.email || 'You';
 
             let bodyHTML = `
-                <p>Are you sure you want to confirm ${isBulk ? 'these <strong>' + reqs.length + '</strong> stock updates' : 'this stock update'}? <br><small style="color:var(--text-muted)">The product stock will be incremented immediately.</small></p>
+                <p>Are you sure you want to confirm ${isBulk ? 'these <strong>' + reqs.length + '</strong> stock updates' : 'this stock update'}? <br><small style="color:var(--text-muted)">The product stock will be incremented and its cost updated from this record when it differs.</small></p>
                 <div style="display:flex;align-items:center;gap:8px;padding:10px 12px;background:rgba(46,204,113,.06);border:1px solid rgba(46,204,113,.2);border-radius:8px;margin-bottom:14px;">
                     <span class="confirmed-by-chip"><i class="fas fa-check-circle"></i> Confirmed By</span>
                     <strong style="color:var(--text-color);font-size:0.9rem;">${escapeHtml(confirmerName)}</strong>
@@ -1160,15 +1160,45 @@
         async function confirmRequestChunk(reqs, confirmerName) {
             await window.DB._firestore.runTransaction(async tx => {
                 const entries = [];
+                const productSnapshots = new Map();
                 for (const req of reqs) {
                     const ref = window.DB.getStockMovement(req.id);
                     const snap = await tx.get(ref);
                     const data = snap.exists ? (snap.data() || {}) : null;
                     if (!data) throw new Error('Stock record no longer exists');
                     if (data.status !== 'pending') throw new Error('Stock record already processed');
-                    entries.push({ req, ref });
+                    const rawUnitCost = data.unitCost;
+                    const unitCost = Number(rawUnitCost);
+                    if (rawUnitCost === null ||
+                        typeof rawUnitCost === 'undefined' ||
+                        String(rawUnitCost).trim() === '' ||
+                        !Number.isFinite(unitCost) ||
+                        unitCost < 0) {
+                        throw new Error((data.productName || req.productName || 'Product') +
+                            ' has an invalid cost in its stock record.');
+                    }
+
+                    const productRef = window.DB.getProduct(req.productId);
+                    let productSnapshot = productSnapshots.get(req.productId);
+                    if (!productSnapshot) {
+                        productSnapshot = await tx.get(productRef);
+                        if (!productSnapshot.exists) {
+                            throw new Error((data.productName || req.productName || 'Product') +
+                                ' no longer exists in inventory.');
+                        }
+                        productSnapshots.set(req.productId, productSnapshot);
+                    }
+                    entries.push({
+                        req,
+                        ref,
+                        productRef,
+                        productData: productSnapshot.data() || {},
+                        unitCost
+                    });
                 }
 
+                const lastEntryByProduct = new Map();
+                entries.forEach(entry => lastEntryByProduct.set(entry.req.productId, entry));
                 entries.forEach(entry => {
                     tx.update(entry.ref, {
                         status: 'completed',
@@ -1176,10 +1206,21 @@
                         confirmedBy: currentUser.uid,
                         confirmedByName: confirmerName
                     });
-                    tx.update(window.DB.getProduct(entry.req.productId), {
+                    const productUpdate = {
                         stock: window.DB.increment(entry.req.quantityChanged),
                         updatedAt: window.DB.serverTimestamp()
-                    });
+                    };
+                    if (lastEntryByProduct.get(entry.req.productId) === entry) {
+                        const currentCost = entry.productData.costPrice;
+                        const hasCurrentCost = currentCost !== null &&
+                            typeof currentCost !== 'undefined' &&
+                            String(currentCost).trim() !== '' &&
+                            Number.isFinite(Number(currentCost));
+                        if (!hasCurrentCost || Number(currentCost) !== entry.unitCost) {
+                            productUpdate.costPrice = entry.unitCost;
+                        }
+                    }
+                    tx.update(entry.productRef, productUpdate);
                 });
             });
         }
