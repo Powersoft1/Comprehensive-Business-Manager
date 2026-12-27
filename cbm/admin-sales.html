@@ -1689,7 +1689,7 @@
                     id: selectedCustomer.id,
                     name: selectedCustomer.name
                 },
-                saleSource: 'admin_sales',
+                saleSource: 'main_sales',
                 userId: currentUser.uid
             };
 
@@ -1743,9 +1743,9 @@
                         timestamp: window.DB.serverTimestamp(),
                         date: new Date().toISOString(),
                         actionType: 'DEDUCT_STOCK',
-                        source: 'admin_sale',
+                        source: 'main_sale',
                         status: 'completed',
-                        reason: `Admin sale - ${item.quantity} unit(s) via Admin Sales page (Sale ${saleRef.id})`
+                        reason: `Main sale - ${item.quantity} unit(s) via Main Sales page (Sale ${saleRef.id})`
                         }
                     };
                 });
