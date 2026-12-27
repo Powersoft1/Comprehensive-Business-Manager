@@ -261,9 +261,6 @@
                         <button id="config-section-btn" class="btn btn-info" style="margin-right: 10px;">
                             <i class="fas fa-cog"></i> Config
                         </button>
-                        <a id="product-sync-link" href="section-product-sync.html" class="btn btn-info" style="display: none; margin-right: 10px;">
-                            <i class="fas fa-arrows-rotate"></i> Sync Products
-                        </a>
                         <button id="refresh-sections" class="btn btn-primary">
                             <i class="fas fa-sync-alt"></i> Refresh
                         </button>
@@ -810,17 +807,6 @@
             return list.filter(s => s.managerId === currentUser.uid);
         }
 
-        function updateProductSyncLink() {
-            const link = document.getElementById('product-sync-link');
-            if (!link) return;
-            const mainSection = sections.find(section =>
-                section.id === mainSectionId && (section.status || 'active') === 'active');
-            const allowed = ['admin', 'project manager', 'manager'].indexOf(effectiveRole) !== -1;
-            link.style.display = allowed && mainSection && currentSection === mainSection.sectionKey
-                ? 'inline-flex'
-                : 'none';
-        }
-
         // ============================================================
         // DATA LOADING
         // ============================================================
@@ -839,7 +825,6 @@
                         sections.push({ id: doc.id, ...d });
                     });
                     populateMainSectionDropdown();
-                    updateProductSyncLink();
                     refreshSummary();
                     renderSectionCards();
                 }, error => {
@@ -873,7 +858,6 @@
                 console.warn('Config load failed:', e);
             }
             populateMainSectionDropdown();
-            updateProductSyncLink();
             updateUITexts();
         }
 
@@ -1337,7 +1321,6 @@
                 customSectionWordPlural = label + 's';
                 maxSections = maxSectionsValue;
                 mainSectionId = selectedMainSectionId;
-                updateProductSyncLink();
                 updateUITexts();
                 document.getElementById('config-modal').style.display = 'none';
             } catch (err) {
