@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Section Product Sync</title>
+    <title id="page-title">Section Product Sync</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="css/styles.css">
     <style>
@@ -69,19 +69,19 @@
             <div id="sync-loading" class="sync-gate">
                 <i class="fas fa-spinner fa-spin"></i>
                 <h2>Loading product sync</h2>
-                <p>Verifying your section and permissions.</p>
+                <p id="sync-loading-message">Verifying your section and permissions.</p>
             </div>
             <div id="sync-gate" class="sync-gate" style="display:none;">
                 <i class="fas fa-lock"></i>
                 <h2>Product sync unavailable</h2>
                 <p id="sync-gate-message"></p>
-                <a href="manage-sections.html" class="btn btn-primary"><i class="fas fa-arrow-left"></i> Section Management</a>
+                <a href="manage-sections.html" class="btn btn-primary"><i class="fas fa-arrow-left"></i> <span id="sync-back-link-text">Section Management</span></a>
             </div>
             <div id="sync-content" class="sync-page" style="display:none;">
                 <header class="sync-header">
                     <div>
-                        <h1><i class="fas fa-arrows-rotate"></i> Section Product Sync</h1>
-                        <p>Copy selected catalog details from the configured main section. Stock and prices are never changed.</p>
+                        <h1><i class="fas fa-arrows-rotate"></i> <span id="sync-title-text">Section Product Sync</span></h1>
+                        <p id="sync-page-description">Copy selected catalog details from the configured main section. Stock and prices are never changed.</p>
                     </div>
                 </header>
 
@@ -89,13 +89,13 @@
                     <h2>Source and destination</h2>
                     <div class="sync-form-row">
                         <div class="sync-field">
-                            <label>Main section (source)</label>
+                            <label id="sync-source-label">Main section (source)</label>
                             <div class="sync-source"><i class="fas fa-star"></i><strong id="source-section-name">Loading…</strong></div>
                         </div>
                         <div class="sync-field">
-                            <label for="destination-section">Destination section</label>
+                            <label for="destination-section" id="sync-destination-label">Destination section</label>
                             <select id="destination-section">
-                                <option value="">Select a section…</option>
+                                <option value="" id="sync-destination-placeholder">Select a section…</option>
                             </select>
                         </div>
                     </div>
@@ -113,7 +113,7 @@
                         <label class="sync-check"><input type="checkbox" checked data-field="order"> Display order</label>
                         <label class="sync-check"><input type="checkbox" checked data-field="description"> Description</label>
                     </div>
-                    <p class="sync-note">Product ID and code are always retained. If Category/Subcategory is selected, matching category records in the destination are updated from the main section. Product prices, stock, and status are not copied.</p>
+                    <p class="sync-note" id="sync-note">Product ID and code are always retained. If Category/Subcategory is selected, matching category records in the destination are updated from the main section. Product prices, stock, and status are not copied.</p>
                 </section>
 
                 <section class="sync-card">
@@ -143,7 +143,7 @@
                                 <tr><th>Select</th><th>Product</th><th>Code</th><th>Category</th><th>Destination</th><th>For existing products</th></tr>
                             </thead>
                             <tbody id="products-body">
-                                <tr><td colspan="6" class="sync-empty">Select a destination section to load products.</td></tr>
+                                <tr><td colspan="6" class="sync-empty" id="sync-empty-message">Select a destination section to load products.</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -185,6 +185,7 @@
         let currentUser = null;
         let currentSection = '';
         let softwareId = '';
+        let sectionLabel = 'Section';
         let mainSection = null;
         let sections = [];
         let products = [];
@@ -217,6 +218,31 @@
             gateEl.style.display = 'block';
         }
 
+        function setSectionLabel(label) {
+            sectionLabel = String(label || 'Section').trim() || 'Section';
+            document.title = sectionLabel + ' Product Sync';
+            document.getElementById('page-title').textContent = document.title;
+            document.getElementById('sync-loading-message').textContent =
+                'Verifying your ' + sectionLabel.toLowerCase() + ' and permissions.';
+            document.getElementById('sync-back-link-text').textContent = sectionLabel + ' Management';
+            document.getElementById('sync-title-text').textContent = sectionLabel + ' Product Sync';
+            document.getElementById('sync-page-description').textContent =
+                'Copy selected catalog details from the configured main ' + sectionLabel.toLowerCase() +
+                '. Stock and prices are never changed.';
+            document.getElementById('sync-source-label').textContent =
+                'Main ' + sectionLabel.toLowerCase() + ' (source)';
+            document.getElementById('sync-destination-label').textContent =
+                'Destination ' + sectionLabel.toLowerCase();
+            document.getElementById('sync-destination-placeholder').textContent =
+                'Select a ' + sectionLabel.toLowerCase() + '…';
+            document.getElementById('sync-note').textContent =
+                'Product ID and code are always retained. If Category/Subcategory is selected, matching category records in the destination are updated from the main ' +
+                sectionLabel.toLowerCase() + '. Product prices, stock, and status are not copied.';
+            document.getElementById('sync-empty-message').textContent =
+                'Select a destination ' + sectionLabel.toLowerCase() + ' to load products.';
+            syncCount.textContent = 'Choose a destination ' + sectionLabel.toLowerCase() + '.';
+        }
+
         function sectionRoleField(sectionKey) {
             return String(sectionKey || 'general')
                 .replace(/\s+/g, '').replace(/[^\w]/g, '').toLowerCase() + 'role';
@@ -239,7 +265,7 @@
 
         function inventoryRoot(sectionKey) {
             if (!sectionKey || sectionKey.indexOf('/') !== -1) {
-                throw new Error('The section has an invalid inventory key.');
+                throw new Error('The ' + sectionLabel.toLowerCase() + ' has an invalid inventory key.');
             }
             return window.DB._firestore.collection('softwares').doc(softwareId)
                 .collection('sections').doc(sectionKey)
@@ -327,7 +353,9 @@
             const selectedCount = selectedIds.size;
             syncCount.textContent = products.length
                 ? products.length + ' source product(s) · ' + selectedCount + ' selected'
-                : (destinationSelect.value ? 'No products found in the main section.' : 'Choose a destination section.');
+                : (destinationSelect.value
+                    ? 'No products found in the main ' + sectionLabel.toLowerCase() + '.'
+                    : 'Choose a destination ' + sectionLabel.toLowerCase() + '.');
             const selectableProducts = products.filter(isProductSelectable);
             document.getElementById('select-all-products').checked = selectableProducts.length > 0 &&
                 selectableProducts.every(function (product) { return selectedIds.has(product.id); });
@@ -348,13 +376,13 @@
             progressEl.className = 'sync-progress';
             if (!destinationId) return;
             if (!navigator.onLine) {
-                toast('Connect to the internet to load current section data.', 'error');
+                toast('Connect to the internet to load current ' + sectionLabel.toLowerCase() + ' data.', 'error');
                 return;
             }
 
             const destination = sections.find(function (section) { return section.id === destinationId; });
             if (!destination || !destination.sectionKey) {
-                toast('The destination section is no longer available.', 'error');
+                toast('The destination ' + sectionLabel.toLowerCase() + ' is no longer available.', 'error');
                 return;
             }
             destinationSelect.disabled = true;
@@ -390,7 +418,7 @@
             } catch (error) {
                 if (token !== loadingGeneration) return;
                 productsBody.innerHTML = '<tr><td colspan="6" class="sync-empty">Could not load product data: ' + escapeHtml(error.message) + '</td></tr>';
-                toast('Could not load section products: ' + error.message, 'error');
+                toast('Could not load ' + sectionLabel.toLowerCase() + ' products: ' + error.message, 'error');
             } finally {
                 if (token === loadingGeneration) {
                     destinationSelect.disabled = false;
@@ -456,7 +484,7 @@
 
             const destination = sections.find(function (section) { return section.id === destinationSelect.value; });
             if (!destination) {
-                toast('Choose a valid destination section.', 'error');
+                toast('Choose a valid destination ' + sectionLabel.toLowerCase() + '.', 'error');
                 return;
             }
 
@@ -611,7 +639,7 @@
                 }
                 currentUser = user;
                 if (!navigator.onLine) {
-                    showGate('Connect to the internet to verify access and load the section catalogs.');
+                    showGate('Connect to the internet to verify access and load the ' + sectionLabel.toLowerCase() + ' catalogs.');
                     return;
                 }
                 try {
@@ -623,8 +651,11 @@
                     const results = await Promise.all([
                         window.DB.getUser(currentUser.uid).get({ source: 'server' }),
                         window.DB.getSections().get({ source: 'server' }),
-                        window.DB.getSetting('pageStatuses').get({ source: 'server' })
+                        window.DB.getSetting('pageStatuses').get({ source: 'server' }),
+                        window.DB.getSections().doc('config').get({ source: 'server' })
                     ]);
+                    const configData = results[3].exists ? results[3].data() || {} : {};
+                    setSectionLabel(configData.label);
                     if (!results[0].exists) {
                         showGate('Your user record could not be found.');
                         return;
@@ -645,10 +676,9 @@
                         return;
                     }
 
-                    const config = await window.DB.getSections().doc('config').get({ source: 'server' });
-                    const mainSectionId = config.exists ? (config.data() || {}).mainSectionId : '';
+                    const mainSectionId = configData.mainSectionId || '';
                     if (!mainSectionId) {
-                        showGate('Set an active Main Section in Section Management configuration first.');
+                        showGate('Set an active Main ' + sectionLabel + ' in ' + sectionLabel + ' Management configuration first.');
                         return;
                     }
 
@@ -659,11 +689,12 @@
                     });
                     mainSection = sections.find(function (section) { return section.id === mainSectionId; }) || null;
                     if (!mainSection) {
-                        showGate('The configured Main Section is no longer active. Choose an active main section in Section Management.');
+                        showGate('The configured Main ' + sectionLabel + ' is no longer active. Choose an active main ' +
+                            sectionLabel.toLowerCase() + ' in ' + sectionLabel + ' Management.');
                         return;
                     }
                     if (currentSection !== mainSection.sectionKey) {
-                        showGate('Select the configured Main Section when signing in to use this page.');
+                        showGate('Select the configured Main ' + sectionLabel + ' when signing in to use this page.');
                         return;
                     }
 
@@ -688,6 +719,7 @@
             });
         }
 
+        setSectionLabel(sectionLabel);
         document.addEventListener('DOMContentLoaded', initializePage);
     })();
     </script>
