@@ -13,7 +13,7 @@
         .page-wrapper { margin: 20px auto; max-width: 1500px; padding: 0 20px; box-sizing: border-box; width: 100%; flex: 1; }
         .container { width: 100%; }
 
-        .btn, button, [role="button"], .btn-primary, .btn-secondary, .btn-success, .btn-info, .btn-warning, .filter-btn, .export-btn, .range-btn {
+        .btn, button, [role="button"], .btn-primary, .btn-secondary, .btn-success, .btn-info, .btn-warning, .filter-btn, .range-btn {
             width: auto !important; display: inline-flex !important; align-items: center !important;
             justify-content: center !important; min-height: unset !important; gap: 8px; font-family: inherit;
         }
@@ -38,14 +38,41 @@
         .cache-status.offline { color: var(--danger); }
 
         .filter-bar { background: var(--card-bg); border-radius: var(--radius-md); padding: 16px 20px; margin-bottom: 20px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; box-shadow: var(--shadow); border: 1px solid var(--border-color); }
-        .filter-bar .range-buttons { display: flex; gap: 6px; flex-wrap: wrap; }
-        .range-btn { padding: 8px 14px; border: 1px solid var(--border-color); background: var(--card-bg); color: var(--text-color); border-radius: 20px; font-size: 0.78rem; font-weight: 600; cursor: pointer; transition: var(--transition); font-family: inherit; }
-        .range-btn:hover { border-color: var(--primary); color: var(--primary); }
-        .range-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-        .filter-bar .date-range { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .filter-bar .filter-group { min-width: 180px; }
+        .filter-bar .filter-group label { display: block; margin-bottom: 5px; color: var(--text-muted); font-size: .7rem; font-weight: 700; text-transform: uppercase; }
+        .filter-control { min-width: 170px; padding: 9px 10px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--input-bg); color: var(--text-color); font: inherit; font-size: .82rem; }
+        .filter-bar .date-range { display: none; gap: 8px; align-items: end; flex-wrap: wrap; }
+        .filter-bar .date-range.active { display: flex; }
+        .filter-bar .date-range label { display: block; margin-bottom: 5px; color: var(--text-muted); font-size: .68rem; font-weight: 700; text-transform: uppercase; }
         .filter-bar .date-range input { padding: 8px 12px; border: 1px solid var(--border-color); border-radius: var(--radius-md); font-size: 0.82rem; background: var(--input-bg); color: #000; font-family: inherit; }
         .filter-bar .date-range input:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12); }
         .filter-bar .spacer { flex: 1; }
+        .saved-report-note { color: var(--text-muted); font-size: .78rem; line-height: 1.45; margin: -5px 0 14px; }
+        .saved-report-tabs { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
+        .saved-report-tab { padding: 8px 12px; border: 1px solid var(--border-color); border-radius: 18px; background: var(--card-bg); color: var(--text-color); font: inherit; font-size: .76rem; font-weight: 700; cursor: pointer; }
+        .saved-report-tab:hover, .saved-report-tab.active { border-color: var(--primary); background: var(--primary); color: #fff; }
+        .saved-report-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 14px; }
+        .saved-report-metric { padding: 12px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-color); }
+        .saved-report-metric-label { color: var(--text-muted); font-size: .66rem; font-weight: 700; text-transform: uppercase; }
+        .saved-report-metric-value { margin-top: 5px; font-weight: 800; font-size: .98rem; }
+        .metric-revenue { color: #2563eb !important; }
+        .metric-discount { color: #ea580c !important; }
+        .metric-profit { color: #16a34a !important; }
+        .metric-loss { color: #dc2626 !important; }
+        .metric-cost { color: #7c3aed !important; }
+        .metric-volume { color: #0891b2 !important; }
+        .metric-count { color: #475569 !important; }
+        .saved-report-filters { border-top: 1px solid var(--border-color); padding-top: 10px; margin: 14px 0; }
+        .saved-report-filters summary { display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text-color); font-weight: 700; font-size: .84rem; list-style: none; }
+        .saved-report-filters summary::-webkit-details-marker { display: none; }
+        .saved-report-filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; padding: 12px 0 4px; }
+        .saved-report-filter-grid label { display: block; margin-bottom: 5px; color: var(--text-muted); font-size: .68rem; font-weight: 700; text-transform: uppercase; }
+        .saved-range-filter { display: flex; gap: 6px; }
+        .saved-range-filter input { min-width: 0; width: 100%; padding: 8px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: #fff; color: #000; }
+        .saved-report-filter-actions { display: flex; align-items: end; gap: 8px; }
+        .saved-report-filter-actions .btn { flex: 1; }
+        .saved-report-table-wrap { width: 100%; max-height: min(60vh, 560px); overflow: auto; }
+        .saved-report-table-wrap .report-table th { position: sticky; top: 0; z-index: 1; }
 
         .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 22px; }
         .kpi-card { background: var(--card-bg); border-radius: var(--radius-md); padding: 18px; border: 1px solid var(--border-color); box-shadow: var(--shadow); display: flex; align-items: center; gap: 14px; transition: var(--transition); position: relative; overflow: hidden; }
@@ -116,16 +143,7 @@
         .rp-loading-icon i { animation: rp-spin 1s linear infinite; }
         @keyframes rp-spin { to { transform: rotate(360deg); } }
 
-        @media print {
-            .filter-bar, .readonly-banner, .badge-live, #app-header, .app-sidebar, .sidebar-overlay, .btn, button { display: none !important; }
-            .page-wrapper { margin: 0 !important; }
-            .chart-card, .kpi-card, .leaderboard-card, .table-section { box-shadow: none !important; border: 1px solid #ddd !important; page-break-inside: avoid; }
-            .charts-grid { grid-template-columns: 1fr 1fr; }
-        }
-
-        body.dark-mode .filter-bar .date-range input,
-        body.dark-mode .range-btn { background: #ffffff !important; color: #000000 !important; }
-        body.dark-mode .range-btn.active { background: #dc2626 !important; color: #fff !important; }
+        body.dark-mode .filter-control { background: #ffffff !important; color: #000000 !important; }
 
         @media (max-width: 1024px) { .charts-grid { grid-template-columns: 1fr; } .chart-wrapper { height: 260px; } }
         @media (max-width: 768px) {
@@ -136,14 +154,13 @@
             .kpi-card { padding: 14px; }
             .kpi-card .kpi-value { font-size: 1.1rem; }
             .filter-bar { flex-direction: column; align-items: stretch; }
-            .filter-bar .range-buttons { justify-content: center; }
-            .filter-bar .date-range { justify-content: center; }
+            .filter-bar .date-range { justify-content: flex-start; }
             .chart-card { padding: 14px; }
             .chart-card-header { flex-direction: column; align-items: flex-start; }
         }
         @media (max-width: 480px) {
             .kpi-grid { grid-template-columns: 1fr; }
-            .range-btn { padding: 6px 10px; font-size: 0.72rem; }
+            .filter-bar .filter-group, .filter-control { width: 100%; min-width: 0; }
         }
     </style>
 </head>
@@ -191,33 +208,37 @@
                         <i class="fas fa-eye"></i>
                         <div>
                             <strong>Read-only view.</strong>
-                            Your role has view permission only. Reports are generated from live summary docs.
+                            Your role has view permission only. Live overview cards and saved daily report details are available to review.
                         </div>
                     </div>
 
                     <div class="filter-bar">
-                        <div class="range-buttons" id="range-buttons">
-                            <button class="range-btn" data-range="today">Today</button>
-                            <button class="range-btn" data-range="7d">7 Days</button>
-                            <button class="range-btn active" data-range="30d">30 Days</button>
-                            <button class="range-btn" data-range="90d">90 Days</button>
-                            <button class="range-btn" data-range="all">All Time</button>
+                        <div class="filter-group">
+                            <label for="report-date-preset">Date range</label>
+                            <select class="filter-control" id="report-date-preset">
+                                <option value="today" selected>Today</option>
+                                <option value="yesterday">Yesterday</option>
+                                <option value="this-week">This week</option>
+                                <option value="last-week">Last week</option>
+                                <option value="last-7-days">Last 7 days</option>
+                                <option value="last-30-days">Last 30 days</option>
+                                <option value="last-90-days">Last 90 days</option>
+                                <option value="this-month">This month</option>
+                                <option value="last-month">Last month</option>
+                                <option value="this-year">This year</option>
+                                <option value="last-year">Last year</option>
+                                <option value="all">All time</option>
+                                <option value="custom">Custom date range</option>
+                            </select>
                         </div>
-                        <div class="date-range">
-                            <input type="date" id="date-from">
-                            <span style="color:var(--text-muted);font-size:0.82rem;">to</span>
-                            <input type="date" id="date-to">
-                            <button class="btn btn-primary" id="apply-custom-range-btn" style="padding:7px 14px;font-size:0.8rem;">
+                        <div class="date-range" id="report-custom-range">
+                            <div><label for="date-from">From</label><input type="date" id="date-from"></div>
+                            <div><label for="date-to">To</label><input type="date" id="date-to"></div>
+                            <button class="btn btn-primary" id="apply-custom-range-btn" style="padding:8px 14px;font-size:0.8rem;">
                                 <i class="fas fa-filter"></i> Apply
                             </button>
                         </div>
                         <div class="spacer"></div>
-                        <button class="btn btn-success" id="export-btn" style="padding:9px 16px;font-size:0.82rem;">
-                            <i class="fas fa-file-csv"></i> Export Report
-                        </button>
-                        <button class="btn btn-secondary" id="print-btn" style="padding:9px 16px;font-size:0.82rem;">
-                            <i class="fas fa-print"></i> Print
-                        </button>
                     </div>
 
                     <div class="kpi-grid" id="kpi-grid"></div>
@@ -303,6 +324,46 @@
                         </div>
                     </div>
 
+                    <div class="table-section" id="saved-daily-report-section">
+                        <h3><i class="fas fa-layer-group"></i> Saved Daily Report Data <span id="saved-report-range-label" style="margin-left:auto;color:var(--text-muted);font-size:.72rem;"></span></h3>
+                        <p class="saved-report-note">Includes saved Sales, Assets, Customer Sales, Sales Managers, Stock Additions, Stock Allocations and Attendance reports. Asset totals use the latest saved snapshot in the selected date range. Advanced filters narrow detail rows; summary metrics show the full selected date range.</p>
+                        <div class="saved-report-tabs" role="tablist" aria-label="Saved daily report type">
+                            <button class="saved-report-tab active" role="tab" aria-selected="true" data-saved-report="sales">Sales</button>
+                            <button class="saved-report-tab" role="tab" aria-selected="false" data-saved-report="assets">Assets</button>
+                            <button class="saved-report-tab" role="tab" aria-selected="false" data-saved-report="customerSales">Customers</button>
+                            <button class="saved-report-tab" role="tab" aria-selected="false" data-saved-report="salesManagers">Sales Managers</button>
+                            <button class="saved-report-tab" role="tab" aria-selected="false" data-saved-report="stockAdditions">Stock Additions</button>
+                            <button class="saved-report-tab" role="tab" aria-selected="false" data-saved-report="stockAllocations">Stock Allocations</button>
+                            <button class="saved-report-tab" role="tab" aria-selected="false" data-saved-report="attendance">Attendance</button>
+                        </div>
+                        <div id="saved-report-metrics" class="saved-report-metrics" aria-live="polite"></div>
+                        <details class="saved-report-filters">
+                            <summary><i class="fas fa-filter" aria-hidden="true"></i> More filters</summary>
+                            <div class="saved-report-filter-grid">
+                                <div><label for="saved-report-search">Search details</label><input id="saved-report-search" class="filter-control" type="search" placeholder="Product, customer, staff..."></div>
+                                <div><label for="saved-report-product-filter">Product</label><select id="saved-report-product-filter" class="filter-control"><option value="">All products</option></select></div>
+                                <div><label for="saved-report-network-filter">Network</label><select id="saved-report-network-filter" class="filter-control"><option value="">All networks</option></select></div>
+                                <div><label for="saved-report-category-filter">Category</label><select id="saved-report-category-filter" class="filter-control"><option value="">All categories</option></select></div>
+                                <div><label for="saved-report-person-filter">Customer / manager / staff</label><select id="saved-report-person-filter" class="filter-control"><option value="">All people</option></select></div>
+                                <div><label>Revenue / value range</label><div class="saved-range-filter"><input id="saved-report-value-min" type="number" step="any" placeholder="Min"><input id="saved-report-value-max" type="number" step="any" placeholder="Max"></div></div>
+                                <div><label>Profit range</label><div class="saved-range-filter"><input id="saved-report-profit-min" type="number" step="any" placeholder="Min"><input id="saved-report-profit-max" type="number" step="any" placeholder="Max"></div></div>
+                                <div><label>Discount range</label><div class="saved-range-filter"><input id="saved-report-discount-min" type="number" min="0" step="any" placeholder="Min"><input id="saved-report-discount-max" type="number" min="0" step="any" placeholder="Max"></div></div>
+                                <div><label>Quantity / units range</label><div class="saved-range-filter"><input id="saved-report-quantity-min" type="number" min="0" step="any" placeholder="Min"><input id="saved-report-quantity-max" type="number" min="0" step="any" placeholder="Max"></div></div>
+                                <div class="saved-report-filter-actions">
+                                    <button type="button" class="btn btn-primary" id="apply-saved-report-filters"><i class="fas fa-filter"></i> Apply</button>
+                                    <button type="button" class="btn btn-secondary" id="reset-saved-report-filters"><i class="fas fa-undo"></i> Reset</button>
+                                </div>
+                            </div>
+                        </details>
+                        <div class="saved-report-note" id="saved-report-row-count" aria-live="polite"></div>
+                        <div class="saved-report-table-wrap">
+                            <table class="report-table" id="saved-report-table">
+                                <thead id="saved-report-table-head"></thead>
+                                <tbody id="saved-report-table-body"><tr><td class="text-center">Loading saved daily reports...</td></tr></tbody>
+                            </table>
+                        </div>
+                    </div>
+
                     <div class="table-section">
                         <h3><i class="fas fa-cubes"></i> Inventory Stock Summary</h3>
                         <table class="report-table" id="product-performance-table">
@@ -370,6 +431,65 @@
             pink: '#e91e63', indigo: '#5c6bc0'
         };
         const NETWORK_COLORS = { mtn: '#ffcc00', airtel: '#e21836', glo: '#00a859', '9mobile': '#3b015c', other: '#6b7280' };
+        const SAVED_REPORT_TYPES = {
+            sales: {
+                label: 'Sales',
+                metrics: [['saleCount', 'Sales'], ['itemsSold', 'Items sold'], ['revenue', 'Revenue'], ['discount', 'Discounts'],
+                    ['cost', 'Cost'], ['profit', 'Profit'], ['minorSalesCount', 'Minor sales'], ['minorSalesRevenue', 'Minor sales revenue'],
+                    ['mainSalesCount', 'Main sales'], ['mainSalesRevenue', 'Main sales revenue']],
+                columns: [['product', 'Product'], ['quantity', 'Quantity sold'], ['revenue', 'Revenue'], ['cost', 'Cost'], ['profit', 'Profit']]
+            },
+            assets: {
+                label: 'Assets',
+                metrics: [['categoryCount', 'Categories'], ['subcategoryCount', 'Subcategories'], ['productCount', 'Products'],
+                    ['stockUnits', 'Main stock units'], ['minorBalanceUnits', 'Minor balance units'], ['totalAssetUnits', 'Total asset units'],
+                    ['mainAssetCost', 'Main asset cost'], ['minorAssetCost', 'Minor asset cost'], ['totalAssetCost', 'Total asset cost'],
+                    ['mainAssetValue', 'Main value after sale'], ['minorAssetValue', 'Minor value after sale'],
+                    ['totalAssetValue', 'Total value after sale'], ['mainProfitAfterSale', 'Main profit after sale'],
+                    ['minorProfitAfterSale', 'Minor profit after sale'], ['profitAfterSale', 'Profit after sale']],
+                columns: [['category', 'Category'], ['subcategoryCount', 'Subcategories'], ['productCount', 'Products'],
+                    ['stockUnits', 'Main stock units'], ['minorUnits', 'Minor units'], ['totalUnits', 'Total units'],
+                    ['mainCostValue', 'Main asset cost'], ['minorCostValue', 'Minor asset cost'], ['costValue', 'Total asset cost'],
+                    ['mainSellingValue', 'Main value after sale'], ['minorSellingValue', 'Minor value after sale'],
+                    ['sellingValue', 'Total value after sale'], ['mainProfitAfterSale', 'Main profit after sale'],
+                    ['minorProfitAfterSale', 'Minor profit after sale'], ['profitAfterSale', 'Profit after sale']]
+            },
+            customerSales: {
+                label: 'Customers',
+                metrics: [['entityCount', 'Customers'], ['saleCount', 'Sales'], ['itemsSold', 'Items sold'],
+                    ['revenue', 'Revenue'], ['discount', 'Discounts'], ['cost', 'Cost'], ['profit', 'Profit']],
+                columns: [['customer', 'Customer'], ['saleCount', 'Sales'], ['itemsSold', 'Items sold'], ['revenue', 'Revenue'],
+                    ['discount', 'Discounts'], ['cost', 'Cost'], ['profit', 'Profit']]
+            },
+            salesManagers: {
+                label: 'Sales Managers',
+                metrics: [['entityCount', 'Sales managers'], ['saleCount', 'Sales'], ['itemsSold', 'Items sold'],
+                    ['revenue', 'Revenue'], ['discount', 'Discounts'], ['cost', 'Cost'], ['profit', 'Profit']],
+                columns: [['salesManager', 'Sales manager'], ['saleCount', 'Sales'], ['itemsSold', 'Items sold'], ['revenue', 'Revenue'],
+                    ['discount', 'Discounts'], ['cost', 'Cost'], ['profit', 'Profit']]
+            },
+            stockAdditions: {
+                label: 'Stock Additions',
+                metrics: [['transactionCount', 'Confirmed additions'], ['unitsAdded', 'Units added'], ['costValue', 'Cost value'],
+                    ['sellingValue', 'Selling value'], ['pendingTransactions', 'Pending additions']],
+                columns: [['product', 'Product'], ['quantity', 'Units added'], ['costValue', 'Cost value'], ['sellingValue', 'Selling value']]
+            },
+            stockAllocations: {
+                label: 'Stock Allocations',
+                metrics: [['allocationCount', 'Allocation lines'], ['unitsAllocated', 'Units allocated'], ['costValue', 'Cost value'],
+                    ['sellingValue', 'Selling value'], ['pendingTransactions', 'Pending allocations']],
+                columns: [['product', 'Product'], ['quantity', 'Units allocated'], ['costValue', 'Cost value'], ['sellingValue', 'Selling value']]
+            },
+            attendance: {
+                label: 'Attendance',
+                metrics: [['uniqueStaff', 'Unique staff'], ['staffCount', 'Staff-days tracked'], ['attendedCount', 'Clocked-in days'],
+                    ['absentCount', 'Absent days'], ['pendingCount', 'Pending clock-ins'], ['expiredCount', 'Expired requests'],
+                    ['clockedOutCount', 'Clocked-out days']],
+                columns: [['staff', 'Staff member'], ['email', 'Email'], ['sectionRole', 'Section role'],
+                    ['daysPresent', 'Clocked-in days'], ['absentDays', 'Absent days'], ['pendingDays', 'Pending clock-ins'],
+                    ['expiredDays', 'Expired requests'], ['daysClockedOut', 'Clocked-out days']]
+            }
+        };
 
         // ============================================================
         // STATE
@@ -385,7 +505,9 @@
         let isViewOnly = false;
         let canSeeProfit = false;
 
-        let dateRange = { type: '30d', from: null, to: null };
+        let dateRange = { type: 'today', from: null, to: null };
+        let activeSavedReportType = 'sales';
+        let savedDailyReports = Object.create(null);
 
         // Global live docs
         let salesStats = {};
@@ -401,7 +523,8 @@
         let products = [];            // for stock distribution & inventory table
         let users = [];               // for role breakdown & customer types
 
-        let unsubscribeDaily = [];    // array of unsubscribe fns
+        let unsubscribeSavedReports = null;
+        let unsubscribeDailyStats = null;
         let unsubscribeStaff = [];
         let unsubscribeGlobalStats = [];
         let unsubscribeProducts = null;
@@ -436,7 +559,27 @@
         const leaderboardBadge = document.getElementById('leaderboard-badge');
         const dateFromInput = document.getElementById('date-from');
         const dateToInput = document.getElementById('date-to');
-        const rangeButtons = document.getElementById('range-buttons');
+        const datePreset = document.getElementById('report-date-preset');
+        const customRange = document.getElementById('report-custom-range');
+        const savedReportMetrics = document.getElementById('saved-report-metrics');
+        const savedReportTableHead = document.getElementById('saved-report-table-head');
+        const savedReportTableBody = document.getElementById('saved-report-table-body');
+        const savedReportRowCount = document.getElementById('saved-report-row-count');
+        const savedReportSearch = document.getElementById('saved-report-search');
+        const savedReportProductFilter = document.getElementById('saved-report-product-filter');
+        const savedReportNetworkFilter = document.getElementById('saved-report-network-filter');
+        const savedReportCategoryFilter = document.getElementById('saved-report-category-filter');
+        const savedReportPersonFilter = document.getElementById('saved-report-person-filter');
+        const savedReportRangeFilters = {
+            valueMin: document.getElementById('saved-report-value-min'),
+            valueMax: document.getElementById('saved-report-value-max'),
+            profitMin: document.getElementById('saved-report-profit-min'),
+            profitMax: document.getElementById('saved-report-profit-max'),
+            discountMin: document.getElementById('saved-report-discount-min'),
+            discountMax: document.getElementById('saved-report-discount-max'),
+            quantityMin: document.getElementById('saved-report-quantity-min'),
+            quantityMax: document.getElementById('saved-report-quantity-max')
+        };
 
         // ============================================================
         // HELPERS
@@ -480,7 +623,8 @@
             if (!window.DB) return 'window.DB is null.';
             const required = [
                 'getProducts', 'getUsers',
-                'getSalesStats', 'getSalesDailyStats', 'getSalesStaffStats',
+                'getSalesStats', 'getSalesStaffStats',
+                'getSalesDailyStatsCollection', 'getDailyReports',
                 'getStockStats', 'getStockAllocationStats',
                 'getSetting', 'getMenuConfig', 'serverTimestamp'
             ];
@@ -676,21 +820,57 @@
         // ============================================================
         function getRangeBounds() {
             const now = new Date();
-            let from = null, to = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
-            if (dateRange.type === 'today') from = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
-            else if (dateRange.type === '7d') { from = new Date(now.getTime() - 7 * 864e5); from.setHours(0,0,0,0); }
-            else if (dateRange.type === '30d') { from = new Date(now.getTime() - 30 * 864e5); from.setHours(0,0,0,0); }
-            else if (dateRange.type === '90d') { from = new Date(now.getTime() - 90 * 864e5); from.setHours(0,0,0,0); }
-            else if (dateRange.type === 'custom') {
-                from = dateRange.from ? new Date(dateRange.from) : null;
-                if (from) from.setHours(0,0,0,0);
-                to = dateRange.to ? new Date(dateRange.to) : new Date(now);
-                to.setHours(23,59,59,999);
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const endToday = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59, 999);
+            let from = null;
+            let to = endToday;
+            const startOfWeek = new Date(today);
+            startOfWeek.setDate(startOfWeek.getDate() - ((startOfWeek.getDay() + 6) % 7));
+            if (dateRange.type === 'today') from = today;
+            else if (dateRange.type === 'yesterday') {
+                from = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+                to = new Date(today.getTime() - 1);
+            } else if (dateRange.type === 'this-week') from = startOfWeek;
+            else if (dateRange.type === 'last-week') {
+                to = new Date(startOfWeek.getTime() - 1);
+                from = new Date(startOfWeek);
+                from.setDate(from.getDate() - 7);
+            } else if (dateRange.type === 'last-7-days') {
+                from = new Date(today);
+                from.setDate(from.getDate() - 6);
+            } else if (dateRange.type === 'last-30-days') {
+                from = new Date(today);
+                from.setDate(from.getDate() - 29);
+            } else if (dateRange.type === 'last-90-days') {
+                from = new Date(today);
+                from.setDate(from.getDate() - 89);
+            } else if (dateRange.type === 'this-month') {
+                from = new Date(today.getFullYear(), today.getMonth(), 1);
+            } else if (dateRange.type === 'last-month') {
+                from = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+                to = new Date(today.getFullYear(), today.getMonth(), 1).getTime() - 1;
+                to = new Date(to);
+            } else if (dateRange.type === 'this-year') {
+                from = new Date(today.getFullYear(), 0, 1);
+            } else if (dateRange.type === 'last-year') {
+                from = new Date(today.getFullYear() - 1, 0, 1);
+                to = new Date(today.getFullYear(), 0, 1).getTime() - 1;
+                to = new Date(to);
+            } else if (dateRange.type === 'custom') {
+                from = dateRange.from ? new Date(dateRange.from + 'T00:00:00') : null;
+                to = dateRange.to ? new Date(dateRange.to + 'T23:59:59.999') : null;
+            } else if (dateRange.type === 'all') {
+                return { from: null, to: null };
             }
-            return { from, to };
+            return { from: from, to: to };
         }
         function getRangeLabel() {
-            return ({ today: 'Today', '7d': 'Last 7 Days', '30d': 'Last 30 Days', '90d': 'Last 90 Days', all: 'All Time', custom: 'Custom Range' })[dateRange.type] || 'Last 30 Days';
+            return ({
+                today: 'Today', yesterday: 'Yesterday', 'this-week': 'This Week', 'last-week': 'Last Week',
+                'last-7-days': 'Last 7 Days', 'last-30-days': 'Last 30 Days', 'last-90-days': 'Last 90 Days',
+                'this-month': 'This Month', 'last-month': 'Last Month', 'this-year': 'This Year',
+                'last-year': 'Last Year', all: 'All Time', custom: 'Custom Range'
+            })[dateRange.type] || 'Today';
         }
         function enumerateDateKeys() {
             const { from, to } = getRangeBounds();
@@ -788,25 +968,58 @@
         // SUBSCRIBERS - DAILY & STAFF (range-scoped)
         // ============================================================
         function subscribeRangeDocs() {
-            unsubscribeDaily.forEach(fn => { try { fn(); } catch (e) {} });
             unsubscribeStaff.forEach(fn => { try { fn(); } catch (e) {} });
-            unsubscribeDaily = [];
+            if (unsubscribeDailyStats) {
+                try { unsubscribeDailyStats(); } catch (e) { console.warn('[Reports] Could not stop sales stats listener:', e); }
+                unsubscribeDailyStats = null;
+            }
+            if (unsubscribeSavedReports) {
+                try { unsubscribeSavedReports(); } catch (e) { console.warn('[Reports] Could not stop saved report listener:', e); }
+                unsubscribeSavedReports = null;
+            }
             unsubscribeStaff = [];
+            dailyStatsMap = Object.create(null);
+            staffStatsMap = Object.create(null);
+            savedDailyReports = Object.create(null);
 
-            const keys = enumerateDateKeys();
+            try {
+                let statsQuery = window.DB.getSalesDailyStatsCollection();
+                const bounds = getRangeBounds();
+                const documentId = firebase.firestore.FieldPath.documentId();
+                if (bounds.from) statsQuery = statsQuery.where(documentId, '>=', dateKey(bounds.from));
+                if (bounds.to) statsQuery = statsQuery.where(documentId, '<=', dateKey(bounds.to));
+                unsubscribeDailyStats = statsQuery.onSnapshot(snapshot => {
+                    const nextStats = Object.create(null);
+                    snapshot.forEach(doc => { nextStats[doc.id] = doc.data() || {}; });
+                    dailyStatsMap = nextStats;
+                    recompute();
+                    revealReportsAfterSnapshot(snapshot);
+                }, error => console.warn('[Reports] dailyStats range:', error));
+            } catch (error) {
+                console.error('[Reports] Could not subscribe to daily sales stats:', error);
+            }
 
-            // Daily stats - one listener per day in range
-            keys.forEach(k => {
-                try {
-                    const unsub = window.DB.getSalesDailyStats(k).onSnapshot(doc => {
-                        if (doc.exists) dailyStatsMap[k] = doc.data() || {};
-                        else if (!doc.metadata.fromCache) delete dailyStatsMap[k];
-                        recompute();
-                        revealReportsAfterSnapshot(doc);
-                    }, err => console.warn('[Reports] dailyStats', k, ':', err));
-                    unsubscribeDaily.push(unsub);
-                } catch (e) { console.warn('[Reports] dailyStats subscribe failed:', k, e); }
-            });
+            try {
+                let reportQuery = window.DB.getDailyReports();
+                const bounds = getRangeBounds();
+                if (bounds.from) reportQuery = reportQuery.where('date', '>=', dateKey(bounds.from));
+                if (bounds.to) reportQuery = reportQuery.where('date', '<=', dateKey(bounds.to));
+                unsubscribeSavedReports = reportQuery.onSnapshot(snapshot => {
+                    const nextReports = Object.create(null);
+                    snapshot.forEach(doc => {
+                        const report = doc.data() || {};
+                        const reportDate = report.date || doc.id;
+                        if (/^\d{4}-\d{2}-\d{2}$/.test(reportDate)) {
+                            nextReports[reportDate] = Object.assign({ date: reportDate }, report);
+                        }
+                    });
+                    savedDailyReports = nextReports;
+                    recompute();
+                    revealReportsAfterSnapshot(snapshot);
+                }, error => console.warn('[Reports] saved daily reports:', error));
+            } catch (error) {
+                console.error('[Reports] Could not subscribe to saved daily reports:', error);
+            }
 
             // Staff stats - listener per eligible user uid
             const staffUids = users
@@ -853,6 +1066,234 @@
             }, err => console.warn('[Reports] users:', err));
         }
 
+        function reportNumber(value) {
+            if (typeof value === 'number') return Number.isFinite(value) ? value : 0;
+            const parsed = Number(String(value == null ? '' : value).replace(/[^0-9.+-]/g, ''));
+            return Number.isFinite(parsed) ? parsed : 0;
+        }
+        function reportRowIdentity(type, row) {
+            const identityKey = {
+                sales: 'product', assets: 'category', customerSales: 'customer', salesManagers: 'salesManager',
+                stockAdditions: 'product', stockAllocations: 'product', attendance: 'staff'
+            }[type];
+            return String(row.key || row.productId || row[identityKey] || row.email || 'Unknown');
+        }
+        function savedProductCategory(row) {
+            const product = products.find(item =>
+                String(item.id) === String(row.productId || '') ||
+                (!row.productId && String(item.name || '') === String(row.product || ''))
+            );
+            if (!product) return '';
+            const category = product.category && typeof product.category === 'object' ? product.category : {};
+            return String(product.categoryName || category.name || category.categoryName ||
+                (typeof product.category === 'string' ? product.category : '') || product.categoryId || '');
+        }
+        function buildSavedReportData(type) {
+            const config = SAVED_REPORT_TYPES[type];
+            const entries = Object.keys(savedDailyReports).sort().map(date => savedDailyReports[date]);
+            const summary = Object.create(null);
+            const groupedRows = Object.create(null);
+            const columns = config.columns.map(column => ({ key: column[0], label: column[1] }));
+            if (type === 'assets') {
+                for (let index = entries.length - 1; index >= 0; index--) {
+                    const payload = entries[index][type];
+                    if (payload && payload.summary) {
+                        return {
+                            summary: Object.assign({}, payload.summary),
+                            rows: Array.isArray(payload.rows) ? payload.rows.slice() : [],
+                            columns: Array.isArray(payload.columns) ? payload.columns : columns,
+                            snapshotDate: entries[index].date
+                        };
+                    }
+                }
+                return { summary: {}, rows: [], columns: columns, snapshotDate: '' };
+            }
+
+            entries.forEach(report => {
+                const payload = report[type];
+                if (!payload || !payload.summary) return;
+                Object.keys(payload.summary).forEach(key => {
+                    if (key === 'entityCount' || key === 'uniqueStaff') return;
+                    summary[key] = (summary[key] || 0) + reportNumber(payload.summary[key]);
+                });
+                (payload.rows || []).forEach(row => {
+                    if (!row || typeof row !== 'object') return;
+                    const rowData = Object.assign({}, row);
+                    if (!rowData.category && ['sales', 'stockAdditions', 'stockAllocations'].indexOf(type) !== -1) {
+                        rowData.category = savedProductCategory(rowData);
+                    }
+                    const key = reportRowIdentity(type, rowData);
+                    if (type === 'attendance') {
+                        if (!groupedRows[key]) groupedRows[key] = {
+                            key: key, staff: rowData.staff || 'Unknown', email: rowData.email || '',
+                            sectionRole: rowData.sectionRole || 'user', daysPresent: 0, absentDays: 0,
+                            pendingDays: 0, expiredDays: 0, daysClockedOut: 0
+                        };
+                        const opening = String(rowData.openingStatus || '').toLowerCase();
+                        if (opening === 'attended') groupedRows[key].daysPresent++;
+                        else if (opening === 'pending') groupedRows[key].pendingDays++;
+                        else if (opening === 'expired') groupedRows[key].expiredDays++;
+                        else if (opening === 'absent') groupedRows[key].absentDays++;
+                        if (String(rowData.closingStatus || '').toLowerCase() === 'attended') {
+                            groupedRows[key].daysClockedOut++;
+                        }
+                        return;
+                    }
+                    if (!groupedRows[key]) groupedRows[key] = Object.assign({}, rowData, { key: key });
+                    else {
+                        const target = groupedRows[key];
+                        if (!target.category && rowData.category) target.category = rowData.category;
+                        config.columns.forEach(column => {
+                            const field = column[0];
+                            if (field === 'product' || field === 'category' || field === 'customer' || field === 'salesManager') return;
+                            const value = rowData[field];
+                            if (typeof value === 'number' || (typeof value === 'string' && /^[-+]?\d[\d,.]*(?:\.\d+)?$/.test(value))) {
+                                target[field] = reportNumber(target[field]) + reportNumber(value);
+                            }
+                        });
+                    }
+                });
+            });
+
+            const rows = Object.keys(groupedRows).map(key => groupedRows[key]);
+            if (type === 'customerSales' || type === 'salesManagers') summary.entityCount = rows.length;
+            if (type === 'attendance') summary.uniqueStaff = rows.length;
+            return { summary: summary, rows: rows, columns: columns, snapshotDate: '' };
+        }
+        function savedReportPerson(type, row) {
+            if (type === 'customerSales') return row.customer || '';
+            if (type === 'salesManagers') return row.salesManager || '';
+            if (type === 'attendance') return row.staff || row.email || '';
+            return '';
+        }
+        function setFilterOptions(select, placeholder, values) {
+            const selected = select.value;
+            const options = Array.from(values).filter(Boolean).sort((a, b) => a.localeCompare(b));
+            select.innerHTML = '<option value="">' + escapeHtml(placeholder) + '</option>' +
+                options.map(value => '<option value="' + escapeHtml(value) + '">' + escapeHtml(value) + '</option>').join('');
+            select.value = options.includes(selected) ? selected : '';
+        }
+        function populateSavedReportFilters(periodData) {
+            const productsFound = new Set();
+            const networksFound = new Set();
+            const categoriesFound = new Set();
+            const peopleFound = new Set();
+            Object.keys(periodData).forEach(type => {
+                periodData[type].rows.forEach(row => {
+                    if (row.product) productsFound.add(String(row.product));
+                    if (row.network) networksFound.add(String(row.network));
+                    if (row.category) categoriesFound.add(String(row.category));
+                    const person = savedReportPerson(type, row);
+                    if (person) peopleFound.add(String(person));
+                });
+            });
+            setFilterOptions(savedReportProductFilter, 'All products', productsFound);
+            setFilterOptions(savedReportNetworkFilter, 'All networks', networksFound);
+            setFilterOptions(savedReportCategoryFilter, 'All categories', categoriesFound);
+            setFilterOptions(savedReportPersonFilter, 'All people', peopleFound);
+        }
+        function savedReportMetricTone(key, value) {
+            if (/discount/i.test(key)) return 'metric-discount';
+            if (/profit/i.test(key)) return Number(value) < 0 ? 'metric-loss' : 'metric-profit';
+            if (/revenue|selling|value/i.test(key)) return 'metric-revenue';
+            if (/cost/i.test(key)) return 'metric-cost';
+            if (/quantity|itemsSold|unit/i.test(key)) return 'metric-volume';
+            if (/count|staff/i.test(key)) return 'metric-count';
+            return '';
+        }
+        function filterSavedReportRows(type, rows) {
+            const term = (savedReportSearch.value || '').trim().toLowerCase();
+            const product = savedReportProductFilter.value;
+            const network = savedReportNetworkFilter.value.toLowerCase();
+            const category = savedReportCategoryFilter.value;
+            const person = savedReportPersonFilter.value;
+            function inRange(value, minInput, maxInput) {
+                if (minInput.value === '' && maxInput.value === '') return true;
+                const numericValue = reportNumber(value);
+                return (minInput.value === '' || numericValue >= Number(minInput.value)) &&
+                    (maxInput.value === '' || numericValue <= Number(maxInput.value));
+            }
+            return rows.filter(row => {
+                if (product && String(row.product || '') !== product) return false;
+                if (network && String(row.network || '').toLowerCase() !== network) return false;
+                if (category && String(row.category || '') !== category) return false;
+                if (person && savedReportPerson(type, row) !== person) return false;
+                if (term && JSON.stringify(row).toLowerCase().indexOf(term) === -1) return false;
+                const value = row.revenue !== undefined ? row.revenue
+                    : row.sellingValue !== undefined ? row.sellingValue : row.totalAssetValue;
+                const profit = row.profit !== undefined ? row.profit
+                    : row.profitAfterSale !== undefined ? row.profitAfterSale : row.mainProfitAfterSale;
+                const quantity = row.quantity !== undefined ? row.quantity
+                    : row.totalUnits !== undefined ? row.totalUnits : row.stockUnits;
+                if (!inRange(value, savedReportRangeFilters.valueMin, savedReportRangeFilters.valueMax)) return false;
+                if (!inRange(profit, savedReportRangeFilters.profitMin, savedReportRangeFilters.profitMax)) return false;
+                if (!inRange(row.discount, savedReportRangeFilters.discountMin, savedReportRangeFilters.discountMax)) return false;
+                if (!inRange(quantity, savedReportRangeFilters.quantityMin, savedReportRangeFilters.quantityMax)) return false;
+                return true;
+            });
+        }
+        function renderSavedReportData() {
+            const periodData = {};
+            Object.keys(SAVED_REPORT_TYPES).forEach(type => { periodData[type] = buildSavedReportData(type); });
+            populateSavedReportFilters(periodData);
+            document.getElementById('saved-report-range-label').textContent = getRangeLabel();
+            const type = activeSavedReportType;
+            const config = SAVED_REPORT_TYPES[type];
+            const data = periodData[type];
+            const filteredRows = filterSavedReportRows(type, data.rows);
+            savedReportMetrics.innerHTML = config.metrics.map(metric => {
+                const value = reportNumber(data.summary[metric[0]]);
+                const tone = savedReportMetricTone(metric[0], value);
+                const formatted = /revenue|discount|cost|profit|value/i.test(metric[0])
+                    ? fmtCurrency(value) : fmtNumber(value);
+                return '<div class="saved-report-metric"><div class="saved-report-metric-label">' +
+                    escapeHtml(metric[1]) + '</div><div class="saved-report-metric-value ' + tone + '">' +
+                    escapeHtml(formatted) + '</div></div>';
+            }).join('');
+            const columns = data.columns || config.columns.map(column => ({ key: column[0], label: column[1] }));
+            savedReportTableHead.innerHTML = '<tr>' + columns.map(column =>
+                '<th>' + escapeHtml(typeof column === 'string' ? column : column.label) + '</th>'
+            ).join('') + '</tr>';
+            if (!savedDailyReports || !Object.keys(savedDailyReports).length) {
+                savedReportTableBody.innerHTML = '<tr><td colspan="' + columns.length +
+                    '" class="text-center">No saved daily reports in this date range.</td></tr>';
+            } else if (!filteredRows.length) {
+                savedReportTableBody.innerHTML = '<tr><td colspan="' + columns.length +
+                    '" class="text-center">No report rows match these filters.</td></tr>';
+            } else {
+                const amountKeys = /revenue|discount|cost|profit|value/i;
+                savedReportTableBody.innerHTML = filteredRows.map(row => '<tr>' + columns.map(column => {
+                    const key = typeof column === 'string' ? column : column.key;
+                    const value = row[key];
+                    if (key === 'product') return '<td><strong>' + escapeHtml(value || 'Unknown product') + '</strong></td>';
+                    if (value === undefined || value === null || value === '') return '<td></td>';
+                    if (amountKeys.test(key) && value !== 'N/A') {
+                        return '<td class="' + savedReportMetricTone(key, reportNumber(value)) + '">' +
+                            escapeHtml(fmtCurrency(reportNumber(value))) + '</td>';
+                    }
+                    if (typeof value === 'number' || /count|quantity|units|itemsSold|Days$/.test(key)) {
+                        return '<td>' + escapeHtml(fmtNumber(reportNumber(value))) + '</td>';
+                    }
+                    return '<td>' + escapeHtml(value) + '</td>';
+                }).join('') + '</tr>').join('');
+            }
+            const filtersActive = !!(savedReportSearch.value || savedReportProductFilter.value ||
+                savedReportNetworkFilter.value || savedReportCategoryFilter.value || savedReportPersonFilter.value ||
+                Object.keys(savedReportRangeFilters).some(key => savedReportRangeFilters[key].value !== ''));
+            savedReportRowCount.textContent = filteredRows.length + ' of ' + data.rows.length +
+                ' detail rows shown for ' + config.label + '.' +
+                (filtersActive ? ' Summary metrics above remain range-wide.' : '') +
+                (type === 'assets' && data.snapshotDate ? ' Asset snapshot: ' + data.snapshotDate + '.' : '');
+        }
+        function updateSavedReportTabs() {
+            document.querySelectorAll('.saved-report-tab').forEach(button => {
+                const active = button.dataset.savedReport === activeSavedReportType;
+                button.classList.toggle('active', active);
+                button.setAttribute('aria-selected', active ? 'true' : 'false');
+            });
+            renderSavedReportData();
+        }
+
         // ============================================================
         // RECOMPUTE + RENDER
         // ============================================================
@@ -880,6 +1321,7 @@
                 renderLeaderboard();
                 renderProductPerformance();
                 renderUserActivity();
+                renderSavedReportData();
 
                 if (typeof Chart !== 'undefined') {
                     renderRevenueTrend(agg.series);
@@ -1343,67 +1785,20 @@
         }
 
         // ============================================================
-        // EXPORT
-        // ============================================================
-        function exportReport() {
-            const agg = buildAggregate();
-            let csv = 'REPORTS & ANALYTICS EXPORT\n';
-            csv += 'Generated: ' + new Date().toISOString() + '\n';
-            csv += 'Range: ' + getRangeLabel() + '\n';
-            csv += 'Role: ' + effectiveRole + '\n\n';
-
-            csv += '=== SUMMARY ===\n';
-            csv += 'Total Revenue,' + agg.totalRevenue + '\n';
-            if (canSeeProfit) csv += 'Total Profit,' + agg.totalProfit + '\n';
-            csv += 'Total Subtotal,' + agg.totalSubtotal + '\n';
-            csv += 'Total Discount,' + agg.totalDiscount + '\n';
-            csv += 'Total Cost,' + agg.totalCost + '\n';
-            csv += 'Sales Count,' + agg.totalSalesCount + '\n';
-            csv += 'Items Sold,' + agg.totalItemsSold + '\n';
-            csv += 'Stock Units,' + products.reduce((s, p) => s + (p.stock || 0), 0) + '\n';
-            csv += 'Total Users,' + users.length + '\n\n';
-
-            csv += '=== DAILY BREAKDOWN ===\n';
-            csv += 'Date,Revenue,Profit,Sales Count\n';
-            agg.series.forEach(s => {
-                csv += `"${s.date}",${s.revenue},${s.profit},${s.count}\n`;
-            });
-            csv += '\n=== STAFF PERFORMANCE ===\n';
-            csv += 'Staff,Revenue,Profit,Sales Count,Items Sold\n';
-            Object.values(staffStatsMap).forEach(s => {
-                csv += `"${s.staffName || s.userId}",${s.totalRevenue || 0},${s.totalProfit || 0},${s.totalSalesCount || 0},${s.totalItemsSold || 0}\n`;
-            });
-            csv += '\n=== INVENTORY ===\n';
-            csv += 'Product,Network,Denom,Stock,Cost Value,Retail Value\n';
-            products.forEach(p => {
-                csv += `"${p.name}","${p.network}",${p.denomination || 0},${p.stock || 0},${(p.stock || 0) * (p.costPrice || 0)},${(p.stock || 0) * (p.sellingPrice || 0)}\n`;
-            });
-
-            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = 'reports-' + new Date().toISOString().slice(0, 10) + '.csv';
-            document.body.appendChild(a);
-            a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-            showToast('Report exported successfully', 'success');
-        }
-
-        // ============================================================
         // INIT
         // ============================================================
         function bindReportControls() {
             if (reportControlsBound) return;
             reportControlsBound = true;
 
-            rangeButtons.addEventListener('click', e => {
-                const btn = e.target.closest('.range-btn');
-                if (!btn) return;
-                document.querySelectorAll('.range-btn').forEach(b => b.classList.remove('active'));
-                btn.classList.add('active');
-                dateRange.type = btn.dataset.range;
+            datePreset.value = dateRange.type;
+            datePreset.addEventListener('change', () => {
+                const selectedPreset = datePreset.value;
+                customRange.classList.toggle('active', selectedPreset === 'custom');
+                if (selectedPreset === 'custom') return;
+                dateRange.type = selectedPreset;
+                dateRange.from = null;
+                dateRange.to = null;
                 dateFromInput.value = '';
                 dateToInput.value = '';
                 subscribeRangeDocs();
@@ -1411,20 +1806,46 @@
             });
 
             document.getElementById('apply-custom-range-btn').addEventListener('click', () => {
-                if (!dateFromInput.value && !dateToInput.value) {
-                    showToast('Please select at least one date', 'warning'); return;
+                if (!dateFromInput.value || !dateToInput.value) {
+                    showToast('Choose both a start date and an end date.', 'warning');
+                    return;
                 }
-                document.querySelectorAll('.range-btn').forEach(b => b.classList.remove('active'));
+                if (dateFromInput.value > dateToInput.value) {
+                    showToast('The start date must be on or before the end date.', 'warning');
+                    return;
+                }
                 dateRange.type = 'custom';
-                dateRange.from = dateFromInput.value || null;
-                dateRange.to = dateToInput.value || null;
+                dateRange.from = dateFromInput.value;
+                dateRange.to = dateToInput.value;
+                datePreset.value = 'custom';
+                customRange.classList.add('active');
                 subscribeRangeDocs();
                 recompute();
-                showToast('Custom range applied', 'success');
+                showToast('Custom date range applied.', 'success');
             });
 
-            document.getElementById('export-btn').addEventListener('click', exportReport);
-            document.getElementById('print-btn').addEventListener('click', () => window.print());
+            document.querySelectorAll('.saved-report-tab').forEach(button => {
+                button.addEventListener('click', () => {
+                    activeSavedReportType = button.dataset.savedReport;
+                    updateSavedReportTabs();
+                });
+            });
+            document.getElementById('apply-saved-report-filters').addEventListener('click', renderSavedReportData);
+            document.getElementById('reset-saved-report-filters').addEventListener('click', () => {
+                savedReportSearch.value = '';
+                savedReportProductFilter.value = '';
+                savedReportNetworkFilter.value = '';
+                savedReportCategoryFilter.value = '';
+                savedReportPersonFilter.value = '';
+                Object.keys(savedReportRangeFilters).forEach(key => { savedReportRangeFilters[key].value = ''; });
+                renderSavedReportData();
+            });
+            savedReportSearch.addEventListener('input', renderSavedReportData);
+            [savedReportProductFilter, savedReportNetworkFilter, savedReportCategoryFilter, savedReportPersonFilter]
+                .forEach(select => select.addEventListener('change', renderSavedReportData));
+            Object.keys(savedReportRangeFilters).forEach(key => {
+                savedReportRangeFilters[key].addEventListener('input', renderSavedReportData);
+            });
         }
         function startReportDataSync() {
             if (reportDataSubscribed) return;
@@ -1547,8 +1968,9 @@
             window.addEventListener('offline', () => recompute());
             window.addEventListener('beforeunload', () => {
                 unsubscribeGlobalStats.forEach(fn => { try { fn(); } catch (e) {} });
-                unsubscribeDaily.forEach(fn => { try { fn(); } catch (e) {} });
                 unsubscribeStaff.forEach(fn => { try { fn(); } catch (e) {} });
+                if (unsubscribeSavedReports) { try { unsubscribeSavedReports(); } catch (e) {} }
+                if (unsubscribeDailyStats) { try { unsubscribeDailyStats(); } catch (e) {} }
                 if (unsubscribeProducts) { try { unsubscribeProducts(); } catch (e) {} }
                 if (unsubscribeUsers) { try { unsubscribeUsers(); } catch (e) {} }
                 Object.keys(charts).forEach(k => { try { if (charts[k]) charts[k].destroy(); } catch (e) {} });
