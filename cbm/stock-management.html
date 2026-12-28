@@ -383,7 +383,9 @@
             if (!draft || typeof draft !== 'object') throw new Error('Invalid saved product draft.');
             productDrafts[product.id] = {
                 quantity: draft.quantity == null ? '' : String(draft.quantity),
-                unitCost: draft.unitCost == null ? String(product.costPrice || 0) : String(draft.unitCost)
+                unitCost: draft.unitCost == null || String(draft.unitCost).trim() === ''
+                    ? String(product.costPrice || 0)
+                    : String(draft.unitCost)
             };
         } catch (error) {
             console.error('[StockManagement] Could not load product draft:', error);
@@ -392,6 +394,10 @@
     }
 
     function saveProductDraft(productId, quantity, unitCost) {
+        if (unitCost == null || String(unitCost).trim() === '') {
+            const product = products.find(item => item.id === productId);
+            unitCost = product ? (product.costPrice || 0) : 0;
+        }
         const draft = {
             quantity: quantity == null ? '' : String(quantity),
             unitCost: unitCost == null ? '' : String(unitCost)
@@ -699,7 +705,9 @@
             const disInput = (!canAdd && !canUpdate) || hasPending || !pendingListenerReady ? 'disabled' : '';
             const pendingQty = pendingMap[product.id] || 0;
             const draft = productDrafts[product.id] || {};
-            const draftCost = draft.unitCost == null ? product.costPrice : draft.unitCost;
+            const draftCost = draft.unitCost == null || String(draft.unitCost).trim() === ''
+                ? product.costPrice
+                : draft.unitCost;
 
             const row = document.createElement('div');
             row.className = 'product-row' + (hasPending ? ' has-pending' : '');
@@ -724,7 +732,7 @@
                 </div>
                 <label class="cost-input-group">
                     Unit cost
-                    <input type="number" id="cost-${escapeHtml(product.id)}" class="cost-input" min="0" step="0.01" value="${draft.unitCost === '' ? '' : (Number.isFinite(Number(draftCost)) ? Number(draftCost) : 0)}" ${disInput} aria-label="Unit cost for ${escapeHtml(product.name || 'product')}">
+                    <input type="number" id="cost-${escapeHtml(product.id)}" class="cost-input" min="0" step="0.01" value="${Number.isFinite(Number(draftCost)) ? Number(draftCost) : 0}" ${disInput} aria-label="Unit cost for ${escapeHtml(product.name || 'product')}">
                 </label>
                 <div class="row-stock"><span class="stock-value">${currentStock}</span></div>
                 <input type="number" id="qty-${escapeHtml(product.id)}" class="qty-input" value="${escapeHtml(draft.quantity || '')}" placeholder="${hasPending ? 'Pending' : (pendingListenerReady ? 'Qty' : 'Checking...')}" title="${hasPending ? 'Wait for the pending stock addition to be confirmed.' : ''}" min="0.1" step="0.01" data-id="${escapeHtml(product.id)}" ${disInput}>
@@ -751,6 +759,10 @@
         listEl.querySelectorAll('.cost-input').forEach(input => {
             input.addEventListener('input', () => {
                 const productId = input.id.slice(5);
+                if (input.value.trim() === '') {
+                    const product = products.find(item => item.id === productId);
+                    input.value = String(product ? (product.costPrice || 0) : 0);
+                }
                 const quantityInput = document.getElementById(`qty-${productId}`);
                 saveProductDraft(productId, quantityInput ? quantityInput.value : '', input.value);
                 updateBulkCounter();
@@ -792,7 +804,8 @@
             const draft = productDrafts[product.id];
             const qty = draft ? parseFloat(draft.quantity) : 0;
             if (Number.isFinite(qty) && qty > 0) {
-                const unitCost = draft ? parseFloat(draft.unitCost) : Number(product.costPrice);
+                const draftUnitCost = draft && String(draft.unitCost).trim() !== '' ? draft.unitCost : null;
+                const unitCost = draftUnitCost == null ? Number(product.costPrice) : parseFloat(draftUnitCost);
                 pending.push({ 
                     productId: product.id, 
                     productName: product.name || product.id, 
