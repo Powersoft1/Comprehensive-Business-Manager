@@ -538,6 +538,9 @@
                     'box-shadow:0 40px 120px -20px rgba(231,76,60,0.45),0 20px 60px rgba(0,0,0,0.25);' +
                     'border-top:6px solid ' + (isUpdate ? '#f39c12' : '#e74c3c') + ';' +
                     'text-align:center;position:relative;overflow:hidden;">' +
+                    '<button id="__ag_close_btn" type="button" aria-label="Close" title="Close" ' +
+                        'style="position:absolute;top:12px;right:14px;border:0;background:transparent;color:#718096;' +
+                        'font-size:1.6rem;line-height:1;cursor:pointer;padding:4px 8px;">&times;</button>' +
                     '<div style="width:88px;height:88px;margin:0 auto 20px;border-radius:50%;' +
                         'background:' + (isUpdate
                             ? 'linear-gradient(135deg,#f39c12,#d68910)'
@@ -554,6 +557,14 @@
                 '</div>';
 
             document.body.appendChild(overlay);
+
+            var closeBtn = document.getElementById('__ag_close_btn');
+            if (closeBtn) {
+                closeBtn.addEventListener('click', function () {
+                    overlay.remove();
+                    guardShown = false;
+                });
+            }
 
             if (isUpdate && onConfirm) {
                 var btn = document.getElementById('__ag_update_btn');
