@@ -878,6 +878,9 @@
         let editingProductImage = '';
         let productLoadingTimer = null;
         let initLoadingTimer = null;
+        let initLoadingStep = 'initializing Firebase';
+        let initLoadingError = '';
+        let productLoadingError = '';
         let importingProducts = false;
 
         // DOM
@@ -959,6 +962,47 @@
             });
         }
 
+        function setInitLoadingStep(step) {
+            initLoadingStep = step;
+            initLoadingError = '';
+        }
+
+        function startInitLoadingTimer() {
+            if (initLoadingTimer) clearTimeout(initLoadingTimer);
+            initLoadingTimer = setTimeout(() => {
+                if (initLoading.style.display === 'none') return;
+                const icon = initLoading.querySelector('.pm-gate-icon i');
+                if (icon) icon.className = 'fas fa-triangle-exclamation';
+                initLoading.querySelector('h2').textContent = 'Page is still loading';
+                let detail = initLoadingError
+                    ? 'Error while ' + initLoadingStep + ': ' + initLoadingError
+                    : 'No response received while ' + initLoadingStep + '. Check your connection and Firestore access, then try again.';
+                if (!initLoadingError && initLoadingStep === 'initializing Firebase') {
+                    const unavailable = [];
+                    if (!window.firebaseAuth) unavailable.push('Firebase Authentication');
+                    if (!window.firebaseDb) unavailable.push('Firebase Firestore');
+                    if (!window.DB) unavailable.push('database helpers');
+                    if (unavailable.length) detail = 'Not initialized: ' + unavailable.join(', ') + '.';
+                }
+                initLoading.querySelector('p').textContent = detail;
+            }, 5000);
+        }
+
+        function errorMessage(error) {
+            return String(error && (error.message || error) || 'Unknown error');
+        }
+
+        function showProductLoadingError(message) {
+            const loadingState = document.getElementById('loading-state');
+            loadingState.innerHTML = '';
+            const icon = document.createElement('i');
+            icon.className = 'fas fa-triangle-exclamation';
+            const detail = document.createElement('span');
+            detail.textContent = message;
+            loadingState.appendChild(icon);
+            loadingState.appendChild(detail);
+        }
+
         function verifyGetters() {
             if (!window.DB) return 'window.DB is null.';
             const required = ['getProducts', 'getProduct', 'getCategories', 'getCategory', 'getUser', 'getMenuConfig', 'getSetting', 'serverTimestamp'];
@@ -1005,6 +1049,7 @@
                         ? expandCombinedRoles((cachedDoc.data() || {}).config || {})
                         : null;
                 } catch (error) {
+                    initLoadingError = errorMessage(error);
                     console.warn('[ProductMgmt] Firestore menu cache unavailable:', error.message || error);
                     menuConfig = null;
                 }
@@ -1019,6 +1064,7 @@
                     ? expandCombinedRoles((doc.data() || {}).config || {})
                     : {};
             } catch (error) {
+                initLoadingError = errorMessage(error);
                 console.warn('[ProductMgmt] Menu config server sync unavailable:', error.message || error);
                 if (!menuConfig) menuConfig = null;
             }
@@ -1030,6 +1076,7 @@
                     const cachedDoc = await window.DB.getSetting('pageStatuses').get({ source: 'cache' });
                     pageStatuses = cachedDoc.exists ? (cachedDoc.data() || {}).statuses || {} : {};
                 } catch (error) {
+                    initLoadingError = errorMessage(error);
                     console.warn('[ProductMgmt] Firestore page status cache unavailable:', error.message || error);
                     pageStatuses = null;
                 }
@@ -1042,6 +1089,7 @@
                 const doc = await window.DB.getSetting('pageStatuses').get({ source: 'server' });
                 pageStatuses = doc.exists ? (doc.data() || {}).statuses || {} : {};
             } catch (error) {
+                initLoadingError = errorMessage(error);
                 console.warn('[ProductMgmt] Page status server sync unavailable:', error.message || error);
                 if (!pageStatuses) pageStatuses = null;
             }
@@ -2384,11 +2432,16 @@
             if (productLoadingTimer) clearTimeout(productLoadingTimer);
             if (!products.length && !categoriesLoaded) {
                 document.getElementById('loading-state').innerHTML = '<div class="loading-spinner"></div>';
+                productLoadingError = '';
                 productLoadingTimer = setTimeout(() => {
                     if (products.length) return;
-                    const loadingState = document.getElementById('loading-state');
-                    loadingState.innerHTML = '<i class="fas fa-database"></i><span>Waiting for Firestore cache or server data...</span>';
-                }, 2000);
+                    showProductLoadingError(productLoadingError
+                        ? 'Could not load products: ' + productLoadingError
+                        : 'No response received from Firestore while loading products. ' +
+                            (navigator.onLine
+                                ? 'The Firestore cache/server has not returned data.'
+                                : 'You are offline and no cached product data is available.'));
+                }, 5000);
             }
             if (productsListener)   { try { productsListener(); }   catch (e) {} productsListener = null; }
             if (categoriesListener) { try { categoriesListener(); } catch (e) {} categoriesListener = null; }
@@ -2448,6 +2501,7 @@
                     },
                     error => {
                         console.error('[Products listener]', error);
+                        productLoadingError = errorMessage(error);
                         if (productLoadingTimer) clearTimeout(productLoadingTimer);
                         productLoadingTimer = null;
                         if (products.length > 0) {
@@ -2456,8 +2510,8 @@
                             return;
                         }
                         document.getElementById('empty-state-message').textContent =
-                            'Could not load products from Firestore. Check your connection and try again.';
-                        showToast('Error loading products: ' + error.message, 'error');
+                            'Could not load products from Firestore: ' + productLoadingError;
+                        showProductLoadingError('Could not load products: ' + productLoadingError);
                         setLoadingState(false);
                     }
                 );
@@ -2487,8 +2541,11 @@
                     },
                     error => {
                         console.error('[Categories listener]', error);
+                        initLoadingError = errorMessage(error);
                         if (categories.length > 0) return;
-                        showToast('Error loading categories: ' + error.message, 'error');
+                        document.getElementById('empty-state-message').textContent =
+                            'Could not load categories from Firestore: ' + errorMessage(error);
+                        showToast('Error loading categories: ' + errorMessage(error), 'error');
                     }
                 );
         }
@@ -3133,18 +3190,17 @@
             initLoading.style.display = 'block';
             gateEl.style.display = 'none';
             contentEl.style.display = 'none';
-            initLoadingTimer = setTimeout(() => {
-                if (initLoading.style.display !== 'none') {
-                    const icon = initLoading.querySelector('.pm-gate-icon i');
-                    if (icon) icon.className = 'fas fa-database';
-                    initLoading.querySelector('h2').textContent = 'Still loading...';
-                    initLoading.querySelector('p').textContent = 'Waiting for Firestore access data.';
-                }
-            }, 2000);
+            setInitLoadingStep('initializing Firebase');
+            startInitLoadingTimer();
 
             const ready = await waitForReady(15000);
             if (!ready) {
-                showGate('blocked', 'Firebase Not Ready', 'The application could not initialize in time.', null);
+                const missing = [];
+                if (!window.firebaseAuth) missing.push('Firebase Authentication');
+                if (!window.firebaseDb) missing.push('Firebase Firestore');
+                if (!window.DB) missing.push('database helpers');
+                showGate('blocked', 'Firebase Not Ready',
+                    'Timed out waiting for ' + (missing.join(', ') || 'Firebase initialization') + '.', null);
                 return;
             }
 
@@ -3158,6 +3214,8 @@
                 if (!user) { window.location.href = 'login.html'; return; }
                 stopRealtimeListeners();
                 initLoading.style.display = 'block';
+                setInitLoadingStep('checking cached user and page access');
+                startInitLoadingTimer();
                 gateEl.style.display = 'none';
                 contentEl.style.display = 'none';
                 currentUser = user;
@@ -3203,6 +3261,7 @@
                     return;
                 }
 
+                setInitLoadingStep('loading cached user and page access from Firestore');
                 await Promise.all([
                     loadAdminProfile(user.uid),
                     loadMenuConfig(),
@@ -3227,8 +3286,10 @@
                     return;
                 }
 
+                setInitLoadingStep('syncing user profile, menu permissions, and page status from Firestore');
                 let timeoutId;
                 const accessSync = refreshAccessData(user.uid).catch(error => {
+                    initLoadingError = errorMessage(error);
                     console.warn('[ProductMgmt] Initial access sync failed:', error.message || error);
                 });
                 const syncCompleted = await Promise.race([
@@ -3242,10 +3303,15 @@
                 if (contentEl.style.display === 'none' && gateEl.style.display === 'none') {
                     showGate('blocked', 'Access Unavailable',
                         syncCompleted
-                            ? 'Your profile or page access settings could not be loaded from Firestore.'
-                            : 'Access verification timed out. Reconnect and try again.',
+                            ? 'Your profile or page access settings could not be loaded from Firestore.' +
+                                (initLoadingError ? ' Error: ' + initLoadingError : '')
+                            : 'Timed out waiting for your profile and page access settings from Firestore.' +
+                                (initLoadingError ? ' Last error: ' + initLoadingError : ''),
                         null);
                 }
+            }, error => {
+                showGate('blocked', 'Sign-in Error',
+                    'Firebase Authentication could not resolve the signed-in user: ' + errorMessage(error), null);
             });
         }
 
@@ -3281,6 +3347,7 @@
                         adminProfileSyncState = 'unavailable';
                     }
                 } catch (error) {
+                    initLoadingError = errorMessage(error);
                     console.warn('[ProductMgmt] Firestore user cache unavailable:', error.message || error);
                     currentAdminDoc = null;
                     adminProfileSyncState = 'unavailable';
@@ -3302,6 +3369,7 @@
                 }
             } catch (error) {
                 adminProfileSyncState = 'unavailable';
+                initLoadingError = errorMessage(error);
                 console.warn('[ProductMgmt] User profile server sync unavailable:', error.message || error);
             }
         }
