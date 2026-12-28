@@ -32,6 +32,16 @@
         .metric-discount { color:#ea580c !important; font-weight:700; }
         .metric-profit { color:#16a34a !important; font-weight:700; }
         .metric-loss { color:#dc2626 !important; font-weight:700; }
+        .metric-cost { color:#7c3aed !important; font-weight:700; }
+        .metric-volume { color:#0891b2 !important; font-weight:700; }
+        .metric-count { color:#475569 !important; font-weight:700; }
+        .summary-item.metric-revenue-card { border-top:3px solid #2563eb; background:rgba(37,99,235,.06); }
+        .summary-item.metric-discount-card { border-top:3px solid #ea580c; background:rgba(234,88,12,.06); }
+        .summary-item.metric-profit-card { border-top:3px solid #16a34a; background:rgba(22,163,74,.06); }
+        .summary-item.metric-loss-card { border-top:3px solid #dc2626; background:rgba(220,38,38,.06); }
+        .summary-item.metric-cost-card { border-top:3px solid #7c3aed; background:rgba(124,58,237,.06); }
+        .summary-item.metric-volume-card { border-top:3px solid #0891b2; background:rgba(8,145,178,.06); }
+        .summary-item.metric-count-card { border-top:3px solid #475569; background:rgba(71,85,105,.06); }
         .table-wrap { overflow-x:auto; }
         .report-table { width:100%; border-collapse:collapse; font-size:.82rem; }
         .report-table th,.report-table td { padding:10px 12px; border-bottom:1px solid var(--border-color); text-align:left; white-space:nowrap; }
@@ -98,8 +108,12 @@
                 </div>
                 <div class="tabs" role="tablist" aria-label="Monthly report section">
                     <button class="tab active" id="tab-sales" role="tab" aria-selected="true" data-report="sales"><i class="fas fa-cash-register"></i> Sales</button>
+                    <button class="tab" id="tab-assets" role="tab" aria-selected="false" data-report="assets"><i class="fas fa-boxes-stacked"></i> Asset</button>
+                    <button class="tab" id="tab-customerSales" role="tab" aria-selected="false" data-report="customerSales"><i class="fas fa-users"></i> Customers</button>
+                    <button class="tab" id="tab-salesManagers" role="tab" aria-selected="false" data-report="salesManagers"><i class="fas fa-user-tie"></i> Sales Managers</button>
                     <button class="tab" id="tab-stockAdditions" role="tab" aria-selected="false" data-report="stockAdditions"><i class="fas fa-truck-loading"></i> Stock Addition</button>
                     <button class="tab" id="tab-stockAllocations" role="tab" aria-selected="false" data-report="stockAllocations"><i class="fas fa-boxes"></i> Stock Allocation</button>
+                    <button class="tab" id="tab-attendance" role="tab" aria-selected="false" data-report="attendance"><i class="fas fa-user-check"></i> Attendance</button>
                 </div>
                 <div id="report-content"><div class="empty-state"><i class="fas fa-spinner fa-spin"></i> Loading reports...</div></div>
                 <footer class="report-footer">
@@ -153,12 +167,69 @@
                 metrics: [
                     ['saleCount', 'Sales'], ['itemsSold', 'Items sold'], ['revenue', 'Revenue'],
                     ['discount', 'Discounts'], ['cost', 'Cost'], ['profit', 'Profit'],
-                    ['minorSalesCount', 'Minor sales'], ['minorSalesRevenue', 'Minor sales revenue'],
-                    ['adminSalesCount', 'Admin sales'], ['adminSalesRevenue', 'Admin sales revenue']
+                    ['minorSalesCount', 'Minor Sales'], ['minorSalesRevenue', 'Minor Sales Revenue'],
+                    ['mainSalesCount', 'Main Sales'], ['mainSalesRevenue', 'Main Sales Revenue']
                 ],
                 columns: [
                     { key: 'product', label: 'Product' }, { key: 'quantity', label: 'Quantity sold' },
                     { key: 'revenue', label: 'Revenue' }, { key: 'cost', label: 'Cost' },
+                    { key: 'profit', label: 'Profit' }
+                ]
+            },
+            assets: {
+                title: 'Inventory assets (latest daily snapshot)',
+                metrics: [
+                    ['categoryCount', 'Categories'], ['subcategoryCount', 'Subcategories'],
+                    ['productCount', 'Products'], ['stockUnits', 'Main stock units'],
+                    ['minorBalanceUnits', 'Minor balance units'], ['totalAssetUnits', 'Total asset units'],
+                    ['mainAssetCost', 'Main asset cost'], ['minorAssetCost', 'Minor asset cost'],
+                    ['totalAssetCost', 'Total asset cost'], ['mainAssetValue', 'Main value after sale'],
+                    ['minorAssetValue', 'Minor value after sale'], ['totalAssetValue', 'Total value after sale'],
+                    ['mainProfitAfterSale', 'Main profit after sale'],
+                    ['minorProfitAfterSale', 'Minor profit after sale'],
+                    ['profitAfterSale', 'Total profit after sale']
+                ],
+                columns: [
+                    { key: 'category', label: 'Category' },
+                    { key: 'subcategoryCount', label: 'Subcategories' },
+                    { key: 'productCount', label: 'Products' },
+                    { key: 'stockUnits', label: 'Main stock units' },
+                    { key: 'minorUnits', label: 'Minor balance units' },
+                    { key: 'totalUnits', label: 'Total units' },
+                    { key: 'mainCostValue', label: 'Main asset cost' },
+                    { key: 'minorCostValue', label: 'Minor asset cost' },
+                    { key: 'costValue', label: 'Total asset cost' },
+                    { key: 'mainSellingValue', label: 'Main value after sale' },
+                    { key: 'minorSellingValue', label: 'Minor value after sale' },
+                    { key: 'sellingValue', label: 'Total value after sale' },
+                    { key: 'mainProfitAfterSale', label: 'Main profit after sale' },
+                    { key: 'minorProfitAfterSale', label: 'Minor profit after sale' },
+                    { key: 'profitAfterSale', label: 'Total profit after sale' }
+                ]
+            },
+            customerSales: {
+                title: 'Sales by customer',
+                metrics: [
+                    ['entityCount', 'Customers'], ['saleCount', 'Sales'], ['itemsSold', 'Items sold'],
+                    ['revenue', 'Revenue'], ['discount', 'Discounts'], ['cost', 'Cost'], ['profit', 'Profit']
+                ],
+                columns: [
+                    { key: 'customer', label: 'Customer' }, { key: 'saleCount', label: 'Sales' },
+                    { key: 'itemsSold', label: 'Items sold' }, { key: 'revenue', label: 'Revenue' },
+                    { key: 'discount', label: 'Discounts' }, { key: 'cost', label: 'Cost' },
+                    { key: 'profit', label: 'Profit' }
+                ]
+            },
+            salesManagers: {
+                title: 'Sales by sales manager',
+                metrics: [
+                    ['entityCount', 'Sales managers'], ['saleCount', 'Sales'], ['itemsSold', 'Items sold'],
+                    ['revenue', 'Revenue'], ['discount', 'Discounts'], ['cost', 'Cost'], ['profit', 'Profit']
+                ],
+                columns: [
+                    { key: 'salesManager', label: 'Sales manager' }, { key: 'saleCount', label: 'Sales' },
+                    { key: 'itemsSold', label: 'Items sold' }, { key: 'revenue', label: 'Revenue' },
+                    { key: 'discount', label: 'Discounts' }, { key: 'cost', label: 'Cost' },
                     { key: 'profit', label: 'Profit' }
                 ]
             },
@@ -182,6 +253,22 @@
                 columns: [
                     { key: 'product', label: 'Product' }, { key: 'quantity', label: 'Total units allocated' },
                     { key: 'costValue', label: 'Total cost' }, { key: 'sellingValue', label: 'Total price' }
+                ]
+            },
+            attendance: {
+                title: 'Monthly attendance',
+                metrics: [
+                    ['uniqueStaff', 'Unique staff'], ['staffCount', 'Staff-days tracked'],
+                    ['attendedCount', 'Clocked-in days'], ['absentCount', 'Absent days'],
+                    ['pendingCount', 'Pending clock-ins'], ['expiredCount', 'Expired requests'],
+                    ['clockedOutCount', 'Clocked-out days']
+                ],
+                columns: [
+                    { key: 'staff', label: 'Staff member' }, { key: 'email', label: 'Email' },
+                    { key: 'sectionRole', label: 'Section role' }, { key: 'daysPresent', label: 'Clocked-in days' },
+                    { key: 'absentDays', label: 'Absent days' }, { key: 'pendingDays', label: 'Pending clock-ins' },
+                    { key: 'expiredDays', label: 'Expired requests' },
+                    { key: 'daysClockedOut', label: 'Clocked-out days' }
                 ]
             }
         };
@@ -228,6 +315,15 @@
             const parsed = Number(String(value == null ? '' : value).replace(/,/g, '').replace(/[^0-9.+-]/g, ''));
             return Number.isFinite(parsed) ? parsed : 0;
         }
+        function reportMetricValue(summary, key) {
+            if (key === 'mainSalesCount' || key === 'mainSalesRevenue') {
+                if (Object.prototype.hasOwnProperty.call(summary || {}, key)) return numeric(summary[key]);
+                const suffix = key === 'mainSalesCount' ? 'Count' : 'Revenue';
+                return numeric(summary && summary['adminSales' + suffix]) +
+                    numeric(summary && summary['mainSectionSales' + suffix]);
+            }
+            return numeric(summary && summary[key]);
+        }
         function cacheSafeValue(value) {
             if (value && typeof value.toDate === 'function') return value.toDate().toISOString();
             if (value instanceof Date) return value.toISOString();
@@ -243,9 +339,12 @@
             return /Revenue|discount|cost|profit|Value/i.test(key) ? amount(value) : number(value);
         }
         function metricClass(key, value) {
-            if (key === 'discount') return 'metric-discount';
-            if (key === 'revenue' || /Revenue$/.test(key)) return 'metric-revenue';
-            if (key === 'profit') return Number(value) < 0 ? 'metric-loss' : 'metric-profit';
+            if (/discount/i.test(key)) return 'metric-discount';
+            if (/profit/i.test(key)) return Number(value) < 0 ? 'metric-loss' : 'metric-profit';
+            if (/revenue|selling|value/i.test(key)) return 'metric-revenue';
+            if (/cost/i.test(key)) return 'metric-cost';
+            if (/quantity|itemsSold|unit/i.test(key)) return 'metric-volume';
+            if (/count|staff/i.test(key)) return 'metric-count';
             return '';
         }
         function cacheKey(kind, month) {
@@ -338,8 +437,17 @@
                 const report = daily[type];
                 if (!report || !report.summary) return;
                 Object.keys(report.summary).forEach(function (key) {
-                    if (typeof report.summary[key] === 'number') totals[key] = (totals[key] || 0) + report.summary[key];
+                    if (typeof report.summary[key] === 'number') {
+                        totals[key] = (totals[key] || 0) + report.summary[key];
+                    }
                 });
+                if (type === 'sales') {
+                    ['mainSalesCount', 'mainSalesRevenue'].forEach(function (key) {
+                        if (!Object.prototype.hasOwnProperty.call(report.summary, key)) {
+                            totals[key] = (totals[key] || 0) + reportMetricValue(report.summary, key);
+                        }
+                    });
+                }
                 (report.rows || []).forEach(function (row) {
                     if (!row || typeof row !== 'object') return;
                     const product = String(row.productId || row.product || 'Unknown');
@@ -388,6 +496,85 @@
             });
             return { summary: totals, rows: productRows };
         }
+        function sumEntityRows(rows, type) {
+            const entityField = type === 'customerSales' ? 'customer' : 'salesManager';
+            const groups = Object.create(null);
+            const summary = {};
+            (rows || []).forEach(function (daily) {
+                const report = daily[type];
+                if (!report || !report.summary) return;
+                Object.keys(report.summary).forEach(function (key) {
+                    if (typeof report.summary[key] === 'number' && key !== 'entityCount') {
+                        summary[key] = (summary[key] || 0) + report.summary[key];
+                    }
+                });
+                (report.rows || []).forEach(function (row) {
+                    if (!row || typeof row !== 'object') return;
+                    const name = String(row[entityField] || 'Unknown');
+                    const key = String(row.key || row[entityField + 'Id'] || name.toLowerCase());
+                    if (!groups[key]) {
+                        groups[key] = {
+                            key: key,
+                            [entityField]: name,
+                            saleCount: 0,
+                            itemsSold: 0,
+                            revenue: 0,
+                            discount: 0,
+                            cost: 0,
+                            profit: 0
+                        };
+                    }
+                    ['saleCount', 'itemsSold', 'revenue', 'discount', 'cost', 'profit'].forEach(function (metric) {
+                        groups[key][metric] += numeric(row[metric]);
+                    });
+                });
+            });
+            const rowsOut = Object.keys(groups).map(function (key) { return groups[key]; })
+                .sort(function (a, b) {
+                    return b.revenue - a.revenue || String(a[entityField]).localeCompare(String(b[entityField]));
+                });
+            summary.entityCount = rowsOut.length;
+            return { summary: summary, rows: rowsOut };
+        }
+        function sumAttendanceRows(rows) {
+            const groups = Object.create(null);
+            const summary = {};
+            (rows || []).forEach(function (daily) {
+                const report = daily.attendance;
+                if (!report || !report.summary) return;
+                Object.keys(report.summary).forEach(function (key) {
+                    if (typeof report.summary[key] === 'number') {
+                        summary[key] = (summary[key] || 0) + report.summary[key];
+                    }
+                });
+                (report.rows || []).forEach(function (row) {
+                    if (!row || typeof row !== 'object') return;
+                    const key = String(row.key || row.email || row.staff || 'unknown');
+                    if (!groups[key]) groups[key] = {
+                        key: key,
+                        staff: row.staff || 'Unknown',
+                        email: row.email || '',
+                        sectionRole: row.sectionRole || 'user',
+                        daysPresent: 0,
+                        absentDays: 0,
+                        pendingDays: 0,
+                        expiredDays: 0,
+                        daysClockedOut: 0
+                    };
+                    const target = groups[key];
+                    const status = String(row.openingStatus || 'absent').toLowerCase();
+                    if (status === 'attended') target.daysPresent++;
+                    else if (status === 'pending') target.pendingDays++;
+                    else if (status === 'expired') target.expiredDays++;
+                    else target.absentDays++;
+                    if (String(row.closingStatus || '').toLowerCase() === 'attended') target.daysClockedOut++;
+                });
+            });
+            const rowsOut = Object.keys(groups).map(function (key) { return groups[key]; })
+                .sort(function (a, b) { return a.staff.localeCompare(b.staff); });
+            summary.uniqueStaff = rowsOut.length;
+            return { summary: summary, rows: rowsOut };
+        }
         function datesInMonth(month) {
             const parts = month.split('-');
             const year = Number(parts[0]);
@@ -404,13 +591,6 @@
                 return Object.assign({ id: doc.id }, doc.data ? doc.data() : doc);
             }).filter(function (report) { return report.date && report.date.slice(0, 7) === month; })
                 .sort(function (a, b) { return a.date.localeCompare(b.date); });
-            const daily = reports.map(function (report) {
-                const day = { date: report.date };
-                Object.keys(TYPES).forEach(function (type) {
-                    if (report[type] && report[type].summary) day[type] = Object.assign({}, report[type].summary);
-                });
-                return day;
-            });
             const existingDates = {};
             reports.forEach(function (report) { existingDates[report.date] = true; });
             const allDates = datesInMonth(month);
@@ -419,11 +599,25 @@
                 month: month,
                 daysCovered: reports.length,
                 totalDays: allDates.length,
-                missingDays: missingDays,
-                daily: daily
+                missingDays: missingDays
             };
             Object.keys(TYPES).forEach(function (type) {
-                const aggregate = sumRows(reports, type);
+                let aggregate;
+                if (type === 'assets') {
+                    const snapshot = reports.slice().reverse().find(function (report) {
+                        return report.assets && report.assets.summary;
+                    });
+                    aggregate = snapshot
+                        ? { summary: Object.assign({}, snapshot.assets.summary), rows: (snapshot.assets.rows || []).slice() }
+                        : { summary: {}, rows: [] };
+                    monthly.assetSnapshotDate = snapshot ? snapshot.date : '';
+                } else if (type === 'customerSales' || type === 'salesManagers') {
+                    aggregate = sumEntityRows(reports, type);
+                } else if (type === 'attendance') {
+                    aggregate = sumAttendanceRows(reports);
+                } else {
+                    aggregate = sumRows(reports, type);
+                }
                 monthly[type] = {
                     summary: aggregate.summary,
                     rows: aggregate.rows
@@ -436,15 +630,16 @@
             const summary = data && data.summary || {};
             return '<div class="summary-grid">' + config.metrics.map(function (metric) {
                 const key = metric[0];
-                const value = Number(summary[key]) || 0;
-                return '<div class="summary-item"><div class="summary-label">' + escapeHtml(metric[1]) +
-                    '</div><div class="summary-value ' + metricClass(key, value) + '">' +
+                const value = reportMetricValue(summary, key);
+                const tone = metricClass(key, value);
+                return '<div class="summary-item ' + (tone ? tone + '-card' : '') + '"><div class="summary-label">' + escapeHtml(metric[1]) +
+                    '</div><div class="summary-value ' + tone + '">' +
                     escapeHtml(formatMetric(key, value)) + '</div></div>';
             }).join('') + '</div>';
         }
         function renderProductRows(type, data) {
             const rows = data && data.rows || [];
-            if (!rows.length) return '<div class="empty-state">No product details in the saved daily reports.</div>';
+            if (!rows.length) return '<div class="empty-state">No detail rows in the saved daily reports.</div>';
             const columns = TYPES[type].columns;
             return '<div class="table-wrap"><table class="report-table"><thead><tr>' +
                 columns.map(function (column) { return '<th>' + escapeHtml(column.label) + '</th>'; }).join('') +
@@ -452,18 +647,13 @@
                     return '<tr>' + columns.map(function (column) {
                         const key = column.key;
                         const value = row[key];
-                        let display = value;
+                        let display = value == null ? '-' : value;
                         if (key === 'product') display = renderProductCell(row);
-                        else if (key === 'quantity') display = number(value);
-                        else if (key === 'revenue' || key === 'cost' || key === 'costValue' || key === 'sellingValue') {
-                            display = value === 'N/A' ? value : amount(value);
-                        } else if (key === 'profit') {
-                            display = value === 'N/A' ? value : amount(value);
+                        else if (typeof value === 'number') {
+                            display = /revenue|discount|cost|profit|value/i.test(key)
+                                ? amount(value) : number(value);
                         }
-                        const tone = key === 'revenue' ? 'metric-revenue'
-                            : key === 'discount' ? 'metric-discount'
-                            : key === 'profit' && value !== 'N/A'
-                                ? (numeric(value) < 0 ? 'metric-loss' : 'metric-profit') : '';
+                        const tone = value === 'N/A' ? '' : metricClass(key, value);
                         return '<td class="' + tone + '">' +
                             (key === 'product' ? display : escapeHtml(display)) + '</td>';
                     }).join('') + '</tr>';
@@ -491,7 +681,9 @@
         }
         function renderSection(type) {
             const config = TYPES[type];
-            bodyEl.innerHTML = '<section class="report-card"><h2>' + escapeHtml(config.title) + '</h2>' +
+            const snapshotDate = type === 'assets' && currentMonthly.assetSnapshotDate
+                ? ' - ' + currentMonthly.assetSnapshotDate : '';
+            bodyEl.innerHTML = '<section class="report-card"><h2>' + escapeHtml(config.title + snapshotDate) + '</h2>' +
                 renderMetricCards(type, currentMonthly[type]) +
                 renderProductRows(type, currentMonthly[type]) + '</section>';
         }
@@ -518,6 +710,22 @@
                     (missingDays.length <= 5 ? ' (' + missingDays.join(', ') + ').' : ' (for example: ' + missingDays.slice(0, 5).join(', ') + ').')
                 : !navigator.onLine ? 'Connect to the internet to generate or update a monthly report.' : '';
         }
+        async function removeDuplicateDailyMap(month, saved, source) {
+            if (!saved || !Object.prototype.hasOwnProperty.call(saved, 'daily')) return saved;
+            if (source === 'server' && canGenerate) {
+                try {
+                    await window.DB.getMonthlyReport(month).update({ daily: window.DB.deleteField() });
+                } catch (error) {
+                    console.warn('[MonthlyReports] Could not remove duplicate daily map:', error.message || error);
+                    if (typeof window.showToast === 'function') {
+                        window.showToast('Could not remove the duplicate daily map from the saved monthly entry: ' +
+                            (error.message || error), 'warning');
+                    }
+                }
+            }
+            delete saved.daily;
+            return saved;
+        }
         async function fetchMonthData(month, source) {
             const dateRange = window.DB.getDailyReports()
                 .where('date', '>=', month + '-01')
@@ -526,9 +734,10 @@
                 dateRange.get({ source: source }),
                 window.DB.getMonthlyReport(month).get({ source: source })
             ]);
+            const saved = results[1].exists ? results[1].data() || {} : null;
             return {
                 monthly: buildMonthly(month, results[0].docs || []),
-                saved: results[1].exists ? results[1].data() || {} : null
+                saved: await removeDuplicateDailyMap(month, saved, source)
             };
         }
         async function loadMonth() {
@@ -541,6 +750,10 @@
             actionStatus.textContent = '';
             const cached = readCache('data', month);
             if (cached && cached.monthly) {
+                if (cached.saved && Object.prototype.hasOwnProperty.call(cached.saved, 'daily')) {
+                    delete cached.saved.daily;
+                    saveCache('data', month, cached);
+                }
                 currentDailyData = cached;
                 renderMonthly(cached.monthly, cached.saved);
                 cacheStatus(false, navigator.onLine ? 'Cached report - syncing' : 'Offline - showing cached report');
@@ -575,6 +788,9 @@
             }
         }
         function normalizeSavedRows(data, type) {
+            if (type === 'assets' || type === 'customerSales' || type === 'salesManagers' || type === 'attendance') {
+                return data && data.rows || [];
+            }
             const products = {};
             (data && data.rows || []).forEach(function (row) {
                 if (!row || typeof row !== 'object') return;
@@ -636,12 +852,39 @@
         }
         function comparisonValue(type, key, value, row) {
             if (valueIsUnknown(value)) return 'N/A';
-            const amountKeys = type === 'sales'
-                ? ['revenue', 'cost', 'profit']
-                : ['costValue', 'sellingValue'];
-            if (amountKeys.indexOf(key) !== -1) return amount(value);
-            if (key === 'quantity') return number(value);
+            if (/revenue|discount|cost|profit|value/i.test(key)) return amount(value);
+            if (typeof value === 'number') return number(value);
             return escapeHtml(value);
+        }
+        function monthlyRowKey(type, row) {
+            if (type === 'assets') return String(row.key || row.category || 'Unknown');
+            if (type === 'customerSales') return String(row.key || row.customer || 'Unknown');
+            if (type === 'salesManagers') return String(row.key || row.salesManager || 'Unknown');
+            if (type === 'attendance') return String(row.key || row.email || row.staff || 'Unknown');
+            return String(row.productId || row.key || row.product || 'Unknown');
+        }
+        function comparisonRowKeys(type) {
+            if (type === 'assets') return [
+                'subcategoryCount', 'productCount', 'stockUnits', 'minorUnits', 'totalUnits',
+                'mainCostValue', 'minorCostValue', 'costValue', 'mainSellingValue', 'minorSellingValue',
+                'sellingValue', 'mainProfitAfterSale', 'minorProfitAfterSale', 'profitAfterSale'
+            ];
+            if (type === 'customerSales' || type === 'salesManagers') {
+                return ['saleCount', 'itemsSold', 'revenue', 'discount', 'cost', 'profit'];
+            }
+            if (type === 'attendance') {
+                return ['daysPresent', 'absentDays', 'pendingDays', 'expiredDays', 'daysClockedOut'];
+            }
+            return type === 'sales'
+                ? ['quantity', 'revenue', 'cost', 'profit']
+                : ['quantity', 'costValue', 'sellingValue'];
+        }
+        function renderComparisonIdentity(type, row) {
+            if (type === 'sales' || type === 'stockAdditions' || type === 'stockAllocations') {
+                return renderProductCell(row);
+            }
+            const identityKey = TYPES[type].columns[0].key;
+            return '<strong>' + escapeHtml(row[identityKey] || 'Unknown') + '</strong>';
         }
         function renderComparison(savedReport, liveReport, type, month) {
             const config = TYPES[type];
@@ -652,8 +895,8 @@
             let metricDifferences = 0;
             const metricRows = config.metrics.map(function (metric) {
                 const key = metric[0];
-                const savedValue = numeric(saved.summary && saved.summary[key]);
-                const liveValue = numeric(live.summary && live.summary[key]);
+                const savedValue = reportMetricValue(saved.summary, key);
+                const liveValue = reportMetricValue(live.summary, key);
                 const delta = liveValue - savedValue;
                 if (!valuesEqual(savedValue, liveValue)) metricDifferences++;
                 return '<tr><td>' + escapeHtml(metric[1]) + '</td><td class="' + metricClass(key, savedValue) + '">' +
@@ -663,14 +906,12 @@
             });
             const savedByKey = {};
             const liveByKey = {};
-            savedRows.forEach(function (row) { savedByKey[String(row.productId || row.key || row.product)] = row; });
-            liveRows.forEach(function (row) { liveByKey[String(row.productId || row.key || row.product)] = row; });
-            const productKeys = Array.from(new Set(Object.keys(savedByKey).concat(Object.keys(liveByKey)))).sort();
-            const rowKeys = type === 'sales'
-                ? ['quantity', 'revenue', 'cost', 'profit']
-                : ['quantity', 'costValue', 'sellingValue'];
-            let productDifferences = 0;
-            const productRows = productKeys.map(function (key) {
+            savedRows.forEach(function (row) { savedByKey[monthlyRowKey(type, row)] = row; });
+            liveRows.forEach(function (row) { liveByKey[monthlyRowKey(type, row)] = row; });
+            const entityKeys = Array.from(new Set(Object.keys(savedByKey).concat(Object.keys(liveByKey)))).sort();
+            const rowKeys = comparisonRowKeys(type);
+            let rowDifferences = 0;
+            const comparisonRows = entityKeys.map(function (key) {
                 const savedRow = savedByKey[key] || null;
                 const liveRow = liveByKey[key] || null;
                 let state = 'Unchanged';
@@ -683,7 +924,7 @@
                         ? liveRow.profitValue : liveRow[field];
                     return !valuesEqual(savedValue, liveValue);
                 })) state = 'Changed';
-                if (state !== 'Unchanged') productDifferences++;
+                if (state !== 'Unchanged') rowDifferences++;
                 const identity = liveRow || savedRow;
                 const savedDetails = savedRow ? rowKeys.map(function (field) {
                     const value = field === 'profit' && savedRow.profitValue !== undefined
@@ -701,12 +942,13 @@
                         ':</strong> <span class="' + tone + '">' +
                         escapeHtml(comparisonValue(type, field, value, liveRow)) + '</span></div>';
                 }).join('') : '<span class="compare-help">Not present</span>';
-                return '<tr><td>' + renderProductCell(identity) + '</td><td><div class="compare-detail">' +
+                return '<tr><td>' + renderComparisonIdentity(type, identity) + '</td><td><div class="compare-detail">' +
                     savedDetails + '</div></td><td><div class="compare-detail">' + liveDetails +
                     '</div></td><td>' + escapeHtml(state) + '</td></tr>';
             });
-            const hasDifferences = metricDifferences > 0 || productDifferences > 0;
+            const hasDifferences = metricDifferences > 0 || rowDifferences > 0;
             const missingDays = liveReport.missingDays || [];
+            const identityLabel = TYPES[type].columns[0].label;
             comparisonContext = {
                 month: month,
                 type: type,
@@ -718,7 +960,7 @@
             compareContent.innerHTML =
                 '<div class="compare-result ' + (hasDifferences ? 'changed' : 'same') + '">' +
                 (hasDifferences
-                    ? 'Differences found: ' + metricDifferences + ' changed statistic(s) and ' + productDifferences + ' changed product(s).'
+                    ? 'Differences found: ' + metricDifferences + ' changed statistic(s) and ' + rowDifferences + ' changed row(s).'
                     : 'Saved report matches current daily reports. There are no differences.') +
                 '</div>' +
                 (missingDays.length
@@ -728,9 +970,9 @@
                 '<section class="compare-section"><h3>Statistics - ' + escapeHtml(month) + '</h3>' +
                 '<div class="table-wrap"><table class="compare-table"><thead><tr><th>Statistic</th><th>Saved</th><th>Live</th><th>Difference</th></tr></thead><tbody>' +
                 metricRows.join('') + '</tbody></table></div></section>' +
-                '<section class="compare-section"><h3>Product totals</h3>' +
-                '<div class="table-wrap"><table class="compare-table"><thead><tr><th>Product</th><th>Saved totals</th><th>Live totals</th><th>Difference</th></tr></thead><tbody>' +
-                (productRows.length ? productRows.join('') : '<tr><td colspan="4">No product totals for this section.</td></tr>') +
+                '<section class="compare-section"><h3>' + escapeHtml(identityLabel) + ' totals</h3>' +
+                '<div class="table-wrap"><table class="compare-table"><thead><tr><th>' + escapeHtml(identityLabel) + '</th><th>Saved totals</th><th>Live totals</th><th>Difference</th></tr></thead><tbody>' +
+                (comparisonRows.length ? comparisonRows.join('') : '<tr><td colspan="4">No totals for this section.</td></tr>') +
                 '</tbody></table></div></section>';
             const allowed = hasDifferences && canGenerate && navigator.onLine && missingDays.length === 0;
             compareRegenerateBtn.innerHTML = '<i class="fas fa-save"></i> Regenerate saved report';
