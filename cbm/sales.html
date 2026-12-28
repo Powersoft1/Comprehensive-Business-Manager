@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-    <title>Sell Recharge Cards - Minor Sales</title>
+    <title>Admin Sales - Sell Directly from Inventory</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="css/styles.css">
     <style>
@@ -18,41 +18,22 @@
         
         .badge-admin { font-size: 0.72rem; background: rgba(220, 38, 38, 0.12); color: var(--primary); padding: 5px 12px; border-radius: 60px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; display: inline-flex; align-items: center; gap: 5px; }
         .badge-readonly { background: rgba(243, 156, 18, 0.14); color: var(--warning); }
-        .badge-warning { background: rgba(231, 76, 60, 0.15); color: var(--danger); }
 
         .readonly-banner { background: linear-gradient(135deg, rgba(243,156,18,0.12), rgba(217,119,6,0.12)); border: 1px solid rgba(243,156,18,0.3); border-left: 4px solid var(--warning); color: var(--text-color); padding: 14px 18px; border-radius: var(--radius-md); margin-bottom: 20px; display: none; align-items: center; gap: 12px; font-size: 0.88rem; }
         .readonly-banner.active { display: flex; }
         .readonly-banner i { color: var(--warning); font-size: 1.3rem; flex-shrink: 0; }
 
-        /* Block reason banner (shown when Complete Sale is disabled) */
-        .block-reason-banner {
-            background: linear-gradient(135deg, rgba(231,76,60,0.12), rgba(192,57,43,0.12));
-            border: 1px solid rgba(231,76,60,0.3);
-            border-left: 4px solid var(--danger);
-            color: var(--text-color);
-            padding: 12px 16px;
-            border-radius: var(--radius-md);
-            margin-bottom: 12px;
-            display: none;
-            align-items: flex-start;
-            gap: 10px;
-            font-size: 0.85rem;
-            line-height: 1.5;
-        }
-        .block-reason-banner.active { display: flex; }
-        .block-reason-banner i { color: var(--danger); font-size: 1.2rem; flex-shrink: 0; margin-top: 2px; }
-        .block-reason-banner strong { color: var(--danger); font-weight: 800; }
-
-        /* Products Grid */
+        /* Products Grid (Default) */
         .search-filter { display: flex; gap: 15px; margin-bottom: 20px; flex-wrap: wrap; }
         .search-box { position: relative; flex: 1; min-width: 250px; max-width: 400px; }
         .search-box input { width: 100%; padding: 10px 15px 10px 40px; border: 1px solid var(--border-color); border-radius: var(--radius-md); font-size: 14px; background: var(--input-bg); color: #000; transition: var(--transition); font-family: inherit; }
         .search-box input:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.15); }
         .search-box i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
 
-        .category-filter { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 5px; flex: 1; min-width: 300px; }
+        .category-filter { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 5px; flex: 1; min-width: 220px; }
         .category-btn { padding: 8px 15px; border: 1px solid var(--border-color); border-radius: 20px; background: var(--card-bg); color: var(--text-color); cursor: pointer; white-space: nowrap; transition: var(--transition); font-size: 0.9em; font-family: inherit; }
         .category-btn.active, .category-btn:hover { background: var(--primary); color: white; border-color: var(--primary); }
+        .subcategory-filter { min-width: 180px; padding: 9px 12px; border: 1px solid var(--border-color); border-radius: var(--radius-md); background: var(--input-bg); color: var(--text-color); font: inherit; }
 
         .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
         .product-card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: var(--radius-md); padding: 16px; cursor: pointer; transition: var(--transition); box-shadow: var(--shadow); display: flex; flex-direction: column; position: relative; text-align: center; }
@@ -62,7 +43,7 @@
         .product-icon { width: 70px; height: 70px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 12px; overflow: hidden; box-shadow: 0 4px 8px rgba(0,0,0,0.08); background: #fff; }
         .product-icon img { width: 100%; height: 100%; object-fit: cover; }
         .product-name { font-weight: 700; margin-bottom: 4px; color: var(--text-color); font-size: 0.95rem; }
-        .product-denomination { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 6px; }
+        .product-category-label { font-size: 0.76rem; color: var(--text-muted); margin-bottom: 6px; }
         .product-price { color: var(--primary); font-weight: 800; margin-bottom: 6px; font-size: 1.15rem; }
         
         .stock-status { font-size: 0.7rem; margin-top: auto; padding: 3px 8px; border-radius: 20px; display: inline-block; font-weight: 700; text-transform: uppercase; }
@@ -97,7 +78,7 @@
         .cart-item-quantity { display: flex; align-items: center; gap: 5px; }
         .cart-item-quantity button { width: 22px; height: 22px; border: none; background: var(--primary); color: white; border-radius: var(--radius-sm); cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; transition: var(--transition); padding: 0; }
         .cart-item-quantity button:hover { background: var(--primary-dark); }
-        .cart-item-quantity input { width: 35px; height: 22px; text-align: center; padding: 0; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--input-bg); color: var(--text-color); font-family: inherit; font-size: 0.8rem; }
+        .cart-item-quantity input { width: 68px; height: 28px; text-align: center; padding: 0 4px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--input-bg); color: var(--text-color); font-family: inherit; font-size: 0.85rem; }
         
         .cart-item-total { font-weight: 800; font-size: 0.9rem; color: var(--text-color); text-align: right; }
         .remove-item-btn { background: none; border: none; color: var(--danger); cursor: pointer; font-size: 0.9rem; padding: 0 5px; opacity: 0.7; transition: var(--transition); }
@@ -107,16 +88,6 @@
         .summary-row { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 0.85rem; color: var(--text-color); }
         .summary-total { font-weight: 800; font-size: 1.1rem; border-top: 1px solid var(--border-color); padding-top: 8px; margin-top: 8px; color: var(--text-color); }
         
-        /* Custom Pricing Section */
-        .custom-pricing-section { margin: 10px 0; padding: 10px; background: rgba(243, 156, 18, 0.05); border-radius: var(--radius-md); border: 1px solid rgba(243, 156, 18, 0.3); display: none; }
-        .custom-pricing-section.active { display: block; }
-        .custom-pricing-section h4 { margin: 0 0 8px; font-size: 0.7rem; font-weight: 800; color: var(--warning); text-transform: uppercase; letter-spacing: 0.5px; display: flex; align-items: center; gap: 5px; }
-        .custom-price-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-        .custom-price-item { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-        .custom-price-item label { font-size: 0.6rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; white-space: nowrap; }
-        .custom-price-item input { width: 100%; box-sizing: border-box; padding: 6px 4px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--input-bg); color: #000; font-size: 0.8rem; font-family: inherit; font-weight: 700; text-align: center; }
-        .custom-price-item input:focus { border-color: var(--warning); outline: none; box-shadow: 0 0 0 2px rgba(243, 156, 18, 0.2); }
-
         .customer-selector { margin: 10px 0; padding: 8px; background: var(--bg-color); border-radius: var(--radius-md); border: 1px solid var(--border-color); }
         .customer-selector label { display: block; margin-bottom: 5px; font-weight: 700; font-size: 0.7rem; text-transform: uppercase; color: var(--text-muted); }
         .custom-select-container { position: relative; width: 100%; }
@@ -147,12 +118,6 @@
         .badge-customer { background: rgba(220, 38, 38, 0.15); color: var(--primary); }
         .badge-regular { background: rgba(243, 156, 18, 0.15); color: var(--warning); }
 
-        .network-badge { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 0.6rem; font-weight: 800; color: white; text-transform: uppercase; letter-spacing: 0.5px; }
-        .mtn { background-color: #ffcc00; color: black; }
-        .airtel { background-color: #e21836; }
-        .glo { background-color: #00a859; }
-        .mobile9 { background-color: #3b015c; }
-
         .checkout-btn { width: 100%; padding: 10px; background: var(--success); color: white; border: none; border-radius: var(--radius-md); font-size: 0.9rem; font-weight: 700; cursor: pointer; margin-top: 10px; transition: var(--transition); display: flex; align-items: center; justify-content: center; gap: 6px; }
         .checkout-btn:hover:not(:disabled) { background: #16a34a; }
         .checkout-btn:disabled { background: var(--text-muted); cursor: not-allowed; opacity: 0.7; }
@@ -167,17 +132,41 @@
         .toast-message.warning { background: var(--warning); color: #201414; }
         .toast-message.info { background: var(--info); }
 
+        .sale-stats-overlay { position: fixed; inset: 0; z-index: 4000; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 23, 42, .62); }
+        .sale-stats-overlay.active { display: flex; }
+        .sale-stats-card { display: flex; flex-direction: column; width: 100%; max-width: 460px; max-height: 90vh; overflow: hidden; color: var(--text-color); background: var(--card-bg); border: 1px solid var(--border-color); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); }
+        .sale-stats-header { padding: 20px; color: #fff; text-align: center; background: linear-gradient(135deg, #16a34a, #15803d); }
+        .sale-stats-header .success-icon { display: grid; place-items: center; width: 56px; height: 56px; margin: 0 auto 10px; border-radius: 50%; background: rgba(255,255,255,.2); font-size: 1.6rem; }
+        .sale-stats-header h2 { margin: 0; font-size: 1.2rem; }
+        .sale-stats-header p { margin: 5px 0 0; font-size: .8rem; opacity: .9; }
+        .sale-stats-body { padding: 18px; overflow-y: auto; }
+        .sale-stats-summary { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-bottom: 16px; }
+        .sale-stats-item { padding: 11px; text-align: center; background: var(--bg-color); border: 1px solid var(--border-color); border-radius: var(--radius-md); }
+        .sale-stats-item .label { margin-bottom: 4px; color: var(--text-muted); font-size: .66rem; font-weight: 700; text-transform: uppercase; }
+        .sale-stats-item .value { color: var(--text-color); font-size: 1rem; font-weight: 800; }
+        .sale-stats-item.profit .value { color: var(--success); }
+        .sale-stats-section-title { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; color: var(--text-muted); font-size: .7rem; font-weight: 700; text-transform: uppercase; }
+        .sale-stats-items-list { max-height: 220px; overflow-y: auto; margin-bottom: 4px; background: var(--bg-color); border: 1px solid var(--border-color); border-radius: var(--radius-md); }
+        .sale-stats-line-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 11px; border-bottom: 1px solid var(--border-color); font-size: .8rem; }
+        .sale-stats-line-item:last-child { border-bottom: 0; }
+        .sale-stats-line-item .item-info { display: flex; align-items: center; gap: 8px; min-width: 0; }
+        .sale-stats-line-item .item-name { overflow: hidden; color: var(--text-color); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+        .sale-stats-line-item .item-qty { color: var(--text-muted); font-size: .7rem; }
+        .sale-stats-line-item .item-total { color: var(--text-color); font-weight: 700; white-space: nowrap; }
+        .sale-stats-footer { padding: 14px 18px; border-top: 1px solid var(--border-color); }
+        .sale-stats-footer button { display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; padding: 11px; color: #fff; background: var(--primary); border: 0; border-radius: var(--radius-md); font: inherit; font-weight: 700; cursor: pointer; }
+
         .realtime-status { position: fixed; bottom: 20px; left: 20px; background: var(--card-bg); padding: 6px 12px; border-radius: 20px; box-shadow: var(--shadow); display: flex; align-items: center; gap: 6px; font-size: 11px; z-index: 1000; border: 1px solid var(--border-color); }
         .status-dot { width: 8px; height: 8px; border-radius: 50%; background-color: var(--success); animation: pulse 1.5s infinite; }
         .status-dot.offline { background-color: var(--danger); animation: none; }
         @keyframes pulse { 0% { opacity: 1; transform: scale(1); } 50% { opacity: 0.5; transform: scale(0.8); } 100% { opacity: 1; transform: scale(1); } }
 
-        .minor-gate { max-width: 620px; margin: 60px auto; text-align: center; background: var(--card-bg); border-radius: 20px; padding: 44px 32px; box-shadow: var(--shadow); border: 1px solid var(--border-color); }
-        .minor-gate .minor-gate-icon { width: 96px; height: 96px; border-radius: 50%; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center; font-size: 2.4rem; color: #fff; }
-        .minor-gate.timed-out .minor-gate-icon { display: none; }
-        .minor-gate h2 { margin: 0 0 8px; font-size: 1.3rem; font-weight: 800; color: var(--text-color); }
-        .minor-gate p { margin: 0 0 20px; color: var(--text-muted); font-size: .9rem; line-height: 1.6; }
-        .minor-gate .minor-gate-reason { padding: 12px 16px; border-radius: 10px; background: rgba(220,38,38,.06); border-left: 4px solid #dc2626; text-align: left; font-size: .82rem; color: var(--text-color); margin-bottom: 20px; }
+        .pos-gate { max-width: 620px; margin: 60px auto; text-align: center; background: var(--card-bg); border-radius: 20px; padding: 44px 32px; box-shadow: var(--shadow); border: 1px solid var(--border-color); }
+        .pos-gate .pos-gate-icon { width: 96px; height: 96px; border-radius: 50%; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center; font-size: 2.4rem; color: #fff; }
+        .pos-gate.timed-out .pos-gate-icon { display: none; }
+        .pos-gate h2 { margin: 0 0 8px; font-size: 1.3rem; font-weight: 800; color: var(--text-color); }
+        .pos-gate p { margin: 0 0 20px; color: var(--text-muted); font-size: .9rem; line-height: 1.6; }
+        .pos-gate .pos-gate-reason { padding: 12px 16px; border-radius: 10px; background: rgba(220,38,38,.06); border-left: 4px solid #dc2626; text-align: left; font-size: .82rem; color: var(--text-color); margin-bottom: 20px; }
 
         body.dark-mode .search-box input, body.dark-mode .cart-item-quantity input, body.dark-mode .custom-select-trigger { background: #ffffff !important; color: #000000 !important; }
 
@@ -246,7 +235,7 @@
             gap: 2px !important;
         }
 
-        .product-grid.list-mode .product-denomination {
+        .product-grid.list-mode .product-category-label {
             font-size: 0.72rem !important;
             color: var(--text-muted) !important;
             margin: 0 !important;
@@ -315,25 +304,25 @@
     <div class="app-container" id="app-container">
         <main class="main-content">
             
-            <div id="minor-init-loading" class="minor-gate">
-                <div class="minor-gate-icon" style="background: linear-gradient(135deg, #dc2626, #7f1d1d);">
+            <div id="pos-init-loading" class="pos-gate">
+                <div class="pos-gate-icon" style="background: linear-gradient(135deg, #dc2626, #7f1d1d);">
                     <i class="fas fa-spinner fa-spin"></i>
                 </div>
                 <h2>Loading...</h2>
                 <p>Checking permissions and page status</p>
             </div>
 
-            <div id="minor-gate" class="minor-gate" style="display: none;">
-                <div class="minor-gate-icon" id="minor-gate-icon"></div>
-                <h2 id="minor-gate-title"></h2>
-                <p id="minor-gate-message"></p>
-                <div class="minor-gate-reason" id="minor-gate-reason" style="display: none;"></div>
+            <div id="pos-gate" class="pos-gate" style="display: none;">
+                <div class="pos-gate-icon" id="pos-gate-icon"></div>
+                <h2 id="pos-gate-title"></h2>
+                <p id="pos-gate-message"></p>
+                <div class="pos-gate-reason" id="pos-gate-reason" style="display: none;"></div>
                 <a href="dashboard-menu.html" target="_top" class="btn btn-primary" style="display: inline-flex; color:#fff;">
                     <i class="fas fa-arrow-left"></i> Back to Dashboard
                 </a>
             </div>
 
-            <div class="page-wrapper" id="minor-content" style="display: none;">
+            <div class="page-wrapper" id="pos-content" style="display: none;">
                 <div class="loading-overlay" id="loading-overlay">
                     <div class="loading-spinner"></div>
                 </div>
@@ -346,15 +335,9 @@
                 <div class="container">
                     <div class="page-header-flex">
                         <h1>
-                            <i class="fas fa-cash-register"></i> Sell Recharge Cards
-                            <span class="badge-admin" id="role-badge"><i class="fas fa-user-tie"></i> Sales Manager</span>
+                            <i class="fas fa-cash-register"></i> Admin Sales
+                            <span class="badge-admin" id="role-badge"><i class="fas fa-user-tie"></i> Admin</span>
                         </h1>
-                    </div>
-
-                    <div id="sale-date-control" style="display:none; margin-bottom:16px; padding:14px 18px; border:1px solid var(--border-color); border-radius:var(--radius-md); background:var(--card-bg);">
-                        <label for="sale-date" style="display:block; margin-bottom:6px; color:var(--text-color); font-weight:600;">Sale date</label>
-                        <input type="date" id="sale-date" disabled style="padding:9px 12px; border:1px solid var(--border-color); border-radius:var(--radius-sm); background:var(--input-bg); color:var(--text-color); font:inherit;">
-                        <div id="sale-date-help" style="margin-top:6px; color:var(--text-muted); font-size:.8rem;">Select the business date for sales.</div>
                     </div>
 
                     <div class="readonly-banner" id="readonly-banner">
@@ -369,12 +352,11 @@
                                 <input type="text" id="product-search" placeholder="Search recharge cards...">
                             </div>
                             <div class="category-filter" id="category-filter">
-                                <button class="category-btn active" data-category="all">All Networks</button>
-                                <button class="category-btn" data-category="mtn">MTN</button>
-                                <button class="category-btn" data-category="airtel">Airtel</button>
-                                <button class="category-btn" data-category="glo">Glo</button>
-                                <button class="category-btn" data-category="9mobile">9Mobile</button>
+                                <button class="category-btn active" data-category="all">All Categories</button>
                             </div>
+                            <select class="subcategory-filter" id="subcategory-filter" aria-label="Filter by subcategory" disabled>
+                                <option value="all">All Subcategories</option>
+                            </select>
                         </div>
                         
                         <div class="loading-container" id="products-loading">
@@ -411,22 +393,9 @@
                             <span>Subtotal:</span>
                             <span id="cart-subtotal">₦0.00</span>
                         </div>
-                        <div id="discount-breakdown" class="discount-breakdown" style="display:none; font-size:0.75rem; padding:5px; background:rgba(0,0,0,0.03); border-radius:4px; margin-bottom:5px;">
-                            <!-- Breakdown -->
-                        </div>
                         <div class="summary-row summary-total">
                             <span>Total:</span>
                             <span id="cart-total">₦0.00</span>
-                        </div>
-                        <div class="summary-row" id="discount-row" style="display: none;">
-                            <span><i class="fas fa-tag"></i> Discount:</span>
-                            <span id="cart-discount" style="color: var(--danger);">-₦0.00</span>
-                        </div>
-
-                        <!-- Block reason banner -->
-                        <div class="block-reason-banner" id="block-reason-banner">
-                            <i class="fas fa-exclamation-triangle"></i>
-                            <div id="block-reason-text"></div>
                         </div>
 
                         <div class="customer-selector">
@@ -453,33 +422,16 @@
                             <input type="hidden" id="selected-custom-pricing" value='{}'>
                         </div>
                         
-                        <!-- Custom Pricing Section for Regular Customers -->
-                        <div class="custom-pricing-section" id="custom-pricing-section">
-                            <h4><i class="fas fa-edit"></i> Editable Custom Prices</h4>
-                            <div class="custom-price-grid">
-                                <div class="custom-price-item">
-                                    <label>MTN</label>
-                                    <input type="number" id="custom-price-mtn" data-network="mtn" step="0.01">
-                                </div>
-                                <div class="custom-price-item">
-                                    <label>Airtel</label>
-                                    <input type="number" id="custom-price-airtel" data-network="airtel" step="0.01">
-                                </div>
-                                <div class="custom-price-item">
-                                    <label>Glo</label>
-                                    <input type="number" id="custom-price-glo" data-network="glo" step="0.01">
-                                </div>
-                                <div class="custom-price-item">
-                                    <label>9Mobile</label>
-                                    <input type="number" id="custom-price-9mobile" data-network="9mobile" step="0.01">
-                                </div>
-                            </div>
-                        </div>
-
                         <div class="customer-selector">
                             <label for="sale-notes">Sale Notes (Optional):</label>
                             <textarea id="sale-notes" style="width:100%; padding:6px; border:1px solid var(--border-color); border-radius:var(--radius-sm); background:var(--input-bg); color:#000; font-family:inherit; font-size:0.8rem; resize:vertical;" placeholder="Notes..." rows="1" maxlength="500"></textarea>
                             <div style="text-align:right; font-size:0.65rem; color:var(--text-muted); margin-top:2px;" id="char-remaining">500 left</div>
+                        </div>
+
+                        <div class="customer-selector" id="sale-date-selector" style="display:none;">
+                            <label for="sale-date">Sale Date (Optional)</label>
+                            <input type="date" id="sale-date" disabled style="width:100%; box-sizing:border-box; padding:7px; border:1px solid var(--border-color); border-radius:var(--radius-sm); background:var(--input-bg); color:var(--text-color); font-family:inherit;">
+                            <div id="sale-date-help" style="font-size:0.68rem; color:var(--text-muted); margin-top:4px;">Select a past date to backdate this sale. Leave blank to use the server timestamp.</div>
                         </div>
                         
                         <button id="checkout-btn" class="checkout-btn" disabled>
@@ -490,6 +442,19 @@
                 </div>
             </div>
             <div id="toast" class="toast-message"></div>
+            <div class="sale-stats-overlay" id="sale-stats-overlay" aria-hidden="true">
+                <section class="sale-stats-card" role="dialog" aria-modal="true" aria-labelledby="sale-stats-title" aria-describedby="sale-stats-subtitle">
+                    <div class="sale-stats-header">
+                        <div class="success-icon"><i class="fas fa-check"></i></div>
+                        <h2 id="sale-stats-title">Sale Completed!</h2>
+                        <p id="sale-stats-subtitle">Transaction saved successfully</p>
+                    </div>
+                    <div class="sale-stats-body" id="sale-stats-body"></div>
+                    <div class="sale-stats-footer">
+                        <button id="close-sale-stats-btn" type="button"><i class="fas fa-check-circle"></i> Great, Continue</button>
+                    </div>
+                </section>
+            </div>
 
         </main>
     </div>
@@ -509,14 +474,23 @@
     (function () {
         'use strict';
 
-        const PAGE_LINK = 'sales.html';
+        const PAGE_LINK = 'admin-sales.html';
+        const QUANTITY_STEP = 0.25;
+        const PROFIT_VIEW_ROLES = ['admin', 'project manager', 'manager'];
 
         let currentUser = null;
         let currentStaff = null;
         let effectiveRole = null;
+        let canViewProfit = false;
         let currentSection = 'general';
         let currentSectionRoleKey = 'generalrole';
         let isReadOnly = false;
+        let isProcessingSale = false;
+        let productDisplayMode = 'grid';
+        let allowBackdating = true;
+        let backdatingSettingsReady = false;
+        let latestCheckoutDate = '';
+        let checkoutDateReady = false;
 
         let menuConfig = null;
         let pageStatuses = null;
@@ -525,61 +499,34 @@
         let cart = [];
         let currentSearchTerm = '';
         let currentCategory = 'all';
-        let backdatingSettingsReady = false;
-        let salesSettings = {
-            salesOrderPermission: 'none',
-            salesSellingDiscountEnabled: false,
-            allowBackdating: true
-        };
-        let discountRules = {};
-        let currentDailyStock = {};
-        let currentDate = new Date().toISOString().split('T')[0];
+        let currentSubcategory = 'all';
+        let categories = [];
         let customers = [];
         
         let selectedCustomer = { 
             id: 'walkin', 
             name: 'Walk-in Customer', 
-            type: 'customer', 
-            customPricing: {} 
+            type: 'customer'
         };
-        
-        let activeCustomPrices = {}; 
 
         let globalProducts = [];
 
-        let isAccountActive = true;
-        let isSellingActive = true;
-        let isDiscountAllowed = false;
-        let userStatusReason = '';
-        let isProcessingSale = false;
-        let productDisplayMode = 'grid';
-
         let productsListener = null;
-        let discountRulesListener = null;
+        let categoriesListener = null;
         let salesSettingsListener = null;
         let checkoutDateListener = null;
-        let latestCheckoutDate = '';
-        let checkoutDateReady = false;
         let customersListener = null;
-        let dailyStockListener = null;
-        let userDataListener = null;
         let hasReceivedProductsSnapshot = false;
-        let productsLoadingTimer = null;
-        let initLoadingTimer = null;
         let pageInitialized = false;
         let dataListenersStarted = false;
-
-        const networkImages = {
-            mtn: "https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEhL5cW0gtxBm6tr7tN055e7p3I-wRY9lNP0RqftFYtXLUVaN5aB9DUrCC16gsX12WvkmwQ0v8jo9t6F6aXqEo3T2tBCAtbskp4Ij3yfFwbilkNvZV-iQ6Owv1X4AdqTeiVEyj3oO5IEI7jaAMP-bVhORhi3nBXtXTqkR8NctIB6OFUea6O0jmPV31-5tp0/s225/download.png",
-            airtel: "https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEjZUxvrRaMMUxO_wSvsAdjJp7cn6udQ48qxU1N321GR1AN4FXZeNqkpkMrZwQ7REwG6bVESxD0O8tVr5B7Ox3fIXdhHQFL9sGsS7Xr5vuFl64XqKzRCz5pWOS3NW6wWoJBLrhQDINeXqSRSAyx6lS1K4rDZ8_I-lSrvWP0Bmk7R_rb8sMTs56kcEcXcMSw/s316/images%20(2).jpeg",
-            glo: "https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEhDqFNSR67H2UNajSyzd7l2cPgMv2vTYdOcsHwbOgRjuAb273KdIGlMqV5BzC9Vs08-20Q4hrqaQZ-jAy6DUMBZTvmi8aL_tD-xwfnT9PDD-66tLQV1LPo02YTCW4_BSY34uVOv7TPS1FyXt8944gu8JxYMG3wu_33Fd61ynVH26EJqUNtMMEg32scGzMY/s200/images%20(3).jpeg",
-            '9mobile': "https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEg6Sc03VzmtP97MpQE1paIF_WZRZkPDSD5jmURVe9NLUr9wG0bvWkdZ3yzrX8jWESF2Q-JD0bpcN0jp4ql81RHe7YllXMB65S4g6r7Fnyi5AxUGXXRuV8aFNQaNn8yutm6fP352u49wQSw0NvKyO32_xt64s0z5VTlKXTrukrCn7aHNCQHqkHt2t3Tj0mY/s316/images%20(4).jpeg"
-        };
+        let initLoadingTimer = null;
+        let productsLoadingTimer = null;
 
         const productsLoading = document.getElementById('products-loading');
         const productGrid = document.getElementById('product-grid');
         const productSearch = document.getElementById('product-search');
         const categoryFilter = document.getElementById('category-filter');
+        const subcategoryFilter = document.getElementById('subcategory-filter');
         const cartToggleBtn = document.getElementById('cart-toggle-btn');
         const cartContainer = document.getElementById('cart-container');
         const closeCart = document.getElementById('close-cart');
@@ -588,34 +535,27 @@
         const cartTotal = document.getElementById('cart-total');
         const cartCountBadge = document.getElementById('cart-count-badge');
         const saleNotes = document.getElementById('sale-notes');
-        const saleDateControl = document.getElementById('sale-date-control');
         const saleDateInput = document.getElementById('sale-date');
+        const saleDateSelector = document.getElementById('sale-date-selector');
         const saleDateHelp = document.getElementById('sale-date-help');
         const charRemaining = document.getElementById('char-remaining');
         const checkoutBtn = document.getElementById('checkout-btn');
         const toast = document.getElementById('toast');
+        const saleStatsOverlay = document.getElementById('sale-stats-overlay');
+        const saleStatsSubtitle = document.getElementById('sale-stats-subtitle');
+        const saleStatsBody = document.getElementById('sale-stats-body');
+        const closeSaleStatsBtn = document.getElementById('close-sale-stats-btn');
         const loadingOverlay = document.getElementById('loading-overlay');
-        const discountBreakdown = document.getElementById('discount-breakdown');
         const statusDot = document.getElementById('status-dot');
         const statusText = document.getElementById('status-text');
-        const blockReasonBanner = document.getElementById('block-reason-banner');
-        const blockReasonText = document.getElementById('block-reason-text');
 
-        const customPricingSection = document.getElementById('custom-pricing-section');
-        const priceInputs = {
-            mtn: document.getElementById('custom-price-mtn'),
-            airtel: document.getElementById('custom-price-airtel'),
-            glo: document.getElementById('custom-price-glo'),
-            '9mobile': document.getElementById('custom-price-9mobile')
-        };
-
-        const initLoading = document.getElementById('minor-init-loading');
-        const gateEl      = document.getElementById('minor-gate');
-        const gateIcon    = document.getElementById('minor-gate-icon');
-        const gateTitle   = document.getElementById('minor-gate-title');
-        const gateMessage = document.getElementById('minor-gate-message');
-        const gateReason  = document.getElementById('minor-gate-reason');
-        const contentEl   = document.getElementById('minor-content');
+        const initLoading = document.getElementById('pos-init-loading');
+        const gateEl      = document.getElementById('pos-gate');
+        const gateIcon    = document.getElementById('pos-gate-icon');
+        const gateTitle   = document.getElementById('pos-gate-title');
+        const gateMessage = document.getElementById('pos-gate-message');
+        const gateReason  = document.getElementById('pos-gate-reason');
+        const contentEl   = document.getElementById('pos-content');
         const readonlyBanner = document.getElementById('readonly-banner');
         const roleBadge = document.getElementById('role-badge');
 
@@ -630,7 +570,23 @@
 
         function formatCurrency(amount) {
             if (isNaN(amount)) return '₦0.00';
-            return new Intl.NumberFormat('en-NG', { style: 'currency', currency: 'NGN', minimumFractionDigits: 0 }).format(amount);
+            return new Intl.NumberFormat('en-NG', {
+                style: 'currency',
+                currency: 'NGN',
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 2
+            }).format(amount);
+        }
+
+        function roundCurrency(amount) {
+            return Math.round((Number(amount) + Number.EPSILON) * 100) / 100;
+        }
+
+        function formatDateInputValue(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
         }
 
         function escapeHtml(str) {
@@ -641,6 +597,9 @@
                 if (m === '>') return '&gt;';
                 return m;
             });
+            if (checkoutDateListener) {
+                try { checkoutDateListener(); } catch (error) { console.warn('[AdminSales] Checkout date listener cleanup failed:', error); }
+            }
         }
 
         function getInitials(name) {
@@ -661,35 +620,12 @@
             });
         }
 
-        function clearLegacySalesCache() {
-            try {
-                const keys = [];
-                for (let i = 0; i < localStorage.length; i++) {
-                    const key = localStorage.key(i);
-                    if (key && key.indexOf('sales_cache_') === 0) keys.push(key);
-                }
-                keys.forEach(key => localStorage.removeItem(key));
-            } catch (error) {
-                console.warn('[Sales] Could not clear legacy local cache:', error.message || error);
-            }
-        }
-
         function applyCurrentStaff(data) {
             currentStaff = data || {};
             const rawRole = (currentStaff.role || '').toLowerCase();
             const sectionRole = (currentStaff[currentSectionRoleKey] || '').toLowerCase();
             effectiveRole = rawRole && rawRole !== 'user' ? rawRole : (sectionRole || 'user');
-
-            const accountStatus = (currentStaff.status || 'active').toString().toLowerCase();
-            const sellingStatus = (currentStaff.sellingStatus || 'inactive').toString().toLowerCase();
-            isAccountActive = accountStatus === 'active';
-            isSellingActive = sellingStatus === 'active';
-            userStatusReason = !isAccountActive
-                ? `Your account is <strong>${escapeHtml(accountStatus)}</strong>. Contact an administrator.`
-                : !isSellingActive
-                    ? 'Your selling status is <strong>inactive</strong>. Contact an administrator to enable selling.'
-                    : '';
-            updateCheckoutButtonState();
+            canViewProfit = PROFIT_VIEW_ROLES.indexOf(effectiveRole.trim()) !== -1;
         }
 
         async function hydrateFirestoreAccessCache(uid) {
@@ -698,7 +634,7 @@
                 window.DB.getMenuConfig().get({ source: 'cache' }),
                 window.DB.getSetting('pageStatuses').get({ source: 'cache' })
             ].map(promise => promise.catch(error => {
-                console.warn('[Sales] Access cache unavailable:', error.message || error);
+                console.warn('[AdminSales] Access cache unavailable:', error.message || error);
                 return null;
             })));
 
@@ -706,15 +642,28 @@
                 currentStaff = results[0].data() || {};
                 applyCurrentStaff(currentStaff);
             }
-            if (!menuConfig && results[1]) {
+            if (results[1]) {
                 menuConfig = results[1].exists
                     ? expandCombinedRoles((results[1].data() || {}).config || {})
-                    : {};
+                    : null;
             }
-            if (!pageStatuses && results[2]) {
-                pageStatuses = results[2].exists ? (results[2].data() || {}).statuses || {} : {};
+            if (results[2]) {
+                pageStatuses = results[2].exists ? (results[2].data() || {}).statuses || {} : null;
             }
-            return !!currentStaff && !!menuConfig && !!pageStatuses;
+            return !!currentStaff && menuConfig !== null && pageStatuses !== null;
+        }
+
+        function clearLegacyAdminSalesCache() {
+            try {
+                const keys = [];
+                for (let i = 0; i < localStorage.length; i++) {
+                    const key = localStorage.key(i);
+                    if (key && key.indexOf('admin_sales_cache_') === 0) keys.push(key);
+                }
+                keys.forEach(key => localStorage.removeItem(key));
+            } catch (error) {
+                console.warn('[AdminSales] Could not clear legacy local cache:', error.message);
+            }
         }
 
         async function syncAccessFromServer(user) {
@@ -748,89 +697,70 @@
                 } else if (result.kind === 'statuses') {
                     pageStatuses = result.doc.exists ? (result.doc.data() || {}).statuses || {} : {};
                 } else {
-                    console.warn('[Sales] Background access sync failed:', result.error.message || result.error);
+                    console.warn('[AdminSales] Background access sync failed:', result.error.message || result.error);
                 }
             });
 
-            if (userMissing || !currentStaff || !menuConfig || !pageStatuses) {
-                if (userMissing && pageInitialized) stopSalesListeners();
+            if (userMissing || !currentStaff || menuConfig === null || pageStatuses === null) {
+                if (userMissing && pageInitialized) stopAdminSalesListeners();
                 return false;
             }
             if (!enforceGate()) {
-                if (pageInitialized) stopSalesListeners();
+                if (pageInitialized) stopAdminSalesListeners();
                 return false;
             }
             if (pageInitialized) {
                 gateEl.style.display = 'none';
                 contentEl.style.display = 'block';
                 applyRoleUI();
-                if (!dataListenersStarted) startSalesDataListeners();
+                if (!dataListenersStarted) startAdminSalesListeners();
             }
             return true;
         }
 
-        function stopSalesListeners() {
+        function stopAdminSalesListeners() {
             if (productsLoadingTimer) {
                 clearTimeout(productsLoadingTimer);
                 productsLoadingTimer = null;
             }
-            [productsListener, discountRulesListener, salesSettingsListener, customersListener,
-                dailyStockListener, userDataListener, checkoutDateListener].forEach(unsubscribe => {
+            [productsListener, categoriesListener, salesSettingsListener, customersListener].forEach(unsubscribe => {
                 if (unsubscribe) {
                     try { unsubscribe(); } catch (error) {
-                        console.warn('[Sales] Could not stop data listener:', error);
+                        console.warn('[AdminSales] Could not stop data listener:', error);
                     }
                 }
             });
             productsListener = null;
-            discountRulesListener = null;
+            categoriesListener = null;
             salesSettingsListener = null;
             customersListener = null;
-            dailyStockListener = null;
-            userDataListener = null;
             checkoutDateListener = null;
             dataListenersStarted = false;
         }
 
-        function startSalesDataListeners() {
+        function startAdminSalesListeners() {
             if (dataListenersStarted) return;
-            setupUserDataListener();
             setupSalesSettingsListener();
             setupCheckoutDateListener();
-            setupDiscountRulesListener();
+            setupCategoriesListener();
             setupCustomersListener();
-            setupDailyStockListener();
             loadProducts();
             dataListenersStarted = true;
         }
 
         function verifyGetters() {
             if (!window.DB) return 'window.DB is null.';
-            const required = ['getProducts', 'getProduct', 'getUsers', 'getUser', 'getDailySale', 'getSaleTransactions', 'getAttendance', 'getFinanceCheckups', 'serverTimestamp', 'increment'];
+            const required = [
+                'getProducts', 'getProduct', 'getCategories',
+                'getUsers',
+                'getStockMovements',
+                'getSaleTransactions', 'getFinanceCheckups',
+                'getMenuConfig', 'getSetting',
+                'serverTimestamp', 'increment'
+            ];
             const missing = required.filter(k => typeof window.DB[k] !== 'function');
             if (missing.length) return 'Missing DB getters: ' + missing.join(', ');
             return null;
-        }
-
-        function formatLocalDate(date) {
-            const year = date.getFullYear();
-            const month = String(date.getMonth() + 1).padStart(2, '0');
-            const day = String(date.getDate()).padStart(2, '0');
-            return year + '-' + month + '-' + day;
-        }
-
-        async function requireOpenAttendance(date) {
-            const attendanceSnapshot = await window.DB.getAttendance()
-                .where('userId', '==', currentUser.uid)
-                .where('date', '==', date)
-                .get({ source: 'server' });
-            const hasOpenAttendance = attendanceSnapshot.docs.some(doc => {
-                const attendance = doc.data() || {};
-                return attendance.openingStatus === 'attended' && attendance.closingStatus !== 'attended';
-            });
-            if (!hasOpenAttendance) {
-                throw new Error('You must be clocked in and not clocked out today before making a sale.');
-            }
         }
 
         function expandCombinedRoles(cfg) {
@@ -866,6 +796,7 @@
                 initLoadingTimer = null;
             }
             if (initLoading) initLoading.style.display = 'none';
+            if (initLoading) initLoading.classList.remove('timed-out');
             if (contentEl) contentEl.style.display = 'none';
             gateEl.style.display = 'block';
             const configs = {
@@ -893,22 +824,19 @@
             if (!permissions.view) { showGate('blocked', 'No View Permission', 'Your role does not have view permission for this page.', 'Role: <strong>' + escapeHtml(effectiveRole) + '</strong>'); return false; }
 
             isReadOnly = !(permissions.add || permissions.update);
-            if (isReadOnly) readonlyBanner.classList.add('active');
+            readonlyBanner.classList.toggle('active', isReadOnly);
 
             return true;
         }
 
         function applyRoleUI() {
             if (!effectiveRole) return;
-
             if (effectiveRole === 'admin') {
                 roleBadge.innerHTML = '<i class="fas fa-user-shield"></i> Admin';
             } else if (effectiveRole === 'project manager') {
                 roleBadge.innerHTML = '<i class="fas fa-user-tie"></i> Project Manager';
             } else if (effectiveRole === 'manager') {
                 roleBadge.innerHTML = '<i class="fas fa-user-cog"></i> Manager';
-            } else if (effectiveRole.includes('sales') || effectiveRole === 'cashier' || effectiveRole === 'accountant') {
-                roleBadge.innerHTML = '<i class="fas fa-user-tie"></i> ' + escapeHtml(effectiveRole.toUpperCase());
             } else {
                 roleBadge.innerHTML = '<i class="fas fa-user"></i> ' + escapeHtml(effectiveRole);
             }
@@ -925,28 +853,25 @@
         }
 
         function updateSaleDateControl() {
-            const today = new Date().toISOString().slice(0, 10);
             const minDate = window.BackdatingDate.nextDate(latestCheckoutDate);
             const currentDateCheckedOut = window.BackdatingDate.isCurrentDateCheckedOut(latestCheckoutDate);
-            saleDateInput.max = today;
+            saleDateInput.max = new Date().toISOString().slice(0, 10);
             if (minDate) saleDateInput.min = minDate;
             else saleDateInput.removeAttribute('min');
-            saleDateControl.style.display = salesSettings.allowBackdating && backdatingSettingsReady ? 'block' : 'none';
-            saleDateInput.disabled = isProcessingSale || currentDateCheckedOut || !salesSettings.allowBackdating || !backdatingSettingsReady || !checkoutDateReady ||
-                (!!minDate && minDate > today);
-            saleDateHelp.textContent = !salesSettings.allowBackdating
-                ? 'Backdating is disabled. Sales will use today\'s date.'
+            saleDateSelector.style.display = allowBackdating && backdatingSettingsReady ? '' : 'none';
+            saleDateInput.disabled = isProcessingSale || currentDateCheckedOut || !allowBackdating || !backdatingSettingsReady || !checkoutDateReady ||
+                (!!minDate && minDate > saleDateInput.max);
+            saleDateHelp.textContent = !allowBackdating
+                ? 'Backdating is disabled by the administrator.'
                 : currentDateCheckedOut
                     ? 'Transactions are blocked because today is already checked out.'
                 : !backdatingSettingsReady
                     ? 'Loading backdating settings.'
                 : !checkoutDateReady
-                    ? 'Checking saved checkout history before enabling date selection.'
-                    : minDate && minDate > today
-                        ? 'The latest checkout is saved for today; no date can be selected.'
-                        : minDate
-                            ? 'Select a date after the latest saved checkout (' + latestCheckoutDate + ').'
-                            : 'Select the business date for sales.';
+                    ? 'Checking saved checkout history before enabling backdating.'
+                    : minDate
+                        ? 'Select a date after the latest saved checkout (' + latestCheckoutDate + '). Leave blank to use today.'
+                        : 'Select a past date to backdate this sale. Leave blank to use today.';
         }
 
         function setupCheckoutDateListener() {
@@ -955,10 +880,12 @@
                 latestCheckoutDate = checkoutState.latestDate;
                 checkoutDateReady = checkoutState.ready;
                 updateSaleDateControl();
+                updateCheckoutButtonState();
             }, function (error) {
                 checkoutDateReady = false;
                 updateSaleDateControl();
-                console.error('[Sales] Saved checkout date listener failed:', error);
+                updateCheckoutButtonState();
+                console.error('[AdminSales] Saved checkout date listener failed:', error);
                 showToast('Could not load saved checkout history: ' + error.message, 'error');
             });
         }
@@ -973,27 +900,11 @@
                     const newMode = (data.productDisplay === 'list') ? 'list' : 'grid';
                     const modeChanged = newMode !== productDisplayMode;
                     productDisplayMode = newMode;
-
-                    const newDiscount = data.salesSellingDiscountEnabled === true;
-                    salesSettings.salesOrderPermission = data.salesOrderPermission || 'none';
-                    salesSettings.salesSellingDiscountEnabled = newDiscount;
-                    salesSettings.allowBackdating = data.allowBackdating !== false;
+                    allowBackdating = data.allowBackdating !== false;
                     backdatingSettingsReady = !!(doc.metadata && !doc.metadata.fromCache);
-                    const today = new Date().toISOString().slice(0, 10);
-                    if (!salesSettings.allowBackdating) {
-                        saleDateInput.value = today;
-                        if (currentDate !== today) {
-                            currentDate = today;
-                            currentDailyStock = {};
-                            setupDailyStockListener();
-                        }
-                    } else if (!saleDateInput.value) {
-                        saleDateInput.value = currentDate;
-                    }
+                    if (!allowBackdating) saleDateInput.value = '';
                     updateSaleDateControl();
-                    isDiscountAllowed = newDiscount === true;
 
-                    // Apply list-mode class
                     if (productGrid) {
                         productGrid.classList.toggle('list-mode', productDisplayMode === 'list');
                     }
@@ -1005,7 +916,6 @@
 
                     if (globalProducts.length > 0) renderProducts(globalProducts);
 
-                    // If mode changed, clear cart items
                     if (modeChanged && cart.length > 0) {
                         cart = [];
                         updateCartSummary();
@@ -1016,99 +926,37 @@
                         }
                         document.querySelectorAll('.product-card').forEach(card => card.classList.remove('added'));
                     }
-                    
-                    // Handle discount toggle changes
-                    if (!isDiscountAllowed && selectedCustomer.id !== 'walkin' && selectedCustomer.type !== 'customer') {
-                        resetToWalkInCustomer();
-                        if (globalProducts.length > 0) renderProducts(globalProducts);
-                        if (cart.length > 0) updateCartPricesAndDiscounts();
-                        showToast('Selected customer was reset - discount selling has been disabled.', 'warning');
-                    }
-                    renderCustomerOptions();
-                    updateCheckoutButtonState();
-                    updateCartSummary();
-                }, err => console.warn('[Sales] sales settings listener:', err));
+                }, err => console.warn('[AdminSales] sales settings listener:', err));
             } catch (e) {
-                console.warn('[Sales] subscribe orderPlacement failed:', e);
+                console.warn('[AdminSales] subscribe orderPlacement failed:', e);
             }
         }
 
-        // ========== USER DATA LISTENER ==========
-        function setupUserDataListener() {
-            if (!currentUser) return;
-            if (userDataListener) { try { userDataListener(); } catch (e) {} userDataListener = null; }
-
-            userDataListener = window.DB.getUser(currentUser.uid).onSnapshot({ includeMetadataChanges: true }, doc => {
-                if (!doc.exists) {
-                    if (doc.metadata.fromCache && currentStaff) return;
-                    isAccountActive = false;
-                    isSellingActive = false;
-                    userStatusReason = 'Your user record could not be found.';
-                    updateCheckoutButtonState();
-                    return;
-                }
-                const data = doc.data() || {};
-                applyCurrentStaff(data);
-            }, err => {
-                console.warn('[Sales] user data listener error:', err);
-            });
-        }
-
-        // ========== DAILY STOCK ==========
-        function setupDailyStockListener() {
-            if (!currentUser) return;
-            if (dailyStockListener) dailyStockListener();
-            const subscribedDate = currentDate;
-            dailyStockListener = window.DB.getDailySale(subscribedDate)
-                .onSnapshot({ includeMetadataChanges: true }, doc => {
-                    if (currentDate !== subscribedDate) return;
-                    if (doc.exists) {
-                        const data = doc.data();
-                        const allocations = data.allocations || {};
-                        const staffAllocation = allocations[currentUser.uid];
-                        
-                        const newStock = {};
-                        if (staffAllocation && staffAllocation.products) {
-                            const products = staffAllocation.products;
-                            Object.keys(products).forEach(key => {
-                                if (key.endsWith('Balance')) {
-                                    const productId = key.slice(0, -7);
-                                    newStock[productId] = products[key] || 0;
-                                }
-                            });
-                        }
-                        
-                        const stockChanged = JSON.stringify(currentDailyStock) !== JSON.stringify(newStock);
-                        currentDailyStock = newStock;
-                        
-                        if (stockChanged) {
-                            if (globalProducts.length > 0) renderProducts(globalProducts);
-                            if (cart.length > 0) updateCheckoutButtonState();
-                        }
-                    } else {
-                        currentDailyStock = {};
-                        if (globalProducts.length > 0) renderProducts(globalProducts);
+        function setupCategoriesListener() {
+            if (categoriesListener) {
+                try { categoriesListener(); } catch (error) {}
+                categoriesListener = null;
+            }
+            categoriesListener = window.DB.getCategories()
+                .onSnapshot({ includeMetadataChanges: true }, snapshot => {
+                    if (snapshot.empty && snapshot.metadata && snapshot.metadata.fromCache && navigator.onLine) return;
+                    categories = [];
+                    snapshot.forEach(doc => {
+                        const data = doc.data() || {};
+                        categories.push({
+                            id: doc.id,
+                            name: data.name || data.categoryName || 'Unnamed Category',
+                            subcategories: Array.isArray(data.subcategories) ? data.subcategories : []
+                        });
+                    });
+                    categories.sort((left, right) => left.name.localeCompare(right.name));
+                    if (currentCategory !== 'all' && !categories.some(category => category.id === currentCategory)) {
+                        currentCategory = 'all';
+                        currentSubcategory = 'all';
                     }
-                }, error => {
-                    if (currentDate !== subscribedDate) return;
-                    console.error('Error in daily stock listener:', error);
-                });
-        }
-
-        // ========== DISCOUNT RULES ==========
-        function setupDiscountRulesListener() {
-            if (discountRulesListener) discountRulesListener();
-            discountRulesListener = window.DB.getSetting('discountRules').onSnapshot({ includeMetadataChanges: true }, doc => {
-                const newRules = doc.exists
-                    ? (doc.data().rules || { mtn: {}, airtel: {}, glo: {}, '9mobile': {} })
-                    : { mtn: {}, airtel: {}, glo: {}, '9mobile': {} };
-                const oldRules = JSON.stringify(discountRules);
-                discountRules = newRules;
-                if (oldRules !== JSON.stringify(discountRules) && cart.length > 0) {
-                    updateCartSummary();
-                    updateCheckoutButtonState();
-                }
-            }, error => console.warn('[Sales] Discount rules sync failed:', error));
+                    renderCategoryFilters();
+                    renderProducts(globalProducts);
+                }, error => console.warn('[AdminSales] Categories sync failed:', error));
         }
 
         // ========== CUSTOMERS ==========
@@ -1126,31 +974,24 @@
                                 id: doc.id,
                                 name: data.fullName || data.email || 'Unknown',
                                 type: data.customerType || 'customer',
-                                customPricing: data.customPricing || {},
                                 profilePicture: data.profilePicture || data.profileImage || null
                             });
                         }
                     });
                     customers.sort((a, b) => a.name.localeCompare(b.name));
                     renderCustomerOptions();
-                }, error => console.warn('[Sales] Customers sync failed:', error));
+                }, error => console.warn('[AdminSales] Customers sync failed:', error));
         }
 
         function renderCustomerOptions() {
             const container = document.getElementById('customer-options-list');
 
-            const canSellDiscounted = isDiscountAllowed === true;
-
-            let html = `<div class="custom-select-option ${selectedCustomer.id === 'walkin' ? 'selected' : ''}" data-id="walkin" data-name="Walk-in Customer" data-type="customer" data-custom-pricing='{}'>
+            let html = `<div class="custom-select-option ${selectedCustomer.id === 'walkin' ? 'selected' : ''}" data-id="walkin" data-name="Walk-in Customer" data-type="customer">
                             <div class="customer-option-avatar walkin"><i class="fas fa-user" style="font-size: 0.7rem;"></i></div>
                             <span class="customer-option-name">Walk-in Customer</span>
                         </div>`;
 
             customers.forEach(customer => {
-                if (!canSellDiscounted && customer.type !== 'customer') {
-                    return;
-                }
-
                 const isSelected = selectedCustomer.id === customer.id;
 
                 let avatarHtml = '';
@@ -1164,7 +1005,6 @@
                               data-id="${customer.id}"
                               data-name="${escapeHtml(customer.name)}"
                               data-type="${customer.type}"
-                              data-custom-pricing='${JSON.stringify(customer.customPricing)}'
                               data-profile-picture="${escapeHtml(customer.profilePicture || '')}">
                             ${avatarHtml}
                             <span class="customer-option-name">${escapeHtml(customer.name)}</span>
@@ -1183,7 +1023,6 @@
                         id: opt.dataset.id,
                         name: opt.dataset.name,
                         type: opt.dataset.type,
-                        customPricing: JSON.parse(opt.dataset.customPricing || '{}'),
                         profilePicture: opt.dataset.profilePicture || null
                     };
 
@@ -1195,113 +1034,28 @@
 
                     document.getElementById('customer-select-options').classList.remove('show');
 
-                    handleCustomerSelectionLogic();
-                    if (customerChanged) {
-                        renderProducts(globalProducts);
-                        if (cart.length > 0) updateCartPricesAndDiscounts();
-                    }
-                    else updateCheckoutButtonState();
+                    if (customerChanged) updateCartSummary();
                 });
             });
         }
 
-        // ========== CUSTOM PRICING LOGIC ==========
-        function handleCustomerSelectionLogic() {
-            activeCustomPrices = {};
-
-            if (selectedCustomer.type === 'regular') {
-                customPricingSection.classList.add('active');
-
-                ['mtn', 'airtel', 'glo', '9mobile'].forEach(network => {
-                    const rawPrice = selectedCustomer.customPricing && selectedCustomer.customPricing[network];
-                    const customPrice = rawPrice === null || rawPrice === undefined || rawPrice === ''
-                        ? 0
-                        : Number(rawPrice);
-                    activeCustomPrices[network] = Number.isFinite(customPrice) && customPrice > 0 ? customPrice : 0;
-                    priceInputs[network].value = activeCustomPrices[network] > 0 ? activeCustomPrices[network] : '';
-                });
-            } else {
-                customPricingSection.classList.remove('active');
-                Object.values(priceInputs).forEach(input => input.value = '');
-            }
-        }
-
-        Object.keys(priceInputs).forEach(network => {
-            priceInputs[network].addEventListener('input', (e) => {
-                let val = parseFloat(e.target.value);
-                if (isNaN(val)) val = 0;
-                activeCustomPrices[network] = val;
-                
-                if (cart.length > 0) {
-                    updateCartPricesAndDiscounts();
-                }
-            });
-        });
-
-        function getProductDefaultPrice(product) {
-            const priceSource = product.sellingPrice !== undefined && product.sellingPrice !== null && product.sellingPrice !== ''
-                ? product.sellingPrice
-                : product.defaultPrice;
-            const price = Number(priceSource);
-            return Number.isFinite(price) ? price : 0;
+        function getProductPrice(product) {
+            const price = Number(product.sellingPrice);
+            return Number.isFinite(price) ? roundCurrency(price) : 0;
         }
 
         function getProductCartPrice(product) {
-            if (selectedCustomer && selectedCustomer.type === 'regular' && activeCustomPrices[product.network] !== undefined) {
-                const customPricePerUnit = Number(activeCustomPrices[product.network]);
-                const denomination = Number(product.denomination);
-                if (Number.isFinite(customPricePerUnit) && customPricePerUnit > 0 &&
-                    Number.isFinite(denomination) && denomination > 0) {
-                    return Math.round((customPricePerUnit * (denomination / 100) + Number.EPSILON) * 100) / 100;
-                }
-            }
-            return getProductDefaultPrice(product);
-        }
-
-        function updateCartPricesAndDiscounts() {
-            if (cart.length === 0) return;
-            let updated = false;
-            for (let item of cart) {
-                const newPrice = getProductCartPrice(item);
-                if (newPrice !== item.price) { 
-                    item.price = newPrice; 
-                    updated = true; 
-                }
-            }
-            updateCartUI();
-            if (updated) {
-                showToast('Cart prices updated for selected customer', 'info');
-            }
-        }
-
-        function calculateCustomerTypeDiscount(network, weightedQuantity) {
-            if (!selectedCustomer || !selectedCustomer.type) return 0;
-            const networkRules = discountRules[network] || {};
-            const rules = networkRules[selectedCustomer.type] || [];
-            const sortedRules = [...rules].sort((a, b) => b.quantity - a.quantity);
-            const applicableRule = sortedRules.find(rule => weightedQuantity >= rule.quantity);
-            return applicableRule ? weightedQuantity * applicableRule.discount : 0;
-        }
-
-        function getNetworkClass(networkName) {
-            if (!networkName) return '';
-            const name = networkName.toLowerCase();
-            if (name.includes('mtn')) return 'mtn';
-            if (name.includes('airtel')) return 'airtel';
-            if (name.includes('glo')) return 'glo';
-            if (name.includes('9mobile') || name.includes('mobile9')) return 'mobile9';
-            return '';
+            return getProductPrice(product);
         }
 
         function resetToWalkInCustomer() {
-            selectedCustomer = { id: 'walkin', name: 'Walk-in Customer', type: 'customer', customPricing: {} };
+            selectedCustomer = { id: 'walkin', name: 'Walk-in Customer', type: 'customer' };
             const trigger = document.querySelector('.custom-select-placeholder');
             if (trigger) trigger.textContent = 'Walk-in Customer';
             document.querySelectorAll('#customer-options-list .custom-select-option').forEach(opt => {
                 opt.classList.remove('selected');
                 if (opt.dataset.id === 'walkin') opt.classList.add('selected');
             });
-            handleCustomerSelectionLogic();
         }
 
         // ========== CART LOGIC ==========
@@ -1324,18 +1078,15 @@
             if (newQty > 0) {
                 if (existingItem) {
                     existingItem.quantity = newQty;
-                    existingItem.price = getProductCartPrice(product); 
+                    existingItem.price = getProductCartPrice(product);
                 } else {
-                    const defaultPrice = getProductDefaultPrice(product);
-                    const price = getProductCartPrice(product);
-                    cart.push({ 
-                        id: product.id, 
-                        network: product.network, 
-                        name: product.name, 
-                        denomination: product.denomination, 
-                        price: price, 
-                        defaultPrice: defaultPrice, 
-                        quantity: newQty 
+                    cart.push({
+                        id: product.id,
+                        name: product.name,
+                        category: product.category || '',
+                        subcategory: product.subcategory || '',
+                        price: getProductCartPrice(product),
+                        quantity: newQty
                     });
                 }
                 showToast(`${product.name} added to cart`);
@@ -1362,19 +1113,21 @@
         function addToCart(product) {
             if (isProcessingSale) return;
             if (isReadOnly) { showToast('Read-only view - cannot add to cart', 'warning'); return; }
-            if (!isAccountActive) { showToast('Your account is inactive. Cannot add items.', 'error'); return; }
-            if (!isSellingActive) { showToast('Your selling status is inactive. Cannot add items.', 'error'); return; }
-
+            
             const existingItem = cart.find(item => item.id === product.id);
             if (existingItem) { removeFromCart(product.id); return; }
             
             const stockCheck = checkStockAvailability(product.id, 1);
             if (!stockCheck.available) { showToast(`Cannot add ${product.name}. Max stock: ${stockCheck.currentStock}`, 'warning'); return; }
             
-            const defaultPrice = getProductDefaultPrice(product);
-            const price = getProductCartPrice(product);
-            
-            cart.push({ id: product.id, network: product.network, name: product.name, denomination: product.denomination, price: price, defaultPrice: defaultPrice, quantity: 1 });
+            cart.push({
+                id: product.id,
+                name: product.name,
+                category: product.category || '',
+                subcategory: product.subcategory || '',
+                price: getProductCartPrice(product),
+                quantity: 1
+            });
             
             updateCartUI();
             showToast(`${product.name} added to cart`);
@@ -1391,7 +1144,8 @@
             if (isProcessingSale) return;
             const item = cart.find(item => item.id === productId);
             if (item) {
-                if (newQuantity < 1) { removeFromCart(productId); return; }
+                newQuantity = roundCurrency(Number(newQuantity));
+                if (!Number.isFinite(newQuantity) || newQuantity < 0.01) { removeFromCart(productId); return; }
                 const stockCheck = checkStockAvailability(productId, newQuantity);
                 if (!stockCheck.available) {
                     showToast(`Maximum stock available for ${item.name} is ${stockCheck.currentStock}`, 'warning');
@@ -1404,7 +1158,8 @@
         }
 
         function checkStockAvailability(productId, requestedQty) {
-            const available = currentDailyStock[productId] !== undefined ? currentDailyStock[productId] : 0;
+            const product = globalProducts.find(p => p.id === productId);
+            const available = product ? (product.stock || 0) : 0;
             return { available: available >= requestedQty, currentStock: available };
         }
 
@@ -1423,12 +1178,12 @@
             
             cartItems.innerHTML = '';
             cart.forEach(item => {
-                const networkClass = getNetworkClass(item.network);
-                const networkBadge = networkClass ? `<span class="network-badge ${networkClass}">${item.network.toUpperCase()}</span>` : '';
                 const stockCheck = checkStockAvailability(item.id, item.quantity);
                 const maxStock = stockCheck.currentStock;
                 const hasStockIssue = item.quantity > maxStock;
-                const isCustomPrice = item.price !== item.defaultPrice;
+                const category = getCategoryById(item.category);
+                const subcategory = getSubcategoryById(item.category, item.subcategory);
+                const categoryPath = [category && category.name, subcategory && subcategory.name].filter(Boolean).join(' / ');
                 
                 const cartItem = document.createElement('div');
                 cartItem.className = 'cart-item';
@@ -1442,8 +1197,8 @@
                 cartItem.innerHTML = `
                     <div class="cart-item-header">
                         <div class="cart-item-name">
-                            ${networkBadge} ${escapeHtml(item.name)}
-                            ${isCustomPrice ? '<span style="background: var(--info); color: white; padding: 1px 4px; border-radius: 3px; font-size: 0.55rem; margin-left: 4px;">Custom Price</span>' : ''}
+                            ${escapeHtml(item.name)}
+                            ${categoryPath ? `<span class="cart-item-category">${escapeHtml(categoryPath)}</span>` : ''}
                             ${hasStockIssue ? '<span style="color: var(--danger); font-size: 0.65rem; display:block; margin-top:2px;"><i class="fas fa-exclamation-triangle"></i> Exceeds stock</span>' : ''}
                         </div>
                         <div class="cart-item-total">${formatCurrency(lineTotal)}</div>
@@ -1452,7 +1207,7 @@
                         <div class="cart-item-price">${formatCurrency(item.price)} each</div>
                         <div class="cart-item-quantity">
                             <button class="remove-btn" data-id="${item.id}" ${hasStockIssue ? 'disabled style="opacity:0.5; cursor:not-allowed;"' : ''}><i class="fas fa-minus"></i></button>
-                            <input type="number" min="1" max="${maxStock}" value="${Math.min(item.quantity, maxStock)}" class="quantity-input" data-id="${item.id}" data-max="${maxStock}" ${hasStockIssue ? 'style="border-color: var(--danger);"' : ''}>
+                            <input type="number" min="0" step="${QUANTITY_STEP}" max="${maxStock}" value="${Math.min(item.quantity, maxStock)}" class="quantity-input" data-id="${item.id}" data-max="${maxStock}" ${hasStockIssue ? 'style="border-color: var(--danger);"' : ''}>
                             <button class="add-btn" data-id="${item.id}" ${item.quantity >= maxStock ? 'disabled style="opacity:0.5; cursor:not-allowed;"' : ''}><i class="fas fa-plus"></i></button>
                             <button class="remove-item-btn" data-id="${item.id}"><i class="fas fa-trash-alt"></i></button>
                         </div>
@@ -1465,7 +1220,11 @@
                 btn.addEventListener('click', (e) => {
                     const id = e.currentTarget.dataset.id;
                     const item = cart.find(i => i.id === id);
-                    if (item && item.quantity > 1) { item.quantity--; updateCartUI(); } else if (item) { removeFromCart(id); }
+                    if (item && item.quantity > QUANTITY_STEP) {
+                        updateCartQuantity(id, roundCurrency(item.quantity - QUANTITY_STEP));
+                    } else if (item) {
+                        removeFromCart(id);
+                    }
                 });
             });
             document.querySelectorAll('.add-btn').forEach(btn => {
@@ -1473,17 +1232,25 @@
                     const id = e.currentTarget.dataset.id;
                     const item = cart.find(i => i.id === id);
                     if (item) {
-                        const check = checkStockAvailability(id, item.quantity + 1);
-                        if (check.available) { item.quantity++; updateCartUI(); } else { showToast(`Max stock: ${check.currentStock}`, 'warning'); }
+                        const check = checkStockAvailability(id, item.quantity + QUANTITY_STEP);
+                        if (check.available) {
+                            updateCartQuantity(id, roundCurrency(item.quantity + QUANTITY_STEP));
+                        } else {
+                            showToast(`Max stock: ${check.currentStock}`, 'warning');
+                        }
                     }
                 });
             });
             document.querySelectorAll('.quantity-input').forEach(input => {
                 input.addEventListener('change', (e) => {
-                    let v = parseInt(e.target.value);
-                    const max = parseInt(e.target.dataset.max);
-                    if (isNaN(v) || v < 1) v = 1;
+                    let v = parseFloat(e.target.value);
+                    const max = parseFloat(e.target.dataset.max);
+                    if (isNaN(v) || v < 0) v = 0;
                     if (v > max) { v = max; showToast(`Max stock: ${max}`, 'warning'); }
+                    if (v < 0.01) {
+                        removeFromCart(e.target.dataset.id);
+                        return;
+                    }
                     updateCartQuantity(e.target.dataset.id, v);
                 });
             });
@@ -1500,144 +1267,10 @@
             });
         }
 
-        function calculateWeightedQuantity(network) {
-            return cart.filter(item => item.network === network).reduce((total, item) => total + (item.quantity * (item.denomination / 100)), 0);
-        }
-
         function updateCartSummary() {
-            const subtotal = cart.reduce((total, item) => total + (item.price * item.quantity), 0);
-            
-            const customDiscounts = {};
-            let totalCustomDiscount = 0;
-            cart.forEach(item => {
-                if (item.price !== item.defaultPrice) {
-                    const itemDiscount = (item.defaultPrice - item.price) * item.quantity;
-                    if (itemDiscount > 0) {
-                        const network = item.network || 'other';
-                        customDiscounts[network] = (customDiscounts[network] || 0) + itemDiscount;
-                        totalCustomDiscount += itemDiscount;
-                    }
-                }
-            });
-            
-            const volumeDiscounts = {};
-            let totalVolumeDiscount = 0;
-            
-            const weightedQuantities = {
-                mtn: calculateWeightedQuantity('mtn'),
-                airtel: calculateWeightedQuantity('airtel'),
-                glo: calculateWeightedQuantity('glo'),
-                '9mobile': calculateWeightedQuantity('9mobile')
-            };
-            
-            Object.keys(weightedQuantities).forEach(network => {
-                const isUsingCustomPricing = selectedCustomer && 
-                    selectedCustomer.type === 'regular' && 
-                    activeCustomPrices[network] !== undefined &&
-                    activeCustomPrices[network] > 0;
-
-                if (!isUsingCustomPricing && weightedQuantities[network] > 0) {
-                    const discount = calculateCustomerTypeDiscount(network, weightedQuantities[network]);
-                    if (discount > 0) {
-                        volumeDiscounts[network] = discount;
-                        totalVolumeDiscount += discount;
-                    }
-                }
-            });
-            
-            const totalDiscount = totalCustomDiscount + totalVolumeDiscount;
-            const total = subtotal - totalVolumeDiscount;
-            
+            const subtotal = roundCurrency(cart.reduce((total, item) => total + (item.price * item.quantity), 0));
             cartSubtotal.textContent = formatCurrency(subtotal);
-            cartTotal.textContent = formatCurrency(total);
-            
-            if (totalDiscount > 0) {
-                discountBreakdown.style.display = 'block';
-                let html = '<div style="font-weight:bold;margin-bottom:2px;">Discount Breakdown:</div>';
-                if (selectedCustomer && selectedCustomer.name) {
-                    html += `<div style="margin-bottom:4px;color:var(--text-muted);font-size:0.7rem;">Customer: ${escapeHtml(selectedCustomer.name)} (${escapeHtml(selectedCustomer.type)})</div>`;
-                }
-                
-                Object.keys(customDiscounts).forEach(network => {
-                    if (customDiscounts[network] > 0) {
-                        const networkName = network.charAt(0).toUpperCase() + network.slice(1);
-                        const networkClass = getNetworkClass(network);
-                        const badge = networkClass ? `<span class="network-badge ${networkClass}" style="font-size:0.5rem;">${networkName}</span>` : networkName;
-                        html += `<div style="display:flex;justify-content:space-between;margin-bottom:2px;">
-                            <span>${badge} Custom Pricing:</span>
-                            <span style="color:var(--info);font-weight:600;">-${formatCurrency(customDiscounts[network])}</span>
-                        </div>`;
-                    }
-                });
-                
-                Object.keys(volumeDiscounts).forEach(network => {
-                    if (volumeDiscounts[network] > 0) {
-                        const networkName = network.charAt(0).toUpperCase() + network.slice(1);
-                        const networkClass = getNetworkClass(network);
-                        const badge = networkClass ? `<span class="network-badge ${networkClass}" style="font-size:0.5rem;">${networkName}</span>` : networkName;
-                        html += `<div style="display:flex;justify-content:space-between;margin-bottom:2px;">
-                            <span>${badge} Volume Discount:</span>
-                            <span style="color:var(--warning);font-weight:600;">-${formatCurrency(volumeDiscounts[network])}</span>
-                        </div>`;
-                    }
-                });
-                
-                html += `<div style="display:flex;justify-content:space-between;border-top:1px dashed var(--border-color);padding-top:4px;margin-top:4px;font-weight:700;">
-                    <span>Total Discount:</span>
-                    <span style="color:var(--danger);">-${formatCurrency(totalDiscount)}</span>
-                </div>`;
-                
-                discountBreakdown.innerHTML = html;
-            } else {
-                discountBreakdown.style.display = 'none';
-            }
-            
-            const discountRow = document.getElementById('discount-row');
-            const cartDiscountSpan = document.getElementById('cart-discount');
-            if (totalDiscount > 0) {
-                discountRow.style.display = 'flex';
-                cartDiscountSpan.textContent = `-${formatCurrency(totalDiscount)}`;
-            } else {
-                discountRow.style.display = 'none';
-            }
-        }
-
-        function getDiscountInCart() {
-            if (cart.length === 0) return { hasAny: false, hasCustom: false, hasVolume: false, total: 0 };
-
-            let hasCustom = false;
-            let customTotal = 0;
-            cart.forEach(item => {
-                const diff = (item.defaultPrice - item.price) * item.quantity;
-                if (diff > 0) { hasCustom = true; customTotal += diff; }
-            });
-
-            let hasVolume = false;
-            let volumeTotal = 0;
-            const weightedQuantities = {
-                mtn: calculateWeightedQuantity('mtn'),
-                airtel: calculateWeightedQuantity('airtel'),
-                glo: calculateWeightedQuantity('glo'),
-                '9mobile': calculateWeightedQuantity('9mobile')
-            };
-            Object.keys(weightedQuantities).forEach(network => {
-                const isUsingCustomPricing = selectedCustomer && 
-                    selectedCustomer.type === 'regular' && 
-                    activeCustomPrices[network] !== undefined &&
-                    activeCustomPrices[network] > 0;
-                    
-                if (!isUsingCustomPricing && weightedQuantities[network] > 0) {
-                    const d = calculateCustomerTypeDiscount(network, weightedQuantities[network]);
-                    if (d > 0) { hasVolume = true; volumeTotal += d; }
-                }
-            });
-
-            return {
-                hasAny: hasCustom || hasVolume,
-                hasCustom,
-                hasVolume,
-                total: customTotal + volumeTotal
-            };
+            cartTotal.textContent = formatCurrency(subtotal);
         }
 
         function updateCheckoutButtonState() {
@@ -1648,63 +1281,34 @@
                 return;
             }
 
-            blockReasonBanner.classList.remove('active');
-            blockReasonText.innerHTML = '';
-
             if (isReadOnly) {
                 checkoutBtn.disabled = true;
                 checkoutBtn.innerHTML = '<i class="fas fa-eye"></i> <span class="btn-text">Read-only</span>';
                 return;
             }
-
-            if (!isAccountActive) {
-                checkoutBtn.disabled = true;
-                checkoutBtn.innerHTML = '<i class="fas fa-ban"></i> <span class="btn-text">Account Inactive</span>';
-                blockReasonText.innerHTML = `<strong>Cannot make a sale:</strong> ${userStatusReason || 'Your account is not active.'}`;
-                blockReasonBanner.classList.add('active');
-                return;
-            }
-
-            if (!isSellingActive) {
-                checkoutBtn.disabled = true;
-                checkoutBtn.innerHTML = '<i class="fas fa-ban"></i> <span class="btn-text">Selling Inactive</span>';
-                blockReasonText.innerHTML = `<strong>Cannot make a sale:</strong> ${userStatusReason || 'Your selling status is inactive.'}`;
-                blockReasonBanner.classList.add('active');
-                return;
-            }
-
             if (cart.length === 0) {
                 checkoutBtn.disabled = true;
                 checkoutBtn.innerHTML = '<i class="fas fa-shopping-cart"></i> <span class="btn-text">Cart Empty</span>';
                 return;
             }
-
+            if (!checkoutDateReady) {
+                checkoutBtn.disabled = true;
+                checkoutBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span class="btn-text">Checking Checkout</span>';
+                return;
+            }
+            if (window.BackdatingDate.isCurrentDateCheckedOut(latestCheckoutDate)) {
+                checkoutBtn.disabled = true;
+                checkoutBtn.innerHTML = '<i class="fas fa-lock"></i> <span class="btn-text">Today Checked Out</span>';
+                return;
+            }
             for (const item of cart) {
                 const stockCheck = checkStockAvailability(item.id, item.quantity);
                 if (!stockCheck.available) {
                     checkoutBtn.disabled = true;
                     checkoutBtn.innerHTML = '<i class="fas fa-exclamation-triangle"></i> <span class="btn-text">Stock Error</span>';
-                    blockReasonText.innerHTML = `<strong>Stock error:</strong> ${escapeHtml(item.name)} - requested ${item.quantity}, available ${stockCheck.currentStock}.`;
-                    blockReasonBanner.classList.add('active');
                     return;
                 }
             }
-
-            const discountInfo = getDiscountInCart();
-            if (discountInfo.hasAny && !isDiscountAllowed) {
-                checkoutBtn.disabled = true;
-                checkoutBtn.innerHTML = '<i class="fas fa-ban"></i> <span class="btn-text">Discount Not Allowed</span>';
-
-                let parts = [];
-                if (discountInfo.hasCustom) parts.push('custom pricing');
-                if (discountInfo.hasVolume) parts.push('volume discount');
-
-                blockReasonText.innerHTML = `<strong>Cannot make a sale with discount:</strong> This cart contains ${parts.join(' and ')}. <br>
-                    <span style="font-size:0.8rem;color:var(--text-muted);">Discount selling is currently disabled by an administrator. Remove discounted items / lower quantities, or contact an admin.</span>`;
-                blockReasonBanner.classList.add('active');
-                return;
-            }
-
             checkoutBtn.disabled = false;
             checkoutBtn.innerHTML = '<i class="fas fa-credit-card"></i> <span class="btn-text">Complete Sale</span>';
         }
@@ -1715,14 +1319,72 @@
             charRemaining.textContent = remaining + ' left';
         }
 
+        function getCategoryById(categoryId) {
+            return categories.find(category => category.id === categoryId) || null;
+        }
+
+        function getSubcategoryById(categoryId, subcategoryId) {
+            const category = getCategoryById(categoryId);
+            return category && Array.isArray(category.subcategories)
+                ? category.subcategories.find(subcategory => subcategory.id === subcategoryId) || null
+                : null;
+        }
+
+        function populateSubcategoryFilter() {
+            const options = [{ id: 'all', name: 'All Subcategories' }];
+            const category = getCategoryById(currentCategory);
+            if (category && Array.isArray(category.subcategories)) options.push(...category.subcategories);
+            subcategoryFilter.replaceChildren();
+            options.forEach(optionData => {
+                const option = document.createElement('option');
+                option.value = optionData.id;
+                option.textContent = optionData.name;
+                subcategoryFilter.appendChild(option);
+            });
+            if (!options.some(option => option.id === currentSubcategory)) currentSubcategory = 'all';
+            subcategoryFilter.value = currentSubcategory;
+            subcategoryFilter.disabled = currentCategory === 'all' || options.length === 1;
+        }
+
+        function renderCategoryFilters() {
+            categoryFilter.replaceChildren();
+            const allButton = document.createElement('button');
+            allButton.type = 'button';
+            allButton.className = 'category-btn' + (currentCategory === 'all' ? ' active' : '');
+            allButton.dataset.category = 'all';
+            allButton.textContent = 'All Categories';
+            categoryFilter.appendChild(allButton);
+
+            categories.forEach(category => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'category-btn' + (currentCategory === category.id ? ' active' : '');
+                button.dataset.category = category.id;
+                button.textContent = category.name || 'Unnamed Category';
+                categoryFilter.appendChild(button);
+            });
+            populateSubcategoryFilter();
+        }
+
         // ========== PRODUCTS ==========
         function renderProducts(products) {
             let filtered = products;
             if (currentSearchTerm) {
-                filtered = filtered.filter(p => p.name.toLowerCase().includes(currentSearchTerm.toLowerCase()) || p.network.toLowerCase().includes(currentSearchTerm.toLowerCase()));
+                const term = currentSearchTerm.toLowerCase();
+                filtered = filtered.filter(product => {
+                    const category = getCategoryById(product.category);
+                    const subcategory = getSubcategoryById(product.category, product.subcategory);
+                    return String(product.name || '').toLowerCase().includes(term) ||
+                        String(product.productCode || '').toLowerCase().includes(term) ||
+                        String(category && category.name || '').toLowerCase().includes(term) ||
+                        String(subcategory && subcategory.name || '').toLowerCase().includes(term);
+                });
             }
             if (currentCategory !== 'all') {
-                filtered = filtered.filter(p => p.network === currentCategory);
+                filtered = filtered.filter(product => product.category === currentCategory);
+            }
+            if (currentSubcategory !== 'all') {
+                filtered = filtered.filter(product => product.subcategory === currentSubcategory);
             }
             
             if (productGrid) productGrid.classList.toggle('list-mode', productDisplayMode === 'list');
@@ -1734,12 +1396,19 @@
             }
             
             filtered.forEach(product => {
-                const price = getProductDefaultPrice(product);
+                const price = getProductCartPrice(product);
                 const inCart = cart.some(item => item.id === product.id);
                 const cartQty = inCart ? cart.find(item => item.id === product.id).quantity : '';
                 const stockCheck = checkStockAvailability(product.id, 1);
                 const stockText = stockCheck.currentStock <= 0 ? 'Out of Stock' : `${stockCheck.currentStock} left`;
-                const imgUrl = product.image || networkImages[product.network] || 'https://via.placeholder.com/80';
+                const imgUrl = product.productImage || product.image || '';
+                const iconClass = escapeHtml(product.productIcon || 'fa-box');
+                const category = getCategoryById(product.category);
+                const subcategory = getSubcategoryById(product.category, product.subcategory);
+                const categoryPath = [category && category.name, subcategory && subcategory.name].filter(Boolean).join(' / ');
+                const visual = imgUrl
+                    ? `<img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(product.name)}"><i class="fas ${iconClass} product-icon-fallback" aria-hidden="true" hidden></i>`
+                    : `<i class="fas ${iconClass} product-icon-fallback" aria-hidden="true"></i>`;
                 
                 const card = document.createElement('div');
                 card.className = `product-card ${inCart ? 'added' : ''}`;
@@ -1749,16 +1418,17 @@
                 if (productDisplayMode === 'list') {
                     card.innerHTML = `
                         <div>
-                            <div class="product-icon"><img src="${imgUrl}" alt="${escapeHtml(product.name)}"></div>
+                            <div class="product-icon">${visual}</div>
                             <div class="product-name">
                                 ${escapeHtml(product.name)}
-                                <div class="product-denomination">₦${product.denomination}</div>
+                                <div class="product-category-label">${escapeHtml(categoryPath || 'Uncategorized')}</div>
                                 <div class="product-price">${formatCurrency(price)}</div>
                             </div>
                         </div>
                         <input type="number" class="list-qty-input ${inCart ? 'filled' : ''}" 
                                data-id="${product.id}" 
                                min="0" 
+                               step="${QUANTITY_STEP}"
                                max="${stockCheck.currentStock}" 
                                value="${cartQty}" 
                                placeholder="Qty"
@@ -1768,10 +1438,10 @@
                     if (stockCheck.currentStock > 0 && !isReadOnly) {
                         const input = card.querySelector('.list-qty-input');
                         input.addEventListener('input', (e) => {
-                            input.classList.toggle('filled', parseInt(e.target.value, 10) > 0);
+                            input.classList.toggle('filled', parseFloat(e.target.value) > 0);
                         });
                         input.addEventListener('change', (e) => {
-                            let val = parseInt(e.target.value, 10);
+                            let val = parseFloat(e.target.value);
                             if (isNaN(val) || val < 0) val = 0;
                             handleListQtyChange(product.id, val);
                         });
@@ -1779,9 +1449,9 @@
                 } else {
                     // Grid Mode
                     card.innerHTML = `
-                        <div class="product-icon"><img src="${imgUrl}" alt="${escapeHtml(product.name)}"></div>
+                        <div class="product-icon">${visual}</div>
                         <div class="product-name">${escapeHtml(product.name)}</div>
-                        <div class="product-denomination">${product.denomination} Naira</div>
+                        <div class="product-category-label">${escapeHtml(categoryPath || 'Uncategorized')}</div>
                         <div class="product-price">${formatCurrency(price)}</div>
                         <div class="stock-status ${stockCheck.currentStock > 0 ? 'stock-high' : 'stock-out'}">${stockText}</div>
                     `;
@@ -1794,6 +1464,12 @@
                     }
                 }
                 productGrid.appendChild(card);
+                const image = card.querySelector('.product-icon img');
+                if (image) image.addEventListener('error', () => {
+                    image.hidden = true;
+                    const fallback = image.parentElement.querySelector('.product-icon-fallback');
+                    if (fallback) fallback.hidden = false;
+                }, { once: true });
             });
         }
 
@@ -1829,12 +1505,13 @@
                 renderProducts(globalProducts);
                 productsLoading.style.display = 'none';
                 productGrid.style.display = 'grid';
+                updateCheckoutButtonState(); 
             }, error => {
                 if (productsLoadingTimer) {
                     clearTimeout(productsLoadingTimer);
                     productsLoadingTimer = null;
                 }
-                console.warn('[Sales] Products sync failed:', error);
+                console.warn('[AdminSales] Products sync failed:', error);
                 productsLoading.style.display = 'none';
                 productGrid.style.display = 'grid';
                 if (hasReceivedProductsSnapshot) renderProducts(globalProducts);
@@ -1850,32 +1527,108 @@
             }
         }
 
+        function showSaleStats(saleData) {
+            const saleId = (saleData.id || '').substring(0, 8) || 'New';
+            saleStatsSubtitle.textContent = `Sale to ${saleData.customer?.name || 'Walk-in Customer'} - ID: ${saleId}`;
+
+            let html = '<div class="sale-stats-summary">';
+            html += `<div class="sale-stats-item"><div class="label">Subtotal</div><div class="value">${formatCurrency(saleData.subtotal || 0)}</div></div>`;
+            html += `<div class="sale-stats-item"><div class="label">Total Paid</div><div class="value">${formatCurrency(saleData.total || 0)}</div></div>`;
+            if (canViewProfit) {
+                const totalProfit = Number.isFinite(Number(saleData.totalProfit))
+                    ? Number(saleData.totalProfit)
+                    : (saleData.items || []).reduce((total, item) => total + (Number(item.profit) || 0), 0);
+                html += `<div class="sale-stats-item profit"><div class="label">Total Profit</div><div class="value">${formatCurrency(totalProfit)}</div></div>`;
+            }
+            html += '</div>';
+
+            if (saleData.items && saleData.items.length) {
+                html += `<div class="sale-stats-section-title"><i class="fas fa-boxes"></i> Items Sold (${saleData.items.length})</div><div class="sale-stats-items-list">`;
+                saleData.items.forEach(item => {
+                    const image = item.productImage || item.image || '';
+                    const icon = escapeHtml(item.productIcon || 'fa-box');
+                    const categoryPath = [item.categoryName, item.subcategoryName].filter(Boolean).join(' / ');
+                    html += `<div class="sale-stats-line-item">
+                        <div class="item-info">
+                            <div class="customer-option-avatar sale-stats-product-image" style="width:32px;height:32px;background:#fff;">
+                                ${image
+                                    ? `<img src="${escapeHtml(image)}" alt=""><i class="fas ${icon} sale-stats-fallback-icon" aria-hidden="true" hidden></i>`
+                                    : `<i class="fas ${icon} sale-stats-fallback-icon" aria-hidden="true"></i>`}
+                            </div>
+                            <div><div class="item-name">${escapeHtml(item.name)}</div>
+                            <div class="item-qty">${escapeHtml(categoryPath || 'Uncategorized')} · ${Number(item.quantity) || 0} x ${formatCurrency(item.price || 0)}</div></div>
+                        </div>
+                        <div class="item-total">${formatCurrency(item.total || 0)}</div>
+                    </div>`;
+                });
+                html += '</div>';
+            }
+
+            saleStatsBody.innerHTML = html;
+            saleStatsBody.querySelectorAll('.sale-stats-product-image img').forEach(image => {
+                image.addEventListener('error', () => {
+                    image.hidden = true;
+                    const fallback = image.parentElement.querySelector('.sale-stats-fallback-icon');
+                    if (fallback) fallback.hidden = false;
+                }, { once: true });
+            });
+            saleStatsOverlay.classList.add('active');
+            saleStatsOverlay.setAttribute('aria-hidden', 'false');
+            closeSaleStatsBtn.focus();
+        }
+
+        function closeSaleStats() {
+            saleStatsOverlay.classList.remove('active');
+            saleStatsOverlay.setAttribute('aria-hidden', 'true');
+        }
+
         // ========== COMPLETE SALE ==========
         async function completeSale() {
             if (isProcessingSale) return;
             if (isReadOnly) { showToast('Read-only view - cannot complete sale', 'warning'); return; }
-            if (!isAccountActive) { showToast('Your account is inactive.', 'error'); return; }
-            if (!isSellingActive) { showToast('Your selling status is inactive.', 'error'); return; }
             if (cart.length === 0) { showToast('Cart is empty.', 'warning'); return; }
+            if (!checkoutDateReady) {
+                showToast('Saved checkout history is still loading. Please wait.', 'warning');
+                return;
+            }
+            if (window.BackdatingDate.isCurrentDateCheckedOut(latestCheckoutDate)) {
+                showToast('Sales are blocked because today is already saved in checkout.', 'warning');
+                updateCheckoutButtonState();
+                return;
+            }
 
-            const saleDate = saleDateInput.value || currentDate;
-            const todayDate = new Date().toISOString().slice(0, 10);
-            if (saleDate !== currentDate || saleDate > todayDate) {
-                showToast('Wait for the selected sale date and stock balance to sync.', 'warning');
-                return;
-            }
-            if (!salesSettings.allowBackdating && saleDate !== todayDate) {
-                showToast('Backdating is disabled. Choose today\'s date.', 'warning');
-                return;
-            }
-            if (!backdatingSettingsReady && saleDate !== todayDate) {
+            const selectedSaleDate = saleDateInput.value;
+            if (selectedSaleDate && !backdatingSettingsReady) {
                 showToast('Backdating settings are still loading. Please wait.', 'warning');
                 return;
             }
-            if (!window.BackdatingDate.isAllowed(saleDate, latestCheckoutDate, checkoutDateReady)) {
-                showToast('Sales cannot be recorded on or before the latest saved checkout date.', 'warning');
+            if (selectedSaleDate && !allowBackdating) {
+                showToast('Backdating is disabled by the administrator.', 'warning');
                 return;
             }
+            const transactionDate = selectedSaleDate || new Date().toISOString().slice(0, 10);
+            if (!window.BackdatingDate.isAllowed(
+                transactionDate,
+                latestCheckoutDate,
+                checkoutDateReady
+            )) {
+                showToast('Choose a date after the latest saved activities checkout.', 'warning');
+                return;
+            }
+            let backdatedAt = null;
+            if (selectedSaleDate) {
+                const dateParts = selectedSaleDate.split('-').map(Number);
+                backdatedAt = new Date(Date.UTC(dateParts[0], dateParts[1] - 1, dateParts[2], 12));
+                const isValidDate = dateParts.length === 3 &&
+                    backdatedAt.getUTCFullYear() === dateParts[0] &&
+                    backdatedAt.getUTCMonth() === dateParts[1] - 1 &&
+                    backdatedAt.getUTCDate() === dateParts[2];
+                if (!isValidDate || selectedSaleDate > new Date().toISOString().slice(0, 10)) {
+                    showToast('Select a valid date that is not in the future.', 'error');
+                    return;
+                }
+            }
+            const dateStr = selectedSaleDate || new Date().toISOString().split('T')[0];
 
             for (const item of cart) {
                 const stockCheck = checkStockAvailability(item.id, item.quantity);
@@ -1885,134 +1638,75 @@
                 }
             }
 
-            const discountInfo = getDiscountInCart();
-            if (discountInfo.hasAny && !isDiscountAllowed) {
-                showToast('Discount selling is currently disabled by an administrator.', 'error');
-                updateCheckoutButtonState();
-                return;
-            }
-
-            if (!isDiscountAllowed && selectedCustomer.type !== 'customer') {
-                showToast('Cannot sell to this customer - discount selling is disabled.', 'error');
-                return;
-            }
-
             isProcessingSale = true;
             updateSaleDateControl();
             checkoutBtn.disabled = true;
             checkoutBtn.innerHTML = '<span class="loading-spinner" style="width:16px;height:16px;border-width:2px;"></span> Processing...';
 
-            const saleTimestamp = saleDate !== todayDate
-                ? new Date(saleDate + 'T12:00:00Z')
-                : window.DB.serverTimestamp();
-
-            const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-
-            const weightedQuantities = {
-                mtn: calculateWeightedQuantity('mtn'),
-                airtel: calculateWeightedQuantity('airtel'),
-                glo: calculateWeightedQuantity('glo'),
-                '9mobile': calculateWeightedQuantity('9mobile')
-            };
-
-            let totalVolumeDiscount = 0;
-            const volumeDiscounts = {};
-            const volumeDiscountTypes = {};
-
-            Object.keys(weightedQuantities).forEach(network => {
-                const weightedQty = weightedQuantities[network];
-                const isUsingCustomPricing = selectedCustomer && 
-                    selectedCustomer.type === 'regular' && 
-                    activeCustomPrices[network] !== undefined &&
-                    activeCustomPrices[network] > 0;
-
-                if (!isUsingCustomPricing && weightedQty > 0) {
-                    const discount = calculateCustomerTypeDiscount(network, weightedQty);
-                    if (discount > 0) {
-                        volumeDiscounts[network] = discount;
-                        volumeDiscountTypes[network] = 'volume';
-                        totalVolumeDiscount += discount;
-                    }
-                } else if (isUsingCustomPricing) {
-                    volumeDiscountTypes[network] = 'custom';
-                }
-            });
-
-            let totalCustomDiscount = 0;
-            const customDiscounts = {};
-            cart.forEach(item => {
-                if (item.price !== item.defaultPrice) {
-                    const itemDiscount = (item.defaultPrice - item.price) * item.quantity;
-                    if (itemDiscount > 0) {
-                        const network = item.network || 'other';
-                        customDiscounts[network] = (customDiscounts[network] || 0) + itemDiscount;
-                        totalCustomDiscount += itemDiscount;
-                    }
-                }
-            });
-
-            const totalDiscount = totalCustomDiscount + totalVolumeDiscount;
-            const total = subtotal - totalVolumeDiscount;
+            const total = roundCurrency(cart.reduce((sum, item) => sum + (item.price * item.quantity), 0));
+            const subtotal = total;
 
             const saleItems = cart.map(item => {
                 const originalProduct = globalProducts.find(p => p.id === item.id) || {};
-                const costPrice = originalProduct.costPrice || 0;
-                const price = item.defaultPrice;
-                const customPrice = item.price;
+                const costPrice = Number(originalProduct.costPrice) || 0;
                 const quantity = item.quantity;
-                const profit = (customPrice - costPrice) * quantity;
+                const category = getCategoryById(item.category || originalProduct.category);
+                const subcategory = getSubcategoryById(item.category || originalProduct.category, item.subcategory || originalProduct.subcategory);
+                const profit = roundCurrency((item.price - costPrice) * quantity);
 
                 return {
-                    id: item.id, network: item.network, name: item.name, denomination: item.denomination,
-                    price: price, customPrice: customPrice, costPrice: costPrice, quantity: quantity,
-                    total: customPrice * quantity, profit: profit,
-                    discountAmount: Math.max(0, (price - customPrice) * quantity)
+                    id: item.id,
+                    name: item.name,
+                    categoryId: item.category || originalProduct.category || '',
+                    categoryName: category ? category.name : '',
+                    subcategoryId: item.subcategory || originalProduct.subcategory || '',
+                    subcategoryName: subcategory ? subcategory.name : '',
+                    productIcon: originalProduct.productIcon || 'fa-box',
+                    productImage: originalProduct.productImage || originalProduct.image || '',
+                    price: item.price,
+                    costPrice,
+                    quantity,
+                    total: roundCurrency(item.price * quantity),
+                    profit
                 };
             });
 
-            const profitSum = saleItems.reduce((s, i) => s + (i.profit || 0), 0) - totalVolumeDiscount;
-            const costSum = saleItems.reduce((s, i) => s + ((i.costPrice || 0) * i.quantity), 0);
+            const profitSum = roundCurrency(saleItems.reduce((sum, item) => sum + (item.profit || 0), 0));
+            const costSum = roundCurrency(saleItems.reduce((s, i) => s + ((i.costPrice || 0) * i.quantity), 0));
 
             const saleData = {
                 items: saleItems,
                 subtotal: subtotal,
-                discount: totalDiscount,
-                customDiscount: totalCustomDiscount,
-                volumeDiscount: totalVolumeDiscount,
-                customDiscounts: customDiscounts,
-                volumeDiscounts: volumeDiscounts,
-                volumeDiscountTypes: volumeDiscountTypes,
                 total: total,
                 totalCost: costSum,
                 totalProfit: profitSum,
+                date: dateStr,
                 notes: saleNotes.value.trim(),
                 soldBy: currentStaff?.fullName || currentUser.email,
                 soldByUid: currentUser.uid,
                 staffRole: currentStaff?.role || 'staff',
                 customer: {
                     id: selectedCustomer.id,
-                    name: selectedCustomer.name,
-                    type: selectedCustomer.type,
-                    customPricing: selectedCustomer.customPricing || {}
+                    name: selectedCustomer.name
                 },
-                date: saleDate,
+                saleSource: 'main_sales',
                 userId: currentUser.uid
             };
 
+            const fingerprint = JSON.stringify({
+                date: dateStr,
+                items: saleItems.map(item => ({
+                    id: item.id,
+                    quantity: item.quantity,
+                    price: item.price
+                })),
+                customerId: selectedCustomer.id,
+                notes: saleData.notes
+            });
+
             try {
-                await requireOpenAttendance(formatLocalDate(new Date()));
-                const fingerprint = JSON.stringify({
-                    date: saleDate,
-                    items: saleItems.map(item => ({
-                        id: item.id,
-                        quantity: item.quantity,
-                        price: item.customPrice
-                    })),
-                    customerId: selectedCustomer.id,
-                    notes: saleData.notes
-                });
                 const operationId = window.IdempotentTransaction.getOperationId(
-                    'sales-sale',
+                    'admin-sale',
                     currentUser.uid,
                     fingerprint
                 );
@@ -2020,41 +1714,50 @@
                 saleData.id = saleRef.id;
                 const saleRecord = {
                     ...saleData,
-                    createdAt: saleTimestamp,
-                    updatedAt: window.DB.serverTimestamp()
+                    createdAt: backdatedAt || window.DB.serverTimestamp(),
+                    updatedAt: backdatedAt || window.DB.serverTimestamp()
                 };
-                const stockRef = window.DB.getDailySale(currentDate);
-                const result = await window.IdempotentTransaction.run(saleRef, saleRecord, async transaction => {
-                    const stockSnap = await transaction.get(stockRef);
-                    if (!stockSnap.exists) {
-                        throw new Error('No daily stock allocation was found for today. Contact your manager.');
-                    }
-                    const sd = stockSnap.data() || {};
-                    const allocs = sd.allocations || {};
-                    const staffAlloc = allocs[currentUser.uid];
-                    if (!staffAlloc || !staffAlloc.products) {
-                        throw new Error('No daily stock was allocated to your account.');
-                    }
-                    const products = { ...staffAlloc.products };
-                    saleItems.forEach(item => {
-                        const balanceKey = item.id + 'Balance';
-                        const currentBalance = Number(products[balanceKey]) || 0;
-                        if (currentBalance < item.quantity) {
-                            throw new Error(`${item.name}: only ${currentBalance} units remain in your daily allocation.`);
-                        }
-                        products[balanceKey] = currentBalance - item.quantity;
-                        products[item.id + 'OUT'] = (Number(products[item.id + 'OUT']) || 0) + item.quantity;
-                    });
-                    allocs[currentUser.uid] = { ...staffAlloc, products, updatedAt: new Date().toISOString() };
-                    transaction.update(stockRef, { allocations: allocs });
 
-                    const latestDiscountInfo = getDiscountInCart();
-                    if (latestDiscountInfo.hasAny && !isDiscountAllowed) {
-                        throw new Error('Discount selling is currently disabled by an administrator.');
-                    }
-                    if (!isDiscountAllowed && selectedCustomer.type !== 'customer') {
-                        throw new Error('Discount selling is disabled. Select an allowed customer type.');
-                    }
+                const submitterName = (currentStaff && currentStaff.fullName) || currentUser.email;
+                const movementRecords = cart.map((item, index) => {
+                    const product = globalProducts.find(p => p.id === item.id) || {};
+                    const prevStock = product.stock || 0;
+                    const newStock = prevStock - item.quantity;
+                    return {
+                        productRef: window.DB.getProduct(item.id),
+                        movementRef: window.DB.getStockMovements().doc('SM-' + operationId + '_m_' + index),
+                        quantity: item.quantity,
+                        data: {
+                        productId: item.id,
+                        productName: item.name,
+                        categoryId: item.category || product.category || '',
+                        categoryName: (getCategoryById(item.category || product.category) || {}).name || '',
+                        subcategoryId: item.subcategory || product.subcategory || '',
+                        subcategoryName: (getSubcategoryById(item.category || product.category, item.subcategory || product.subcategory) || {}).name || '',
+                        previousStock: prevStock,
+                        quantityChanged: -item.quantity,
+                        newStock: newStock,
+                        manager: currentUser.uid,
+                        managerEmail: currentUser.email,
+                        managerName: submitterName,
+                        timestamp: window.DB.serverTimestamp(),
+                        date: new Date().toISOString(),
+                        actionType: 'DEDUCT_STOCK',
+                        source: 'main_sale',
+                        status: 'completed',
+                        reason: `Main sale - ${item.quantity} unit(s) via Main Sales page (Sale ${saleRef.id})`
+                        }
+                    };
+                });
+
+                const result = await window.IdempotentTransaction.run(saleRef, saleRecord, transaction => {
+                    movementRecords.forEach(entry => {
+                        transaction.update(entry.productRef, {
+                            stock: window.DB.increment(-entry.quantity),
+                            updatedAt: window.DB.serverTimestamp()
+                        });
+                        transaction.set(entry.movementRef, entry.data);
+                    });
 
                 });
                 cart = [];
@@ -2064,14 +1767,8 @@
                 resetToWalkInCustomer();
                 cartContainer.classList.remove('open');
                 saleDateInput.value = '';
-                const todayAfterSale = new Date().toISOString().slice(0, 10);
-                if (currentDate !== todayAfterSale) {
-                    currentDate = todayAfterSale;
-                    currentDailyStock = {};
-                    setupDailyStockListener();
-                }
                 window.IdempotentTransaction.completeOperation(
-                    'sales-sale',
+                    'admin-sale',
                     currentUser.uid,
                     fingerprint,
                     operationId
@@ -2080,11 +1777,10 @@
 
                 if (result.duplicate) {
                     showToast('This sale was already saved; stock was not deducted again.', 'info');
-                } else {
-                    showToast('Sale completed successfully.', 'success');
                 }
+                showSaleStats(saleData);
             } catch (error) {
-                console.error('[completeSale] transaction failed:', error);
+                console.error('[adminSale] transaction failed:', error);
                 showToast('Sale could not be confirmed: ' + (error.message || error) +
                     '. Retry the same sale to safely check its status.', 'error');
             } finally {
@@ -2125,70 +1821,50 @@
         }
 
         function setupEventListeners() {
-            saleDateInput.value = currentDate;
             saleDateInput.max = new Date().toISOString().slice(0, 10);
-            saleDateInput.addEventListener('change', () => {
-                const selectedDate = saleDateInput.value;
-                const parsedDate = new Date(selectedDate + 'T00:00:00Z');
-                const today = new Date().toISOString().slice(0, 10);
-                if (!/^\d{4}-\d{2}-\d{2}$/.test(selectedDate) ||
-                    isNaN(parsedDate.getTime()) ||
-                    parsedDate.toISOString().slice(0, 10) !== selectedDate ||
-                    selectedDate > today) {
-                    showToast('Choose a valid sale date that is not in the future.', 'warning');
-                    saleDateInput.value = currentDate;
-                    return;
-                }
-                if (!salesSettings.allowBackdating && selectedDate !== today) {
-                    showToast('Backdating is disabled. Choose today\'s date.', 'warning');
-                    saleDateInput.value = today;
-                    return;
-                }
-                if (!backdatingSettingsReady && selectedDate !== today) {
-                    showToast('Backdating settings are still loading. Please wait.', 'warning');
-                    saleDateInput.value = today;
-                    return;
-                }
-                if (!window.BackdatingDate.isAllowed(selectedDate, latestCheckoutDate, checkoutDateReady)) {
-                    showToast('Choose a date after the latest saved checkout.', 'warning');
-                    saleDateInput.value = currentDate;
-                    return;
-                }
-                currentDate = selectedDate;
-                currentDailyStock = {};
-                setupDailyStockListener();
-                if (globalProducts.length > 0) renderProducts(globalProducts);
-            });
             productSearch.addEventListener('input', (e) => { currentSearchTerm = e.target.value; renderProducts(globalProducts); });
             categoryFilter.addEventListener('click', (e) => {
                 if (e.target.classList.contains('category-btn')) {
-                    document.querySelectorAll('.category-btn').forEach(btn => btn.classList.remove('active'));
-                    e.target.classList.add('active');
                     currentCategory = e.target.dataset.category;
+                    currentSubcategory = 'all';
+                    renderCategoryFilters();
                     renderProducts(globalProducts);
                 }
+            });
+            subcategoryFilter.addEventListener('change', () => {
+                currentSubcategory = subcategoryFilter.value;
+                renderProducts(globalProducts);
             });
             
             cartToggleBtn.addEventListener('click', () => cartContainer.classList.toggle('open'));
             closeCart.addEventListener('click', () => cartContainer.classList.remove('open'));
             saleNotes.addEventListener('input', updateCharCount);
             checkoutBtn.addEventListener('click', completeSale);
+            closeSaleStatsBtn.addEventListener('click', closeSaleStats);
+            saleStatsOverlay.addEventListener('click', event => {
+                if (event.target === saleStatsOverlay) closeSaleStats();
+            });
+            document.addEventListener('keydown', event => {
+                if (event.key === 'Escape' && saleStatsOverlay.classList.contains('active')) {
+                    closeSaleStats();
+                }
+            });
             
             window.addEventListener('online', () => {
                 updateConnectionStatus(true);
                 if (currentUser && pageInitialized) {
                     syncAccessFromServer(currentUser).catch(error =>
-                        console.warn('[Sales] Reconnect access sync failed:', error));
+                        console.warn('[AdminSales] Reconnect access sync failed:', error));
                 }
             });
             window.addEventListener('offline', () => updateConnectionStatus(false));
-            window.addEventListener('beforeunload', stopSalesListeners);
+            window.addEventListener('beforeunload', stopAdminSalesListeners);
         }
 
         async function initApp() {
             initLoading.style.display = 'block';
             initLoading.classList.remove('timed-out');
-            clearLegacySalesCache();
+            clearLegacyAdminSalesCache();
             initLoadingTimer = setTimeout(() => {
                 initLoading.classList.add('timed-out');
                 const message = initLoading.querySelector('p');
@@ -2230,7 +1906,7 @@
                     }
                 }
 
-                applyRoleUI();
+                gateEl.style.display = 'none';
                 if (hasReceivedProductsSnapshot) {
                     renderProducts(globalProducts);
                     productsLoading.style.display = 'none';
@@ -2240,23 +1916,21 @@
                     productGrid.style.display = 'none';
                 }
                 renderCustomerOptions();
-                updateCharCount();
                 updateCheckoutButtonState();
                 if (initLoadingTimer) {
                     clearTimeout(initLoadingTimer);
                     initLoadingTimer = null;
                 }
                 initLoading.style.display = 'none';
-                initLoading.classList.remove('timed-out');
-                gateEl.style.display = 'none';
                 contentEl.style.display = 'block';
                 pageInitialized = true;
+                applyRoleUI();
                 setupEventListeners();
-                startSalesDataListeners();
+                startAdminSalesListeners();
 
                 if (hasAccessCache) {
                     syncAccessFromServer(user).catch(error =>
-                        console.warn('[Sales] Background access sync failed:', error));
+                        console.warn('[AdminSales] Background access sync failed:', error));
                 }
             });
         }
