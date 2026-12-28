@@ -142,7 +142,7 @@
             ] },
 
       { id: 'sales_management', icon: 'fa-cart-flatbed', label: 'Sales', tabs: [
-          { name: 'Sales',              icon: 'fa-chart-line', link: 'admin-sales.html',              title: 'Sales',              order: 1, 
+          { name: 'Sales',              icon: 'fa-chart-line', link: 'sales.html',              title: 'Sales',              order: 1, 
           permissions: {
                       'project viewer':  { view: true, add: false, update: false, delete: false },
                       'admin': { view: true, add: true,  update: true,  delete: true  },
@@ -162,7 +162,7 @@
                       'project manager': { view: true, add: false, update: false, delete: false },
                     }
            },
-           { name: 'Main Sales', icon: 'fa-cash-register', link: 'main-section-sales.html', title: 'Main Sales', order: 3,
+           { name: 'Section Sales', icon: 'fa-cash-register', link: 'section-sales.html', title: 'Section Sales', order: 3,
             permissions: {
                       'project viewer':  { view: false, add: false, update: false, delete: false },
                       'admin': { view: true, add: true, update: false, delete: false },
@@ -423,7 +423,7 @@
     // ─── SALES MANAGER ────────────────────────────────────────
     'sales manager': [
       { id: 'bottom_sales', icon: 'fa-chart-line', label: 'Sales', tabs: [
-          { name: 'Sales',              icon: 'fa-chart-line', link: 'admin-sales.html',              title: 'Sales',              order: 1,
+          { name: 'Sales',              icon: 'fa-chart-line', link: 'minor-sales.html',              title: 'Sales',              order: 1,
             permissions: { 'sales manager': { view: true, add: true,  update: true,  delete: true  } }
            },
           { name: 'Sales Transactions', icon: 'fa-history',    link: 'sales-transactions.html', title: 'Sales Transactions', order: 2,
