@@ -119,8 +119,14 @@
 
         .products-container {
             background: var(--card-bg); border-radius: var(--radius-md);
-            padding: 20px; box-shadow: var(--shadow); overflow-x: auto;
+            padding: 20px; box-shadow: var(--shadow);
             border: 1px solid var(--border-color);
+        }
+        .products-table-scroll {
+            max-height: 70vh;
+            overflow: auto;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
         }
         .products-table { width: 100%; border-collapse: collapse; min-width: 1650px; }
         .products-table th, .products-table td {
@@ -130,10 +136,25 @@
         }
         .products-table th {
             background-color: var(--table-header-bg); font-weight: 600;
-            color: var(--text-color); position: sticky; top: 0; z-index: 10;
+            color: var(--text-color); position: sticky; top: 0; z-index: 2;
             white-space: nowrap;
         }
         .products-table tr:hover { background-color: var(--table-hover-bg); }
+        #pm-content.pm-starting .container > :not(.page-title):not(#pm-startup-status) {
+            display: none !important;
+        }
+        #pm-content.pm-starting .page-title .header-actions {
+            display: none !important;
+        }
+        .pm-startup-status {
+            margin: 0 0 20px;
+            padding: 14px 18px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            background: var(--card-bg);
+            color: var(--text-muted);
+        }
+        .pm-startup-status i { margin-right: 8px; }
 
         .product-image { width: 40px; height: 40px; border-radius: var(--radius-sm); object-fit: cover; }
         .product-icon-preview { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; background: var(--bg-color); border-radius: var(--radius-sm); color: var(--primary); font-size: 1.2rem; }
@@ -338,6 +359,10 @@
                         </div>
                     </div>
 
+                    <div id="pm-startup-status" class="pm-startup-status" role="status" aria-live="polite" style="display: none;">
+                        <i class="fas fa-database"></i> <span id="pm-startup-status-text">Loading cached product data…</span>
+                    </div>
+
                     <div class="pm-readonly-banner" id="pm-readonly-banner">
                         <i class="fas fa-eye"></i>
                         <div>
@@ -366,29 +391,31 @@
                                 <i class="fas fa-trash"></i> Delete Selected
                             </button>
                         </div>
-                        <table class="products-table" id="products-table" style="display: none;">
-                            <thead>
-                                <tr>
-                                    <th class="product-select-cell"><input type="checkbox" id="select-current-page-table" aria-label="Select products on this page"></th>
-                                    <th>Image/Icon</th>
-                                    <th>Product ID</th>
-                                    <th>Product Name</th>
-                                    <th>Code</th>
-                                    <th>Category</th>
-                                    <th>Subcategory</th>
-                                    <th>Selling Price</th>
-                                    <th>Cost Price</th>
-                                    <th>Profit</th>
-                                    <th>Stock</th>
-                                    <th>Stock Level</th>
-                                    <th>Stock Status</th>
-                                    <th>Status</th>
-                                    <th>Order</th>
-                                    <th>Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody id="products-table-body"></tbody>
-                        </table>
+                        <div class="products-table-scroll">
+                            <table class="products-table" id="products-table" style="display: none;">
+                                <thead>
+                                    <tr>
+                                        <th class="product-select-cell"><input type="checkbox" id="select-current-page-table" aria-label="Select products on this page"></th>
+                                        <th>Image/Icon</th>
+                                        <th>Product ID</th>
+                                        <th>Product Name</th>
+                                        <th>Code</th>
+                                        <th>Category</th>
+                                        <th>Subcategory</th>
+                                        <th>Selling Price</th>
+                                        <th>Cost Price</th>
+                                        <th>Profit</th>
+                                        <th>Stock</th>
+                                        <th>Stock Level</th>
+                                        <th>Stock Status</th>
+                                        <th>Status</th>
+                                        <th>Order</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="products-table-body"></tbody>
+                            </table>
+                        </div>
                         <div id="empty-state" class="empty-state" style="display: none;">
                             <i class="fas fa-box-open"></i>
                             <h3>No products found</h3>
@@ -853,7 +880,7 @@
 
         let products = [], categories = [];
         let categoriesLoaded = false;
-        let hasHydratedInventoryCache = false;
+        let productsInitialReadComplete = false;
         let filteredProducts = [];
         let selectedProductIds = new Set();
         let bulkDeletePendingIds = null;
@@ -881,6 +908,8 @@
         let initLoadingStep = 'initializing Firebase';
         let initLoadingError = '';
         let productLoadingError = '';
+        let persistenceWarning = '';
+        let persistenceWarningShown = false;
         let importingProducts = false;
 
         // DOM
@@ -900,6 +929,8 @@
         const gateMessage = document.getElementById('pm-gate-message');
         const gateReason  = document.getElementById('pm-gate-reason');
         const contentEl   = document.getElementById('pm-content');
+        const startupStatusEl = document.getElementById('pm-startup-status');
+        const startupStatusTextEl = document.getElementById('pm-startup-status-text');
         const readonlyBanner = document.getElementById('pm-readonly-banner');
 
         // ============================================================
@@ -949,15 +980,12 @@
             }
         }
 
-        function waitForReady(timeoutMs) {
-            timeoutMs = timeoutMs || 15000;
+        function waitForReady() {
             return new Promise(resolve => {
-                const start = Date.now();
                 const t = setInterval(() => {
                     if (window.firebaseAuth && window.firebaseDb && window.DB) {
                         clearInterval(t); resolve(true); return;
                     }
-                    if (Date.now() - start > timeoutMs) { clearInterval(t); resolve(false); }
                 }, 100);
             });
         }
@@ -965,27 +993,22 @@
         function setInitLoadingStep(step) {
             initLoadingStep = step;
             initLoadingError = '';
+            if (contentEl.classList.contains('pm-starting')) {
+                startupStatusTextEl.textContent = 'Waiting while ' + step + '. Cached data will appear when available.';
+            }
         }
 
         function startInitLoadingTimer() {
             if (initLoadingTimer) clearTimeout(initLoadingTimer);
             initLoadingTimer = setTimeout(() => {
                 if (initLoading.style.display === 'none') return;
-                const icon = initLoading.querySelector('.pm-gate-icon i');
-                if (icon) icon.className = 'fas fa-triangle-exclamation';
-                initLoading.querySelector('h2').textContent = 'Page is still loading';
-                let detail = initLoadingError
-                    ? 'Error while ' + initLoadingStep + ': ' + initLoadingError
-                    : 'No response received while ' + initLoadingStep + '. Check your connection and Firestore access, then try again.';
-                if (!initLoadingError && initLoadingStep === 'initializing Firebase') {
-                    const unavailable = [];
-                    if (!window.firebaseAuth) unavailable.push('Firebase Authentication');
-                    if (!window.firebaseDb) unavailable.push('Firebase Firestore');
-                    if (!window.DB) unavailable.push('database helpers');
-                    if (unavailable.length) detail = 'Not initialized: ' + unavailable.join(', ') + '.';
-                }
-                initLoading.querySelector('p').textContent = detail;
-            }, 5000);
+                initLoadingTimer = null;
+                initLoading.style.display = 'none';
+                contentEl.style.display = 'block';
+                contentEl.classList.add('pm-starting');
+                startupStatusTextEl.textContent = 'Waiting while ' + initLoadingStep + '. Cached data will appear when initialization and access checks finish.';
+                startupStatusEl.style.display = 'block';
+            }, 2000);
         }
 
         function errorMessage(error) {
@@ -1117,86 +1140,54 @@
             return String((pageStatuses && pageStatuses[link]) || 'active').toLowerCase();
         }
 
-        function pageCacheKey(uid, kind) {
-            let softwareId = '_';
-            try {
-                const authData = JSON.parse(localStorage.getItem('authData') || '{}');
-                softwareId = authData.softwareId || localStorage.getItem('selectedSoftwareId') || '_';
-            } catch (error) {
-                console.warn('[ProductMgmt] Could not read cache context:', error.message || error);
-            }
-            return 'product_management_v1_' + encodeURIComponent(softwareId) + '_' +
-                encodeURIComponent(currentSection || 'general') + '_' +
-                encodeURIComponent(uid || '_') + '_' + kind;
-        }
-
-        function readPageCache(uid, kind) {
-            try {
-                const raw = localStorage.getItem(pageCacheKey(uid, kind));
-                return raw ? JSON.parse(raw) : null;
-            } catch (error) {
-                console.warn('[ProductMgmt] Could not read ' + kind + ' cache:', error.message || error);
-                return null;
-            }
-        }
-
-        function writePageCache(uid, kind, value) {
-            try {
-                localStorage.setItem(pageCacheKey(uid, kind), JSON.stringify(value));
-            } catch (error) {
-                console.warn('[ProductMgmt] Could not save ' + kind + ' cache:', error.message || error);
-            }
-        }
-
-        function cacheAccessData(uid) {
-            if (!currentAdminDoc || !menuConfig || !pageStatuses) return;
-            const profile = {};
-            Object.keys(currentAdminDoc).forEach(key => {
-                if (key === 'role' || /role$/i.test(key)) profile[key] = currentAdminDoc[key];
-            });
-            writePageCache(uid, 'access', {
-                profile: profile,
-                menuConfig: menuConfig,
-                pageStatuses: pageStatuses
-            });
-        }
-
-        function cacheInventoryData(uid) {
-            if (!products.length && !categoriesLoaded) return;
-            writePageCache(uid, 'inventory', {
-                products: products,
-                categories: categories,
-                categoriesLoaded: categoriesLoaded
-            });
-            hasHydratedInventoryCache = true;
-        }
-
-        function hydratePageCache(uid) {
-            const cachedAccess = readPageCache(uid, 'access');
-            if (cachedAccess && cachedAccess.profile && cachedAccess.menuConfig && cachedAccess.pageStatuses) {
-                currentAdminDoc = cachedAccess.profile;
-                menuConfig = cachedAccess.menuConfig;
-                pageStatuses = cachedAccess.pageStatuses;
-                adminProfileSyncState = 'cached';
-            }
-            const cachedInventory = readPageCache(uid, 'inventory');
-            if (cachedInventory) {
-                products = Array.isArray(cachedInventory.products)
-                    ? cachedInventory.products.filter(product => product && typeof product === 'object') : [];
-                categories = Array.isArray(cachedInventory.categories)
-                    ? cachedInventory.categories.filter(category => category && typeof category === 'object') : [];
-                categoriesLoaded = cachedInventory.categoriesLoaded === true ||
-                    (!Object.prototype.hasOwnProperty.call(cachedInventory, 'categoriesLoaded') &&
-                        Array.isArray(cachedInventory.categories));
-                hasHydratedInventoryCache = true;
-                products.forEach(product => {
+        async function loadInventoryFromFirestoreCache() {
+            const results = await Promise.all([
+                window.DB.getProducts().limit(500).get({ source: 'cache' })
+                    .then(snapshot => ({ snapshot: snapshot }))
+                    .catch(error => ({ error: error })),
+                window.DB.getCategories().limit(200).get({ source: 'cache' })
+                    .then(snapshot => ({ snapshot: snapshot }))
+                    .catch(error => ({ error: error }))
+            ]);
+            if (results[0].snapshot) {
+                const snapshot = results[0].snapshot;
+                products = [];
+                snapshot.forEach(doc => {
+                    const product = doc.data() || {};
+                    product.id = doc.id;
                     if (!product.subcategory) product.subcategory = '';
                     if (product.displayStock === undefined) product.displayStock = true;
+                    if (product.order === undefined) product.order = products.length + 1;
+                    products.push(product);
                 });
                 products.sort((a, b) => (a.order || 999) - (b.order || 999));
-                if (products.length || categoriesLoaded) renderInventoryData();
+                productsInitialReadComplete = true;
+            } else {
+                productLoadingError = errorMessage(results[0].error);
+                console.warn('[ProductMgmt] Firestore product cache unavailable:', productLoadingError);
             }
-            return hasCachedAccess();
+            if (results[1].snapshot) {
+                categories = [];
+                results[1].snapshot.forEach(doc => {
+                    const category = doc.data() || {};
+                    categories.push({
+                        id: doc.id,
+                        ...category,
+                        subcategories: Array.isArray(category.subcategories) ? category.subcategories : []
+                    });
+                });
+                categoriesLoaded = true;
+            } else {
+                console.warn('[ProductMgmt] Firestore category cache unavailable:', errorMessage(results[1].error));
+            }
+            if (productsInitialReadComplete) {
+                if (!products.length) {
+                    document.getElementById('empty-state-message').textContent = navigator.onLine
+                        ? 'No products are in the local Firestore cache yet. Syncing with the server...'
+                        : 'No cached products are available offline. Connect to load the inventory for offline use.';
+                }
+                renderInventoryData();
+            }
         }
 
         // ============================================================
@@ -1213,7 +1204,11 @@
             }
             stopRealtimeListeners();
             if (initLoading) initLoading.style.display = 'none';
-            if (contentEl) contentEl.style.display = 'none';
+            if (contentEl) {
+                contentEl.style.display = 'none';
+                contentEl.classList.remove('pm-starting');
+            }
+            if (startupStatusEl) startupStatusEl.style.display = 'none';
             gateEl.style.display = 'block';
             const configs = {
                 blocked:     { bg: 'linear-gradient(135deg, #ef4444, #dc2626)', icon: 'fa-ban' },
@@ -2428,20 +2423,19 @@
         }
 
         function setupRealtimeListeners(showLoading) {
-            if (showLoading || (!products.length && !categoriesLoaded)) setLoadingState(true);
+            if (showLoading || (!productsInitialReadComplete && !products.length)) setLoadingState(true);
             if (productLoadingTimer) clearTimeout(productLoadingTimer);
-            if (!products.length && !categoriesLoaded) {
+            if (!productsInitialReadComplete && !products.length) {
                 document.getElementById('loading-state').innerHTML = '<div class="loading-spinner"></div>';
-                productLoadingError = '';
                 productLoadingTimer = setTimeout(() => {
-                    if (products.length) return;
+                    if (productsInitialReadComplete || products.length) return;
                     showProductLoadingError(productLoadingError
                         ? 'Could not load products: ' + productLoadingError
                         : 'No response received from Firestore while loading products. ' +
                             (navigator.onLine
                                 ? 'The Firestore cache/server has not returned data.'
                                 : 'You are offline and no cached product data is available.'));
-                }, 5000);
+                }, 2000);
             }
             if (productsListener)   { try { productsListener(); }   catch (e) {} productsListener = null; }
             if (categoriesListener) { try { categoriesListener(); } catch (e) {} categoriesListener = null; }
@@ -2465,6 +2459,11 @@
                     snapshot => {
                         const fromCache = !!(snapshot.metadata && snapshot.metadata.fromCache);
                         if (snapshot.empty && fromCache && navigator.onLine && products.length === 0) {
+                            productsInitialReadComplete = true;
+                            document.getElementById('empty-state-message').textContent =
+                                'No products are in the local Firestore cache yet. Syncing with the server...';
+                            renderInventoryData();
+                            updateCacheStatus('', 'Waiting for server inventory');
                             return;
                         }
                         if (snapshot.empty && fromCache && products.length > 0) {
@@ -2488,9 +2487,13 @@
                             nextProducts.push(p);
                         });
                         products = nextProducts.sort((a, b) => (a.order || 999) - (b.order || 999));
-                        cacheInventoryData(currentUser && currentUser.uid);
+                        productsInitialReadComplete = true;
                         if (productLoadingTimer) clearTimeout(productLoadingTimer);
                         productLoadingTimer = null;
+                        if (!products.length && fromCache && !navigator.onLine) {
+                            document.getElementById('empty-state-message').textContent =
+                                'No cached products are available offline. Connect to load the inventory for offline use.';
+                        }
                         renderInventoryData();
 
                         const live = !fromCache && navigator.onLine;
@@ -2511,7 +2514,6 @@
                         }
                         document.getElementById('empty-state-message').textContent =
                             'Could not load products from Firestore: ' + productLoadingError;
-                        showProductLoadingError('Could not load products: ' + productLoadingError);
                         setLoadingState(false);
                     }
                 );
@@ -2536,7 +2538,6 @@
                             });
                         });
                         categoriesLoaded = true;
-                        cacheInventoryData(currentUser && currentUser.uid);
                         renderInventoryData();
                     },
                     error => {
@@ -3193,16 +3194,7 @@
             setInitLoadingStep('initializing Firebase');
             startInitLoadingTimer();
 
-            const ready = await waitForReady(15000);
-            if (!ready) {
-                const missing = [];
-                if (!window.firebaseAuth) missing.push('Firebase Authentication');
-                if (!window.firebaseDb) missing.push('Firebase Firestore');
-                if (!window.DB) missing.push('database helpers');
-                showGate('blocked', 'Firebase Not Ready',
-                    'Timed out waiting for ' + (missing.join(', ') || 'Firebase initialization') + '.', null);
-                return;
-            }
+            await waitForReady();
 
             const getterError = verifyGetters();
             if (getterError) {
@@ -3213,11 +3205,13 @@
             window.firebaseAuth.onAuthStateChanged(async user => {
                 if (!user) { window.location.href = 'login.html'; return; }
                 stopRealtimeListeners();
-                initLoading.style.display = 'block';
+                const startupShellVisible = contentEl.classList.contains('pm-starting');
+                if (!startupShellVisible) {
+                    initLoading.style.display = 'block';
+                    contentEl.style.display = 'none';
+                }
                 setInitLoadingStep('checking cached user and page access');
-                startInitLoadingTimer();
                 gateEl.style.display = 'none';
-                contentEl.style.display = 'none';
                 currentUser = user;
                 currentAdminDoc = null;
                 adminProfileSyncState = 'unknown';
@@ -3226,7 +3220,9 @@
                 products = [];
                 categories = [];
                 categoriesLoaded = false;
-                hasHydratedInventoryCache = false;
+                productsInitialReadComplete = false;
+                persistenceWarning = '';
+                persistenceWarningShown = false;
                 filteredProducts = [];
                 selectedProductIds.clear();
                 bulkDeletePendingIds = null;
@@ -3247,32 +3243,37 @@
                     currentSection = authData.section || 'general';
                 } catch (e) { currentSection = 'general'; }
 
-                if (hydratePageCache(user.uid)) {
-                    if (!enforceCachedAccess()) return;
-                    showProductManagement();
-                    updateCacheStatus(navigator.onLine ? '' : 'offline',
-                        navigator.onLine
-                            ? (hasHydratedInventoryCache ? 'Cached data - syncing' : 'Loading data - syncing')
-                            : (hasHydratedInventoryCache ? 'Offline - showing cached data' : 'Offline - no cached inventory'));
-                    if (navigator.onLine) {
-                        refreshAccessData(user.uid).catch(error =>
-                            console.warn('[ProductMgmt] Background access sync failed:', error.message || error));
+                setInitLoadingStep('opening the Firestore IndexedDB cache');
+                if (window.firestorePersistenceReady) {
+                    try {
+                        const persistenceResult = await window.firestorePersistenceReady;
+                        if (persistenceResult === false || (persistenceResult && persistenceResult.enabled === false)) {
+                            persistenceWarning = 'Firestore IndexedDB persistence could not be enabled' +
+                                (persistenceResult && persistenceResult.error
+                                    ? ': ' + errorMessage(persistenceResult.error)
+                                    : '. Offline data may not remain available after closing or reloading this page.');
+                            console.warn('[ProductMgmt] ' + persistenceWarning);
+                        }
+                    } catch (error) {
+                        persistenceWarning = 'Firestore IndexedDB persistence could not be enabled: ' + errorMessage(error);
+                        console.warn('[ProductMgmt] ' + persistenceWarning);
                     }
-                    return;
                 }
 
-                setInitLoadingStep('loading cached user and page access from Firestore');
+                setInitLoadingStep('reading cached access and inventory from Firestore IndexedDB');
                 await Promise.all([
                     loadAdminProfile(user.uid),
                     loadMenuConfig(),
-                    loadPageStatuses()
+                    loadPageStatuses(),
+                    loadInventoryFromFirestoreCache()
                 ]);
                 if (!currentUser || currentUser.uid !== user.uid) return;
 
                 if (hasCachedAccess()) {
-                    cacheAccessData(user.uid);
                     if (!enforceCachedAccess()) return;
                     showProductManagement();
+                    updateCacheStatus(navigator.onLine ? '' : 'offline',
+                        navigator.onLine ? 'Showing Firestore cache - syncing' : 'Offline - showing Firestore cache');
                     if (navigator.onLine) {
                         refreshAccessData(user.uid).catch(error =>
                             console.warn('[ProductMgmt] Background access sync failed:', error.message || error));
@@ -3282,7 +3283,11 @@
 
                 if (!navigator.onLine) {
                     showGate('blocked', 'Offline Access Unavailable',
-                        'Saved profile and page access data are unavailable. Reconnect and try again.', null);
+                        'Firestore IndexedDB does not contain the user profile, page permissions, or page status needed to verify access offline.' +
+                            (persistenceWarning ? ' ' + persistenceWarning + '.' : '') +
+                            (initLoadingError ? ' Cache error: ' + initLoadingError : '') +
+                            ' Connect once, then revisit this page to make it available offline.',
+                        null);
                     return;
                 }
 
@@ -3331,6 +3336,12 @@
             initLoading.style.display = 'none';
             gateEl.style.display = 'none';
             contentEl.style.display = 'block';
+            contentEl.classList.remove('pm-starting');
+            startupStatusEl.style.display = 'none';
+            if (persistenceWarning && !persistenceWarningShown) {
+                showToast(persistenceWarning, 'warning');
+                persistenceWarningShown = true;
+            }
             applyViewOnlyLock();
             setupRealtimeListeners();
         }
@@ -3375,14 +3386,13 @@
         }
 
         async function refreshAccessData(uid) {
-            const wasHidden = contentEl.style.display === 'none';
+            const wasHidden = contentEl.style.display === 'none' || contentEl.classList.contains('pm-starting');
             await Promise.all([
                 loadAdminProfile(uid, true),
                 loadMenuConfig(true),
                 loadPageStatuses(true)
             ]);
             if (!currentUser || currentUser.uid !== uid) return;
-            cacheAccessData(uid);
             if (!currentAdminDoc) {
                 if (adminProfileSyncState === 'missing') {
                     showGate('blocked', 'User Not Found', 'Your user record could not be found in Firestore.', null);
