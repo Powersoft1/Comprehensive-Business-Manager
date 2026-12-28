@@ -33,11 +33,22 @@
         .metric-discount { color:#ea580c !important; font-weight:700; }
         .metric-profit { color:#16a34a !important; font-weight:700; }
         .metric-loss { color:#dc2626 !important; font-weight:700; }
+        .metric-cost { color:#7c3aed !important; font-weight:700; }
+        .metric-volume { color:#0891b2 !important; font-weight:700; }
+        .metric-count { color:#475569 !important; font-weight:700; }
+        .summary-item.metric-revenue-card { border-top:3px solid #2563eb; background:rgba(37,99,235,.06); }
+        .summary-item.metric-discount-card { border-top:3px solid #ea580c; background:rgba(234,88,12,.06); }
+        .summary-item.metric-profit-card { border-top:3px solid #16a34a; background:rgba(22,163,74,.06); }
+        .summary-item.metric-loss-card { border-top:3px solid #dc2626; background:rgba(220,38,38,.06); }
+        .summary-item.metric-cost-card { border-top:3px solid #7c3aed; background:rgba(124,58,237,.06); }
+        .summary-item.metric-volume-card { border-top:3px solid #0891b2; background:rgba(8,145,178,.06); }
+        .summary-item.metric-count-card { border-top:3px solid #475569; background:rgba(71,85,105,.06); }
         .table-wrap { overflow-x:auto; }
         .report-table { width:100%; border-collapse:collapse; font-size:.82rem; }
         .report-table th,.report-table td { padding:10px 12px; border-bottom:1px solid var(--border-color); text-align:left; }
         .report-table th { color:var(--text-muted); font-size:.7rem; text-transform:uppercase; white-space:nowrap; }
-        .product-cell { display:flex; align-items:center; min-width:40px; }
+        .product-cell { display:flex; align-items:center; gap:8px; min-width:140px; }
+        .product-name { font-weight:600; }
         .product-image { position:relative; width:34px; height:34px; display:flex; align-items:center; justify-content:center; flex:0 0 34px; overflow:hidden; border:1px solid var(--border-color); border-radius:var(--radius-sm); background:#fff; color:var(--text-muted); }
         .product-image img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; }
         .empty-state,.error-state { padding:30px 12px; text-align:center; color:var(--text-muted); }
@@ -94,12 +105,13 @@
                         <input type="date" id="report-date">
                     </label>
                     <button class="btn btn-secondary" id="refresh-btn"><i class="fas fa-sync-alt"></i> Load date</button>
-                    <button class="btn btn-primary" id="generate-all-btn"><i class="fas fa-layer-group"></i> Generate all 6 reports</button>
+                    <button class="btn btn-primary" id="generate-all-btn"><i class="fas fa-layer-group"></i> Generate all 7 reports</button>
                     <button class="btn btn-secondary" id="compare-all-btn" style="display:none"><i class="fas fa-code-compare"></i> Compare all saved</button>
                     <span class="source-status" id="source-status" aria-live="polite"></span>
                 </div>
                 <div class="tabs" role="tablist" aria-label="Daily report type">
                     <button class="tab active" role="tab" aria-selected="true" data-report="sales"><i class="fas fa-cash-register"></i> Sales</button>
+                    <button class="tab" role="tab" aria-selected="false" data-report="assets"><i class="fas fa-boxes-stacked"></i> Asset</button>
                     <button class="tab" role="tab" aria-selected="false" data-report="customerSales"><i class="fas fa-users"></i> Customers</button>
                     <button class="tab" role="tab" aria-selected="false" data-report="salesManagers"><i class="fas fa-user-tie"></i> Sales Managers</button>
                     <button class="tab" role="tab" aria-selected="false" data-report="stockAdditions"><i class="fas fa-truck-loading"></i> Stock Addition</button>
@@ -162,7 +174,7 @@
         'use strict';
         const PAGE_LINK = 'daily-reports.html';
         const MANAGEMENT_ROLES = ['admin', 'project manager', 'manager', 'ceo', 'general manager'];
-        const REPORT_TYPES = ['sales', 'customerSales', 'salesManagers', 'stockAdditions', 'stockAllocations', 'attendance'];
+        const REPORT_TYPES = ['sales', 'assets', 'customerSales', 'salesManagers', 'stockAdditions', 'stockAllocations', 'attendance'];
         const NETWORK_IMAGES = {
             mtn: 'https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEhL5cW0gtxBm6tr7tN055e7p3I-wRY9lNP0RqftFYtXLUVaN5aB9DUrCC16gsX12WvkmwQ0v8jo9t6F6aXqEo3T2tBCAtbskp4Ij3yfFwbilkNvZV-iQ6Owv1X4AdqTeiVEyj3oO5IEI7jaAMP-bVhORhi3nBXtXTqkR8NctIB6OFUea6O0jmPV31-5tp0/s225/download.png',
             airtel: 'https://blogger.googleusercontent.com/img/b/R29v2xl/AVvXsEjZUxvrRaMMUxO_wSvsAdjJp7cn6udQ48qxU1N321GR1AN4FXZeNqkpkMrZwQ7REwG6bVESxD0O8tVr5B7Ox3fIXdhHQFL9sGsS7Xr5vuFl64XqKzRCz5pWOS3NW6wWoJBLrhQDINeXqSRSAyx6lS1K4rDZ8_I-lSrvWP0Bmk7R_rb8sMTs56kcEcXcMSw/s316/images%20(2).jpeg',
@@ -171,6 +183,7 @@
         };
         const TITLES = {
             sales: 'Sales summary',
+            assets: 'Inventory assets by category',
             customerSales: 'Sales by customer',
             salesManagers: 'Sales by sales manager',
             attendance: 'Attendance report',
@@ -210,6 +223,8 @@
         let menuConfig = null;
         let pageStatuses = null;
         let productMap = {};
+        let categoryMap = {};
+        let categorySubcategoryCounts = {};
         let canGenerate = false;
         let pageInitialized = false;
         let loadVersion = 0;
@@ -323,7 +338,7 @@
                 !currentPayload || pending > 0 || !!dateBlock;
             generateAllBtn.disabled = isSavingReports || !canGenerate || !navigator.onLine ||
                 !pageInitialized || !!dateBlock;
-            generateAllBtn.style.display = canGenerate ? '' : 'none';
+            generateAllBtn.style.display = canGenerate && !currentSavedPayload ? '' : 'none';
             compareAllBtn.style.display = hasAllSavedReports(currentReport) ? '' : 'none';
             compareAllBtn.disabled = isSavingReports || !navigator.onLine;
             if (comparisonContext) {
@@ -408,7 +423,13 @@
                     id: doc.id,
                     name: data.name || '',
                     network: data.network || '',
-                    image: data.image || ''
+                    image: data.image || '',
+                    stock: Number(data.stock) || 0,
+                    costPrice: Number(data.costPrice) || 0,
+                    sellingPrice: Number(data.sellingPrice) || 0,
+                    category: data.category || '',
+                    categoryId: data.categoryId || '',
+                    categoryName: data.categoryName || ''
                 };
             });
             if (snapshot.empty && Object.keys(productMap).length) return;
@@ -418,6 +439,31 @@
                 enrichPayload(currentPayload);
                 renderPayload(currentPayload, currentType, currentSavedPayload);
             }
+        }
+        function applyCategorySnapshot(snapshot) {
+            const nextCategories = {};
+            const nextSubcategoryCounts = {};
+            snapshot.forEach(function (doc) {
+                const data = doc.data() || {};
+                const name = String(data.name || data.categoryName || '').trim();
+                if (name) {
+                    nextCategories[doc.id] = name;
+                    nextSubcategoryCounts[doc.id] = Array.isArray(data.subcategories) ? data.subcategories.length : 0;
+                }
+            });
+            if (snapshot.empty && Object.keys(categoryMap).length) return;
+            categoryMap = nextCategories;
+            categorySubcategoryCounts = nextSubcategoryCounts;
+            saveCache('categories', categoryMap);
+            saveCache('categorySubcategoryCounts', categorySubcategoryCounts);
+            if (currentPayload && currentType === 'assets') renderPayload(currentPayload, currentType, currentSavedPayload);
+        }
+        function loadCachedCategories() {
+            const cached = readCache('categories');
+            categoryMap = cached && typeof cached === 'object' ? cached : {};
+            const cachedSubcategories = readCache('categorySubcategoryCounts');
+            categorySubcategoryCounts = cachedSubcategories && typeof cachedSubcategories === 'object'
+                ? cachedSubcategories : {};
         }
         async function hydrateProductCache() {
             try {
@@ -434,6 +480,23 @@
                 applyProductSnapshot(snapshot);
             } catch (error) {
                 console.warn('[DailyReports] Product sync unavailable:', error.message || error);
+            }
+        }
+        async function hydrateCategoryCache() {
+            try {
+                const snapshot = await window.DB.getCategories().limit(200).get({ source: 'cache' });
+                applyCategorySnapshot(snapshot);
+            } catch (error) {
+                console.warn('[DailyReports] Category cache unavailable:', error.message || error);
+            }
+        }
+        async function syncCategoriesFromServer() {
+            if (!navigator.onLine) return;
+            try {
+                const snapshot = await window.DB.getCategories().limit(200).get({ source: 'server' });
+                applyCategorySnapshot(snapshot);
+            } catch (error) {
+                console.warn('[DailyReports] Category sync unavailable:', error.message || error);
             }
         }
         function hydrateLocalAccessCache(uid) {
@@ -527,33 +590,53 @@
         }
         function totalSummary(values) {
             return '<div class="summary-grid">' + values.map(function (item) {
-                return '<div class="summary-item"><div class="summary-label">' + escapeHtml(item[0]) +
-                    '</div><div class="summary-value ' + (item[2] || '') + '">' + escapeHtml(item[1]) + '</div></div>';
+                const tone = item[2] || '';
+                return '<div class="summary-item ' + (tone ? tone + '-card' : '') + '"><div class="summary-label">' + escapeHtml(item[0]) +
+                    '</div><div class="summary-value ' + tone + '">' + escapeHtml(item[1]) + '</div></div>';
             }).join('') + '</div>';
         }
         function metricTone(key, value) {
-            if (key === 'discount') return 'metric-discount';
-            if (key === 'revenue' || /SalesRevenue$/.test(key)) return 'metric-revenue';
-            if (key === 'profit') {
+            if (key === 'openingStatus' || key === 'closingStatus') {
+                const status = String(value || '').toLowerCase();
+                if (status === 'attended') return 'metric-profit';
+                if (status === 'pending') return 'metric-discount';
+                if (status === 'expired' || status === 'absent') return 'metric-loss';
+                return 'metric-count';
+            }
+            if (/discount/i.test(key)) return 'metric-discount';
+            if (/profit/i.test(key)) {
                 const numericValue = typeof value === 'number'
                     ? value
                     : Number(String(value == null ? '' : value).replace(/[^0-9.-]/g, ''));
                 return numericValue < 0 ? 'metric-loss' : 'metric-profit';
             }
+            if (/revenue|selling|value/i.test(key)) return 'metric-revenue';
+            if (/cost/i.test(key)) return 'metric-cost';
+            if (/quantity|itemsSold|unit/i.test(key)) return 'metric-volume';
+            if (/count|staff/i.test(key)) return 'metric-count';
             return '';
         }
         function renderTable(headers, rows) {
             if (!rows.length) return '<div class="empty-state"><i class="fas fa-inbox"></i><p>No report rows found for this date.</p></div>';
-            const countFields = ['quantity', 'saleCount', 'itemsSold'];
-            const amountFields = ['revenue', 'discount', 'cost', 'profit', 'costValue', 'sellingValue'];
+            const countFields = ['quantity', 'stockUnits', 'minorUnits', 'totalUnits', 'saleCount',
+                'itemsSold', 'productCount', 'subcategoryCount', 'categoryCount', 'minorBalanceUnits',
+                'totalAssetUnits', 'entityCount', 'staffCount', 'attendedCount', 'absentCount',
+                'pendingCount', 'expiredCount', 'clockedOutCount', 'transactionCount', 'allocationCount',
+                'pendingTransactions'];
+            const amountFields = ['revenue', 'discount', 'cost', 'profit', 'mainCostValue', 'minorCostValue',
+                'costValue', 'mainSellingValue', 'minorSellingValue', 'sellingValue', 'mainProfitAfterSale',
+                'profitAfterSale', 'minorProfitAfterSale', 'mainAssetCost', 'minorAssetCost', 'totalAssetCost',
+                'mainAssetValue', 'minorAssetValue', 'totalAssetValue'];
             return '<div class="table-wrap"><table class="report-table"><thead><tr>' +
                 headers.map(function (head) { return '<th>' + escapeHtml(typeof head === 'string' ? head : head.label) + '</th>'; }).join('') +
                 '</tr></thead><tbody>' + rows.map(function (row) {
                     return '<tr>' + headers.map(function (head, index) {
                         const key = typeof head === 'string' ? head : head.key;
                         const value = Array.isArray(row) ? row[index] : row[key];
-                        const tone = metricTone(key, row && !Array.isArray(row) && key === 'profit'
-                            ? (row.profitValue !== undefined ? row.profitValue : value)
+                        const tone = metricTone(key, row && !Array.isArray(row) &&
+                            (key === 'profit' || key === 'profitAfterSale' ||
+                                key === 'mainProfitAfterSale' || key === 'minorProfitAfterSale')
+                            ? (key === 'profit' && row.profitValue !== undefined ? row.profitValue : value)
                             : value);
                         const displayValue = countFields.indexOf(key) !== -1
                             ? number(reportNumber(value))
@@ -572,7 +655,7 @@
             return '<div class="product-cell"><span class="product-image" role="img" aria-label="' +
                 escapeHtml(name) + '"><i class="fas fa-box" aria-hidden="true"></i>' +
                 (image ? '<img src="' + escapeHtml(image) + '" alt="" onerror="this.style.display=\'none\'">' : '') +
-                '</span></div>';
+                '</span><span class="product-name">' + escapeHtml(name) + '</span></div>';
         }
         function salesCategory(sale) {
             const source = String(sale.saleSource || '').toLowerCase();
@@ -969,6 +1052,175 @@
                 ]
             };
         }
+        function assetCategory(product) {
+            const category = product.category && typeof product.category === 'object'
+                ? product.category : null;
+            const categoryName = String(product.categoryName ||
+                (category && (category.name || category.categoryName)) || '').trim();
+            const categoryValue = typeof product.category === 'string' ? product.category.trim() : '';
+            const categoryId = String(product.categoryId || (category && category.id) ||
+                (categoryValue && categoryMap[categoryValue] ? categoryValue : '') || '');
+            const label = categoryMap[categoryId] || categoryMap[categoryValue] ||
+                categoryMap[categoryName] || categoryName || categoryValue;
+            if (label) {
+                const isDocumentId = /^(?=.*[A-Za-z])(?=.*\d)[A-Za-z0-9_-]{16,}$/.test(label);
+                const mappedCategoryId = categoryId || (categoryMap[categoryValue] ? categoryValue : '') ||
+                    (categoryMap[categoryName] ? categoryName : '') ||
+                    Object.keys(categoryMap).find(function (id) { return categoryMap[id] === label; });
+                return {
+                    key: mappedCategoryId || label,
+                    name: isDocumentId ? 'Category unavailable' : label
+                };
+            }
+            return { key: categoryId || 'uncategorized', name: categoryId ? 'Category unavailable' : 'Uncategorized' };
+        }
+        function sumCompletedDailyReturnBalances(returnDocs) {
+            const balances = {};
+            returnDocs.forEach(function (doc) {
+                const dailyReturn = doc.data() || {};
+                if (dailyReturn.status !== 'completed') return;
+                Object.keys(dailyReturn.balances || {}).forEach(function (productId) {
+                    const productBalance = dailyReturn.balances[productId] || {};
+                    balances[productId] = (balances[productId] || 0) + (Number(productBalance.balance) || 0);
+                });
+            });
+            return balances;
+        }
+        function buildAssets(productDocs, returnDocs) {
+            const categories = {};
+            Object.keys(categoryMap).forEach(function (id) {
+                categories[id] = {
+                    key: id,
+                    category: categoryMap[id],
+                    subcategoryCount: Number(categorySubcategoryCounts[id]) || 0,
+                    productCount: 0,
+                    stockUnits: 0,
+                    minorUnits: 0,
+                    totalUnits: 0,
+                    mainCostValue: 0,
+                    minorCostValue: 0,
+                    costValue: 0,
+                    mainSellingValue: 0,
+                    minorSellingValue: 0,
+                    sellingValue: 0,
+                    mainProfitAfterSale: 0,
+                    profitAfterSale: 0,
+                    minorProfitAfterSale: 0,
+                    subcategoryIds: {}
+                };
+            });
+            const summary = {
+                productCount: 0,
+                categoryCount: 0,
+                subcategoryCount: 0,
+                stockUnits: 0,
+                minorBalanceUnits: 0,
+                totalAssetUnits: 0,
+                mainAssetCost: 0,
+                minorAssetCost: 0,
+                mainAssetValue: 0,
+                minorAssetValue: 0,
+                mainProfitAfterSale: 0,
+                minorProfitAfterSale: 0,
+                totalAssetCost: 0,
+                totalAssetValue: 0,
+                profitAfterSale: 0
+            };
+            const minorBalances = sumCompletedDailyReturnBalances(returnDocs || []);
+            productDocs.forEach(function (doc) {
+                const product = Object.assign({ id: doc.id }, doc.data() || {});
+                const category = assetCategory(product);
+                const stockUnits = Number(product.stock) || 0;
+                const minorUnits = Number(minorBalances[product.id]) || 0;
+                const costPrice = Number(product.costPrice) || 0;
+                const sellingPrice = Number(product.sellingPrice) || 0;
+                const mainCostValue = stockUnits * costPrice;
+                const minorCostValue = minorUnits * costPrice;
+                const mainSellingValue = stockUnits * sellingPrice;
+                const minorSellingValue = minorUnits * sellingPrice;
+                if (!categories[category.key]) {
+                    categories[category.key] = {
+                        key: category.key,
+                        category: category.name,
+                        subcategoryCount: Number(categorySubcategoryCounts[category.key]) || 0,
+                        productCount: 0,
+                        stockUnits: 0,
+                        minorUnits: 0,
+                        totalUnits: 0,
+                        mainCostValue: 0,
+                        minorCostValue: 0,
+                        costValue: 0,
+                        mainSellingValue: 0,
+                        minorSellingValue: 0,
+                        sellingValue: 0,
+                        mainProfitAfterSale: 0,
+                        profitAfterSale: 0,
+                        minorProfitAfterSale: 0,
+                        subcategoryIds: {}
+                    };
+                }
+                const row = categories[category.key];
+                row.productCount++;
+                row.stockUnits += stockUnits;
+                row.minorUnits += minorUnits;
+                row.totalUnits += stockUnits + minorUnits;
+                row.mainCostValue += mainCostValue;
+                row.minorCostValue += minorCostValue;
+                row.costValue += mainCostValue + minorCostValue;
+                row.mainSellingValue += mainSellingValue;
+                row.minorSellingValue += minorSellingValue;
+                row.sellingValue += mainSellingValue + minorSellingValue;
+                row.mainProfitAfterSale += mainSellingValue - mainCostValue;
+                row.profitAfterSale += mainSellingValue - mainCostValue + minorSellingValue - minorCostValue;
+                row.minorProfitAfterSale += minorSellingValue - minorCostValue;
+                const subcategoryId = String(product.subcategory || '').trim();
+                if (subcategoryId) row.subcategoryIds[subcategoryId] = true;
+                summary.productCount++;
+                summary.stockUnits += stockUnits;
+                summary.minorBalanceUnits += minorUnits;
+                summary.totalAssetUnits += stockUnits + minorUnits;
+                summary.mainAssetCost += mainCostValue;
+                summary.minorAssetCost += minorCostValue;
+                summary.mainAssetValue += mainSellingValue;
+                summary.minorAssetValue += minorSellingValue;
+                summary.mainProfitAfterSale += mainSellingValue - mainCostValue;
+                summary.minorProfitAfterSale += minorSellingValue - minorCostValue;
+                summary.totalAssetCost += mainCostValue + minorCostValue;
+                summary.totalAssetValue += mainSellingValue + minorSellingValue;
+                summary.profitAfterSale += mainSellingValue - mainCostValue + minorSellingValue - minorCostValue;
+            });
+            const rows = Object.keys(categories).sort(function (a, b) {
+                return categories[a].category.localeCompare(categories[b].category);
+            }).map(function (key) {
+                const row = categories[key];
+                row.subcategoryCount = Math.max(row.subcategoryCount, Object.keys(row.subcategoryIds).length);
+                summary.subcategoryCount += row.subcategoryCount;
+                delete row.subcategoryIds;
+                return row;
+            });
+            summary.categoryCount = rows.length;
+            return {
+                summary: summary,
+                rows: rows,
+                columns: [
+                    { key: 'category', label: 'Category' },
+                    { key: 'subcategoryCount', label: 'Subcategories' },
+                    { key: 'productCount', label: 'Products' },
+                    { key: 'stockUnits', label: 'Main stock units' },
+                    { key: 'minorUnits', label: 'Minor balance units' },
+                    { key: 'totalUnits', label: 'Total units' },
+                    { key: 'mainCostValue', label: 'Main asset cost' },
+                    { key: 'minorCostValue', label: 'Minor asset cost' },
+                    { key: 'costValue', label: 'Total asset cost' },
+                    { key: 'mainSellingValue', label: 'Main value after sale' },
+                    { key: 'minorSellingValue', label: 'Minor value after sale' },
+                    { key: 'sellingValue', label: 'Total value after sale' },
+                    { key: 'mainProfitAfterSale', label: 'Main profit after sale' },
+                    { key: 'minorProfitAfterSale', label: 'Minor profit after sale' },
+                    { key: 'profitAfterSale', label: 'Total profit after sale' }
+                ]
+            };
+        }
         function summarize(payload, type) {
             const s = payload.summary;
             if (type === 'sales') return [
@@ -986,6 +1238,25 @@
                         (Number(s['mainSectionSales' + legacyKey]) || 0);
                 }
                 return { key: entry[0], label: entry[1], raw: raw, money: entry[2] };
+            });
+            if (type === 'assets') return [
+                ['categoryCount', 'Categories', false],
+                ['subcategoryCount', 'Subcategories', false],
+                ['productCount', 'Products', false],
+                ['stockUnits', 'Main stock units', false],
+                ['minorBalanceUnits', 'Minor balance units', false],
+                ['totalAssetUnits', 'Total asset units', false],
+                ['mainAssetCost', 'Main asset cost', true],
+                ['minorAssetCost', 'Minor asset cost', true],
+                ['totalAssetCost', 'Total asset cost', true],
+                ['mainAssetValue', 'Main value after sale', true],
+                ['minorAssetValue', 'Minor value after sale', true],
+                ['totalAssetValue', 'Total value after sale', true],
+                ['mainProfitAfterSale', 'Main profit after sale', true],
+                ['minorProfitAfterSale', 'Minor profit after sale', true],
+                ['profitAfterSale', 'Total profit after sale', true]
+            ].map(function (entry) {
+                return { key: entry[0], label: entry[1], raw: Number(s[entry[0]]) || 0, money: entry[2] };
             });
             if (type === 'customerSales' || type === 'salesManagers') return [
                 ['entityCount', type === 'customerSales' ? 'Customers' : 'Sales managers', false],
@@ -1026,7 +1297,7 @@
             return Number.isFinite(parsed) ? parsed : 0;
         }
         function normalizeProductRows(payload, type) {
-            if (type === 'customerSales' || type === 'salesManagers' || type === 'attendance') return payload;
+            if (type === 'assets' || type === 'customerSales' || type === 'salesManagers' || type === 'attendance') return payload;
             const expectedColumns = type === 'sales'
                 ? ['product', 'quantity', 'revenue', 'cost', 'profit']
                 : ['product', 'quantity', 'costValue', 'sellingValue'];
@@ -1106,7 +1377,9 @@
             document.getElementById('report-title').textContent = TITLES[type];
             document.getElementById('report-description').textContent = generatedRecord
                 ? 'Saved daily report snapshot for ' + dateInput.value + '.'
-                : type === 'customerSales'
+                : type === 'assets'
+                    ? 'Current stock cost, sale value, and expected profit grouped by category. Generate to save a dated snapshot.'
+                    : type === 'customerSales'
                     ? 'Sales grouped by customer for ' + dateInput.value + '. Generate to save a dated snapshot.'
                     : type === 'salesManagers'
                         ? 'Sales grouped by the sales manager or seller recorded on each transaction for ' + dateInput.value + '. Generate to save a dated snapshot.'
@@ -1138,6 +1411,16 @@
             updateReportControls();
         }
         async function fetchLivePayload(type, date, source) {
+            if (type === 'assets') {
+                const results = await Promise.all([
+                    window.DB.getProducts().limit(500).get({ source: source || 'server' }),
+                    window.DB.getCategories().limit(200).get({ source: source || 'server' }),
+                    window.DB.getDailyReturns().where('status', '==', 'completed').get({ source: source || 'server' })
+                ]);
+                applyCategorySnapshot(results[1]);
+                applyProductSnapshot(results[0]);
+                return buildAssets(results[0].docs || [], results[2].docs || []);
+            }
             if (type === 'attendance') {
                 const attendanceResults = await Promise.all([
                     window.DB.getUsers().get({ source: source || 'server' }),
@@ -1170,15 +1453,21 @@
                 window.DB.getStockMovements().where('source', '==', 'stock_management').get({ source: 'server' }),
                 window.DB.getStockAllocationLogs().get({ source: 'server' }),
                 window.DB.getUsers().get({ source: 'server' }),
-                window.DB.getAttendance().where('date', '==', date).get({ source: 'server' })
+                window.DB.getAttendance().where('date', '==', date).get({ source: 'server' }),
+                window.DB.getProducts().limit(500).get({ source: 'server' }),
+                window.DB.getCategories().limit(200).get({ source: 'server' }),
+                window.DB.getDailyReturns().where('status', '==', 'completed').get({ source: 'server' })
             ]);
             const salesDocs = results[0].docs || [];
             const movementDocs = results[1].docs || [];
             const allocationDocs = results[2].docs || [];
             const userDocs = results[3].docs || [];
             const attendanceDocs = results[4].docs || [];
+            applyCategorySnapshot(results[6]);
+            applyProductSnapshot(results[5]);
             return {
                 sales: enrichPayload(buildSales(salesDocs, date)),
+                assets: buildAssets(results[5].docs || [], results[7].docs || []),
                 customerSales: enrichPayload(buildSalesBreakdown(salesDocs, date, 'customerSales')),
                 salesManagers: enrichPayload(buildSalesBreakdown(salesDocs, date, 'salesManagers')),
                 attendance: buildAttendance(userDocs, attendanceDocs, date),
@@ -1376,7 +1665,8 @@
                 (hasDifferences
                     ? 'Differences found: ' + metricDifferences + ' changed statistic(s) and ' + rowComparison.differences + ' changed report row(s).'
                     : 'Saved report matches current transactions. There are no differences.') + '</div>';
-            const detailTitle = type === 'customerSales' ? 'Customer details'
+            const detailTitle = type === 'assets' ? 'Category asset details'
+                : type === 'customerSales' ? 'Customer details'
                 : type === 'salesManagers' ? 'Sales manager details'
                     : type === 'attendance' ? 'Staff attendance details' : 'Products and transaction details';
             compareContent.innerHTML = resultEl +
@@ -1445,10 +1735,10 @@
                 '<div class="compare-result ' + (hasDifferences ? 'changed' : 'same') + '">' +
                 (hasDifferences
                     ? 'Differences found: ' + totalMetricDifferences + ' changed statistic(s) and ' +
-                        totalRowDifferences + ' changed report row(s) across all six sections.'
-                    : 'All six saved reports match current transactions.') + '</div>' +
+                        totalRowDifferences + ' changed report row(s) across all seven sections.'
+                    : 'All seven saved reports match current transactions.') + '</div>' +
                 sections.join('');
-            compareRegenerateBtn.innerHTML = '<i class="fas fa-save"></i> Regenerate all 6 reports';
+            compareRegenerateBtn.innerHTML = '<i class="fas fa-save"></i> Regenerate all 7 reports';
             compareRegenerateBtn.disabled = isSavingReports || !hasDifferences || !canGenerate || !navigator.onLine ||
                 hasPending || !!dateBlock;
             compareHelp.textContent = hasPending
@@ -1487,7 +1777,7 @@
             comparisonContext = null;
             allComparisonContext = null;
             compareModal.classList.add('active');
-            compareContent.innerHTML = '<div class="empty-state"><i class="fas fa-spinner fa-spin"></i> Comparing all six report sections...</div>';
+            compareContent.innerHTML = '<div class="empty-state"><i class="fas fa-spinner fa-spin"></i> Comparing all seven report sections...</div>';
             compareRegenerateBtn.disabled = true;
             compareHelp.textContent = '';
             try {
@@ -1508,8 +1798,10 @@
             const columns = (sourcePayload.columns || []).map(function (column) {
                 return typeof column === 'string' ? { key: column, label: column } : { key: column.key, label: column.label };
             });
-            const numericFields = ['quantity', 'saleCount', 'itemsSold', 'revenue', 'discount', 'cost',
-                'profit', 'profitValue', 'costValue', 'sellingValue', 'unitsAdded', 'unitsAllocated'];
+            const numericFields = ['quantity', 'stockUnits', 'minorUnits', 'totalUnits', 'productCount', 'subcategoryCount',
+                'saleCount', 'itemsSold', 'revenue', 'discount', 'cost', 'profit', 'profitValue', 'costValue',
+                'mainCostValue', 'minorCostValue', 'mainSellingValue', 'sellingValue', 'minorSellingValue',
+                'mainProfitAfterSale', 'profitAfterSale', 'minorProfitAfterSale', 'unitsAdded', 'unitsAllocated'];
             const rows = (sourcePayload.rows || []).map(function (row, index) {
                 const safeRow = {};
                 if (Array.isArray(row)) {
@@ -1633,13 +1925,13 @@
                 return;
             }
             const replacingAll = hasAllSavedReports(currentReport);
-            if (!await confirmAction((replacingAll ? 'Replace all six saved reports for ' : 'Generate all six reports for ') +
+            if (!await confirmAction((replacingAll ? 'Replace all seven saved reports for ' : 'Generate all seven reports for ') +
                 reportDate + '?', replacingAll ? 'Replace all saved reports?' : 'Generate all reports?',
             replacingAll ? 'Replace all' : 'Generate all')) return;
 
             isSavingReports = true;
             generateAllBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating reports...';
-            actionStatus.textContent = 'Loading live data for all six report sections...';
+            actionStatus.textContent = 'Loading live data for all seven report sections...';
             updateReportControls();
             try {
                 const liveReports = await fetchAllLivePayloads(reportDate);
@@ -1656,18 +1948,18 @@
                 }
                 await saveAllReports(reportDate, liveReports);
                 currentPayload = liveReports[currentType];
-                updateCacheStatus('online', 'All six reports saved');
+                updateCacheStatus('online', 'All seven reports saved');
                 renderPayload(currentReport[currentType], currentType, currentReport[currentType]);
-                if (typeof window.showToast === 'function') window.showToast('All six daily reports saved.', 'success');
+                if (typeof window.showToast === 'function') window.showToast('All seven daily reports saved.', 'success');
             } catch (error) {
                 console.error('[DailyReports] Failed to generate all reports:', error);
-                actionStatus.textContent = error.message || 'Could not save all six reports.';
+                actionStatus.textContent = error.message || 'Could not save all seven reports.';
                 if (typeof window.showToast === 'function') {
                     window.showToast('Could not generate all reports: ' + (error.message || error), 'error');
                 }
             } finally {
                 isSavingReports = false;
-                generateAllBtn.innerHTML = '<i class="fas fa-layer-group"></i> Generate all 6 reports';
+                generateAllBtn.innerHTML = '<i class="fas fa-layer-group"></i> Generate all 7 reports';
                 updateReportControls();
             }
         }
@@ -1721,7 +2013,7 @@
                 compareRegenerateBtn.disabled = true;
                 return;
             }
-            if (!await confirmAction('Regenerate all six saved reports for ' + previousContext.date +
+            if (!await confirmAction('Regenerate all seven saved reports for ' + previousContext.date +
                 ' using current transactions?', 'Regenerate all saved reports?', 'Regenerate all')) return;
             isSavingReports = true;
             compareRegenerateBtn.disabled = true;
@@ -1733,23 +2025,23 @@
                 if (!latestContext || !latestContext.hasDifferences || latestContext.pending) return;
                 await saveAllReports(latestContext.date, latestContext.live);
                 if (typeof window.showToast === 'function') {
-                    window.showToast('All six saved reports were updated.', 'success');
+                    window.showToast('All seven saved reports were updated.', 'success');
                 }
                 closeComparison();
                 if (dateInput.value === latestContext.date) {
                     currentPayload = liveReports[currentType];
-                    updateCacheStatus('online', 'All six reports saved');
+                    updateCacheStatus('online', 'All seven reports saved');
                     renderPayload(currentReport[currentType], currentType, currentReport[currentType]);
                 }
             } catch (error) {
                 console.error('[DailyReports] Failed to regenerate all reports:', error);
-                compareHelp.textContent = error.message || 'Could not update all six reports.';
+                compareHelp.textContent = error.message || 'Could not update all seven reports.';
                 if (typeof window.showToast === 'function') {
                     window.showToast('Could not regenerate all reports: ' + (error.message || error), 'error');
                 }
             } finally {
                 if (compareModal.classList.contains('active')) {
-                    compareRegenerateBtn.innerHTML = '<i class="fas fa-save"></i> Regenerate all 6 reports';
+                    compareRegenerateBtn.innerHTML = '<i class="fas fa-save"></i> Regenerate all 7 reports';
                 }
                 isSavingReports = false;
                 updateReportControls();
@@ -1861,6 +2153,7 @@
                 try { currentSection = (JSON.parse(localStorage.getItem('authData') || '{}').section || 'general'); }
                 catch (error) { currentSection = 'general'; }
                 loadCachedProducts();
+                loadCachedCategories();
                 const hasLocalAccess = hydrateLocalAccessCache(user.uid);
                 if (hasLocalAccess) showPageContent();
                 if (!hasLocalAccess) {
@@ -1868,12 +2161,14 @@
                     if (currentAdminDoc && menuConfig && pageStatuses) showPageContent();
                 }
                 hydrateProductCache();
+                hydrateCategoryCache();
                 if (navigator.onLine) {
                     refreshAccessFromServer(user).catch(function (error) {
                         console.error('[DailyReports] Access refresh failed:', error);
                         if (!pageInitialized) showGate('Unable to load daily reports', error.message || 'An unexpected error occurred.');
                     });
                     syncProductsFromServer();
+                    syncCategoriesFromServer();
                 } else if (!pageInitialized) {
                     showGate('Offline access unavailable', 'Saved access settings are not available. Connect and try again.');
                 }
@@ -1916,6 +2211,7 @@
                     console.error('[DailyReports] Access refresh failed:', error);
                 });
                 syncProductsFromServer();
+                syncCategoriesFromServer();
             }
             if (pageInitialized) loadDate();
         });
