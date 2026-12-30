@@ -83,7 +83,7 @@
         .compare-help { color:var(--text-muted); font-size:.78rem; }
         .gate { max-width:620px; margin:60px auto; padding:36px 24px; text-align:center; background:var(--card-bg); border:1px solid var(--border-color); border-radius:var(--radius-md); color:var(--text-color); }
         .gate h2 { margin-top:0; }
-        @media(max-width:600px) { .main-content{padding:12px}.report-card{padding:14px}.source-status{width:100%;margin-left:0} }
+        @media(max-width:600px) { .main-content{padding:12px}.report-card{padding:14px}.source-status{width:100%;margin-left:0}.summary-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.summary-item{min-width:0;padding:10px}.summary-value{font-size:1rem;overflow-wrap:anywhere} }
     </style>
 </head>
 <body>
@@ -165,14 +165,15 @@
             sales: {
                 title: 'Sales',
                 metrics: [
-                    ['saleCount', 'Sales'], ['itemsSold', 'Items sold'], ['revenue', 'Revenue'],
-                    ['discount', 'Discounts'], ['cost', 'Cost'], ['profit', 'Profit'],
+                    ['saleCount', 'Sales'], ['itemsSold', 'Items sold'], ['revenue', 'Sales Revenue'],
+                    ['discount', 'Discounts'], ['turnover', 'Turnover'], ['cost', 'Cost'], ['profit', 'Profit'],
                     ['minorSalesCount', 'Minor Sales'], ['minorSalesRevenue', 'Minor Sales Revenue'],
                     ['mainSalesCount', 'Main Sales'], ['mainSalesRevenue', 'Main Sales Revenue']
                 ],
                 columns: [
                     { key: 'product', label: 'Product' }, { key: 'quantity', label: 'Quantity sold' },
-                    { key: 'revenue', label: 'Revenue' }, { key: 'cost', label: 'Cost' },
+                    { key: 'revenue', label: 'Sales Revenue' }, { key: 'discount', label: 'Discount' },
+                    { key: 'cost', label: 'Cost' },
                     { key: 'profit', label: 'Profit' }
                 ]
             },
@@ -315,7 +316,11 @@
             const parsed = Number(String(value == null ? '' : value).replace(/,/g, '').replace(/[^0-9.+-]/g, ''));
             return Number.isFinite(parsed) ? parsed : 0;
         }
-        function reportMetricValue(summary, key) {
+        function reportMetricValue(summary, key, type) {
+            if (type === 'sales' && !Object.prototype.hasOwnProperty.call(summary || {}, 'turnover')) {
+                if (key === 'revenue') return numeric(summary && summary.revenue) + numeric(summary && summary.discount);
+                if (key === 'turnover') return numeric(summary && summary.revenue);
+            }
             if (key === 'mainSalesCount' || key === 'mainSalesRevenue') {
                 if (Object.prototype.hasOwnProperty.call(summary || {}, key)) return numeric(summary[key]);
                 const suffix = key === 'mainSalesCount' ? 'Count' : 'Revenue';
@@ -336,12 +341,12 @@
             return value;
         }
         function formatMetric(key, value) {
-            return /Revenue|discount|cost|profit|Value/i.test(key) ? amount(value) : number(value);
+            return /Revenue|turnover|discount|cost|profit|Value/i.test(key) ? amount(value) : number(value);
         }
         function metricClass(key, value) {
             if (/discount/i.test(key)) return 'metric-discount';
             if (/profit/i.test(key)) return Number(value) < 0 ? 'metric-loss' : 'metric-profit';
-            if (/revenue|selling|value/i.test(key)) return 'metric-revenue';
+            if (/revenue|turnover|selling|value/i.test(key)) return 'metric-revenue';
             if (/cost/i.test(key)) return 'metric-cost';
             if (/quantity|itemsSold|unit/i.test(key)) return 'metric-volume';
             if (/count|staff/i.test(key)) return 'metric-count';
@@ -436,20 +441,39 @@
             (rows || []).forEach(function (daily) {
                 const report = daily[type];
                 if (!report || !report.summary) return;
+                const hasTurnover = Object.prototype.hasOwnProperty.call(report.summary, 'turnover');
+                const reportRows = report.rows || [];
+                const rowRevenueTotal = reportRows.reduce(function (total, row) {
+                    return total + numeric(row && row.revenue);
+                }, 0);
+                const rowQuantityTotal = reportRows.reduce(function (total, row) {
+                    return total + numeric(row && row.quantity);
+                }, 0);
+                const reportDiscount = numeric(report.summary.discount);
                 Object.keys(report.summary).forEach(function (key) {
                     if (typeof report.summary[key] === 'number') {
-                        totals[key] = (totals[key] || 0) + report.summary[key];
+                        const value = type === 'sales' && key === 'revenue' && !hasTurnover
+                            ? report.summary[key] + reportDiscount
+                            : report.summary[key];
+                        totals[key] = (totals[key] || 0) + value;
                     }
                 });
                 if (type === 'sales') {
+                    if (!hasTurnover) totals.turnover = (totals.turnover || 0) + numeric(report.summary.revenue);
                     ['mainSalesCount', 'mainSalesRevenue'].forEach(function (key) {
                         if (!Object.prototype.hasOwnProperty.call(report.summary, key)) {
-                            totals[key] = (totals[key] || 0) + reportMetricValue(report.summary, key);
+                            totals[key] = (totals[key] || 0) + reportMetricValue(report.summary, key, type);
                         }
                     });
                 }
-                (report.rows || []).forEach(function (row) {
+                reportRows.forEach(function (row) {
                     if (!row || typeof row !== 'object') return;
+                    const hasRowDiscount = Object.prototype.hasOwnProperty.call(row, 'discount');
+                    const rowDiscount = hasRowDiscount
+                        ? numeric(row.discount)
+                        : reportDiscount * (rowRevenueTotal
+                            ? numeric(row.revenue) / rowRevenueTotal
+                            : rowQuantityTotal ? numeric(row.quantity) / rowQuantityTotal : 0);
                     const product = String(row.productId || row.product || 'Unknown');
                     if (!products[product]) products[product] = {
                         key: product,
@@ -459,6 +483,7 @@
                         image: row.image || '',
                         quantity: 0,
                         revenue: 0,
+                        discount: 0,
                         cost: 0,
                         profit: 0,
                         profitAvailable: true,
@@ -469,10 +494,14 @@
                     const target = products[product];
                     target.quantity += numeric(row.quantity);
                     if (type === 'sales') {
-                        target.revenue += numeric(row.revenue);
+                        target.revenue += numeric(row.revenue) + (!hasTurnover ? rowDiscount : 0);
+                        target.discount += rowDiscount;
                         target.cost += numeric(row.cost);
-                        if (row.profitValue !== undefined) target.profit += numeric(row.profitValue);
-                        else if (row.profit !== undefined && String(row.profit) !== 'N/A') target.profit += numeric(row.profit);
+                        if (row.profitValue !== undefined) {
+                            target.profit += numeric(row.profitValue) - (hasRowDiscount ? 0 : rowDiscount);
+                        } else if (row.profit !== undefined && String(row.profit) !== 'N/A') {
+                            target.profit += numeric(row.profit) - (hasRowDiscount ? 0 : rowDiscount);
+                        }
                         else target.profitAvailable = false;
                     } else {
                         target.costValue += numeric(row.costValue !== undefined ? row.costValue : row.value);
@@ -488,7 +517,7 @@
                 const row = products[key];
                 return {
                     key: row.key, productId: row.productId, product: row.product, network: row.network,
-                    image: row.image, quantity: row.quantity, revenue: row.revenue, cost: row.cost,
+                    image: row.image, quantity: row.quantity, revenue: row.revenue, discount: row.discount, cost: row.cost,
                     profit: row.profitAvailable ? row.profit : 'N/A', profitValue: row.profit,
                     costValue: row.costValue,
                     sellingValue: row.sellingValueAvailable ? row.sellingValue : 'N/A'
