@@ -84,7 +84,7 @@
         .action-confirm-actions { display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap; margin-top:22px; }
         .gate { max-width:620px; margin:60px auto; padding:36px 24px; text-align:center; background:var(--card-bg); border:1px solid var(--border-color); border-radius:var(--radius-md); color:var(--text-color); }
         .gate h2 { margin-top:0; }
-        @media(max-width:600px) { .main-content{padding:12px}.report-card{padding:14px}.source-status{width:100%;margin-left:0}.compare-dialog{padding:14px}.compare-table th,.compare-table td{padding:7px} }
+        @media(max-width:600px) { .main-content{padding:12px}.report-card{padding:14px}.source-status{width:100%;margin-left:0}.summary-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.summary-item{min-width:0;padding:10px}.summary-value{font-size:1rem;overflow-wrap:anywhere}.compare-dialog{padding:14px}.compare-table th,.compare-table td{padding:7px} }
     </style>
 </head>
 <body>
@@ -326,6 +326,9 @@
             }
             return '';
         }
+        function isCheckedOutDate(date) {
+            return !!(checkoutDateReady && latestCheckoutDate && date && date <= latestCheckoutDate);
+        }
         function hasAllSavedReports(report) {
             return REPORT_TYPES.every(function (type) {
                 return report && report[type] && report[type].summary && Array.isArray(report[type].rows);
@@ -339,6 +342,7 @@
             generateAllBtn.disabled = isSavingReports || !canGenerate || !navigator.onLine ||
                 !pageInitialized || !!dateBlock;
             generateAllBtn.style.display = canGenerate && !currentSavedPayload ? '' : 'none';
+            compareBtn.style.display = currentSavedPayload && !isCheckedOutDate(dateInput.value) ? '' : 'none';
             compareAllBtn.style.display = hasAllSavedReports(currentReport) ? '' : 'none';
             compareAllBtn.disabled = isSavingReports || !navigator.onLine;
             if (comparisonContext) {
@@ -610,7 +614,7 @@
                     : Number(String(value == null ? '' : value).replace(/[^0-9.-]/g, ''));
                 return numericValue < 0 ? 'metric-loss' : 'metric-profit';
             }
-            if (/revenue|selling|value/i.test(key)) return 'metric-revenue';
+            if (/revenue|turnover|selling|value/i.test(key)) return 'metric-revenue';
             if (/cost/i.test(key)) return 'metric-cost';
             if (/quantity|itemsSold|unit/i.test(key)) return 'metric-volume';
             if (/count|staff/i.test(key)) return 'metric-count';
@@ -693,7 +697,10 @@
                 itemRevenue: itemRevenue,
                 itemRevenueTotal: itemRevenueTotal,
                 itemQuantityTotal: itemQuantityTotal,
-                revenue: Number(sale.total) || 0,
+                revenue: hasNumber(sale.subtotal)
+                    ? Number(sale.subtotal)
+                    : itemRevenueTotal || (Number(sale.total) || 0) + (Number(sale.discount) || 0),
+                turnover: Number(sale.total) || 0,
                 discount: Number(sale.discount) || 0,
                 cost: hasNumber(sale.totalCost) ? Number(sale.totalCost) : itemCost,
                 profit: hasNumber(sale.totalProfit) ? Number(sale.totalProfit) : itemProfit
@@ -704,7 +711,7 @@
                 .filter(function (sale) { return sale.date === date; });
             const byProduct = {};
             const summary = {
-                saleCount: 0, itemsSold: 0, revenue: 0, discount: 0, cost: 0, profit: 0,
+                saleCount: 0, itemsSold: 0, revenue: 0, turnover: 0, discount: 0, cost: 0, profit: 0,
                 minorSalesCount: 0, minorSalesRevenue: 0,
                 mainSalesCount: 0, mainSalesRevenue: 0
             };
@@ -717,6 +724,7 @@
                 const saleRevenue = metrics.revenue;
                 const revenueScale = metrics.itemRevenueTotal ? saleRevenue / metrics.itemRevenueTotal : 1;
                 summary.revenue += metrics.revenue;
+                summary.turnover += metrics.turnover;
                 summary.discount += metrics.discount;
                 summary.cost += metrics.cost;
                 summary.profit += metrics.profit;
@@ -735,21 +743,28 @@
                         productId: String(id),
                         product: item.name || id,
                         network: item.network || '',
-                        quantity: 0, revenue: 0, cost: 0, profit: 0
+                        quantity: 0, revenue: 0, discount: 0, cost: 0, profit: 0
                     };
                     const product = byProduct[key];
                     const quantity = Number(item.quantity) || 0;
+                    const revenueShare = metrics.itemRevenueTotal
+                        ? metrics.itemRevenue[index] / metrics.itemRevenueTotal
+                        : metrics.itemQuantityTotal
+                            ? quantity / metrics.itemQuantityTotal
+                            : 0;
+                    const itemDiscount = metrics.discount * revenueShare;
                     product.quantity += quantity;
                     product.revenue += metrics.itemRevenueTotal
                         ? metrics.itemRevenue[index] * revenueScale
                         : metrics.itemQuantityTotal
                             ? saleRevenue * quantity / metrics.itemQuantityTotal
                             : 0;
+                    product.discount += itemDiscount;
                     product.cost += (Number(item.costPrice) || 0) * quantity;
-                    product.profit += metrics.hasNumber(item.profit)
+                    product.profit += (metrics.hasNumber(item.profit)
                         ? Number(item.profit)
                         : ((Number(item.customPrice || item.price) || 0) -
-                            (Number(item.costPrice) || 0)) * quantity;
+                            (Number(item.costPrice) || 0)) * quantity) - itemDiscount;
                     summary.itemsSold += quantity;
                 });
             });
@@ -760,13 +775,13 @@
                 rows: products.map(function (p) {
                     return {
                         key: p.key, productId: p.productId, product: p.product, network: p.network,
-                        quantity: p.quantity, revenue: p.revenue,
+                        quantity: p.quantity, revenue: p.revenue, discount: p.discount,
                         cost: p.cost, profit: p.profit, profitValue: p.profit
                     };
                 }),
                 columns: [
                     { key: 'product', label: 'Product' }, { key: 'quantity', label: 'Quantity sold' },
-                    { key: 'revenue', label: 'Revenue' },
+                    { key: 'revenue', label: 'Sales Revenue' }, { key: 'discount', label: 'Discount' },
                     { key: 'cost', label: 'Cost' }, { key: 'profit', label: 'Profit' }
                 ]
             };
@@ -1225,7 +1240,8 @@
             const s = payload.summary;
             if (type === 'sales') return [
                 ['saleCount', 'Sales', false], ['itemsSold', 'Items sold', false],
-                ['revenue', 'Revenue', true], ['discount', 'Discounts', true],
+                ['revenue', 'Sales Revenue', true], ['discount', 'Discounts', true],
+                ['turnover', 'Turnover', true],
                 ['cost', 'Cost', true], ['profit', 'Profit', true],
                 ['minorSalesCount', 'Minor Sales', false], ['minorSalesRevenue', 'Minor Sales Revenue', true],
                 ['mainSalesCount', 'Main Sales', false], ['mainSalesRevenue', 'Main Sales Revenue', true]
@@ -1299,17 +1315,37 @@
         function normalizeProductRows(payload, type) {
             if (type === 'assets' || type === 'customerSales' || type === 'salesManagers' || type === 'attendance') return payload;
             const expectedColumns = type === 'sales'
-                ? ['product', 'quantity', 'revenue', 'cost', 'profit']
+                ? ['product', 'quantity', 'revenue', 'discount', 'cost', 'profit']
                 : ['product', 'quantity', 'costValue', 'sellingValue'];
             const existingColumns = (payload.columns || []).map(function (column) {
                 return typeof column === 'string' ? column : column.key;
             });
             if (expectedColumns.length === existingColumns.length &&
-                expectedColumns.every(function (key, index) { return key === existingColumns[index]; })) return payload;
+                expectedColumns.every(function (key, index) { return key === existingColumns[index]; }) &&
+                type !== 'sales') return payload;
 
+            const rows = payload.rows || [];
+            const hasTurnoverSummary = Object.prototype.hasOwnProperty.call(payload.summary || {}, 'turnover');
+            const totalRowRevenue = rows.reduce(function (total, row) {
+                return total + reportNumber(row && row.revenue);
+            }, 0);
+            const totalRowQuantity = rows.reduce(function (total, row) {
+                return total + reportNumber(row && row.quantity);
+            }, 0);
+            const summaryDiscount = reportNumber(payload.summary && payload.summary.discount);
             const products = {};
-            (payload.rows || []).forEach(function (row) {
+            rows.forEach(function (row) {
                 if (!row || Array.isArray(row)) return;
+                const rowRevenue = reportNumber(row.revenue);
+                const hasRowDiscount = Object.prototype.hasOwnProperty.call(row, 'discount');
+                const discountShare = totalRowRevenue
+                    ? rowRevenue / totalRowRevenue
+                    : totalRowQuantity
+                        ? reportNumber(row.quantity) / totalRowQuantity
+                        : 0;
+                const rowDiscount = hasRowDiscount
+                    ? reportNumber(row.discount)
+                    : summaryDiscount * discountShare;
                 const productId = String(row.productId || row.product || 'unknown');
                 if (!products[productId]) products[productId] = {
                     key: productId,
@@ -1318,6 +1354,7 @@
                     network: row.network || '',
                     quantity: 0,
                     revenue: 0,
+                    discount: 0,
                     cost: 0,
                     profit: 0,
                     profitAvailable: true,
@@ -1328,10 +1365,14 @@
                 const product = products[productId];
                 product.quantity += reportNumber(row.quantity);
                 if (type === 'sales') {
-                    product.revenue += reportNumber(row.revenue);
+                    product.revenue += rowRevenue + (!hasTurnoverSummary ? rowDiscount : 0);
+                    product.discount += rowDiscount;
                     product.cost += reportNumber(row.cost);
-                    if (row.profitValue !== undefined) product.profit += reportNumber(row.profitValue);
-                    else if (row.profit !== undefined) product.profit += reportNumber(row.profit);
+                    if (row.profitValue !== undefined) {
+                        product.profit += reportNumber(row.profitValue) - (hasRowDiscount ? 0 : rowDiscount);
+                    } else if (row.profit !== undefined) {
+                        product.profit += reportNumber(row.profit) - (hasRowDiscount ? 0 : rowDiscount);
+                    }
                     else product.profitAvailable = false;
                 } else {
                     if (row.costValue !== undefined) product.costValue += reportNumber(row.costValue);
@@ -1345,7 +1386,7 @@
                 if (type === 'sales') {
                     return {
                         key: product.key, productId: product.productId, product: product.product, network: product.network,
-                        quantity: product.quantity, revenue: product.revenue, cost: product.cost,
+                        quantity: product.quantity, revenue: product.revenue, discount: product.discount, cost: product.cost,
                         profit: product.profitAvailable ? product.profit : 'N/A', profitValue: product.profit
                     };
                 }
@@ -1360,7 +1401,7 @@
                     product: 'Product',
                     quantity: type === 'sales' ? 'Quantity sold'
                         : type === 'stockAdditions' ? 'Total units added' : 'Total units allocated',
-                    revenue: 'Revenue',
+                    revenue: 'Sales Revenue',
                     cost: 'Cost',
                     profit: 'Profit',
                     costValue: 'Total cost',
