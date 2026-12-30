@@ -119,7 +119,7 @@
                       'project manager': { view: true, add: true, update: true, delete: true },
                     }
            },
-          { name: 'Annual Reports', icon: 'fa-calendar', link: 'annual-reports.html', title: 'Annual Reports', order: 4 ,
+          { name: 'Annually Reports', icon: 'fa-calendar', link: 'annually-reports.html', title: 'Annually Reports', order: 4 ,
             permissions: {
                       'project viewer':  { view: true, add: false, update: false, delete: false },
                       'admin': { view: true, add: true, update: true, delete: true },
@@ -169,6 +169,16 @@
                       'manager': { view: true, add: true, update: false, delete: false },
                       'ceo': { view: false, add: false, update: false, delete: false },
                       'general manager': { view: false, add: false, update: false, delete: false },
+                      'project manager': { view: true, add: true, update: false, delete: false }
+                    }
+          },
+           { name: 'Daily Balance', icon: 'fa-balance-scale', link: 'daily-balance.html', title: 'Daily Balance', order: 4,
+            permissions: {
+                      'project viewer':  { view: true, add: false, update: false, delete: false },
+                      'admin': { view: true, add: true, update: false, delete: false },
+                      'manager': { view: true, add: true, update: false, delete: false },
+                      'ceo': { view: true, add: false, update: false, delete: false },
+                      'general manager': { view: true, add: false, update: false, delete: false },
                       'project manager': { view: true, add: true, update: false, delete: false }
                     }
           },
