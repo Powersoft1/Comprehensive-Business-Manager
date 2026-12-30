@@ -241,6 +241,9 @@
                             </button>
                         </div>
                         <div class="spacer"></div>
+                        <button type="button" class="btn btn-primary" id="sync-report-data-btn">
+                            <i class="fas fa-sync-alt"></i> Sync live data
+                        </button>
                     </div>
 
                     <div class="table-section" id="saved-daily-report-section">
@@ -280,6 +283,37 @@
                                 <thead id="saved-report-table-head"></thead>
                                 <tbody id="saved-report-table-body"><tr><td class="text-center">Loading saved daily reports...</td></tr></tbody>
                             </table>
+                        </div>
+                    </div>
+
+                    <div class="charts-grid">
+                        <div class="chart-card full-width">
+                            <div class="chart-card-header"><h3><i class="fas fa-chart-line"></i> Daily Sales Revenue &amp; Profit</h3><span class="chart-badge">Saved Sales</span></div>
+                            <div class="chart-wrapper tall"><canvas id="savedSalesTrendChart"></canvas></div>
+                        </div>
+                        <div class="chart-card">
+                            <div class="chart-card-header"><h3><i class="fas fa-chart-pie"></i> Sales Revenue by Network</h3><span class="chart-badge">Saved Sales rows</span></div>
+                            <div class="chart-wrapper"><canvas id="savedSalesNetworkChart"></canvas></div>
+                        </div>
+                        <div class="chart-card">
+                            <div class="chart-card-header"><h3><i class="fas fa-boxes-stacked"></i> Asset Cost, Value &amp; Profit</h3><span class="chart-badge">Latest saved snapshot</span></div>
+                            <div class="chart-wrapper"><canvas id="savedAssetChart"></canvas></div>
+                        </div>
+                        <div class="chart-card">
+                            <div class="chart-card-header"><h3><i class="fas fa-users"></i> Top Customer Revenue</h3><span class="chart-badge">Saved Customer Sales</span></div>
+                            <div class="chart-wrapper"><canvas id="savedCustomerChart"></canvas></div>
+                        </div>
+                        <div class="chart-card">
+                            <div class="chart-card-header"><h3><i class="fas fa-user-tie"></i> Top Sales Manager Revenue</h3><span class="chart-badge">Saved Managers</span></div>
+                            <div class="chart-wrapper"><canvas id="savedManagerChart"></canvas></div>
+                        </div>
+                        <div class="chart-card">
+                            <div class="chart-card-header"><h3><i class="fas fa-exchange-alt"></i> Stock Added vs Allocated</h3><span class="chart-badge">Saved daily units</span></div>
+                            <div class="chart-wrapper"><canvas id="savedStockFlowChart"></canvas></div>
+                        </div>
+                        <div class="chart-card">
+                            <div class="chart-card-header"><h3><i class="fas fa-user-clock"></i> Attendance Status</h3><span class="chart-badge">Saved Attendance</span></div>
+                            <div class="chart-wrapper"><canvas id="savedAttendanceChart"></canvas></div>
                         </div>
                     </div>
 
@@ -411,6 +445,7 @@
         let unsubscribeCustomerTypes = null;
         let reportControlsBound = false;
         let reportDataSubscribed = false;
+        let serverSyncEnabled = false;
         let reportFirstSnapshotSeen = false;
         let reportServerSnapshotReceived = false;
         let reportLoadingTimedOut = false;
@@ -515,7 +550,7 @@
             cacheStatusEl.className = 'cache-status ' + (cls || '');
             liveStatusText.textContent = cls === 'offline'
                 ? 'Offline - cached'
-                : (reportServerSnapshotReceived ? 'Live Data' : 'Syncing');
+                : (reportServerSnapshotReceived ? 'Live Data' : (serverSyncEnabled ? 'Syncing' : 'Cached'));
         }
 
         function showReportsContent() {
@@ -797,9 +832,26 @@
         // ============================================================
         // SUBSCRIBERS - GLOBAL STATS
         // ============================================================
-        function subscribeGlobalStats() {
+        function subscribeGlobalStats(source) {
             unsubscribeGlobalStats.forEach(fn => { try { fn(); } catch (e) {} });
             unsubscribeGlobalStats = [];
+            if (source === 'cache') {
+                Promise.all([
+                    window.DB.getSalesStats().get({ source: 'cache' }),
+                    window.DB.getStockStats().get({ source: 'cache' }),
+                    window.DB.getStockAllocationStats().get({ source: 'cache' }),
+                    window.DB.getSetting('customerTypes').get({ source: 'cache' })
+                ]).then(results => {
+                    salesStats = results[0].exists ? (results[0].data() || {}) : {};
+                    stockStats = results[1].exists ? (results[1].data() || {}) : {};
+                    allocationStats = results[2].exists ? (results[2].data() || {}) : {};
+                    customerTypes = results[3].exists
+                        ? ((results[3].data() || {}).types || []).filter(t => t && t.id && t.name) : [];
+                    recompute();
+                    revealReportsAfterSnapshot({ metadata: { fromCache: true } });
+                }).catch(error => console.warn('[Reports] cached global stats unavailable:', error.message));
+                return;
+            }
 
             unsubscribeGlobalStats.push(window.DB.getSalesStats().onSnapshot(doc => {
                 if (doc.exists) {
@@ -846,7 +898,7 @@
         // ============================================================
         // SUBSCRIBERS - DAILY & STAFF (range-scoped)
         // ============================================================
-        function subscribeRangeDocs() {
+        function subscribeRangeDocs(source) {
             unsubscribeStaff.forEach(fn => { try { fn(); } catch (e) {} });
             if (unsubscribeDailyStats) {
                 try { unsubscribeDailyStats(); } catch (e) { console.warn('[Reports] Could not stop sales stats listener:', e); }
@@ -860,6 +912,41 @@
             dailyStatsMap = Object.create(null);
             staffStatsMap = Object.create(null);
             savedDailyReports = Object.create(null);
+
+            if (source === 'cache') {
+                const bounds = getRangeBounds();
+                let statsQuery = window.DB.getSalesDailyStatsCollection();
+                const documentId = firebase.firestore.FieldPath.documentId();
+                if (bounds.from) statsQuery = statsQuery.where(documentId, '>=', dateKey(bounds.from));
+                if (bounds.to) statsQuery = statsQuery.where(documentId, '<=', dateKey(bounds.to));
+                let reportQuery = window.DB.getDailyReports();
+                if (bounds.from) reportQuery = reportQuery.where('date', '>=', dateKey(bounds.from));
+                if (bounds.to) reportQuery = reportQuery.where('date', '<=', dateKey(bounds.to));
+                Promise.all([
+                    statsQuery.get({ source: 'cache' }),
+                    reportQuery.get({ source: 'cache' })
+                ]).then(results => {
+                    results[0].forEach(doc => { dailyStatsMap[doc.id] = doc.data() || {}; });
+                    results[1].forEach(doc => {
+                        const report = doc.data() || {};
+                        const reportDate = report.date || doc.id;
+                        if (/^\d{4}-\d{2}-\d{2}$/.test(reportDate)) savedDailyReports[reportDate] = Object.assign({ date: reportDate }, report);
+                    });
+                    recompute();
+                    revealReportsAfterSnapshot({ metadata: { fromCache: true } });
+                    const staffUids = users.filter(u => {
+                        const sr = (u[currentSectionRoleKey] || '').toString().toLowerCase();
+                        return sr === 'sales manager' || (u.role || '').toLowerCase() === 'sales manager';
+                    }).map(u => u.id);
+                    staffUids.forEach(uid => {
+                        window.DB.getSalesStaffStats(uid).get({ source: 'cache' }).then(doc => {
+                            if (doc.exists) staffStatsMap[uid] = doc.data() || {};
+                            recompute();
+                        }).catch(error => console.warn('[Reports] cached staffStats', uid, ':', error.message));
+                    });
+                }).catch(error => console.warn('[Reports] cached range reports unavailable:', error.message));
+                return;
+            }
 
             try {
                 let statsQuery = window.DB.getSalesDailyStatsCollection();
@@ -924,8 +1011,17 @@
         // ============================================================
         // LIGHT COLLECTIONS - products & users
         // ============================================================
-        function subscribeProducts() {
+        function subscribeProducts(source) {
             if (unsubscribeProducts) unsubscribeProducts();
+            if (source === 'cache') {
+                window.DB.getProducts().limit(500).get({ source: 'cache' }).then(snap => {
+                    products = [];
+                    snap.forEach(doc => products.push(Object.assign({ id: doc.id }, doc.data())));
+                    recompute();
+                    revealReportsAfterSnapshot({ metadata: { fromCache: true } });
+                }).catch(error => console.warn('[Reports] cached products unavailable:', error.message));
+                return;
+            }
             unsubscribeProducts = window.DB.getProducts().limit(500).onSnapshot(snap => {
                 products = [];
                 snap.forEach(doc => products.push(Object.assign({ id: doc.id }, doc.data())));
@@ -933,15 +1029,25 @@
                 revealReportsAfterSnapshot(snap);
             }, err => console.warn('[Reports] products:', err));
         }
-        function subscribeUsers() {
+        function subscribeUsers(source) {
             if (unsubscribeUsers) unsubscribeUsers();
+            if (source === 'cache') {
+                window.DB.getUsers().limit(1000).get({ source: 'cache' }).then(snap => {
+                    users = [];
+                    snap.forEach(doc => users.push(Object.assign({ id: doc.id }, doc.data())));
+                    recompute();
+                    revealReportsAfterSnapshot({ metadata: { fromCache: true } });
+                    subscribeRangeDocs('cache');
+                }).catch(error => console.warn('[Reports] cached users unavailable:', error.message));
+                return;
+            }
             unsubscribeUsers = window.DB.getUsers().limit(1000).onSnapshot(snap => {
                 users = [];
                 snap.forEach(doc => users.push(Object.assign({ id: doc.id }, doc.data())));
                 recompute();
                 revealReportsAfterSnapshot(snap);
                 // rebuild staff listeners whenever user list changes
-                subscribeRangeDocs();
+                subscribeRangeDocs(serverSyncEnabled ? 'server' : 'cache');
             }, err => console.warn('[Reports] users:', err));
         }
 
@@ -1196,11 +1302,14 @@
                 updateCacheStatus(
                     navigator.onLine ? 'online' : 'offline',
                     navigator.onLine
-                        ? (reportServerSnapshotReceived ? 'Live - synced with Firestore' : 'Showing Firestore cache - syncing')
+                        ? (reportServerSnapshotReceived
+                            ? 'Live - synced with Firestore'
+                            : (serverSyncEnabled ? 'Showing Firestore cache - syncing live data' : 'Showing Firestore cache - click Sync live data'))
                         : 'Offline - showing Firestore cache'
                 );
 
                 renderSavedReportData();
+                renderSavedDailyCharts();
             } catch (e) {
                 console.error('[Reports] recompute error:', e);
             }
@@ -1280,6 +1389,110 @@
                     y: { ticks: { color: theme.muted, font: { size: 10 } }, grid: { color: theme.border, drawBorder: false } }
                 }
             };
+        }
+
+        function renderSavedDailyCharts() {
+            if (typeof Chart === 'undefined') return;
+            const entries = Object.keys(savedDailyReports).sort().map(date => savedDailyReports[date]);
+            const salesLabels = [], salesRevenue = [], salesProfit = [];
+            const networkRevenue = Object.create(null);
+            entries.forEach(report => {
+                const sales = report.sales;
+                if (sales && sales.summary) {
+                    salesLabels.push(report.date);
+                    salesRevenue.push(reportNumber(sales.summary.revenue));
+                    salesProfit.push(reportNumber(sales.summary.profit));
+                }
+                (sales && sales.rows || []).forEach(row => {
+                    const network = String(row.network || 'Other').toLowerCase();
+                    networkRevenue[network] = (networkRevenue[network] || 0) + reportNumber(row.revenue);
+                });
+            });
+            const trendCtx = document.getElementById('savedSalesTrendChart');
+            destroyChart('savedSalesTrend');
+            charts.savedSalesTrend = new Chart(trendCtx.getContext('2d'), {
+                type: 'line',
+                data: { labels: salesLabels.length ? salesLabels : ['No data'], datasets: [
+                    { label: 'Sales Revenue', data: salesRevenue.length ? salesRevenue : [0], borderColor: CHART_COLORS.info, backgroundColor: 'rgba(14,165,233,.12)', fill: true, tension: .35 },
+                    { label: 'Profit', data: salesProfit.length ? salesProfit : [0], borderColor: CHART_COLORS.success, backgroundColor: 'rgba(34,197,94,.08)', fill: true, tension: .35 }
+                ] },
+                options: baseChartOptions(true)
+            });
+            const networkLabels = Object.keys(networkRevenue).sort();
+            const networkCtx = document.getElementById('savedSalesNetworkChart');
+            destroyChart('savedSalesNetwork');
+            charts.savedSalesNetwork = new Chart(networkCtx.getContext('2d'), {
+                type: 'doughnut',
+                data: { labels: networkLabels.length ? networkLabels.map(n => n.toUpperCase()) : ['No data'], datasets: [{ data: networkLabels.length ? networkLabels.map(n => networkRevenue[n]) : [0], backgroundColor: networkLabels.length ? networkLabels.map(n => NETWORK_COLORS[n] || '#6b7280') : ['#e5e7eb'], borderWidth: 2, borderColor: getChartTheme().bg }] },
+                options: Object.assign(baseChartOptions(true), { cutout: '58%' })
+            });
+
+            const latestAsset = entries.slice().reverse().find(report => report.assets && report.assets.summary);
+            const assetSummary = latestAsset ? latestAsset.assets.summary : {};
+            const assetCtx = document.getElementById('savedAssetChart');
+            destroyChart('savedAsset');
+            charts.savedAsset = new Chart(assetCtx.getContext('2d'), {
+                type: 'bar',
+                data: { labels: ['Main', 'Minor', 'Total'], datasets: [
+                    { label: 'Asset Cost', data: [reportNumber(assetSummary.mainAssetCost), reportNumber(assetSummary.minorAssetCost), reportNumber(assetSummary.totalAssetCost)], backgroundColor: CHART_COLORS.warning },
+                    { label: 'Value After Sale', data: [reportNumber(assetSummary.mainAssetValue), reportNumber(assetSummary.minorAssetValue), reportNumber(assetSummary.totalAssetValue)], backgroundColor: CHART_COLORS.info },
+                    { label: 'Profit After Sale', data: [reportNumber(assetSummary.mainProfitAfterSale), reportNumber(assetSummary.minorProfitAfterSale), reportNumber(assetSummary.profitAfterSale)], backgroundColor: CHART_COLORS.success }
+                ] },
+                options: baseChartOptions(true)
+            });
+
+            function topRows(type, identityKey) {
+                return buildSavedReportData(type).rows.slice().sort((a, b) =>
+                    reportNumber(b.revenue) - reportNumber(a.revenue)).slice(0, 10);
+            }
+            function renderTopBar(canvasId, chartName, rows, identityKey, label) {
+                const ctx = document.getElementById(canvasId);
+                destroyChart(chartName);
+                charts[chartName] = new Chart(ctx.getContext('2d'), {
+                    type: 'bar',
+                    data: { labels: rows.length ? rows.map(row => String(row[identityKey] || 'Unknown')) : ['No data'], datasets: [{ label: label, data: rows.length ? rows.map(row => reportNumber(row.revenue)) : [0], backgroundColor: CHART_COLORS.primary, borderRadius: 7 }] },
+                    options: Object.assign(baseChartOptions(false), { indexAxis: 'y' })
+                });
+            }
+            renderTopBar('savedCustomerChart', 'savedCustomer', topRows('customerSales', 'customer'), 'customer', 'Revenue');
+            renderTopBar('savedManagerChart', 'savedManager', topRows('salesManagers', 'salesManager'), 'salesManager', 'Revenue');
+
+            const stockLabels = [], addedUnits = [], allocatedUnits = [];
+            entries.forEach(report => {
+                stockLabels.push(report.date);
+                addedUnits.push(reportNumber(report.stockAdditions && report.stockAdditions.summary && report.stockAdditions.summary.unitsAdded));
+                allocatedUnits.push(reportNumber(report.stockAllocations && report.stockAllocations.summary && report.stockAllocations.summary.unitsAllocated));
+            });
+            const stockCtx = document.getElementById('savedStockFlowChart');
+            destroyChart('savedStockFlow');
+            charts.savedStockFlow = new Chart(stockCtx.getContext('2d'), {
+                type: 'bar',
+                data: { labels: stockLabels.length ? stockLabels : ['No data'], datasets: [
+                    { label: 'Units Added', data: addedUnits.length ? addedUnits : [0], backgroundColor: CHART_COLORS.success, borderRadius: 7 },
+                    { label: 'Units Allocated', data: allocatedUnits.length ? allocatedUnits : [0], backgroundColor: CHART_COLORS.warning, borderRadius: 7 }
+                ] },
+                options: baseChartOptions(true)
+            });
+
+            const attendance = { Attended: 0, Absent: 0, Pending: 0, Expired: 0 };
+            entries.forEach(report => {
+                (report.attendance && report.attendance.rows || []).forEach(row => {
+                    const opening = String(row.openingStatus || '').toLowerCase();
+                    const closing = String(row.closingStatus || '').toLowerCase();
+                    if (opening === 'attended') attendance.Attended++;
+                    else if (opening === 'absent') attendance.Absent++;
+                    else if (opening === 'pending') attendance.Pending++;
+                    else if (opening === 'expired') attendance.Expired++;
+                    if (closing === 'attended') attendance.Attended++;
+                });
+            });
+            const attendanceCtx = document.getElementById('savedAttendanceChart');
+            destroyChart('savedAttendance');
+            charts.savedAttendance = new Chart(attendanceCtx.getContext('2d'), {
+                type: 'doughnut',
+                data: { labels: Object.keys(attendance), datasets: [{ data: Object.values(attendance), backgroundColor: [CHART_COLORS.success, CHART_COLORS.danger, CHART_COLORS.warning, CHART_COLORS.purple], borderWidth: 2, borderColor: getChartTheme().bg }] },
+                options: Object.assign(baseChartOptions(true), { cutout: '58%' })
+            });
         }
 
         // ============================================================
@@ -1670,7 +1883,7 @@
                 dateRange.to = null;
                 dateFromInput.value = '';
                 dateToInput.value = '';
-                subscribeRangeDocs();
+                subscribeRangeDocs(serverSyncEnabled ? 'server' : 'cache');
                 recompute();
             });
 
@@ -1688,7 +1901,7 @@
                 dateRange.to = dateToInput.value;
                 datePreset.value = 'custom';
                 customRange.classList.add('active');
-                subscribeRangeDocs();
+                subscribeRangeDocs(serverSyncEnabled ? 'server' : 'cache');
                 recompute();
                 showToast('Custom date range applied.', 'success');
             });
@@ -1700,6 +1913,7 @@
                 });
             });
             document.getElementById('apply-saved-report-filters').addEventListener('click', renderSavedReportData);
+            document.getElementById('sync-report-data-btn').addEventListener('click', syncReportData);
             document.getElementById('reset-saved-report-filters').addEventListener('click', () => {
                 savedReportSearch.value = '';
                 savedReportProductFilter.value = '';
@@ -1719,9 +1933,24 @@
         function startReportDataSync() {
             if (reportDataSubscribed) return;
             reportDataSubscribed = true;
-            subscribeGlobalStats();
-            subscribeProducts();
-            subscribeUsers();
+            serverSyncEnabled = false;
+            subscribeGlobalStats('cache');
+            subscribeProducts('cache');
+            subscribeUsers('cache');
+            subscribeRangeDocs('cache');
+        }
+        function syncReportData() {
+            if (!navigator.onLine) {
+                showToast('Connect to the internet before syncing live report data.', 'warning');
+                return;
+            }
+            serverSyncEnabled = true;
+            updateCacheStatus('online', 'Syncing live report data...');
+            subscribeGlobalStats('server');
+            subscribeProducts('server');
+            subscribeUsers('server');
+            subscribeRangeDocs('server');
+            showToast('Live report sync started.', 'success');
         }
         async function refreshAccessFromServer(uid, userRef) {
             const userSync = userRef.get({ source: 'server' }).then(doc => ({
@@ -1831,7 +2060,9 @@
             initApp();
             window.addEventListener('online', () => {
                 reportServerSnapshotReceived = false;
-                updateCacheStatus('online', 'Syncing...');
+                updateCacheStatus('online', serverSyncEnabled
+                    ? 'Syncing live report data...'
+                    : 'Connected - cached report data remains until Sync live data');
                 if (currentUser) refreshAccessFromServer(currentUser.uid, window.DB.getUser(currentUser.uid));
             });
             window.addEventListener('offline', () => recompute());
