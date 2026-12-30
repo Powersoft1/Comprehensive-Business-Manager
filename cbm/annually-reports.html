@@ -169,7 +169,8 @@
                 ],
                 columns: [
                     { key: 'product', label: 'Product' }, { key: 'quantity', label: 'Quantity sold' },
-                    { key: 'revenue', label: 'Revenue' }, { key: 'cost', label: 'Cost' },
+                    { key: 'revenue', label: 'Revenue' }, { key: 'discount', label: 'Discount' },
+                    { key: 'cost', label: 'Cost' },
                     { key: 'profit', label: 'Profit' }
                 ]
             },
@@ -444,24 +445,43 @@
             reports.forEach(function (day) {
                 const report = day[type];
                 if (!report || !report.summary) return;
+                const reportDiscount = numeric(report.summary.discount);
+                const reportRows = report.rows || [];
+                const rowRevenueTotal = reportRows.reduce(function (total, row) {
+                    return total + numeric(row && row.revenue);
+                }, 0);
+                const rowQuantityTotal = reportRows.reduce(function (total, row) {
+                    return total + numeric(row && row.quantity);
+                }, 0);
                 Object.keys(summary).forEach(function (key) {
                     summary[key] += numeric(report.summary[key]);
                 });
-                (report.rows || []).forEach(function (row) {
+                reportRows.forEach(function (row) {
                     if (!row || typeof row !== 'object') return;
+                    const hasRowDiscount = Object.prototype.hasOwnProperty.call(row, 'discount');
+                    const rowDiscount = hasRowDiscount
+                        ? numeric(row.discount)
+                        : reportDiscount * (rowRevenueTotal
+                            ? numeric(row.revenue) / rowRevenueTotal
+                            : rowQuantityTotal ? numeric(row.quantity) / rowQuantityTotal : 0);
                     const key = String(row.productId || row.product || 'Unknown');
                     if (!products[key]) products[key] = {
                         key: key, productId: String(row.productId || ''), product: row.product || 'Unknown',
-                        network: row.network || '', quantity: 0, revenue: 0, cost: 0, profit: 0,
+                        network: row.network || '', quantity: 0, revenue: 0, discount: 0,
+                        cost: 0, profit: 0,
                         profitAvailable: true, costValue: 0, sellingValue: 0, sellingValueAvailable: true
                     };
                     const product = products[key];
                     product.quantity += numeric(row.quantity);
                     if (type === 'sales') {
                         product.revenue += numeric(row.revenue);
+                        product.discount += rowDiscount;
                         product.cost += numeric(row.cost);
-                        if (row.profitValue !== undefined) product.profit += numeric(row.profitValue);
-                        else if (row.profit !== undefined && String(row.profit) !== 'N/A') product.profit += numeric(row.profit);
+                        if (row.profitValue !== undefined) {
+                            product.profit += numeric(row.profitValue) - (hasRowDiscount ? 0 : rowDiscount);
+                        } else if (row.profit !== undefined && String(row.profit) !== 'N/A') {
+                            product.profit += numeric(row.profit) - (hasRowDiscount ? 0 : rowDiscount);
+                        }
                         else product.profitAvailable = false;
                     } else {
                         product.costValue += numeric(row.costValue !== undefined ? row.costValue : row.value);
@@ -480,7 +500,8 @@
                     return {
                         key: product.key, productId: product.productId, product: product.product,
                         network: product.network, quantity: product.quantity, revenue: product.revenue,
-                        cost: product.cost, profit: product.profitAvailable ? product.profit : 'N/A',
+                        discount: product.discount, cost: product.cost,
+                        profit: product.profitAvailable ? product.profit : 'N/A',
                         profitValue: product.profit, costValue: product.costValue,
                         sellingValue: product.sellingValueAvailable ? product.sellingValue : 'N/A'
                     };
@@ -749,21 +770,40 @@
                 return (data && data.rows || []).filter(function (row) { return row && typeof row === 'object'; });
             }
             const products = {};
-            (data && data.rows || []).forEach(function (row) {
+            const rows = data && data.rows || [];
+            const rowRevenueTotal = rows.reduce(function (total, row) {
+                return total + numeric(row && row.revenue);
+            }, 0);
+            const rowQuantityTotal = rows.reduce(function (total, row) {
+                return total + numeric(row && row.quantity);
+            }, 0);
+            const summaryDiscount = numeric(data && data.summary && data.summary.discount);
+            rows.forEach(function (row) {
                 if (!row || typeof row !== 'object') return;
+                const hasRowDiscount = Object.prototype.hasOwnProperty.call(row, 'discount');
+                const rowDiscount = hasRowDiscount
+                    ? numeric(row.discount)
+                    : summaryDiscount * (rowRevenueTotal
+                        ? numeric(row.revenue) / rowRevenueTotal
+                        : rowQuantityTotal ? numeric(row.quantity) / rowQuantityTotal : 0);
                 const key = String(row.productId || row.product || 'Unknown');
                 if (!products[key]) products[key] = {
                     key: key, productId: String(row.productId || ''), product: row.product || 'Unknown',
-                    network: row.network || '', quantity: 0, revenue: 0, cost: 0, profit: 0,
+                    network: row.network || '', quantity: 0, revenue: 0, discount: 0,
+                    cost: 0, profit: 0,
                     profitAvailable: true, costValue: 0, sellingValue: 0, sellingValueAvailable: true
                 };
                 const product = products[key];
                 product.quantity += numeric(row.quantity);
                 if (type === 'sales') {
                     product.revenue += numeric(row.revenue);
+                    product.discount += rowDiscount;
                     product.cost += numeric(row.cost);
-                    if (row.profitValue !== undefined) product.profit += numeric(row.profitValue);
-                    else if (row.profit !== undefined && String(row.profit) !== 'N/A') product.profit += numeric(row.profit);
+                    if (row.profitValue !== undefined) {
+                        product.profit += numeric(row.profitValue) - (hasRowDiscount ? 0 : rowDiscount);
+                    } else if (row.profit !== undefined && String(row.profit) !== 'N/A') {
+                        product.profit += numeric(row.profit) - (hasRowDiscount ? 0 : rowDiscount);
+                    }
                     else product.profitAvailable = false;
                 } else {
                     product.costValue += numeric(row.costValue !== undefined ? row.costValue : row.value);
@@ -775,7 +815,8 @@
                 const product = products[key];
                 return {
                     key: key, productId: product.productId, product: product.product, network: product.network,
-                    quantity: product.quantity, revenue: product.revenue, cost: product.cost,
+                    quantity: product.quantity, revenue: product.revenue, discount: product.discount,
+                    cost: product.cost,
                     profit: product.profitAvailable ? product.profit : 'N/A', profitValue: product.profit,
                     costValue: product.costValue,
                     sellingValue: product.sellingValueAvailable ? product.sellingValue : 'N/A'
