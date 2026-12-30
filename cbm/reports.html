@@ -52,7 +52,9 @@
         .saved-report-tab { padding: 8px 12px; border: 1px solid var(--border-color); border-radius: 18px; background: var(--card-bg); color: var(--text-color); font: inherit; font-size: .76rem; font-weight: 700; cursor: pointer; }
         .saved-report-tab:hover, .saved-report-tab.active { border-color: var(--primary); background: var(--primary); color: #fff; }
         .saved-report-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 14px; }
-        .saved-report-metric { padding: 12px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-color); }
+        .saved-report-metric { padding: 12px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); background: var(--bg-color); display:flex; align-items:center; gap:10px; }
+        .saved-report-metric-icon { width:34px; height:34px; border-radius:9px; display:flex; align-items:center; justify-content:center; flex-shrink:0; background:rgba(220,38,38,.1); color:var(--primary); }
+        .saved-report-metric-info { min-width:0; flex:1; }
         .saved-report-metric-label { color: var(--text-muted); font-size: .66rem; font-weight: 700; text-transform: uppercase; }
         .saved-report-metric-value { margin-top: 5px; font-weight: 800; font-size: .98rem; }
         .metric-revenue { color: #2563eb !important; }
@@ -241,89 +243,6 @@
                         <div class="spacer"></div>
                     </div>
 
-                    <div class="kpi-grid" id="kpi-grid"></div>
-
-                    <div class="charts-grid">
-                        <div class="chart-card full-width">
-                            <div class="chart-card-header">
-                                <h3><i class="fas fa-chart-line"></i> Revenue &amp; Profit Trend</h3>
-                                <span class="chart-badge" id="trend-badge">Last 30 Days</span>
-                            </div>
-                            <div class="chart-wrapper tall">
-                                <canvas id="revenueTrendChart"></canvas>
-                            </div>
-                        </div>
-
-                        <div class="chart-card">
-                            <div class="chart-card-header">
-                                <h3><i class="fas fa-chart-pie"></i> Sales by Network</h3>
-                                <span class="chart-badge">By Revenue</span>
-                            </div>
-                            <div class="chart-wrapper">
-                                <canvas id="networkSalesChart"></canvas>
-                            </div>
-                        </div>
-
-                        <div class="chart-card">
-                            <div class="chart-card-header">
-                                <h3><i class="fas fa-cubes"></i> Inventory Distribution</h3>
-                                <span class="chart-badge">Current Stock</span>
-                            </div>
-                            <div class="chart-wrapper">
-                                <canvas id="stockDistributionChart"></canvas>
-                            </div>
-                        </div>
-
-                        <div class="chart-card">
-                            <div class="chart-card-header">
-                                <h3><i class="fas fa-users"></i> Users by Role</h3>
-                                <span class="chart-badge">All Users</span>
-                            </div>
-                            <div class="chart-wrapper">
-                                <canvas id="userRolesChart"></canvas>
-                            </div>
-                        </div>
-
-                        <div class="chart-card">
-                            <div class="chart-card-header">
-                                <h3><i class="fas fa-exchange-alt"></i> Allocation Status</h3>
-                                <span class="chart-badge">Pending vs Completed</span>
-                            </div>
-                            <div class="chart-wrapper">
-                                <canvas id="allocationStatusChart"></canvas>
-                            </div>
-                        </div>
-
-                        <div class="chart-card">
-                            <div class="chart-card-header">
-                                <h3><i class="fas fa-balance-scale"></i> Stock Movement (Lifetime)</h3>
-                                <span class="chart-badge">From Stock Stats</span>
-                            </div>
-                            <div class="chart-wrapper">
-                                <canvas id="stockMovementChart"></canvas>
-                            </div>
-                        </div>
-
-                        <div class="chart-card">
-                            <div class="chart-card-header">
-                                <h3><i class="fas fa-user-tag"></i> Customer Type Breakdown</h3>
-                                <span class="chart-badge">Registered Customers</span>
-                            </div>
-                            <div class="chart-wrapper">
-                                <canvas id="customerTypesChart"></canvas>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="leaderboard-card">
-                        <h3><i class="fas fa-crown"></i> Top Performing Sales Managers <span id="leaderboard-badge" style="font-size:0.65rem;font-weight:700;padding:3px 10px;border-radius:20px;background:rgba(220,38,38,0.1);color:var(--primary);text-transform:uppercase;letter-spacing:0.4px;margin-left:auto;"></span></h3>
-                        <div class="leaderboard-list" id="leaderboard-list">
-                            <div class="empty-chart">
-                                <p>No cached data yet</p>
-                            </div>
-                        </div>
-                    </div>
-
                     <div class="table-section" id="saved-daily-report-section">
                         <h3><i class="fas fa-layer-group"></i> Saved Daily Report Data <span id="saved-report-range-label" style="margin-left:auto;color:var(--text-muted);font-size:.72rem;"></span></h3>
                         <p class="saved-report-note">Includes saved Sales, Assets, Customer Sales, Sales Managers, Stock Additions, Stock Allocations and Attendance reports. Asset totals use the latest saved snapshot in the selected date range. Advanced filters narrow detail rows; summary metrics show the full selected date range.</p>
@@ -362,46 +281,6 @@
                                 <tbody id="saved-report-table-body"><tr><td class="text-center">Loading saved daily reports...</td></tr></tbody>
                             </table>
                         </div>
-                    </div>
-
-                    <div class="table-section">
-                        <h3><i class="fas fa-cubes"></i> Inventory Stock Summary</h3>
-                        <table class="report-table" id="product-performance-table">
-                            <thead>
-                                <tr>
-                                    <th>Product</th>
-                                    <th>Network</th>
-                                    <th class="text-center">Denom</th>
-                                    <th class="text-right">Stock</th>
-                                    <th class="text-right">Cost Value</th>
-                                    <th class="text-right">Retail Value</th>
-                                    <th class="text-center">Status</th>
-                                </tr>
-                            </thead>
-                            <tbody id="product-performance-body">
-                                <tr><td colspan="7" class="text-center">No cached data yet</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <div class="table-section">
-                        <h3><i class="fas fa-user-clock"></i> User Activity Summary</h3>
-                        <table class="report-table" id="user-activity-table">
-                            <thead>
-                                <tr>
-                                    <th>User</th>
-                                    <th>Role</th>
-                                    <th>Status</th>
-                                    <th class="text-right">Total Sales</th>
-                                    <th class="text-right">Revenue</th>
-                                    <th class="text-right" id="th-user-profit">Profit</th>
-                                    <th class="text-right">Items Sold</th>
-                                </tr>
-                            </thead>
-                            <tbody id="user-activity-body">
-                                <tr><td colspan="7" class="text-center">No cached data yet</td></tr>
-                            </tbody>
-                        </table>
                     </div>
 
                 </div>
@@ -1201,6 +1080,19 @@
             if (/count|staff/i.test(key)) return 'metric-count';
             return '';
         }
+        function savedReportMetricIcon(key) {
+            if (/discount/i.test(key)) return 'fa-tag';
+            if (/profit/i.test(key)) return 'fa-chart-line';
+            if (/revenue|selling|value|turnover/i.test(key)) return 'fa-coins';
+            if (/cost/i.test(key)) return 'fa-wallet';
+            if (/category/i.test(key)) return 'fa-folder-tree';
+            if (/product/i.test(key)) return 'fa-box';
+            if (/quantity|itemsSold|units/i.test(key)) return 'fa-boxes-stacked';
+            if (/sale|transaction/i.test(key)) return 'fa-cash-register';
+            if (/staff|customer|manager|entity/i.test(key)) return 'fa-users';
+            if (/count|staff/i.test(key)) return 'fa-list-ol';
+            return 'fa-chart-bar';
+        }
         function filterSavedReportRows(type, rows) {
             const term = (savedReportSearch.value || '').trim().toLowerCase();
             const product = savedReportProductFilter.value;
@@ -1246,9 +1138,11 @@
                 const tone = savedReportMetricTone(metric[0], value);
                 const formatted = /revenue|discount|cost|profit|value/i.test(metric[0])
                     ? fmtCurrency(value) : fmtNumber(value);
-                return '<div class="saved-report-metric"><div class="saved-report-metric-label">' +
-                    escapeHtml(metric[1]) + '</div><div class="saved-report-metric-value ' + tone + '">' +
-                    escapeHtml(formatted) + '</div></div>';
+                return '<div class="saved-report-metric"><div class="saved-report-metric-icon"><i class="fas ' +
+                    savedReportMetricIcon(metric[0]) + '" aria-hidden="true"></i></div><div class="saved-report-metric-info">' +
+                    '<div class="saved-report-metric-label">' + escapeHtml(metric[1]) +
+                    '</div><div class="saved-report-metric-value ' + tone + '">' + escapeHtml(formatted) +
+                    '</div></div></div>';
             }).join('');
             const columns = data.columns || config.columns.map(column => ({ key: column[0], label: column[1] }));
             savedReportTableHead.innerHTML = '<tr>' + columns.map(column =>
@@ -1306,32 +1200,7 @@
                         : 'Offline - showing Firestore cache'
                 );
 
-                const agg = buildAggregate();
-                const totalStockUnits = products.reduce((s, p) => s + (p.stock || 0), 0);
-                const totalStockCost = products.reduce((s, p) => s + ((p.stock || 0) * (p.costPrice || 0)), 0);
-                const totalStockRetail = products.reduce((s, p) => s + ((p.stock || 0) * (p.sellingPrice || 0)), 0);
-
-                renderKPIs({
-                    agg,
-                    totalStockUnits, totalStockCost, totalStockRetail,
-                    totalUsers: users.length,
-                    activeUsers: users.filter(u => u.status === 'active').length
-                });
-
-                renderLeaderboard();
-                renderProductPerformance();
-                renderUserActivity();
                 renderSavedReportData();
-
-                if (typeof Chart !== 'undefined') {
-                    renderRevenueTrend(agg.series);
-                    renderNetworkSales();
-                    renderStockDistribution();
-                    renderUserRoles();
-                    renderAllocationStatus();
-                    renderStockMovement();
-                    renderCustomerTypes();
-                }
             } catch (e) {
                 console.error('[Reports] recompute error:', e);
             }
