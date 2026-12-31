@@ -104,7 +104,7 @@
                     <label class="date-field" for="report-date">Report date
                         <input type="date" id="report-date">
                     </label>
-                    <button class="btn btn-secondary" id="refresh-btn"><i class="fas fa-sync-alt"></i> Load date</button>
+                    <button class="btn btn-secondary" id="refresh-btn"><i class="fas fa-sync-alt"></i> Load live data</button>
                     <button class="btn btn-primary" id="generate-all-btn"><i class="fas fa-layer-group"></i> Generate all 7 reports</button>
                     <button class="btn btn-secondary" id="compare-all-btn" style="display:none"><i class="fas fa-code-compare"></i> Compare all saved</button>
                     <span class="source-status" id="source-status" aria-live="polite"></span>
@@ -1402,6 +1402,7 @@
                     quantity: type === 'sales' ? 'Quantity sold'
                         : type === 'stockAdditions' ? 'Total units added' : 'Total units allocated',
                     revenue: 'Sales Revenue',
+                    discount: 'Discount',
                     cost: 'Cost',
                     profit: 'Profit',
                     costValue: 'Total cost',
@@ -1577,7 +1578,7 @@
                 if (saved && saved.summary && Array.isArray(saved.rows)) {
                     currentPayload = enrichPayload(saved);
                     updateCacheStatus('offline', navigator.onLine
-                        ? 'Cached report - syncing'
+                        ? 'Cached report - click Load live data'
                         : 'Offline - showing cached report');
                     renderPayload(currentPayload, currentType, currentPayload);
                 } else {
@@ -1590,18 +1591,32 @@
                     }
                     if (version !== loadVersion) return;
                     updateCacheStatus('offline', navigator.onLine
-                        ? 'Cached transactions - syncing'
+                        ? 'Cached transactions - click Load live data'
                         : 'Offline - showing cached transactions');
                     renderPayload(currentPayload, currentType, null);
                 }
-                if (navigator.onLine) syncDateFromServer(date, currentType, version);
             } catch (error) {
                 if (version === loadVersion) {
                     showError(error);
-                    if (navigator.onLine) syncDateFromServer(date, currentType, version);
                 }
                 console.error('[DailyReports] Failed to load report data:', error);
             }
+        }
+        async function loadLiveDate() {
+            const date = dateInput.value;
+            if (!date) {
+                showError(new Error('Select a report date.'));
+                return;
+            }
+            if (!navigator.onLine) {
+                updateCacheStatus('offline', 'Offline - showing cached data');
+                if (typeof window.showToast === 'function') {
+                    window.showToast('Connect to the internet to load live data.', 'warning');
+                }
+                return;
+            }
+            updateCacheStatus('online', 'Loading live data...');
+            await syncDateFromServer(date, currentType, loadVersion);
         }
         function rowKey(row, columns, index) {
             if (row && row.key) return String(row.key);
@@ -2228,7 +2243,7 @@
                 loadDate();
             });
         });
-        document.getElementById('refresh-btn').addEventListener('click', loadDate);
+        document.getElementById('refresh-btn').addEventListener('click', loadLiveDate);
         dateInput.addEventListener('change', function () {
             updateReportControls();
             loadDate();
