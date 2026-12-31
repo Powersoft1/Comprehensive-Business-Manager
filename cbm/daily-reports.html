@@ -615,7 +615,7 @@
                     : Number(String(value == null ? '' : value).replace(/[^0-9.-]/g, ''));
                 return numericValue < 0 ? 'metric-loss' : 'metric-profit';
             }
-            if (/revenue|turnover|selling|value/i.test(key)) return 'metric-revenue';
+            if (/revenue|netSales|selling|value/i.test(key)) return 'metric-revenue';
             if (/cost/i.test(key)) return 'metric-cost';
             if (/quantity|itemsSold|unit/i.test(key)) return 'metric-volume';
             if (/count|staff/i.test(key)) return 'metric-count';
@@ -701,7 +701,7 @@
                 revenue: hasNumber(sale.subtotal)
                     ? Number(sale.subtotal)
                     : itemRevenueTotal || (Number(sale.total) || 0) + (Number(sale.discount) || 0),
-                turnover: Number(sale.total) || 0,
+                netSales: Number(sale.total) || 0,
                 discount: Number(sale.discount) || 0,
                 cost: hasNumber(sale.totalCost) ? Number(sale.totalCost) : itemCost,
                 profit: hasNumber(sale.totalProfit) ? Number(sale.totalProfit) : itemProfit
@@ -712,7 +712,7 @@
                 .filter(function (sale) { return sale.date === date; });
             const byProduct = {};
             const summary = {
-                saleCount: 0, itemsSold: 0, revenue: 0, turnover: 0, discount: 0, cost: 0, profit: 0,
+                saleCount: 0, itemsSold: 0, revenue: 0, netSales: 0, discount: 0, cost: 0, profit: 0,
                 minorSalesCount: 0, minorSalesRevenue: 0,
                 mainSalesCount: 0, mainSalesRevenue: 0
             };
@@ -725,7 +725,7 @@
                 const saleRevenue = metrics.revenue;
                 const revenueScale = metrics.itemRevenueTotal ? saleRevenue / metrics.itemRevenueTotal : 1;
                 summary.revenue += metrics.revenue;
-                summary.turnover += metrics.turnover;
+                summary.netSales += metrics.netSales;
                 summary.discount += metrics.discount;
                 summary.cost += metrics.cost;
                 summary.profit += metrics.profit;
@@ -1242,7 +1242,7 @@
             if (type === 'sales') return [
                 ['saleCount', 'Sales', false], ['itemsSold', 'Items sold', false],
                 ['revenue', 'Sales Revenue', true], ['discount', 'Discounts', true],
-                ['turnover', 'Turnover', true],
+                ['netSales', 'Net Sales', true],
                 ['cost', 'Cost', true], ['profit', 'Profit', true],
                 ['minorSalesCount', 'Minor Sales', false], ['minorSalesRevenue', 'Minor Sales Revenue', true],
                 ['mainSalesCount', 'Main Sales', false], ['mainSalesRevenue', 'Main Sales Revenue', true]
@@ -1326,7 +1326,7 @@
                 type !== 'sales') return payload;
 
             const rows = payload.rows || [];
-            const hasTurnoverSummary = Object.prototype.hasOwnProperty.call(payload.summary || {}, 'turnover');
+            const hasNetSalesSummary = Object.prototype.hasOwnProperty.call(payload.summary || {}, 'netSales');
             const totalRowRevenue = rows.reduce(function (total, row) {
                 return total + reportNumber(row && row.revenue);
             }, 0);
@@ -1366,7 +1366,7 @@
                 const product = products[productId];
                 product.quantity += reportNumber(row.quantity);
                 if (type === 'sales') {
-                    product.revenue += rowRevenue + (!hasTurnoverSummary ? rowDiscount : 0);
+                    product.revenue += rowRevenue + (!hasNetSalesSummary ? rowDiscount : 0);
                     product.discount += rowDiscount;
                     product.cost += reportNumber(row.cost);
                     if (row.profitValue !== undefined) {
