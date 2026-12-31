@@ -57,6 +57,7 @@
         .saved-report-metric-info { min-width:0; flex:1; }
         .saved-report-metric-label { color: var(--text-muted); font-size: .66rem; font-weight: 700; text-transform: uppercase; }
         .saved-report-metric-value { margin-top: 5px; font-weight: 800; font-size: .98rem; }
+        .saved-report-metric-sub { margin-top:4px; color:var(--text-muted); font-size:.62rem; font-weight:600; }
         .metric-revenue { color: #2563eb !important; }
         .metric-discount { color: #ea580c !important; }
         .metric-profit { color: #16a34a !important; }
@@ -104,22 +105,17 @@
         .chart-wrapper { position: relative; width: 100%; height: 300px; }
         .chart-wrapper.tall { height: 360px; }
 
-        .leaderboard-card { background: var(--card-bg); border-radius: var(--radius-md); padding: 20px; border: 1px solid var(--border-color); box-shadow: var(--shadow); margin-bottom: 20px; }
-        .leaderboard-card h3 { font-size: 0.95rem; font-weight: 800; color: var(--text-color); margin: 0 0 16px; display: flex; align-items: center; gap: 10px; }
-        .leaderboard-card h3 i { color: var(--primary); background: rgba(220, 38, 38, 0.1); padding: 8px; border-radius: 8px; font-size: 0.9rem; }
-        .leaderboard-list { display: flex; flex-direction: column; gap: 10px; }
-        .leaderboard-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: var(--bg-color); border-radius: var(--radius-sm); border: 1px solid var(--border-color); transition: var(--transition); }
-        .leaderboard-item:hover { border-color: var(--primary); transform: translateX(3px); }
-        .leaderboard-rank { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.75rem; color: #fff; background: var(--text-muted); flex-shrink: 0; }
-        .leaderboard-rank.top1 { background: linear-gradient(135deg, #f1c40f, #d4ac0d); }
-        .leaderboard-rank.top2 { background: linear-gradient(135deg, #bdc3c7, #95a5a6); }
-        .leaderboard-rank.top3 { background: linear-gradient(135deg, #cd7f32, #a0522d); }
-        .leaderboard-avatar { width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.75rem; color: #fff; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); flex-shrink: 0; overflow: hidden; }
-        .leaderboard-avatar img { width: 100%; height: 100%; object-fit: cover; }
-        .leaderboard-info { flex: 1; min-width: 0; }
-        .leaderboard-name { font-weight: 700; font-size: 0.85rem; color: var(--text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .leaderboard-meta { font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .leaderboard-value { font-weight: 800; font-size: 0.9rem; color: var(--primary); white-space: nowrap; }
+        .top-report-list { display:flex; flex-direction:column; gap:10px; }
+        .top-report-entry { display:grid; grid-template-columns:34px 42px minmax(0,1fr) auto; align-items:center; gap:10px; padding:11px 12px; background:var(--bg-color); border:1px solid var(--border-color); border-radius:12px; }
+        .top-report-rank { width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#fff; background:#94a3b8; font-weight:900; font-size:.75rem; }
+        .top-report-entry:nth-child(1) .top-report-rank { background:linear-gradient(135deg,#f6c344,#d97706); }
+        .top-report-entry:nth-child(2) .top-report-rank { background:linear-gradient(135deg,#d7dde5,#64748b); }
+        .top-report-entry:nth-child(3) .top-report-rank { background:linear-gradient(135deg,#d97706,#92400e); }
+        .top-report-avatar { width:42px; height:42px; border-radius:50%; overflow:hidden; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg,var(--primary),var(--primary-dark)); color:#fff; font-weight:900; }
+        .top-report-avatar img { width:100%; height:100%; object-fit:cover; }
+        .top-report-name { font-weight:900; font-size:.84rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+        .top-report-meta { color:var(--text-muted); font-size:.68rem; }
+        .top-report-value { color:var(--primary); font-weight:900; font-size:.88rem; white-space:nowrap; }
 
         .table-section { background: var(--card-bg); border-radius: var(--radius-md); padding: 20px; border: 1px solid var(--border-color); box-shadow: var(--shadow); margin-bottom: 20px; overflow-x: auto; }
         .table-section h3 { font-size: 0.95rem; font-weight: 800; color: var(--text-color); margin: 0 0 16px; display: flex; align-items: center; gap: 10px; }
@@ -163,6 +159,8 @@
         @media (max-width: 480px) {
             .kpi-grid { grid-template-columns: 1fr; }
             .filter-bar .filter-group, .filter-control { width: 100%; min-width: 0; }
+            .top-report-entry { grid-template-columns:28px 36px minmax(0,1fr); }
+            .top-report-value { grid-column:3; text-align:right; }
         }
     </style>
 </head>
@@ -216,22 +214,17 @@
 
                     <div class="filter-bar">
                         <div class="filter-group">
-                            <label for="report-date-preset">Date range</label>
-                            <select class="filter-control" id="report-date-preset">
-                                <option value="today" selected>Today</option>
-                                <option value="yesterday">Yesterday</option>
-                                <option value="this-week">This week</option>
-                                <option value="last-week">Last week</option>
-                                <option value="last-7-days">Last 7 days</option>
-                                <option value="last-30-days">Last 30 days</option>
-                                <option value="last-90-days">Last 90 days</option>
-                                <option value="this-month">This month</option>
-                                <option value="last-month">Last month</option>
-                                <option value="this-year">This year</option>
-                                <option value="last-year">Last year</option>
-                                <option value="all">All time</option>
-                                <option value="custom">Custom date range</option>
+                            <label for="report-period-unit">Period</label>
+                            <select class="filter-control" id="report-period-unit">
+                                <option value="days" selected>Days</option>
+                                <option value="weeks">Weeks</option>
+                                <option value="months">Months</option>
+                                <option value="years">Years</option>
                             </select>
+                        </div>
+                        <div class="filter-group">
+                            <label for="report-date-preset">Period option</label>
+                            <select class="filter-control" id="report-date-preset"></select>
                         </div>
                         <div class="date-range" id="report-custom-range">
                             <div><label for="date-from">From</label><input type="date" id="date-from"></div>
@@ -240,6 +233,14 @@
                                 <i class="fas fa-filter"></i> Apply
                             </button>
                         </div>
+                        <div class="date-range" id="report-custom-month">
+                            <div><label for="custom-month-input">Month</label><input type="month" id="custom-month-input"></div>
+                            <button class="btn btn-primary" id="apply-custom-month-btn" style="padding:8px 14px;font-size:0.8rem;"><i class="fas fa-filter"></i> Apply</button>
+                        </div>
+                        <div class="date-range" id="report-custom-year">
+                            <div><label for="custom-year-input">Year</label><input type="number" min="2000" max="9999" id="custom-year-input"></div>
+                            <button class="btn btn-primary" id="apply-custom-year-btn" style="padding:8px 14px;font-size:0.8rem;"><i class="fas fa-filter"></i> Apply</button>
+                        </div>
                         <div class="spacer"></div>
                         <button type="button" class="btn btn-primary" id="sync-report-data-btn">
                             <i class="fas fa-sync-alt"></i> Sync live data
@@ -247,8 +248,8 @@
                     </div>
 
                     <div class="table-section" id="saved-daily-report-section">
-                        <h3><i class="fas fa-layer-group"></i> Saved Daily Report Data <span id="saved-report-range-label" style="margin-left:auto;color:var(--text-muted);font-size:.72rem;"></span></h3>
-                        <p class="saved-report-note">Includes saved Sales, Assets, Customer Sales, Sales Managers, Stock Additions, Stock Allocations and Attendance reports. Asset totals use the latest saved snapshot in the selected date range. Advanced filters narrow detail rows; summary metrics show the full selected date range.</p>
+                        <h3><i class="fas fa-layer-group"></i> Saved Daily Report Data <span id="saved-report-range-label" style="margin-left:auto;color:var(--text-muted);font-size:.72rem;"></span><span id="saved-report-date-count" style="color:var(--text-muted);font-size:.72rem;"></span></h3>
+                        <p class="saved-report-note">Includes saved Sales, Assets, Customer Sales, Sales Managers, Stock Additions, Stock Allocations and Attendance reports. Asset totals use the latest saved snapshot in the selected date range. Summary metrics show the full selected date range.</p>
                         <div class="saved-report-tabs" role="tablist" aria-label="Saved daily report type">
                             <button class="saved-report-tab active" role="tab" aria-selected="true" data-saved-report="sales">Sales</button>
                             <button class="saved-report-tab" role="tab" aria-selected="false" data-saved-report="assets">Assets</button>
@@ -259,24 +260,6 @@
                             <button class="saved-report-tab" role="tab" aria-selected="false" data-saved-report="attendance">Attendance</button>
                         </div>
                         <div id="saved-report-metrics" class="saved-report-metrics" aria-live="polite"></div>
-                        <details class="saved-report-filters">
-                            <summary><i class="fas fa-filter" aria-hidden="true"></i> More filters</summary>
-                            <div class="saved-report-filter-grid">
-                                <div><label for="saved-report-search">Search details</label><input id="saved-report-search" class="filter-control" type="search" placeholder="Product, customer, staff..."></div>
-                                <div><label for="saved-report-product-filter">Product</label><select id="saved-report-product-filter" class="filter-control"><option value="">All products</option></select></div>
-                                <div><label for="saved-report-network-filter">Network</label><select id="saved-report-network-filter" class="filter-control"><option value="">All networks</option></select></div>
-                                <div><label for="saved-report-category-filter">Category</label><select id="saved-report-category-filter" class="filter-control"><option value="">All categories</option></select></div>
-                                <div><label for="saved-report-person-filter">Customer / manager / staff</label><select id="saved-report-person-filter" class="filter-control"><option value="">All people</option></select></div>
-                                <div><label>Revenue / value range</label><div class="saved-range-filter"><input id="saved-report-value-min" type="number" step="any" placeholder="Min"><input id="saved-report-value-max" type="number" step="any" placeholder="Max"></div></div>
-                                <div><label>Profit range</label><div class="saved-range-filter"><input id="saved-report-profit-min" type="number" step="any" placeholder="Min"><input id="saved-report-profit-max" type="number" step="any" placeholder="Max"></div></div>
-                                <div><label>Discount range</label><div class="saved-range-filter"><input id="saved-report-discount-min" type="number" min="0" step="any" placeholder="Min"><input id="saved-report-discount-max" type="number" min="0" step="any" placeholder="Max"></div></div>
-                                <div><label>Quantity / units range</label><div class="saved-range-filter"><input id="saved-report-quantity-min" type="number" min="0" step="any" placeholder="Min"><input id="saved-report-quantity-max" type="number" min="0" step="any" placeholder="Max"></div></div>
-                                <div class="saved-report-filter-actions">
-                                    <button type="button" class="btn btn-primary" id="apply-saved-report-filters"><i class="fas fa-filter"></i> Apply</button>
-                                    <button type="button" class="btn btn-secondary" id="reset-saved-report-filters"><i class="fas fa-undo"></i> Reset</button>
-                                </div>
-                            </div>
-                        </details>
                         <div class="saved-report-note" id="saved-report-row-count" aria-live="polite"></div>
                         <div class="saved-report-table-wrap">
                             <table class="report-table" id="saved-report-table">
@@ -288,29 +271,39 @@
 
                     <div class="charts-grid">
                         <div class="chart-card full-width">
-                            <div class="chart-card-header"><h3><i class="fas fa-chart-line"></i> Daily Sales Revenue &amp; Profit</h3><span class="chart-badge">Saved Sales</span></div>
+                            <div class="chart-card-header"><h3><i class="fas fa-chart-line"></i> Daily Sales Revenue &amp; Minor Sales Revenue</h3><span class="chart-badge">Saved Sales</span></div>
                             <div class="chart-wrapper tall"><canvas id="savedSalesTrendChart"></canvas></div>
                         </div>
+                        <div class="chart-card full-width">
+                            <div class="chart-card-header"><h3><i class="fas fa-chart-area"></i> Daily Profit &amp; Discount</h3><span class="chart-badge">Saved Sales</span></div>
+                            <div class="chart-wrapper tall"><canvas id="savedProfitDiscountChart"></canvas></div>
+                        </div>
                         <div class="chart-card">
-                            <div class="chart-card-header"><h3><i class="fas fa-chart-pie"></i> Sales Revenue by Network</h3><span class="chart-badge">Saved Sales rows</span></div>
-                            <div class="chart-wrapper"><canvas id="savedSalesNetworkChart"></canvas></div>
+                            <div class="chart-card-header">
+                                <h3 id="saved-category-chart-title"><i class="fas fa-chart-pie"></i> Sales Revenue by Category</h3>
+                                <select id="saved-category-chart-filter" class="filter-control" style="min-width:150px;">
+                                    <option value="">Categories</option>
+                                </select>
+                            </div>
+                            <div class="chart-wrapper"><canvas id="savedCategoryChart"></canvas></div>
                         </div>
                         <div class="chart-card">
                             <div class="chart-card-header"><h3><i class="fas fa-boxes-stacked"></i> Asset Cost, Value &amp; Profit</h3><span class="chart-badge">Latest saved snapshot</span></div>
                             <div class="chart-wrapper"><canvas id="savedAssetChart"></canvas></div>
                         </div>
                         <div class="chart-card">
-                            <div class="chart-card-header"><h3><i class="fas fa-users"></i> Top Customer Revenue</h3><span class="chart-badge">Saved Customer Sales</span></div>
-                            <div class="chart-wrapper"><canvas id="savedCustomerChart"></canvas></div>
+                            <div class="chart-card-header"><h3><i class="fas fa-users"></i> Top Customer Sales Revenue</h3><span class="chart-badge">Saved Customer Sales</span></div>
+                            <div class="top-report-list" id="savedCustomerList"></div>
                         </div>
                         <div class="chart-card">
-                            <div class="chart-card-header"><h3><i class="fas fa-user-tie"></i> Top Sales Manager Revenue</h3><span class="chart-badge">Saved Managers</span></div>
-                            <div class="chart-wrapper"><canvas id="savedManagerChart"></canvas></div>
+                            <div class="chart-card-header"><h3><i class="fas fa-user-tie"></i> Top Sales Manager Sales Revenue</h3><span class="chart-badge">Saved Managers</span></div>
+                            <div class="top-report-list" id="savedManagerList"></div>
                         </div>
                         <div class="chart-card">
-                            <div class="chart-card-header"><h3><i class="fas fa-exchange-alt"></i> Stock Added vs Allocated</h3><span class="chart-badge">Saved daily units</span></div>
+                            <div class="chart-card-header"><h3><i class="fas fa-exchange-alt"></i> Stock Added vs Deducted</h3><span class="chart-badge">Saved daily units</span></div>
                             <div class="chart-wrapper"><canvas id="savedStockFlowChart"></canvas></div>
                         </div>
+
                         <div class="chart-card">
                             <div class="chart-card-header"><h3><i class="fas fa-user-clock"></i> Attendance Status</h3><span class="chart-badge">Saved Attendance</span></div>
                             <div class="chart-wrapper"><canvas id="savedAttendanceChart"></canvas></div>
@@ -347,10 +340,10 @@
         const SAVED_REPORT_TYPES = {
             sales: {
                 label: 'Sales',
-                metrics: [['saleCount', 'Sales'], ['itemsSold', 'Items sold'], ['revenue', 'Revenue'], ['discount', 'Discounts'],
-                    ['cost', 'Cost'], ['profit', 'Profit'], ['minorSalesCount', 'Minor sales'], ['minorSalesRevenue', 'Minor sales revenue'],
-                    ['mainSalesCount', 'Main sales'], ['mainSalesRevenue', 'Main sales revenue']],
-                columns: [['product', 'Product'], ['quantity', 'Quantity sold'], ['revenue', 'Revenue'], ['cost', 'Cost'], ['profit', 'Profit']]
+                metrics: [['saleCount', 'Sales'], ['itemsSold', 'Items sold'], ['revenue', 'Sales Revenue'], ['discount', 'Discounts'], ['turnover', 'Turnover'],
+                    ['cost', 'Cost'], ['profit', 'Profit'], ['minorSalesCount', 'Minor sales'], ['minorSalesRevenue', 'Minor Sales Revenue'],
+                    ['mainSalesCount', 'Main sales'], ['mainSalesRevenue', 'Main Sales Revenue']],
+                columns: [['product', 'Product'], ['quantity', 'Quantity sold'], ['revenue', 'Sales Revenue'], ['discount', 'Discount'], ['cost', 'Cost'], ['profit', 'Profit'], ['salesRevenueMargin', 'Sales Revenue Margin']]
             },
             assets: {
                 label: 'Assets',
@@ -370,16 +363,16 @@
             customerSales: {
                 label: 'Customers',
                 metrics: [['entityCount', 'Customers'], ['saleCount', 'Sales'], ['itemsSold', 'Items sold'],
-                    ['revenue', 'Revenue'], ['discount', 'Discounts'], ['cost', 'Cost'], ['profit', 'Profit']],
-                columns: [['customer', 'Customer'], ['saleCount', 'Sales'], ['itemsSold', 'Items sold'], ['revenue', 'Revenue'],
-                    ['discount', 'Discounts'], ['cost', 'Cost'], ['profit', 'Profit']]
+                    ['revenue', 'Sales Revenue'], ['discount', 'Discounts'], ['cost', 'Cost'], ['profit', 'Profit']],
+                columns: [['customer', 'Customer'], ['saleCount', 'Sales'], ['itemsSold', 'Items sold'], ['revenue', 'Sales Revenue'],
+                    ['discount', 'Discounts'], ['cost', 'Cost'], ['profit', 'Profit'], ['salesRevenueMargin', 'Sales Revenue Margin']]
             },
             salesManagers: {
                 label: 'Sales Managers',
                 metrics: [['entityCount', 'Sales managers'], ['saleCount', 'Sales'], ['itemsSold', 'Items sold'],
-                    ['revenue', 'Revenue'], ['discount', 'Discounts'], ['cost', 'Cost'], ['profit', 'Profit']],
-                columns: [['salesManager', 'Sales manager'], ['saleCount', 'Sales'], ['itemsSold', 'Items sold'], ['revenue', 'Revenue'],
-                    ['discount', 'Discounts'], ['cost', 'Cost'], ['profit', 'Profit']]
+                    ['revenue', 'Sales Revenue'], ['discount', 'Discounts'], ['cost', 'Cost'], ['profit', 'Profit']],
+                columns: [['salesManager', 'Sales manager'], ['saleCount', 'Sales'], ['itemsSold', 'Items sold'], ['revenue', 'Sales Revenue'],
+                    ['discount', 'Discounts'], ['cost', 'Cost'], ['profit', 'Profit'], ['salesRevenueMargin', 'Sales Revenue Margin']]
             },
             stockAdditions: {
                 label: 'Stock Additions',
@@ -419,8 +412,14 @@
         let canSeeProfit = false;
 
         let dateRange = { type: 'today', from: null, to: null };
+        let periodUnit = 'days';
         let activeSavedReportType = 'sales';
         let savedDailyReports = Object.create(null);
+        let savedDailyComparisonReports = Object.create(null);
+        let savedMonthlyReports = Object.create(null);
+        let savedMonthlyComparisonReports = Object.create(null);
+        let savedAnnualReports = Object.create(null);
+        let savedAnnualComparisonReports = Object.create(null);
 
         // Global live docs
         let salesStats = {};
@@ -434,6 +433,7 @@
 
         // Lightweight live collections
         let products = [];            // for stock distribution & inventory table
+        let categories = [];
         let users = [];               // for role breakdown & customer types
 
         let unsubscribeSavedReports = null;
@@ -469,31 +469,17 @@
         const cacheStatusEl = document.getElementById('cache-status');
         const liveStatusText = document.getElementById('live-status-text');
         const kpiGrid = document.getElementById('kpi-grid');
-        const leaderboardList = document.getElementById('leaderboard-list');
-        const leaderboardBadge = document.getElementById('leaderboard-badge');
         const dateFromInput = document.getElementById('date-from');
         const dateToInput = document.getElementById('date-to');
         const datePreset = document.getElementById('report-date-preset');
+        const periodUnitSelect = document.getElementById('report-period-unit');
         const customRange = document.getElementById('report-custom-range');
+        const customMonthRange = document.getElementById('report-custom-month');
+        const customYearRange = document.getElementById('report-custom-year');
         const savedReportMetrics = document.getElementById('saved-report-metrics');
         const savedReportTableHead = document.getElementById('saved-report-table-head');
         const savedReportTableBody = document.getElementById('saved-report-table-body');
         const savedReportRowCount = document.getElementById('saved-report-row-count');
-        const savedReportSearch = document.getElementById('saved-report-search');
-        const savedReportProductFilter = document.getElementById('saved-report-product-filter');
-        const savedReportNetworkFilter = document.getElementById('saved-report-network-filter');
-        const savedReportCategoryFilter = document.getElementById('saved-report-category-filter');
-        const savedReportPersonFilter = document.getElementById('saved-report-person-filter');
-        const savedReportRangeFilters = {
-            valueMin: document.getElementById('saved-report-value-min'),
-            valueMax: document.getElementById('saved-report-value-max'),
-            profitMin: document.getElementById('saved-report-profit-min'),
-            profitMax: document.getElementById('saved-report-profit-max'),
-            discountMin: document.getElementById('saved-report-discount-min'),
-            discountMax: document.getElementById('saved-report-discount-max'),
-            quantityMin: document.getElementById('saved-report-quantity-min'),
-            quantityMax: document.getElementById('saved-report-quantity-max')
-        };
 
         // ============================================================
         // HELPERS
@@ -536,9 +522,10 @@
         function verifyGetters() {
             if (!window.DB) return 'window.DB is null.';
             const required = [
-                'getProducts', 'getUsers',
+                'getProducts', 'getUsers', 'getCategories',
                 'getSalesStats', 'getSalesStaffStats',
                 'getSalesDailyStatsCollection', 'getDailyReports',
+                'getMonthlyReport', 'getAnnualReport',
                 'getStockStats', 'getStockAllocationStats',
                 'getSetting', 'getMenuConfig', 'serverTimestamp'
             ];
@@ -778,6 +765,40 @@
             }
             return { from: from, to: to };
         }
+        function getComparisonBounds() {
+            const bounds = getRangeBounds();
+            if (!bounds.from || !bounds.to) return { from: null, to: null };
+            const today = new Date();
+            const startOfWeek = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+            startOfWeek.setDate(startOfWeek.getDate() - ((startOfWeek.getDay() + 6) % 7));
+            if (dateRange.type === 'this-week') {
+                return {
+                    from: new Date(startOfWeek.getFullYear(), startOfWeek.getMonth(), startOfWeek.getDate() - 7),
+                    to: new Date(startOfWeek.getFullYear(), startOfWeek.getMonth(), startOfWeek.getDate() - 1, 23, 59, 59, 999)
+                };
+            }
+            if (dateRange.type === 'last-week') {
+                return {
+                    from: new Date(startOfWeek.getFullYear(), startOfWeek.getMonth(), startOfWeek.getDate() - 14),
+                    to: new Date(startOfWeek.getFullYear(), startOfWeek.getMonth(), startOfWeek.getDate() - 8, 23, 59, 59, 999)
+                };
+            }
+            const duration = bounds.to.getTime() - bounds.from.getTime() + 1;
+            return { from: new Date(bounds.from.getTime() - duration), to: new Date(bounds.from.getTime() - 1) };
+        }
+        function getComparisonLabel() {
+            if (periodUnit === 'months' && dateRange.type === 'custom') return 'Selected Month - Previous Month';
+            if (periodUnit === 'years' && dateRange.type === 'custom') return 'Selected Year - Previous Year';
+            if (dateRange.type === 'today') return 'Today - Yesterday';
+            if (dateRange.type === 'yesterday') return 'Yesterday - Day before';
+            if (dateRange.type === 'this-week') return 'This Week - Last Week';
+            if (dateRange.type === 'last-week') return 'Last Week - Week before';
+            if (dateRange.type === 'this-month') return 'This Month - Last Month';
+            if (dateRange.type === 'last-month') return 'Last Month - Month before';
+            if (dateRange.type === 'this-year') return 'This Year - Last Year';
+            if (dateRange.type === 'last-year') return 'Last Year - Year before';
+            return 'Selected period - Previous equal period';
+        }
         function getRangeLabel() {
             return ({
                 today: 'Today', yesterday: 'Yesterday', 'this-week': 'This Week', 'last-week': 'Last Week',
@@ -912,6 +933,13 @@
             dailyStatsMap = Object.create(null);
             staffStatsMap = Object.create(null);
             savedDailyReports = Object.create(null);
+            savedDailyComparisonReports = Object.create(null);
+
+            if (periodUnit === 'months' || periodUnit === 'years') {
+                fetchPeriodDocs(source).catch(error =>
+                    console.warn('[Reports] period report read unavailable:', error.message));
+                return;
+            }
 
             if (source === 'cache') {
                 const bounds = getRangeBounds();
@@ -922,15 +950,26 @@
                 let reportQuery = window.DB.getDailyReports();
                 if (bounds.from) reportQuery = reportQuery.where('date', '>=', dateKey(bounds.from));
                 if (bounds.to) reportQuery = reportQuery.where('date', '<=', dateKey(bounds.to));
+                const comparisonBounds = getComparisonBounds();
+                let comparisonQuery = window.DB.getDailyReports();
+                if (comparisonBounds.from) comparisonQuery = comparisonQuery.where('date', '>=', dateKey(comparisonBounds.from));
+                if (comparisonBounds.to) comparisonQuery = comparisonQuery.where('date', '<=', dateKey(comparisonBounds.to));
                 Promise.all([
                     statsQuery.get({ source: 'cache' }),
-                    reportQuery.get({ source: 'cache' })
+                    reportQuery.get({ source: 'cache' }),
+                    comparisonQuery.get({ source: 'cache' })
                 ]).then(results => {
                     results[0].forEach(doc => { dailyStatsMap[doc.id] = doc.data() || {}; });
                     results[1].forEach(doc => {
                         const report = doc.data() || {};
                         const reportDate = report.date || doc.id;
                         if (/^\d{4}-\d{2}-\d{2}$/.test(reportDate)) savedDailyReports[reportDate] = Object.assign({ date: reportDate }, report);
+                    });
+                    results[2].forEach(doc => {
+                        const report = doc.data() || {};
+                        const reportDate = report.date || doc.id;
+                        if (/^\d{4}-\d{2}-\d{2}$/.test(reportDate)) savedDailyComparisonReports[reportDate] =
+                            Object.assign({ date: reportDate }, report);
                     });
                     recompute();
                     revealReportsAfterSnapshot({ metadata: { fromCache: true } });
@@ -983,6 +1022,21 @@
                     recompute();
                     revealReportsAfterSnapshot(snapshot);
                 }, error => console.warn('[Reports] saved daily reports:', error));
+                const comparisonBounds = getComparisonBounds();
+                let comparisonQuery = window.DB.getDailyReports();
+                if (comparisonBounds.from) comparisonQuery = comparisonQuery.where('date', '>=', dateKey(comparisonBounds.from));
+                if (comparisonBounds.to) comparisonQuery = comparisonQuery.where('date', '<=', dateKey(comparisonBounds.to));
+                comparisonQuery.get({ source: 'server' }).then(snapshot => {
+                    const next = Object.create(null);
+                    snapshot.forEach(doc => {
+                        const report = doc.data() || {};
+                        const reportDate = report.date || doc.id;
+                        if (/^\d{4}-\d{2}-\d{2}$/.test(reportDate)) next[reportDate] =
+                            Object.assign({ date: reportDate }, report);
+                    });
+                    savedDailyComparisonReports = next;
+                    recompute();
+                }).catch(error => console.warn('[Reports] comparison daily reports:', error));
             } catch (error) {
                 console.error('[Reports] Could not subscribe to saved daily reports:', error);
             }
@@ -1029,6 +1083,21 @@
                 revealReportsAfterSnapshot(snap);
             }, err => console.warn('[Reports] products:', err));
         }
+        function subscribeCategories(source) {
+            if (source === 'cache') {
+                window.DB.getCategories().limit(200).get({ source: 'cache' }).then(snap => {
+                    categories = [];
+                    snap.forEach(doc => categories.push(Object.assign({ id: doc.id }, doc.data())));
+                    recompute();
+                }).catch(error => console.warn('[Reports] cached categories unavailable:', error.message));
+                return;
+            }
+            window.DB.getCategories().limit(200).onSnapshot(snap => {
+                categories = [];
+                snap.forEach(doc => categories.push(Object.assign({ id: doc.id }, doc.data())));
+                recompute();
+            }, error => console.warn('[Reports] categories:', error));
+        }
         function subscribeUsers(source) {
             if (unsubscribeUsers) unsubscribeUsers();
             if (source === 'cache') {
@@ -1073,9 +1142,44 @@
             return String(product.categoryName || category.name || category.categoryName ||
                 (typeof product.category === 'string' ? product.category : '') || product.categoryId || '');
         }
-        function buildSavedReportData(type) {
+        function savedProductMeta(row) {
+            const product = products.find(item =>
+                String(item.id) === String(row.productId || '') ||
+                (!row.productId && String(item.name || '') === String(row.product || ''))
+            );
+            const category = product && product.category && typeof product.category === 'object'
+                ? product.category : {};
+            const subcategory = product && product.subcategory && typeof product.subcategory === 'object'
+                ? product.subcategory : {};
+            const rawCategory = String(row.category || (product && (
+                    product.categoryName || category.name || category.categoryName ||
+                    (typeof product.category === 'string' ? product.category : '') ||
+                    product.categoryId || category.id || ''
+                )) || '');
+            const categoryDoc = categories.find(item =>
+                String(item.id) === rawCategory ||
+                String(item.name || '').toLowerCase() === rawCategory.toLowerCase());
+            const rawSubcategory = String(row.subcategory || row.subcategoryName || (product && (
+                    product.subcategoryName || subcategory.name || subcategory.subcategoryName ||
+                    (typeof product.subcategory === 'string' ? product.subcategory : '') ||
+                    product.subcategoryId || subcategory.id || ''
+                )) || '');
+            const subcategoryDoc = categoryDoc && Array.isArray(categoryDoc.subcategories)
+                ? categoryDoc.subcategories.find(item =>
+                    String(item.id) === rawSubcategory ||
+                    String(item.name || '').toLowerCase() === rawSubcategory.toLowerCase())
+                : null;
+            return {
+                category: categoryDoc ? String(categoryDoc.name || rawCategory) : rawCategory,
+                subcategory: subcategoryDoc ? String(subcategoryDoc.name || rawSubcategory) : rawSubcategory
+            };
+        }
+        function buildSavedReportData(type, entriesOverride) {
             const config = SAVED_REPORT_TYPES[type];
-            const entries = Object.keys(savedDailyReports).sort().map(date => savedDailyReports[date]);
+            const sourceMap = periodUnit === 'months' ? savedMonthlyReports :
+                periodUnit === 'years' ? savedAnnualReports : savedDailyReports;
+            const entries = entriesOverride ? entriesOverride :
+                Object.keys(sourceMap).sort().map(date => sourceMap[date]);
             const summary = Object.create(null);
             const groupedRows = Object.create(null);
             const columns = config.columns.map(column => ({ key: column[0], label: column[1] }));
@@ -1145,6 +1249,58 @@
             if (type === 'attendance') summary.uniqueStaff = rows.length;
             return { summary: summary, rows: rows, columns: columns, snapshotDate: '' };
         }
+        function comparisonSourceMap() {
+            if (periodUnit === 'months') return savedMonthlyComparisonReports;
+            if (periodUnit === 'years') return savedAnnualComparisonReports;
+            return savedDailyComparisonReports;
+        }
+        function periodKeys() {
+            const now = new Date();
+            const currentMonth = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
+            const currentYear = String(now.getFullYear());
+            if (periodUnit === 'months') {
+                let current = currentMonth;
+                if (dateRange.type === 'last-month') {
+                    const d = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+                    current = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+                } else if (dateRange.type === 'custom' && dateRange.from) current = dateRange.from;
+                const d = new Date(Number(current.slice(0, 4)), Number(current.slice(5, 7)) - 2, 1);
+                const previous = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+                return { current: current, previous: previous };
+            }
+            let current = currentYear;
+            if (dateRange.type === 'last-year') current = String(now.getFullYear() - 1);
+            else if (dateRange.type === 'custom' && dateRange.from) current = dateRange.from;
+            return { current: current, previous: String(Number(current) - 1) };
+        }
+        async function fetchPeriodDocs(source) {
+            const keys = periodKeys();
+            const getter = periodUnit === 'months' ? window.DB.getMonthlyReport : window.DB.getAnnualReport;
+            const currentRef = getter(keys.current);
+            const previousRef = getter(keys.previous);
+            const results = await Promise.all([
+                currentRef.get({ source: source }),
+                previousRef.get({ source: source })
+            ]);
+            const currentMap = Object.create(null);
+            const previousMap = Object.create(null);
+            if (results[0].exists) currentMap[keys.current] = results[0].data() || {};
+            if (results[1].exists) previousMap[keys.previous] = results[1].data() || {};
+            if (periodUnit === 'months') {
+                savedMonthlyReports = currentMap;
+                savedMonthlyComparisonReports = previousMap;
+            } else {
+                savedAnnualReports = currentMap;
+                savedAnnualComparisonReports = previousMap;
+            }
+            recompute();
+            revealReportsAfterSnapshot({ metadata: { fromCache: source === 'cache' } });
+        }
+        function buildComparisonSavedReportData(type) {
+            const map = comparisonSourceMap();
+            const entries = Object.keys(map).sort().map(date => map[date]);
+            return buildSavedReportData(type, entries);
+        }
         function savedReportPerson(type, row) {
             if (type === 'customerSales') return row.customer || '';
             if (type === 'salesManagers') return row.salesManager || '';
@@ -1180,7 +1336,7 @@
         function savedReportMetricTone(key, value) {
             if (/discount/i.test(key)) return 'metric-discount';
             if (/profit/i.test(key)) return Number(value) < 0 ? 'metric-loss' : 'metric-profit';
-            if (/revenue|selling|value/i.test(key)) return 'metric-revenue';
+            if (/revenue|selling|value|turnover/i.test(key)) return 'metric-revenue';
             if (/cost/i.test(key)) return 'metric-cost';
             if (/quantity|itemsSold|unit/i.test(key)) return 'metric-volume';
             if (/count|staff/i.test(key)) return 'metric-count';
@@ -1200,56 +1356,58 @@
             return 'fa-chart-bar';
         }
         function filterSavedReportRows(type, rows) {
-            const term = (savedReportSearch.value || '').trim().toLowerCase();
-            const product = savedReportProductFilter.value;
-            const network = savedReportNetworkFilter.value.toLowerCase();
-            const category = savedReportCategoryFilter.value;
-            const person = savedReportPersonFilter.value;
-            function inRange(value, minInput, maxInput) {
-                if (minInput.value === '' && maxInput.value === '') return true;
-                const numericValue = reportNumber(value);
-                return (minInput.value === '' || numericValue >= Number(minInput.value)) &&
-                    (maxInput.value === '' || numericValue <= Number(maxInput.value));
-            }
-            return rows.filter(row => {
-                if (product && String(row.product || '') !== product) return false;
-                if (network && String(row.network || '').toLowerCase() !== network) return false;
-                if (category && String(row.category || '') !== category) return false;
-                if (person && savedReportPerson(type, row) !== person) return false;
-                if (term && JSON.stringify(row).toLowerCase().indexOf(term) === -1) return false;
-                const value = row.revenue !== undefined ? row.revenue
-                    : row.sellingValue !== undefined ? row.sellingValue : row.totalAssetValue;
-                const profit = row.profit !== undefined ? row.profit
-                    : row.profitAfterSale !== undefined ? row.profitAfterSale : row.mainProfitAfterSale;
-                const quantity = row.quantity !== undefined ? row.quantity
-                    : row.totalUnits !== undefined ? row.totalUnits : row.stockUnits;
-                if (!inRange(value, savedReportRangeFilters.valueMin, savedReportRangeFilters.valueMax)) return false;
-                if (!inRange(profit, savedReportRangeFilters.profitMin, savedReportRangeFilters.profitMax)) return false;
-                if (!inRange(row.discount, savedReportRangeFilters.discountMin, savedReportRangeFilters.discountMax)) return false;
-                if (!inRange(quantity, savedReportRangeFilters.quantityMin, savedReportRangeFilters.quantityMax)) return false;
-                return true;
-            });
+            return rows;
         }
         function renderSavedReportData() {
             const periodData = {};
             Object.keys(SAVED_REPORT_TYPES).forEach(type => { periodData[type] = buildSavedReportData(type); });
-            populateSavedReportFilters(periodData);
             document.getElementById('saved-report-range-label').textContent = getRangeLabel();
             const type = activeSavedReportType;
             const config = SAVED_REPORT_TYPES[type];
             const data = periodData[type];
             const filteredRows = filterSavedReportRows(type, data.rows);
-            savedReportMetrics.innerHTML = config.metrics.map(metric => {
+            const metricCards = config.metrics.map(metric => {
                 const value = reportNumber(data.summary[metric[0]]);
                 const tone = savedReportMetricTone(metric[0], value);
-                const formatted = /revenue|discount|cost|profit|value/i.test(metric[0])
+                const formatted = /revenue|turnover|discount|cost|profit|value/i.test(metric[0])
                     ? fmtCurrency(value) : fmtNumber(value);
                 return '<div class="saved-report-metric"><div class="saved-report-metric-icon"><i class="fas ' +
                     savedReportMetricIcon(metric[0]) + '" aria-hidden="true"></i></div><div class="saved-report-metric-info">' +
                     '<div class="saved-report-metric-label">' + escapeHtml(metric[1]) +
                     '</div><div class="saved-report-metric-value ' + tone + '">' + escapeHtml(formatted) +
                     '</div></div></div>';
-            }).join('');
+            });
+            if (type === 'sales') {
+                const current = data.summary;
+                const previous = buildComparisonSavedReportData(type).summary;
+                const revenueDiff = reportNumber(current.revenue) - reportNumber(previous.revenue);
+                const profitDiff = reportNumber(current.profit) - reportNumber(previous.profit);
+                const previousAvailable = Object.keys(previous).length > 0;
+                metricCards.push(
+                    '<div class="saved-report-metric"><div class="saved-report-metric-icon"><i class="fas fa-chart-line"></i></div><div class="saved-report-metric-info">' +
+                    '<div class="saved-report-metric-label">Profit Margin</div><div class="saved-report-metric-value ' +
+                    (profitDiff < 0 ? 'metric-loss' : 'metric-profit') + '">' +
+                    (previousAvailable ? (profitDiff > 0 ? '+' : '') + fmtCurrency(profitDiff) : 'No previous period') +
+                    '</div><div class="saved-report-metric-sub">' + escapeHtml(getComparisonLabel()) + '</div></div></div>',
+                    '<div class="saved-report-metric"><div class="saved-report-metric-icon"><i class="fas fa-coins"></i></div><div class="saved-report-metric-info">' +
+                    '<div class="saved-report-metric-label">Sales Revenue Margin</div><div class="saved-report-metric-value metric-revenue">' +
+                    (previousAvailable ? (revenueDiff > 0 ? '+' : '') + fmtCurrency(revenueDiff) : 'No previous period') +
+                    '</div><div class="saved-report-metric-sub">' + escapeHtml(getComparisonLabel()) + '</div></div></div>'
+                );
+            }
+            const previousRows = ['sales', 'customerSales', 'salesManagers'].indexOf(type) !== -1
+                ? buildComparisonSavedReportData(type).rows : [];
+            const previousByIdentity = {};
+            previousRows.forEach(row => { previousByIdentity[reportRowIdentity(type, row)] = row; });
+            const rowsWithMargin = filteredRows.map(row => {
+                if (['sales', 'customerSales', 'salesManagers'].indexOf(type) === -1) return row;
+                const previousRow = previousByIdentity[reportRowIdentity(type, row)];
+                return Object.assign({}, row, {
+                    salesRevenueMargin: previousRow
+                        ? reportNumber(row.revenue) - reportNumber(previousRow.revenue) : 'N/A'
+                });
+            });
+            savedReportMetrics.innerHTML = metricCards.join('');
             const columns = data.columns || config.columns.map(column => ({ key: column[0], label: column[1] }));
             savedReportTableHead.innerHTML = '<tr>' + columns.map(column =>
                 '<th>' + escapeHtml(typeof column === 'string' ? column : column.label) + '</th>'
@@ -1262,7 +1420,7 @@
                     '" class="text-center">No report rows match these filters.</td></tr>';
             } else {
                 const amountKeys = /revenue|discount|cost|profit|value/i;
-                savedReportTableBody.innerHTML = filteredRows.map(row => '<tr>' + columns.map(column => {
+                savedReportTableBody.innerHTML = rowsWithMargin.map(row => '<tr>' + columns.map(column => {
                     const key = typeof column === 'string' ? column : column.key;
                     const value = row[key];
                     if (key === 'product') return '<td><strong>' + escapeHtml(value || 'Unknown product') + '</strong></td>';
@@ -1277,12 +1435,15 @@
                     return '<td>' + escapeHtml(value) + '</td>';
                 }).join('') + '</tr>').join('');
             }
-            const filtersActive = !!(savedReportSearch.value || savedReportProductFilter.value ||
-                savedReportNetworkFilter.value || savedReportCategoryFilter.value || savedReportPersonFilter.value ||
-                Object.keys(savedReportRangeFilters).some(key => savedReportRangeFilters[key].value !== ''));
+            const currentMap = periodUnit === 'months' ? savedMonthlyReports :
+                periodUnit === 'years' ? savedAnnualReports : savedDailyReports;
+            const cachedDateCount = Object.keys(currentMap).length;
+            const dateCount = periodUnit === 'days' || periodUnit === 'weeks'
+                ? enumerateDateKeys().length : cachedDateCount;
+            document.getElementById('saved-report-date-count').textContent =
+                dateCount + ' selected date(s) · ' + cachedDateCount + ' cached date(s)';
             savedReportRowCount.textContent = filteredRows.length + ' of ' + data.rows.length +
                 ' detail rows shown for ' + config.label + '.' +
-                (filtersActive ? ' Summary metrics above remain range-wide.' : '') +
                 (type === 'assets' && data.snapshotDate ? ' Asset snapshot: ' + data.snapshotDate + '.' : '');
         }
         function updateSavedReportTabs() {
@@ -1394,19 +1555,16 @@
         function renderSavedDailyCharts() {
             if (typeof Chart === 'undefined') return;
             const entries = Object.keys(savedDailyReports).sort().map(date => savedDailyReports[date]);
-            const salesLabels = [], salesRevenue = [], salesProfit = [];
-            const networkRevenue = Object.create(null);
+            const salesLabels = [], salesRevenue = [], minorSalesRevenue = [], salesProfit = [], salesDiscount = [];
             entries.forEach(report => {
                 const sales = report.sales;
                 if (sales && sales.summary) {
                     salesLabels.push(report.date);
                     salesRevenue.push(reportNumber(sales.summary.revenue));
                     salesProfit.push(reportNumber(sales.summary.profit));
+                    salesDiscount.push(reportNumber(sales.summary.discount));
+                    minorSalesRevenue.push(reportNumber(sales.summary.minorSalesRevenue));
                 }
-                (sales && sales.rows || []).forEach(row => {
-                    const network = String(row.network || 'Other').toLowerCase();
-                    networkRevenue[network] = (networkRevenue[network] || 0) + reportNumber(row.revenue);
-                });
             });
             const trendCtx = document.getElementById('savedSalesTrendChart');
             destroyChart('savedSalesTrend');
@@ -1414,18 +1572,21 @@
                 type: 'line',
                 data: { labels: salesLabels.length ? salesLabels : ['No data'], datasets: [
                     { label: 'Sales Revenue', data: salesRevenue.length ? salesRevenue : [0], borderColor: CHART_COLORS.info, backgroundColor: 'rgba(14,165,233,.12)', fill: true, tension: .35 },
-                    { label: 'Profit', data: salesProfit.length ? salesProfit : [0], borderColor: CHART_COLORS.success, backgroundColor: 'rgba(34,197,94,.08)', fill: true, tension: .35 }
+                    { label: 'Minor Sales Revenue', data: minorSalesRevenue.length ? minorSalesRevenue : [0], borderColor: CHART_COLORS.warning, backgroundColor: 'rgba(245,158,11,.08)', fill: true, tension: .35 }
                 ] },
                 options: baseChartOptions(true)
             });
-            const networkLabels = Object.keys(networkRevenue).sort();
-            const networkCtx = document.getElementById('savedSalesNetworkChart');
-            destroyChart('savedSalesNetwork');
-            charts.savedSalesNetwork = new Chart(networkCtx.getContext('2d'), {
-                type: 'doughnut',
-                data: { labels: networkLabels.length ? networkLabels.map(n => n.toUpperCase()) : ['No data'], datasets: [{ data: networkLabels.length ? networkLabels.map(n => networkRevenue[n]) : [0], backgroundColor: networkLabels.length ? networkLabels.map(n => NETWORK_COLORS[n] || '#6b7280') : ['#e5e7eb'], borderWidth: 2, borderColor: getChartTheme().bg }] },
-                options: Object.assign(baseChartOptions(true), { cutout: '58%' })
+            const profitCtx = document.getElementById('savedProfitDiscountChart');
+            destroyChart('savedProfitDiscount');
+            charts.savedProfitDiscount = new Chart(profitCtx.getContext('2d'), {
+                type: 'line',
+                data: { labels: salesLabels.length ? salesLabels : ['No data'], datasets: [
+                    { label: 'Profit', data: salesProfit.length ? salesProfit : [0], borderColor: CHART_COLORS.success, backgroundColor: 'rgba(34,197,94,.08)', fill: true, tension: .35 },
+                    { label: 'Discount', data: salesDiscount.length ? salesDiscount : [0], borderColor: CHART_COLORS.secondary, backgroundColor: 'rgba(249,115,22,.08)', fill: true, tension: .35 }
+                ] },
+                options: baseChartOptions(true)
             });
+            renderSavedCategoryChart(entries);
 
             const latestAsset = entries.slice().reverse().find(report => report.assets && report.assets.summary);
             const assetSummary = latestAsset ? latestAsset.assets.summary : {};
@@ -1445,6 +1606,76 @@
                 return buildSavedReportData(type).rows.slice().sort((a, b) =>
                     reportNumber(b.revenue) - reportNumber(a.revenue)).slice(0, 10);
             }
+
+            function renderSavedCategoryChart(entries) {
+                const categoryFilter = document.getElementById('saved-category-chart-filter');
+                const categorySet = new Set();
+                const categoryRevenue = Object.create(null);
+                const subcategoryRevenue = Object.create(null);
+                (entries || []).forEach(report => {
+                    (report.sales && report.sales.rows || []).forEach(row => {
+                        const meta = savedProductMeta(row);
+                        if (!meta.category) return;
+                        categorySet.add(meta.category);
+                        categoryRevenue[meta.category] = (categoryRevenue[meta.category] || 0) +
+                            reportNumber(row.revenue);
+                        if (meta.subcategory) {
+                            const key = meta.category + '\u0000' + meta.subcategory;
+                            subcategoryRevenue[key] = (subcategoryRevenue[key] || 0) +
+                                reportNumber(row.revenue);
+                        }
+                    });
+                });
+                const selected = categoryFilter.value;
+                const categories = Array.from(categorySet).sort();
+                const currentOptions = categoryFilter.options;
+                const existing = Array.from(currentOptions).map(option => option.value);
+                categories.forEach(category => {
+                    if (existing.indexOf(category) === -1) {
+                        const option = document.createElement('option');
+                        option.value = category;
+                        option.textContent = category;
+                        categoryFilter.appendChild(option);
+                    }
+                });
+                if (selected && categories.indexOf(selected) === -1) categoryFilter.value = '';
+                const activeCategory = categoryFilter.value;
+                const chartTitle = document.getElementById('saved-category-chart-title');
+                chartTitle.innerHTML = '<i class="fas fa-chart-pie"></i> ' +
+                    (activeCategory ? 'Subcategories - ' + escapeHtml(activeCategory) : 'Sales Revenue by Category');
+                let labels = [];
+                let values = [];
+                if (activeCategory) {
+                    labels = Object.keys(subcategoryRevenue)
+                        .filter(key => key.indexOf(activeCategory + '\u0000') === 0)
+                        .map(key => key.split('\u0000')[1])
+                        .sort();
+                    values = labels.map(label =>
+                        subcategoryRevenue[activeCategory + '\u0000' + label] || 0);
+                } else {
+                    labels = categories;
+                    values = labels.map(label => categoryRevenue[label] || 0);
+                }
+                const ctx = document.getElementById('savedCategoryChart');
+                destroyChart('savedCategory');
+                charts.savedCategory = new Chart(ctx.getContext('2d'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: labels.length ? labels : ['No data'],
+                        datasets: [{
+                            data: labels.length ? values : [0],
+                            backgroundColor: labels.length
+                                ? labels.map((_, index) => [CHART_COLORS.primary, CHART_COLORS.info,
+                                    CHART_COLORS.success, CHART_COLORS.warning, CHART_COLORS.purple,
+                                    CHART_COLORS.teal, CHART_COLORS.secondary, CHART_COLORS.pink][index % 8])
+                                : ['#e5e7eb'],
+                            borderWidth: 2,
+                            borderColor: getChartTheme().bg
+                        }]
+                    },
+                    options: Object.assign(baseChartOptions(true), { cutout: '58%' })
+                });
+            }
             function renderTopBar(canvasId, chartName, rows, identityKey, label) {
                 const ctx = document.getElementById(canvasId);
                 destroyChart(chartName);
@@ -1454,8 +1685,40 @@
                     options: Object.assign(baseChartOptions(false), { indexAxis: 'y' })
                 });
             }
-            renderTopBar('savedCustomerChart', 'savedCustomer', topRows('customerSales', 'customer'), 'customer', 'Revenue');
-            renderTopBar('savedManagerChart', 'savedManager', topRows('salesManagers', 'salesManager'), 'salesManager', 'Revenue');
+
+            function savedPersonImage(row, type) {
+                const direct = row.image || row.profilePicture || row.profileImage || row.photoURL || row.avatar ||
+                    row.customerImage || row.salesManagerImage;
+                if (direct) return direct;
+                const name = type === 'customerSales' ? row.customer : row.salesManager;
+                const user = users.find(item => {
+                    const itemName = item.fullName || item.name || item.customerName || item.displayName || '';
+                    return String(itemName).toLowerCase() === String(name || '').toLowerCase();
+                });
+                return user && (user.profilePicture || user.profileImage || user.photoURL || user.avatar) || '';
+            }
+            function renderTopList(containerId, type, identityKey) {
+                const rows = topRows(type, identityKey).slice(0, 5);
+                const container = document.getElementById(containerId);
+                if (!rows.length) {
+                    container.innerHTML = '<div class="empty-chart"><p>No saved report data</p></div>';
+                    return;
+                }
+                container.innerHTML = rows.map((row, index) => {
+                    const name = String(row[identityKey] || 'Unknown');
+                    const image = savedPersonImage(row, type);
+                    const avatar = image
+                        ? '<div class="top-report-avatar"><img src="' + escapeHtml(image) + '" alt=""></div>'
+                        : '<div class="top-report-avatar">' + escapeHtml(getInitials(name)) + '</div>';
+                    return '<div class="top-report-entry"><div class="top-report-rank">' + (index + 1) +
+                        '</div>' + avatar + '<div><div class="top-report-name">' + escapeHtml(name) +
+                        '</div><div class="top-report-meta">' + fmtNumber(row.saleCount || 0) +
+                        ' sale(s) - ' + fmtCurrency(row.profit || 0) + ' profit</div></div>' +
+                        '<div class="top-report-value">' + fmtCurrency(row.revenue || 0) + '</div></div>';
+                }).join('');
+            }
+            renderTopList('savedCustomerList', 'customerSales', 'customer');
+            renderTopList('savedManagerList', 'salesManagers', 'salesManager');
 
             const stockLabels = [], addedUnits = [], allocatedUnits = [];
             entries.forEach(report => {
@@ -1469,7 +1732,7 @@
                 type: 'bar',
                 data: { labels: stockLabels.length ? stockLabels : ['No data'], datasets: [
                     { label: 'Units Added', data: addedUnits.length ? addedUnits : [0], backgroundColor: CHART_COLORS.success, borderRadius: 7 },
-                    { label: 'Units Allocated', data: allocatedUnits.length ? allocatedUnits : [0], backgroundColor: CHART_COLORS.warning, borderRadius: 7 }
+                    { label: 'Units Deducted', data: allocatedUnits.length ? allocatedUnits : [0], backgroundColor: CHART_COLORS.warning, borderRadius: 7 }
                 ] },
                 options: baseChartOptions(true)
             });
@@ -1738,44 +2001,6 @@
         }
 
         // ============================================================
-        // LEADERBOARD (from staffStatsMap)
-        // ============================================================
-        function renderLeaderboard() {
-            const entries = Object.values(staffStatsMap).filter(e => e && (e.totalSalesCount || 0) > 0);
-            entries.sort((a, b) => (b.totalRevenue || 0) - (a.totalRevenue || 0));
-            const top = entries.slice(0, 5);
-
-            leaderboardBadge.textContent = getRangeLabel();
-
-            if (top.length === 0) {
-                leaderboardList.innerHTML = '<div class="empty-chart"><i class="fas fa-trophy"></i><p>No sales in this period</p></div>';
-                return;
-            }
-
-            leaderboardList.innerHTML = top.map((s, i) => {
-                const rankClass = i === 0 ? 'top1' : i === 1 ? 'top2' : i === 2 ? 'top3' : '';
-                const user = users.find(u => u.id === s.userId || u.uid === s.userId);
-                const name = (user && user.fullName) || s.staffName || 'Unknown';
-                const avatar = (user && (user.profilePicture || user.profileImage)) || null;
-                const avatarHtml = avatar
-                    ? `<div class="leaderboard-avatar"><img src="${escapeHtml(avatar)}" alt=""></div>`
-                    : `<div class="leaderboard-avatar">${escapeHtml(getInitials(name))}</div>`;
-                const profitStr = canSeeProfit ? ' - ' + fmtCurrency(s.totalProfit || 0) + ' profit' : '';
-                return `
-                    <div class="leaderboard-item">
-                        <div class="leaderboard-rank ${rankClass}">${i + 1}</div>
-                        ${avatarHtml}
-                        <div class="leaderboard-info">
-                            <div class="leaderboard-name">${escapeHtml(name)}</div>
-                            <div class="leaderboard-meta">${fmtNumber(s.totalSalesCount || 0)} sale(s)${profitStr}</div>
-                        </div>
-                        <div class="leaderboard-value">${fmtCurrency(s.totalRevenue || 0)}</div>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        // ============================================================
         // PRODUCT PERFORMANCE (stock only - sales per-product not in stats docs)
         // ============================================================
         function renderProductPerformance() {
@@ -1873,10 +2098,34 @@
             if (reportControlsBound) return;
             reportControlsBound = true;
 
-            datePreset.value = dateRange.type;
+            const periodOptions = {
+                days: [['today', 'Today'], ['yesterday', 'Yesterday'], ['custom', 'Custom']],
+                weeks: [['this-week', 'This week'], ['last-week', 'Last week'], ['custom', 'Custom']],
+                months: [['this-month', 'This month'], ['last-month', 'Last month'], ['custom', 'Custom']],
+                years: [['this-year', 'This year'], ['last-year', 'Last year'], ['custom', 'Custom']]
+            };
+            function setPeriodOptions(unit) {
+                periodUnit = unit;
+                datePreset.innerHTML = periodOptions[unit].map(option =>
+                    '<option value="' + option[0] + '">' + option[1] + '</option>').join('');
+                dateRange.type = unit === 'days' ? 'today' : unit === 'weeks' ? 'this-week' :
+                    unit === 'months' ? 'this-month' : 'this-year';
+                datePreset.value = dateRange.type;
+                customRange.classList.remove('active');
+                customMonthRange.classList.remove('active');
+                customYearRange.classList.remove('active');
+            }
+            periodUnitSelect.addEventListener('change', () => {
+                setPeriodOptions(periodUnitSelect.value);
+                subscribeRangeDocs(serverSyncEnabled ? 'server' : 'cache');
+                recompute();
+            });
+            setPeriodOptions(periodUnitSelect.value || 'days');
             datePreset.addEventListener('change', () => {
                 const selectedPreset = datePreset.value;
-                customRange.classList.toggle('active', selectedPreset === 'custom');
+                customRange.classList.toggle('active', selectedPreset === 'custom' && ['days', 'weeks'].indexOf(periodUnit) !== -1);
+                customMonthRange.classList.toggle('active', selectedPreset === 'custom' && periodUnit === 'months');
+                customYearRange.classList.toggle('active', selectedPreset === 'custom' && periodUnit === 'years');
                 if (selectedPreset === 'custom') return;
                 dateRange.type = selectedPreset;
                 dateRange.from = null;
@@ -1905,6 +2154,22 @@
                 recompute();
                 showToast('Custom date range applied.', 'success');
             });
+            document.getElementById('apply-custom-month-btn').addEventListener('click', () => {
+                const value = document.getElementById('custom-month-input').value;
+                if (!value) return;
+                dateRange.type = 'custom'; dateRange.from = value; dateRange.to = null;
+                customMonthRange.classList.add('active');
+                subscribeRangeDocs(serverSyncEnabled ? 'server' : 'cache');
+                recompute();
+            });
+            document.getElementById('apply-custom-year-btn').addEventListener('click', () => {
+                const value = document.getElementById('custom-year-input').value;
+                if (!/^\d{4}$/.test(value)) return;
+                dateRange.type = 'custom'; dateRange.from = value; dateRange.to = null;
+                customYearRange.classList.add('active');
+                subscribeRangeDocs(serverSyncEnabled ? 'server' : 'cache');
+                recompute();
+            });
 
             document.querySelectorAll('.saved-report-tab').forEach(button => {
                 button.addEventListener('click', () => {
@@ -1912,23 +2177,10 @@
                     updateSavedReportTabs();
                 });
             });
-            document.getElementById('apply-saved-report-filters').addEventListener('click', renderSavedReportData);
+            document.getElementById('saved-category-chart-filter').addEventListener('change', function () {
+                recompute();
+            });
             document.getElementById('sync-report-data-btn').addEventListener('click', syncReportData);
-            document.getElementById('reset-saved-report-filters').addEventListener('click', () => {
-                savedReportSearch.value = '';
-                savedReportProductFilter.value = '';
-                savedReportNetworkFilter.value = '';
-                savedReportCategoryFilter.value = '';
-                savedReportPersonFilter.value = '';
-                Object.keys(savedReportRangeFilters).forEach(key => { savedReportRangeFilters[key].value = ''; });
-                renderSavedReportData();
-            });
-            savedReportSearch.addEventListener('input', renderSavedReportData);
-            [savedReportProductFilter, savedReportNetworkFilter, savedReportCategoryFilter, savedReportPersonFilter]
-                .forEach(select => select.addEventListener('change', renderSavedReportData));
-            Object.keys(savedReportRangeFilters).forEach(key => {
-                savedReportRangeFilters[key].addEventListener('input', renderSavedReportData);
-            });
         }
         function startReportDataSync() {
             if (reportDataSubscribed) return;
@@ -1936,6 +2188,7 @@
             serverSyncEnabled = false;
             subscribeGlobalStats('cache');
             subscribeProducts('cache');
+            subscribeCategories('cache');
             subscribeUsers('cache');
             subscribeRangeDocs('cache');
         }
@@ -1948,6 +2201,7 @@
             updateCacheStatus('online', 'Syncing live report data...');
             subscribeGlobalStats('server');
             subscribeProducts('server');
+            subscribeCategories('server');
             subscribeUsers('server');
             subscribeRangeDocs('server');
             showToast('Live report sync started.', 'success');
