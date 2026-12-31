@@ -162,8 +162,8 @@
             sales: {
                 title: 'Sales',
                 metrics: [
-                    ['saleCount', 'Sales'], ['itemsSold', 'Items sold'], ['revenue', 'Revenue'],
-                    ['discount', 'Discounts'], ['cost', 'Cost'], ['profit', 'Profit'],
+                    ['saleCount', 'Sales'], ['itemsSold', 'Items sold'], ['revenue', 'Sales Revenue'],
+                    ['discount', 'Discounts'], ['netSales', 'Net Sales'], ['cost', 'Cost'], ['profit', 'Profit'],
                     ['minorSalesCount', 'Minor sales'], ['minorSalesRevenue', 'Minor sales revenue'],
                     ['adminSalesCount', 'Admin sales'], ['adminSalesRevenue', 'Admin sales revenue']
                 ],
@@ -348,12 +348,12 @@
             statusEl.textContent = text;
         }
         function formatMetric(key, value) {
-            return /Revenue|discount|cost|profit|Value/i.test(key) ? amount(value) : number(value);
+            return /Revenue|netSales|discount|cost|profit|Value/i.test(key) ? amount(value) : number(value);
         }
         function metricClass(key, value) {
             if (/discount/i.test(key)) return 'metric-discount';
             if (/profit/i.test(key)) return Number(value) < 0 ? 'metric-loss' : 'metric-profit';
-            if (/revenue|selling|value/i.test(key)) return 'metric-revenue';
+            if (/revenue|netSales|selling|value/i.test(key)) return 'metric-revenue';
             if (/cost/i.test(key)) return 'metric-cost';
             if (/quantity|itemsSold|unit/i.test(key)) return 'metric-volume';
             if (/count|staff/i.test(key)) return 'metric-count';
@@ -847,7 +847,7 @@
         }
         function comparisonValue(key, value) {
             if (unknownValue(value)) return 'N/A';
-            if (/revenue|discount|cost|profit|value/i.test(key)) return amount(value);
+            if (/revenue|netSales|discount|cost|profit|value/i.test(key)) return amount(value);
             if (typeof value === 'number') return number(value);
             return String(value);
         }
