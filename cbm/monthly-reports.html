@@ -785,7 +785,7 @@
                 }
                 currentDailyData = cached;
                 renderMonthly(cached.monthly, cached.saved);
-                cacheStatus(false, navigator.onLine ? 'Cached report - syncing' : 'Offline - showing cached report');
+                cacheStatus(false, navigator.onLine ? 'Cached report - click Load month' : 'Offline - showing cached report');
             } else {
                 bodyEl.innerHTML = '<div class="empty-state"><i class="fas fa-spinner fa-spin"></i> Loading monthly reports...</div>';
             }
@@ -795,7 +795,7 @@
                 currentDailyData = data;
                 saveCache('data', month, data);
                 renderMonthly(data.monthly, data.saved);
-                cacheStatus(false, navigator.onLine ? 'Cached data - syncing' : 'Offline - cached data');
+                cacheStatus(false, navigator.onLine ? 'Cached data - click Load month' : 'Offline - cached data');
             } catch (error) {
                 if (!cached) {
                     console.warn('[MonthlyReports] Firestore cache unavailable:', error.message || error);
@@ -803,17 +803,30 @@
                     generateBtn.disabled = true;
                 }
             }
-            if (navigator.onLine) {
-                fetchMonthData(month, 'server').then(function (data) {
-                    if (version !== loadVersion) return;
-                    currentDailyData = data;
-                    saveCache('data', month, data);
-                    renderMonthly(data.monthly, data.saved);
-                    cacheStatus(true, 'Live reports synced');
-                }).catch(function (error) {
-                    console.warn('[MonthlyReports] Server report sync unavailable:', error.message || error);
-                    if (version === loadVersion && !cached) cacheStatus(false, 'Live sync unavailable');
-                });
+        }
+        async function loadLiveMonth() {
+            const month = monthInput.value;
+            const version = ++loadVersion;
+            if (!/^\d{4}-\d{2}$/.test(month)) {
+                bodyEl.innerHTML = '<div class="error-state">Select a valid month.</div>';
+                return;
+            }
+            if (!navigator.onLine) {
+                cacheStatus(false, 'Offline - showing cached report');
+                if (typeof window.showToast === 'function') window.showToast('Connect to the internet to load live month data.', 'warning');
+                return;
+            }
+            cacheStatus(true, 'Loading live month data...');
+            try {
+                const data = await fetchMonthData(month, 'server');
+                if (version !== loadVersion) return;
+                currentDailyData = data;
+                saveCache('data', month, data);
+                renderMonthly(data.monthly, data.saved);
+                cacheStatus(true, 'Live month reports synced');
+            } catch (error) {
+                console.warn('[MonthlyReports] Live month load unavailable:', error.message || error);
+                if (version === loadVersion) cacheStatus(false, 'Live month load unavailable - cached data remains');
             }
         }
         function normalizeSavedRows(data, type) {
@@ -1183,7 +1196,7 @@
                 }
             });
         }
-        document.getElementById('refresh-btn').addEventListener('click', loadMonth);
+        document.getElementById('refresh-btn').addEventListener('click', loadLiveMonth);
         monthInput.addEventListener('change', function () {
             closeComparison();
             loadMonth();
@@ -1211,7 +1224,7 @@
             if (event.key === 'Escape' && compareModal.classList.contains('active')) closeComparison();
         });
         window.addEventListener('online', function () {
-            if (initialized) loadMonth();
+            if (initialized) cacheStatus(false, 'Connected - cached report remains until Load month');
         });
         window.addEventListener('offline', function () {
             closeComparison();
