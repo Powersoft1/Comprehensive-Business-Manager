@@ -342,8 +342,9 @@
             generateAllBtn.disabled = isSavingReports || !canGenerate || !navigator.onLine ||
                 !pageInitialized || !!dateBlock;
             generateAllBtn.style.display = canGenerate && !currentSavedPayload ? '' : 'none';
-            compareBtn.style.display = currentSavedPayload && !isCheckedOutDate(dateInput.value) ? '' : 'none';
-            compareAllBtn.style.display = hasAllSavedReports(currentReport) ? '' : 'none';
+            const showSavedComparisons = !!(currentSavedPayload && !isCheckedOutDate(dateInput.value));
+            compareBtn.style.display = showSavedComparisons ? '' : 'none';
+            compareAllBtn.style.display = showSavedComparisons ? '' : 'none';
             compareAllBtn.disabled = isSavingReports || !navigator.onLine;
             if (comparisonContext) {
                 compareRegenerateBtn.disabled = isSavingReports || !comparisonContext.hasDifferences ||
@@ -1753,7 +1754,9 @@
             let totalRowDifferences = 0;
             let hasPending = false;
             const sections = REPORT_TYPES.map(function (type) {
-                const saved = savedReports[type];
+                const saved = savedReports[type] && savedReports[type].summary && Array.isArray(savedReports[type].rows)
+                    ? savedReports[type]
+                    : { summary: {}, rows: [], columns: [] };
                 const live = liveReports[type];
                 const metrics = summarize(live, type);
                 const metricRows = metrics.map(function (metric) {
@@ -1829,7 +1832,7 @@
         }
         async function openAllComparison() {
             const date = dateInput.value;
-            if (!hasAllSavedReports(currentReport) || !navigator.onLine || !date) return;
+            if (!currentSavedPayload || !navigator.onLine || !date) return;
             comparisonContext = null;
             allComparisonContext = null;
             compareModal.classList.add('active');
