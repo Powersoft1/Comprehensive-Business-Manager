@@ -733,7 +733,7 @@
             if (cached && cached.annual) {
                 currentYearData = cached;
                 renderAnnual(cached.annual, cached.saved);
-                setCacheStatus(false, navigator.onLine ? 'Cached report - syncing' : 'Offline - showing cached report');
+                setCacheStatus(false, navigator.onLine ? 'Cached report - click Load year' : 'Offline - showing cached report');
             } else {
                 bodyEl.innerHTML = '<div class="empty-state"><i class="fas fa-spinner fa-spin"></i> Loading annually reports...</div>';
             }
@@ -744,7 +744,7 @@
                 currentYearData = data;
                 saveCache('data', year, data);
                 renderAnnual(data.annual, data.saved);
-                setCacheStatus(false, navigator.onLine ? 'Cached data - syncing' : 'Offline - cached data');
+                setCacheStatus(false, navigator.onLine ? 'Cached data - click Load year' : 'Offline - cached data');
             } catch (error) {
                 if (!cached) {
                     console.warn('[AnnualReports] Firestore cache unavailable:', error.message || error);
@@ -752,17 +752,30 @@
                     generateBtn.disabled = true;
                 }
             }
-            if (navigator.onLine) {
-                fetchYearData(year, 'server').then(function (data) {
-                    if (version !== loadVersion) return;
-                    currentYearData = data;
-                    saveCache('data', year, data);
-                    renderAnnual(data.annual, data.saved);
-                    setCacheStatus(true, 'Live reports synced');
-                }).catch(function (error) {
-                    console.warn('[AnnualReports] Server report sync unavailable:', error.message || error);
-                    if (version === loadVersion && !cached) setCacheStatus(false, 'Live sync unavailable');
-                });
+        }
+        async function loadLiveYear() {
+            const year = String(yearInput.value || '');
+            const version = ++loadVersion;
+            if (!/^\d{4}$/.test(year) || Number(year) < 2000 || Number(year) > 9999) {
+                bodyEl.innerHTML = '<div class="error-state">Select a valid year.</div>';
+                return;
+            }
+            if (!navigator.onLine) {
+                setCacheStatus(false, 'Offline - showing cached report');
+                if (typeof window.showToast === 'function') window.showToast('Connect to the internet to load live year data.', 'warning');
+                return;
+            }
+            setCacheStatus(true, 'Loading live year data...');
+            try {
+                const data = await fetchYearData(year, 'server');
+                if (version !== loadVersion) return;
+                currentYearData = data;
+                saveCache('data', year, data);
+                renderAnnual(data.annual, data.saved);
+                setCacheStatus(true, 'Live year reports synced');
+            } catch (error) {
+                console.warn('[AnnualReports] Live year load unavailable:', error.message || error);
+                if (version === loadVersion) setCacheStatus(false, 'Live year load unavailable - cached data remains');
             }
         }
         function normalizeSavedRows(data, type) {
@@ -1079,7 +1092,7 @@
                 }
             });
         }
-        document.getElementById('refresh-btn').addEventListener('click', loadYear);
+        document.getElementById('refresh-btn').addEventListener('click', loadLiveYear);
         yearInput.addEventListener('change', function () {
             closeComparison();
             loadYear();
@@ -1109,7 +1122,7 @@
             if (event.key === 'Escape' && compareModal.classList.contains('active')) closeComparison();
         });
         window.addEventListener('online', function () {
-            if (initialized) loadYear();
+            if (initialized) setCacheStatus(false, 'Connected - cached report remains until Load year');
         });
         window.addEventListener('offline', function () {
             closeComparison();
