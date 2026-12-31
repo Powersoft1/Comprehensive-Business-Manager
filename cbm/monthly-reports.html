@@ -166,7 +166,7 @@
                 title: 'Sales',
                 metrics: [
                     ['saleCount', 'Sales'], ['itemsSold', 'Items sold'], ['revenue', 'Sales Revenue'],
-                    ['discount', 'Discounts'], ['turnover', 'Turnover'], ['cost', 'Cost'], ['profit', 'Profit'],
+                    ['discount', 'Discounts'], ['netSales', 'Net Sales'], ['cost', 'Cost'], ['profit', 'Profit'],
                     ['minorSalesCount', 'Minor Sales'], ['minorSalesRevenue', 'Minor Sales Revenue'],
                     ['mainSalesCount', 'Main Sales'], ['mainSalesRevenue', 'Main Sales Revenue']
                 ],
@@ -317,9 +317,9 @@
             return Number.isFinite(parsed) ? parsed : 0;
         }
         function reportMetricValue(summary, key, type) {
-            if (type === 'sales' && !Object.prototype.hasOwnProperty.call(summary || {}, 'turnover')) {
+            if (type === 'sales' && !Object.prototype.hasOwnProperty.call(summary || {}, 'netSales')) {
                 if (key === 'revenue') return numeric(summary && summary.revenue) + numeric(summary && summary.discount);
-                if (key === 'turnover') return numeric(summary && summary.revenue);
+                if (key === 'netSales') return numeric(summary && summary.revenue);
             }
             if (key === 'mainSalesCount' || key === 'mainSalesRevenue') {
                 if (Object.prototype.hasOwnProperty.call(summary || {}, key)) return numeric(summary[key]);
@@ -341,12 +341,12 @@
             return value;
         }
         function formatMetric(key, value) {
-            return /Revenue|turnover|discount|cost|profit|Value/i.test(key) ? amount(value) : number(value);
+            return /Revenue|netSales|discount|cost|profit|Value/i.test(key) ? amount(value) : number(value);
         }
         function metricClass(key, value) {
             if (/discount/i.test(key)) return 'metric-discount';
             if (/profit/i.test(key)) return Number(value) < 0 ? 'metric-loss' : 'metric-profit';
-            if (/revenue|turnover|selling|value/i.test(key)) return 'metric-revenue';
+            if (/revenue|netSales|selling|value/i.test(key)) return 'metric-revenue';
             if (/cost/i.test(key)) return 'metric-cost';
             if (/quantity|itemsSold|unit/i.test(key)) return 'metric-volume';
             if (/count|staff/i.test(key)) return 'metric-count';
@@ -441,7 +441,7 @@
             (rows || []).forEach(function (daily) {
                 const report = daily[type];
                 if (!report || !report.summary) return;
-                const hasTurnover = Object.prototype.hasOwnProperty.call(report.summary, 'turnover');
+                const hasNetSales = Object.prototype.hasOwnProperty.call(report.summary, 'netSales');
                 const reportRows = report.rows || [];
                 const rowRevenueTotal = reportRows.reduce(function (total, row) {
                     return total + numeric(row && row.revenue);
@@ -452,14 +452,14 @@
                 const reportDiscount = numeric(report.summary.discount);
                 Object.keys(report.summary).forEach(function (key) {
                     if (typeof report.summary[key] === 'number') {
-                        const value = type === 'sales' && key === 'revenue' && !hasTurnover
+                        const value = type === 'sales' && key === 'revenue' && !hasNetSales
                             ? report.summary[key] + reportDiscount
                             : report.summary[key];
                         totals[key] = (totals[key] || 0) + value;
                     }
                 });
                 if (type === 'sales') {
-                    if (!hasTurnover) totals.turnover = (totals.turnover || 0) + numeric(report.summary.revenue);
+                    if (!hasNetSales) totals.netSales = (totals.netSales || 0) + numeric(report.summary.revenue);
                     ['mainSalesCount', 'mainSalesRevenue'].forEach(function (key) {
                         if (!Object.prototype.hasOwnProperty.call(report.summary, key)) {
                             totals[key] = (totals[key] || 0) + reportMetricValue(report.summary, key, type);
@@ -494,7 +494,7 @@
                     const target = products[product];
                     target.quantity += numeric(row.quantity);
                     if (type === 'sales') {
-                        target.revenue += numeric(row.revenue) + (!hasTurnover ? rowDiscount : 0);
+                        target.revenue += numeric(row.revenue) + (!hasNetSales ? rowDiscount : 0);
                         target.discount += rowDiscount;
                         target.cost += numeric(row.cost);
                         if (row.profitValue !== undefined) {
