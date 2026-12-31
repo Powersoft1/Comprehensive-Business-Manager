@@ -340,7 +340,7 @@
         const SAVED_REPORT_TYPES = {
             sales: {
                 label: 'Sales',
-                metrics: [['saleCount', 'Sales'], ['itemsSold', 'Items sold'], ['revenue', 'Sales Revenue'], ['discount', 'Discounts'], ['turnover', 'Turnover'],
+                metrics: [['saleCount', 'Sales'], ['itemsSold', 'Items sold'], ['revenue', 'Sales Revenue'], ['discount', 'Discounts'], ['netSales', 'Net Sales'],
                     ['cost', 'Cost'], ['profit', 'Profit'], ['minorSalesCount', 'Minor sales'], ['minorSalesRevenue', 'Minor Sales Revenue'],
                     ['mainSalesCount', 'Main sales'], ['mainSalesRevenue', 'Main Sales Revenue']],
                 columns: [['product', 'Product'], ['quantity', 'Quantity sold'], ['revenue', 'Sales Revenue'], ['discount', 'Discount'], ['cost', 'Cost'], ['profit', 'Profit'], ['salesRevenueMargin', 'Sales Revenue Margin']]
@@ -1203,7 +1203,8 @@
                 if (!payload || !payload.summary) return;
                 Object.keys(payload.summary).forEach(key => {
                     if (key === 'entityCount' || key === 'uniqueStaff') return;
-                    summary[key] = (summary[key] || 0) + reportNumber(payload.summary[key]);
+                    const normalizedKey = key === 'turnover' ? 'netSales' : key;
+                    summary[normalizedKey] = (summary[normalizedKey] || 0) + reportNumber(payload.summary[key]);
                 });
                 (payload.rows || []).forEach(row => {
                     if (!row || typeof row !== 'object') return;
@@ -1336,7 +1337,7 @@
         function savedReportMetricTone(key, value) {
             if (/discount/i.test(key)) return 'metric-discount';
             if (/profit/i.test(key)) return Number(value) < 0 ? 'metric-loss' : 'metric-profit';
-            if (/revenue|selling|value|turnover/i.test(key)) return 'metric-revenue';
+            if (/revenue|selling|value|netSales/i.test(key)) return 'metric-revenue';
             if (/cost/i.test(key)) return 'metric-cost';
             if (/quantity|itemsSold|unit/i.test(key)) return 'metric-volume';
             if (/count|staff/i.test(key)) return 'metric-count';
@@ -1345,7 +1346,7 @@
         function savedReportMetricIcon(key) {
             if (/discount/i.test(key)) return 'fa-tag';
             if (/profit/i.test(key)) return 'fa-chart-line';
-            if (/revenue|selling|value|turnover/i.test(key)) return 'fa-coins';
+            if (/revenue|selling|value|netSales/i.test(key)) return 'fa-coins';
             if (/cost/i.test(key)) return 'fa-wallet';
             if (/category/i.test(key)) return 'fa-folder-tree';
             if (/product/i.test(key)) return 'fa-box';
@@ -1369,7 +1370,7 @@
             const metricCards = config.metrics.map(metric => {
                 const value = reportNumber(data.summary[metric[0]]);
                 const tone = savedReportMetricTone(metric[0], value);
-                const formatted = /revenue|turnover|discount|cost|profit|value/i.test(metric[0])
+                const formatted = /revenue|netSales|discount|cost|profit|value/i.test(metric[0])
                     ? fmtCurrency(value) : fmtNumber(value);
                 return '<div class="saved-report-metric"><div class="saved-report-metric-icon"><i class="fas ' +
                     savedReportMetricIcon(metric[0]) + '" aria-hidden="true"></i></div><div class="saved-report-metric-info">' +
