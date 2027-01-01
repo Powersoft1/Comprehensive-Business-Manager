@@ -342,7 +342,21 @@
                         <div class="stat-card">
                             <div class="stat-icon revenue"><i class="fas fa-naira-sign"></i></div>
                             <div class="stat-info">
-                                <div class="stat-label">Minor Revenue</div>
+                                <div class="stat-label">Sales Revenue</div>
+                                <div class="stat-value" id="stat-sales-revenue">₦0</div>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon main-revenue"><i class="fas fa-right-left"></i></div>
+                            <div class="stat-info">
+                                <div class="stat-label">Net Sales</div>
+                                <div class="stat-value" id="stat-net-sales">₦0</div>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon revenue"><i class="fas fa-naira-sign"></i></div>
+                            <div class="stat-info">
+                                <div class="stat-label">Minor Sales Revenue</div>
                                 <div class="stat-value" id="stat-revenue">₦0</div>
                             </div>
                         </div>
@@ -545,6 +559,8 @@
         const roleBadge = document.getElementById('role-badge');
 
         const statSalesCount = document.getElementById('stat-sales-count');
+        const statSalesRevenue = document.getElementById('stat-sales-revenue');
+        const statNetSales = document.getElementById('stat-net-sales');
         const statRevenue = document.getElementById('stat-revenue');
         const statMainRevenue = document.getElementById('stat-main-revenue');
         const statDiscount = document.getElementById('stat-discount');
@@ -1297,19 +1313,37 @@
             return sale.transferType === 'main_section_sale';
         }
 
+        function getSaleSubtotal(sale) {
+            const subtotal = Number(sale.subtotal);
+            if (sale.subtotal !== null && sale.subtotal !== undefined && sale.subtotal !== '' &&
+                Number.isFinite(subtotal)) return subtotal;
+            const itemRevenue = (sale.items || []).reduce((total, item) => {
+                const quantity = Number(item.quantity) || 1;
+                const price = Number(item.customPrice || item.price) || 0;
+                return total + price * quantity;
+            }, 0);
+            if (itemRevenue > 0) return itemRevenue;
+            return (Number(sale.total) || 0) + (Number(sale.discount) || 0);
+        }
+
         function renderStats() {
             const stats = filteredTransactions.reduce((totals, sale) => {
                 const mainSale = isMainSale(sale);
+                const subtotal = getSaleSubtotal(sale);
                 totals.sales += 1;
-                totals.revenue += mainSale ? 0 : (Number(sale.total) || 0);
-                totals.mainRevenue += mainSale ? (Number(sale.total) || 0) : 0;
+                totals.salesRevenue += subtotal;
+                totals.netSales += Number(sale.total) || 0;
+                totals.revenue += mainSale ? 0 : subtotal;
+                totals.mainRevenue += mainSale ? subtotal : 0;
                 totals.discount += Number(sale.discount) || 0;
                 totals.items += (sale.items || []).reduce((count, item) => count + (Number(item.quantity) || 1), 0);
                 totals.profit += getSaleProfit(sale);
                 return totals;
-            }, { sales: 0, revenue: 0, mainRevenue: 0, discount: 0, items: 0, profit: 0 });
+            }, { sales: 0, salesRevenue: 0, netSales: 0, revenue: 0, mainRevenue: 0, discount: 0, items: 0, profit: 0 });
 
             statSalesCount.textContent = formatNumber(stats.sales);
+            statSalesRevenue.textContent = formatCurrency(stats.salesRevenue);
+            statNetSales.textContent = formatCurrency(stats.netSales);
             statRevenue.textContent = formatCurrency(stats.revenue);
             statMainRevenue.textContent = formatCurrency(stats.mainRevenue);
             statDiscount.textContent = formatCurrency(stats.discount);
